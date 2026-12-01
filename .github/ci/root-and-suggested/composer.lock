@@ -468,16 +468,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.409.1",
+            "version": "3.411.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "ddc528aa4c2d82a41eeaac106fa15291aa2a1666"
+                "reference": "7da2589f6e396740dd6528110f8bced4e6db4707"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/ddc528aa4c2d82a41eeaac106fa15291aa2a1666",
-                "reference": "ddc528aa4c2d82a41eeaac106fa15291aa2a1666",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/7da2589f6e396740dd6528110f8bced4e6db4707",
+                "reference": "7da2589f6e396740dd6528110f8bced4e6db4707",
                 "shasum": ""
             },
             "require": {
@@ -559,10 +559,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.409.1"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.411.0"
             },
-            "time": "2026-11-30T06:18:38+00:00",
-            "published-time": "2026-11-30T06:26:48+00:00"
+            "time": "2026-12-01T15:20:45+00:00",
+            "published-time": "2026-12-01T15:28:07+00:00"
         },
         {
             "name": "brick/math",
@@ -1342,16 +1342,16 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.17.0",
+            "version": "7.17.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "f61ba5ea0a55032a55ddbb72cab7d307c1043654"
+                "reference": "bdc7ec11652ca3b67ad5f58cd1c04254f37e6382"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/f61ba5ea0a55032a55ddbb72cab7d307c1043654",
-                "reference": "f61ba5ea0a55032a55ddbb72cab7d307c1043654",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/bdc7ec11652ca3b67ad5f58cd1c04254f37e6382",
+                "reference": "bdc7ec11652ca3b67ad5f58cd1c04254f37e6382",
                 "shasum": ""
             },
             "require": {
@@ -1450,7 +1450,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.17.0"
+                "source": "https://github.com/guzzle/guzzle/tree/7.17.1"
             },
             "funding": [
                 {
@@ -1466,8 +1466,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-22T16:49:11+00:00",
-            "published-time": "2026-11-22T16:50:19+00:00"
+            "time": "2026-12-01T16:50:54+00:00",
+            "published-time": "2026-12-01T16:52:10+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -4039,16 +4039,16 @@
         },
         {
             "name": "roadrunner/roadrunner",
-            "version": "v3.2.0",
+            "version": "v3.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-server/roadrunner.git",
-                "reference": "c8611fbb442cc706d3d0be4cff0d5d3c6759ac84"
+                "reference": "cb761494b43c3cbf954d26e90000b532940ec473"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/c8611fbb442cc706d3d0be4cff0d5d3c6759ac84",
-                "reference": "c8611fbb442cc706d3d0be4cff0d5d3c6759ac84",
+                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/cb761494b43c3cbf954d26e90000b532940ec473",
+                "reference": "cb761494b43c3cbf954d26e90000b532940ec473",
                 "shasum": ""
             },
             "type": "metapackage",
@@ -4076,7 +4076,7 @@
                 "chat": "https://discord.gg/V6EK4he",
                 "docs": "https://docs.roadrunner.dev/",
                 "issues": "https://github.com/roadrunner-server/roadrunner/issues",
-                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.2.0"
+                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.3.1"
             },
             "funding": [
                 {
@@ -4084,8 +4084,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-27T10:38:52+00:00",
-            "published-time": "2026-11-27T10:39:13+00:00"
+            "time": "2026-12-01T21:40:47+00:00",
+            "published-time": "2026-12-01T21:41:07+00:00"
         },
         {
             "name": "roadrunner/worker",
