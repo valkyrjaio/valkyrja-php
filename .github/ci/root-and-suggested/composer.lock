@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2e5832aa91de314a392cde18eaba1c25",
+    "content-hash": "5cebdca705bda90570c66af167b170c2",
     "packages": [
         {
             "name": "psr/container",
@@ -3855,16 +3855,16 @@
         },
         {
             "name": "roadrunner/api-dto",
-            "version": "v2.3.0",
+            "version": "v2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-php/roadrunner-api-dto.git",
-                "reference": "a0ebc756fd34af5f8574e9ce8d3df3d2f885424f"
+                "reference": "5590276b21e24104c2cc0e033e97ed2c74f82cb2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/a0ebc756fd34af5f8574e9ce8d3df3d2f885424f",
-                "reference": "a0ebc756fd34af5f8574e9ce8d3df3d2f885424f",
+                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/5590276b21e24104c2cc0e033e97ed2c74f82cb2",
+                "reference": "5590276b21e24104c2cc0e033e97ed2c74f82cb2",
                 "shasum": ""
             },
             "require": {
@@ -3933,8 +3933,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-14T20:44:03+00:00",
-            "published-time": "2026-11-14T20:44:13+00:00"
+            "time": "2026-12-02T08:03:34+00:00",
+            "published-time": "2026-12-02T08:03:47+00:00"
         },
         {
             "name": "roadrunner/goridge",
