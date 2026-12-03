@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5cebdca705bda90570c66af167b170c2",
+    "content-hash": "6be64742bc57bec53c7b16a02d280642",
     "packages": [
         {
             "name": "psr/container",
@@ -4039,16 +4039,16 @@
         },
         {
             "name": "roadrunner/roadrunner",
-            "version": "v3.3.1",
+            "version": "v3.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-server/roadrunner.git",
-                "reference": "cb761494b43c3cbf954d26e90000b532940ec473"
+                "reference": "ec60a05e86aa79f22237f6c54d8d96cd0b598ad1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/cb761494b43c3cbf954d26e90000b532940ec473",
-                "reference": "cb761494b43c3cbf954d26e90000b532940ec473",
+                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/ec60a05e86aa79f22237f6c54d8d96cd0b598ad1",
+                "reference": "ec60a05e86aa79f22237f6c54d8d96cd0b598ad1",
                 "shasum": ""
             },
             "type": "metapackage",
@@ -4076,7 +4076,7 @@
                 "chat": "https://discord.gg/V6EK4he",
                 "docs": "https://docs.roadrunner.dev/",
                 "issues": "https://github.com/roadrunner-server/roadrunner/issues",
-                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.3.1"
+                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.3.2"
             },
             "funding": [
                 {
@@ -4084,8 +4084,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-01T21:40:47+00:00",
-            "published-time": "2026-12-01T21:41:07+00:00"
+            "time": "2026-12-03T05:51:36+00:00",
+            "published-time": "2026-12-03T05:51:58+00:00"
         },
         {
             "name": "roadrunner/worker",
