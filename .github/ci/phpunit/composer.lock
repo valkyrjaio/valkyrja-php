@@ -1252,16 +1252,16 @@
         },
         {
             "name": "phpunit/phpcov",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpcov.git",
-                "reference": "57aad38d556e7f86b771a879c05c73b71b43c7d4"
+                "reference": "585daf9eabf8f2d8165d77834f024849f73a4ddd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpcov/zipball/57aad38d556e7f86b771a879c05c73b71b43c7d4",
-                "reference": "57aad38d556e7f86b771a879c05c73b71b43c7d4",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpcov/zipball/585daf9eabf8f2d8165d77834f024849f73a4ddd",
+                "reference": "585daf9eabf8f2d8165d77834f024849f73a4ddd",
                 "shasum": ""
             },
             "require": {
@@ -1304,7 +1304,7 @@
             "homepage": "https://github.com/sebastianbergmann/phpcov",
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpcov/issues",
-                "source": "https://github.com/sebastianbergmann/phpcov/tree/13.3.0"
+                "source": "https://github.com/sebastianbergmann/phpcov/tree/13.3.1"
             },
             "funding": [
                 {
@@ -1312,21 +1312,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T04:44:16+00:00",
-            "published-time": "2026-12-04T04:44:41+00:00"
+            "time": "2026-12-04T10:26:49+00:00",
+            "published-time": "2026-12-04T10:27:18+00:00"
         },
         {
             "name": "phpunit/phpunit",
-            "version": "13.5.0",
+            "version": "13.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "cb9a141f02a3c8067286cae219f4514a2ddfd771"
+                "reference": "ede8276846c273958e0ba99365099573ddaa8a39"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/cb9a141f02a3c8067286cae219f4514a2ddfd771",
-                "reference": "cb9a141f02a3c8067286cae219f4514a2ddfd771",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/ede8276846c273958e0ba99365099573ddaa8a39",
+                "reference": "ede8276846c273958e0ba99365099573ddaa8a39",
                 "shasum": ""
             },
             "require": {
@@ -1398,7 +1398,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.0"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.1"
             },
             "funding": [
                 {
@@ -1406,8 +1406,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-04T04:21:11+00:00",
-            "published-time": "2026-12-04T04:27:48+00:00"
+            "time": "2026-12-04T09:37:08+00:00",
+            "published-time": "2026-12-04T09:38:22+00:00"
         },
         {
             "name": "psr/container",
