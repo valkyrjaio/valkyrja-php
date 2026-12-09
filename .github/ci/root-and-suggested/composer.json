@@ -10,8 +10,8 @@
   "require-dev"       : {
     "async-aws/sqs"              : "^2.9.0",
     "filp/whoops"                : "^2.19.4",
-    "firebase/php-jwt"           : "^7.2.3",
-    "google/cloud-pubsub"        : "^2.25.0",
+    "firebase/php-jwt"           : "^7.3.0",
+    "google/cloud-pubsub"        : "^2.26.0",
     "guzzlehttp/guzzle"          : "^7.17.4",
     "league/flysystem"           : "^3.36.0",
     "league/flysystem-aws-s3-v3" : "^3.35.3",
