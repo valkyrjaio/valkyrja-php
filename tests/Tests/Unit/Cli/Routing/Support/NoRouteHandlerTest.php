@@ -31,6 +31,6 @@ final class NoRouteHandlerTest extends TestCase
         $this->expectException(CliRoutingNoRouteHandlerException::class);
         $this->expectExceptionMessage('Route `test` carries no handler');
 
-        (new NoRouteHandler())(self::createStub(ContainerContract::class), $route);
+        new NoRouteHandler()(self::createStub(ContainerContract::class), $route);
     }
 }
