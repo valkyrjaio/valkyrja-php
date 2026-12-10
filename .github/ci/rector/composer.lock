@@ -225,16 +225,16 @@
         },
         {
             "name": "valkyrja/ci-rector",
-            "version": "v26.3.83",
+            "version": "v26.3.84",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-rector-php.git",
-                "reference": "43d1dc730f2dbe871b4850dac0e17e7f1f1e7047"
+                "reference": "ebe3ebf5b5d2a7fb17215c7fee7c92114196d6ff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-rector-php/zipball/43d1dc730f2dbe871b4850dac0e17e7f1f1e7047",
-                "reference": "43d1dc730f2dbe871b4850dac0e17e7f1f1e7047",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-rector-php/zipball/ebe3ebf5b5d2a7fb17215c7fee7c92114196d6ff",
+                "reference": "ebe3ebf5b5d2a7fb17215c7fee7c92114196d6ff",
                 "shasum": ""
             },
             "require": {
@@ -267,10 +267,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-rector-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-rector-php/tree/v26.3.83"
+                "source": "https://github.com/valkyrjaio/ci-rector-php/tree/v26.3.84"
             },
-            "time": "2026-12-08T22:13:49+00:00",
-            "published-time": "2026-12-08T22:13:59+00:00"
+            "time": "2026-12-10T01:17:29+00:00",
+            "published-time": "2026-12-10T01:17:37+00:00"
         }
     ],
     "aliases": [],
