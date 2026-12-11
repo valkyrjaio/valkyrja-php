@@ -136,4 +136,19 @@ final class ReflectorTest extends TestCase
 
         self::assertSame(['container' => ContainerContract::class], $dependencies);
     }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testGetDependenciesSkipsParametersWithoutANamedType(): void
+    {
+        $reflector = new Reflector();
+
+        $reflection   = $reflector->forClosure(
+            static fn ($untyped, ContainerContract|Reflector $union, ContainerContract $container): null => null
+        );
+        $dependencies = $reflector->getDependencies($reflection);
+
+        self::assertSame(['container' => ContainerContract::class], $dependencies);
+    }
 }

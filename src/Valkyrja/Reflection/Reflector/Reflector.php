@@ -30,7 +30,6 @@ use Valkyrja\Reflection\Throwable\Exception\ReflectionInvalidClassConstantExcept
 use function class_exists;
 use function interface_exists;
 use function is_a;
-use function is_string;
 
 class Reflector implements ReflectorContract
 {
@@ -184,13 +183,11 @@ class Reflector implements ReflectorContract
      */
     protected function determineIfParameterIsADependency(ReflectionType|null $type = null): bool
     {
-        return // The type is a ReflectionNamedType
-            $type instanceof ReflectionNamedType
-            // The name is valid
-            && ($name = $type->getName())
-            // The name is a string
-            && is_string($name)
-            && $this->determineStringIsValidClass($type, $name);
+        if (! $type instanceof ReflectionNamedType) {
+            return false;
+        }
+
+        return $this->determineStringIsValidClass($type, $type->getName());
     }
 
     /**
