@@ -7,7 +7,7 @@ run-name: "Restore ${{ github.ref_name }} from ${{ github.ref_name }}-backup"
 
 jobs:
   restore:
-    uses: valkyrjaio/.github/.github/workflows/_restore-branch-from-backup.yml@94b253d8c095803d4355c60824544e7b39d5d827
+    uses: valkyrjaio/.github/.github/workflows/_restore-branch-from-backup.yml@1cebb5cab46f3d8a645b28c1b8d5dc9988335569
     permissions:
       contents: write
     secrets:
