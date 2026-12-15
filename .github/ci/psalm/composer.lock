@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "02e5ab87ff33847ba7ebf3a19345feb0",
+    "content-hash": "4e6b4af2163a4b64f0f2ebf0b0979498",
     "packages": [],
     "packages-dev": [
         {
@@ -914,16 +914,16 @@
         },
         {
             "name": "composer/semver",
-            "version": "3.6.0",
+            "version": "3.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/semver.git",
-                "reference": "d92543b7ede9c4ec6b59853cefb061e39866d2cf"
+                "reference": "043e838aba4411bd027634927a363aede5cf6c0e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/semver/zipball/d92543b7ede9c4ec6b59853cefb061e39866d2cf",
-                "reference": "d92543b7ede9c4ec6b59853cefb061e39866d2cf",
+                "url": "https://api.github.com/repos/composer/semver/zipball/043e838aba4411bd027634927a363aede5cf6c0e",
+                "reference": "043e838aba4411bd027634927a363aede5cf6c0e",
                 "shasum": ""
             },
             "require": {
@@ -975,7 +975,7 @@
             "support": {
                 "irc": "ircs://irc.libera.chat:6697/composer",
                 "issues": "https://github.com/composer/semver/issues",
-                "source": "https://github.com/composer/semver/tree/3.6.0"
+                "source": "https://github.com/composer/semver/tree/3.6.1"
             },
             "funding": [
                 {
@@ -987,8 +987,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-29T09:13:34+00:00",
-            "published-time": "2026-10-29T09:14:11+00:00"
+            "time": "2026-12-14T15:35:00+00:00",
+            "published-time": "2026-12-14T15:37:02+00:00"
         },
         {
             "name": "composer/xdebug-handler",
@@ -3308,16 +3308,16 @@
         },
         {
             "name": "valkyrja/ci-psalm",
-            "version": "v26.3.108",
+            "version": "v26.3.109",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-psalm-php.git",
-                "reference": "583018b5f19ee889e815d89600e2cb882de622f8"
+                "reference": "a0c60cebf7080349e28b32956ce83ac9da031e70"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-psalm-php/zipball/583018b5f19ee889e815d89600e2cb882de622f8",
-                "reference": "583018b5f19ee889e815d89600e2cb882de622f8",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-psalm-php/zipball/a0c60cebf7080349e28b32956ce83ac9da031e70",
+                "reference": "a0c60cebf7080349e28b32956ce83ac9da031e70",
                 "shasum": ""
             },
             "require": {
@@ -3349,10 +3349,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-psalm-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-psalm-php/tree/v26.3.108"
+                "source": "https://github.com/valkyrjaio/ci-psalm-php/tree/v26.3.109"
             },
-            "time": "2026-12-14T02:19:21+00:00",
-            "published-time": "2026-12-14T02:19:30+00:00"
+            "time": "2026-12-15T08:13:47+00:00",
+            "published-time": "2026-12-15T08:14:37+00:00"
         },
         {
             "name": "vimeo/psalm",
