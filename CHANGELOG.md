@@ -1,6 +1,12 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/valkyrja/compare/v26.24.6...26.x)
+## [Unreleased](https://github.com/valkyrjaio/valkyrja/compare/v26.24.7...26.x)
+
+## [v26.24.7](https://github.com/valkyrjaio/valkyrja/compare/v26.24.6...v26.24.7) - 2026-12-15
+
+* [Workflow] ci: Update .github workflow refs to v26.27.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1423
+* [Workflow] ci: Update .github workflow refs to v26.28.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1427
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1422
 
 ## [v26.24.6](https://github.com/valkyrjaio/valkyrja/compare/v26.24.5...v26.24.6) - 2026-12-13
 
