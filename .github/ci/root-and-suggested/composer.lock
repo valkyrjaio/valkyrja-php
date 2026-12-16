@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b092c0a0c2743dbc506d95f18ad7224d",
+    "content-hash": "98bdf61921ccef7c38f6f5e250f45f52",
     "packages": [
         {
             "name": "psr/container",
@@ -3855,16 +3855,16 @@
         },
         {
             "name": "roadrunner/api-dto",
-            "version": "v2.5.0",
+            "version": "v2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-php/roadrunner-api-dto.git",
-                "reference": "c8491b43893183972bd87fdd5740cfc51c47397a"
+                "reference": "5d3f6089162ef39b017d349be4850589e9d91d60"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/c8491b43893183972bd87fdd5740cfc51c47397a",
-                "reference": "c8491b43893183972bd87fdd5740cfc51c47397a",
+                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/5d3f6089162ef39b017d349be4850589e9d91d60",
+                "reference": "5d3f6089162ef39b017d349be4850589e9d91d60",
                 "shasum": ""
             },
             "require": {
@@ -3921,7 +3921,7 @@
                 "temporal"
             ],
             "support": {
-                "chat": "https://discord.gg/V6EK4he",
+                "chat": "https://discord.gg/spiralphp",
                 "docs": "https://docs.roadrunner.dev",
                 "forum": "https://forum.roadrunner.dev",
                 "issues": "https://github.com/roadrunner-server/roadrunner/issues",
@@ -3933,8 +3933,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-11T10:44:00+00:00",
-            "published-time": "2026-12-11T10:44:11+00:00"
+            "time": "2026-12-16T17:23:09+00:00",
+            "published-time": "2026-12-16T17:23:22+00:00"
         },
         {
             "name": "roadrunner/goridge",
