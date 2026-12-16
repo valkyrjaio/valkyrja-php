@@ -2889,16 +2889,16 @@
         },
         {
             "name": "valkyrja/ci-phpcsfixer",
-            "version": "v26.4.108",
+            "version": "v26.4.109",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpcsfixer-php.git",
-                "reference": "d084f5de1838c52a76bc72e38413b7092dd9f862"
+                "reference": "a56b03566534ab9b4f4d41e6b851d36e062e2574"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcsfixer-php/zipball/d084f5de1838c52a76bc72e38413b7092dd9f862",
-                "reference": "d084f5de1838c52a76bc72e38413b7092dd9f862",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcsfixer-php/zipball/a56b03566534ab9b4f4d41e6b851d36e062e2574",
+                "reference": "a56b03566534ab9b4f4d41e6b851d36e062e2574",
                 "shasum": ""
             },
             "require": {
@@ -2930,10 +2930,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpcsfixer-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpcsfixer-php/tree/v26.4.108"
+                "source": "https://github.com/valkyrjaio/ci-phpcsfixer-php/tree/v26.4.109"
             },
-            "time": "2026-12-15T08:15:14+00:00",
-            "published-time": "2026-12-15T08:15:24+00:00"
+            "time": "2026-12-16T20:09:55+00:00",
+            "published-time": "2026-12-16T20:13:02+00:00"
         }
     ],
     "aliases": [],
