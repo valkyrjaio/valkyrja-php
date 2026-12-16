@@ -10,7 +10,7 @@
   "require-dev"       : {
     "async-aws/sqs"              : "^2.9.0",
     "filp/whoops"                : "^2.19.5",
-    "firebase/php-jwt"           : "^7.3.0",
+    "firebase/php-jwt"           : "^7.3.1",
     "google/cloud-pubsub"        : "^2.26.0",
     "guzzlehttp/guzzle"          : "^7.19.0",
     "league/flysystem"           : "^3.36.0",
@@ -23,7 +23,7 @@
     "phpmailer/phpmailer"        : "^7.5.0",
     "predis/predis"              : "^3.8.1",
     "pusher/pusher-php-server"   : "^7.3.0",
-    "spiral/roadrunner-http"     : "^4.2.2",
+    "spiral/roadrunner-http"     : "^4.2.3",
     "twig/twig"                  : "^3.31.1",
     "vonage/client-core"         : "^4.15.0"
   },
