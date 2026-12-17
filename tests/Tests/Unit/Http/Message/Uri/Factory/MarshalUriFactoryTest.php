@@ -17,9 +17,9 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Uri\Data\HostPortAccumulator;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\MarshalUriFactory;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class MarshalUriFactoryTest extends TestCase
 {

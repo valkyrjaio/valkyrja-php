@@ -27,9 +27,9 @@ use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_filter;
 use function array_key_exists;
@@ -46,7 +46,7 @@ final class ResponseTest extends TestCase
     use VectorTrait;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideConstructVectors(): array
     {
@@ -54,7 +54,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateVectors(): array
     {
@@ -62,7 +62,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideSendHeadersVectors(): array
     {
@@ -70,7 +70,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideSendHttpLineVectors(): array
     {
@@ -78,7 +78,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithBodyVectors(): array
     {
@@ -86,7 +86,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithCookieVectors(): array
     {
@@ -94,7 +94,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithProtocolVersionVectors(): array
     {
@@ -102,7 +102,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithReasonPhraseVectors(): array
     {
@@ -110,7 +110,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithStatusCodeVectors(): array
     {
@@ -118,7 +118,7 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithoutCookieVectors(): array
     {

@@ -32,9 +32,9 @@ use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamSeekExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamTellExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamWriteExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function count;
 use function is_array;

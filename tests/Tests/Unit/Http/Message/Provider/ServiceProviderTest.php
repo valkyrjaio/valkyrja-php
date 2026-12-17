@@ -18,8 +18,8 @@ use Valkyrja\Http\Message\Provider\HttpMessageServiceProvider;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\Http\Message\Response\Factory\ResponseFactory;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 use function array_keys;
 use function array_map;
@@ -35,7 +35,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     protected static string $provider = HttpMessageServiceProvider::class;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function providePublishersVectors(): array
     {

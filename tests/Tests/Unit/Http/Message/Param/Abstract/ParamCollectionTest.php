@@ -17,9 +17,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Tests\Fixtures\Http\Message\Param\Abstract\ParamCollectionFixture;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
 use function is_array;

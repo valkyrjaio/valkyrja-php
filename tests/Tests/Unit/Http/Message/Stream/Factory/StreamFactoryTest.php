@@ -26,9 +26,9 @@ use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamStreamWriteExcept
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnreadableStreamException;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnseekableStreamException;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnwritableStreamException;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function fclose;
 use function fopen;

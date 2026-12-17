@@ -17,9 +17,9 @@ use ReflectionClass;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Message\Provider\HttpMessageServiceProvider;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
 use function array_values;
@@ -32,7 +32,7 @@ final class ComponentProviderTest extends TestCase
     use VectorTrait;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetComponentProvidersVectors(): array
     {
@@ -40,7 +40,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetContainerProvidersVectors(): array
     {
@@ -48,7 +48,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetEventProvidersVectors(): array
     {
@@ -56,7 +56,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetCliProvidersVectors(): array
     {
@@ -64,7 +64,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetHttpProvidersVectors(): array
     {
@@ -72,7 +72,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetQueueProvidersVectors(): array
     {
@@ -80,7 +80,7 @@ final class ComponentProviderTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetGrpcProvidersVectors(): array
     {

@@ -22,9 +22,9 @@ use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\ResponseFactory;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_key_exists;
 use function array_map;
@@ -40,7 +40,7 @@ final class ResponseFactoryTest extends TestCase
     use VectorTrait;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateResponseVectors(): array
     {
@@ -48,7 +48,7 @@ final class ResponseFactoryTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateTextResponseVectors(): array
     {
@@ -56,7 +56,7 @@ final class ResponseFactoryTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateJsonResponseVectors(): array
     {
@@ -64,7 +64,7 @@ final class ResponseFactoryTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateJsonpResponseVectors(): array
     {
@@ -72,7 +72,7 @@ final class ResponseFactoryTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateRedirectResponseVectors(): array
     {

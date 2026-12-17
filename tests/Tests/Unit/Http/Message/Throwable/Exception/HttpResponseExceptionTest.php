@@ -19,9 +19,9 @@ use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_key_exists;
 
@@ -30,7 +30,7 @@ final class HttpResponseExceptionTest extends TestCase
     use VectorTrait;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideConstructVectors(): array
     {

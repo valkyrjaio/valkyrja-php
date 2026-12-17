@@ -15,9 +15,9 @@ namespace Valkyrja\Tests\Unit\Http\Message\Header\Value\Component;
 use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function json_encode;
 

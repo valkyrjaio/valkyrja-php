@@ -15,9 +15,9 @@ namespace Valkyrja\Tests\Unit\Http\Message\Enum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Enum\StatusText;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Enum\Support\Enumerable;
 
 use function constant;

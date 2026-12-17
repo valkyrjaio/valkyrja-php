@@ -23,9 +23,9 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\JsonResponse;
 use Valkyrja\Http\Message\Response\Throwable\Exception\HttpRequestInvalidJsonCallbackException;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_key_exists;
 use function array_map;
@@ -42,7 +42,7 @@ final class JsonResponseTest extends TestCase
     protected const string JSON_AS_TEXT = '{"test":["foo","bar"]}';
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideConstructVectors(): array
     {
@@ -50,7 +50,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideCreateFromDataVectors(): array
     {
@@ -58,7 +58,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideGetBodyAsJsonVectors(): array
     {
@@ -66,7 +66,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithCallbackVectors(): array
     {
@@ -74,7 +74,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithJsonAsBodyVectors(): array
     {
@@ -82,7 +82,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithStatusCodeVectors(): array
     {
@@ -90,7 +90,7 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideWithoutCallbackVectors(): array
     {

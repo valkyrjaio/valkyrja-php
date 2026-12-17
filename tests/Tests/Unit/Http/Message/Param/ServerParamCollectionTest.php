@@ -18,9 +18,9 @@ use stdClass;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Http\Message\Param\Contract\ServerParamCollectionContract;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
 use function is_array;

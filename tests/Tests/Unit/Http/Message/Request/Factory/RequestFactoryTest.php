@@ -25,9 +25,9 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
 use function array_values;
@@ -39,7 +39,7 @@ final class RequestFactoryTest extends TestCase
     use VectorTrait;
 
     /**
-     * @return array<string, array{0: array<string, mixed>}>
+     * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideFromGlobalsVectors(): array
     {
@@ -297,7 +297,7 @@ final class RequestFactoryTest extends TestCase
     public function testFromGlobalsVectors(array $case): void
     {
         self::assertVector($case, static function (array $input): array {
-            $request = RequestFactory::fromGlobals(server: $input['server']);
+            $request = RequestFactory::fromGlobals(server: $input['server'], query: [], body: [], cookies: [], files: []);
             $uri     = $request->getUri();
 
             return [
