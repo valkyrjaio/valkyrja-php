@@ -1797,16 +1797,23 @@ Static factories convert in the other direction: `PsrStreamFactory`,
 `PsrHeaderFactory` and `PsrUploadedFileFactory` convert both ways.
 
 `PsrRequestFactory::fromPsr()` flattens the PSR query, parsed body, and cookies
-into bracket names, and each value must be a scalar. A null or another
-non-scalar value throws an `InvalidArgumentException`. A PSR-15 middleware that
-decodes a JSON body into the parsed body can give a null value, so convert that
-value before the request reaches the bridge:
+into bracket names. Each value must be a scalar. A null or any other non-scalar
+value throws PHP's `InvalidArgumentException`.
+
+A PSR-15 middleware that decodes a JSON body can put a null in the parsed body.
+Replace each null before the request reaches the bridge:
 
 ```php
-// A null cannot go in a form value, so write it as an empty string.
-$psrRequest = $psrRequest->withParsedBody(
-    array_map(static fn (mixed $value): mixed => $value ?? '', $psrRequest->getParsedBody())
-);
+$parsedBody = $psrRequest->getParsedBody();
+
+if (is_array($parsedBody)) {
+    // A form value cannot be null, so write each null as an empty string.
+    array_walk_recursive($parsedBody, static function (mixed &$value): void {
+        $value ??= '';
+    });
+
+    $psrRequest = $psrRequest->withParsedBody($parsedBody);
+}
 ```
 
 `Http\Server\Psr\RequestHandler` bridges PSR-15. Its `handle()` method converts
