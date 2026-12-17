@@ -448,9 +448,11 @@ final class UploadedFileTest extends TestCase
             return self::runInVectorDirectory(static function (string $directory) use ($input): array {
                 $file = self::createVectorUploadedFile($input, self::createVectorStream($input));
 
-                self::runVectorSteps($file, self::resolveVectorTargets($input['steps'] ?? [], $directory));
+                $steps = self::resolveVectorTargets($input['steps'] ?? [], $directory);
 
-                $content = $file->getStream()->__toString();
+                // A case with steps ends in the getStream call itself, so the last result is the stream.
+                $stream  = $steps !== [] ? self::runVectorSteps($file, $steps)[count($steps) - 1] : $file->getStream();
+                $content = (string) $stream;
                 $source  = $input['file'] ?? null;
 
                 return [
