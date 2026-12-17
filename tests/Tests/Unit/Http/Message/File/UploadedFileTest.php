@@ -450,8 +450,12 @@ final class UploadedFileTest extends TestCase
 
                 $steps = self::resolveVectorTargets($input['steps'] ?? [], $directory);
 
-                // A case with steps ends in the getStream call itself, so the last result is the stream.
-                $stream  = $steps !== [] ? self::runVectorSteps($file, $steps)[count($steps) - 1] : $file->getStream();
+                $results = self::runVectorSteps($file, $steps);
+
+                // A case whose last step is getStream already holds the stream, so the operation runs once.
+                $stream  = $steps !== [] && $steps[count($steps) - 1]['call'] === 'getStream'
+                    ? $results[count($results) - 1]
+                    : $file->getStream();
                 $content = (string) $stream;
                 $source  = $input['file'] ?? null;
 
