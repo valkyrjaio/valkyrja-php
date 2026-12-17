@@ -30,10 +30,11 @@ use Valkyrja\Tests\Fixtures\Http\Message\File\InvalidUploadedFileExceptionFixtur
 use Valkyrja\Tests\Fixtures\Http\Message\File\MoveFailureExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\MoveUploadedFileFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\UnableToWriteFileExceptionFixture;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_key_exists;
 use function constant;
 use function count;
 use function file_get_contents;
@@ -113,17 +114,20 @@ final class UploadedFileTest extends TestCase
      */
     private static function createVectorUploadedFile(array $input, Stream|null $stream): UploadedFile
     {
-        /** @var string|null $file */
-        $file = $input['file'] ?? null;
+        // Pass only the arguments the case names, so an omitted one takes the constructor's own default.
+        $args = $stream !== null ? ['stream' => $stream] : [];
 
-        return new UploadedFile(
-            file: $file,
-            stream: $stream,
-            uploadError: constant(UploadError::class . '::' . (string) ($input['error'] ?? 'OK')),
-            size: (int) ($input['size'] ?? 0),
-            fileName: (string) ($input['fileName'] ?? ''),
-            mediaType: (string) ($input['mediaType'] ?? '')
-        );
+        foreach (['file' => 'file', 'size' => 'size', 'fileName' => 'fileName', 'mediaType' => 'mediaType'] as $key => $name) {
+            if (array_key_exists($key, $input)) {
+                $args[$name] = $input[$key];
+            }
+        }
+
+        if (array_key_exists('error', $input)) {
+            $args['uploadError'] = constant(UploadError::class . '::' . $input['error']);
+        }
+
+        return new UploadedFile(...$args);
     }
 
     /**

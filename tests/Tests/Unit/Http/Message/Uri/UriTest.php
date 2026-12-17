@@ -20,9 +20,11 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPathException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_key_exists;
 
 final class UriTest extends TestCase
 {
@@ -177,16 +179,20 @@ final class UriTest extends TestCase
      */
     private static function createVectorUri(array $input): Uri
     {
-        return new Uri(
-            scheme: Scheme::from((string) ($input['scheme'] ?? '')),
-            username: (string) ($input['username'] ?? ''),
-            password: (string) ($input['password'] ?? ''),
-            host: (string) ($input['host'] ?? ''),
-            port: (int) ($input['port'] ?? 0),
-            path: (string) ($input['path'] ?? ''),
-            query: (string) ($input['query'] ?? ''),
-            fragment: (string) ($input['fragment'] ?? ''),
-        );
+        // Pass only the arguments the case names, so an omitted one takes the constructor's own default.
+        $args = [];
+
+        foreach (['username', 'password', 'host', 'port', 'path', 'query', 'fragment'] as $name) {
+            if (array_key_exists($name, $input)) {
+                $args[$name] = $input[$name];
+            }
+        }
+
+        if (array_key_exists('scheme', $input)) {
+            $args['scheme'] = Scheme::from($input['scheme']);
+        }
+
+        return new Uri(...$args);
     }
 
     /**
