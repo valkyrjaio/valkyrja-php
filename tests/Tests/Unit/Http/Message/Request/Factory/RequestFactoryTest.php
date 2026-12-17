@@ -297,7 +297,16 @@ final class RequestFactoryTest extends TestCase
     public function testFromGlobalsVectors(array $case): void
     {
         self::assertVector($case, static function (array $input): array {
-            $request = RequestFactory::fromGlobals(server: $input['server'], query: [], body: [], cookies: [], files: []);
+            // The factory reads the Cookie header only when no cookies are passed, so clear the global it would fall back to.
+            $cookies  = $_COOKIE;
+            $_COOKIE  = [];
+
+            try {
+                $request = RequestFactory::fromGlobals(server: $input['server'], query: [], body: [], files: []);
+            } finally {
+                $_COOKIE = $cookies;
+            }
+
             $uri     = $request->getUri();
 
             return [
