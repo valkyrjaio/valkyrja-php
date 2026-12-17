@@ -21,6 +21,8 @@ use function basename;
 use function copy;
 use function count;
 use function dirname;
+use function escapeshellarg;
+use function exec;
 use function explode;
 use function file_get_contents;
 use function getenv;
@@ -29,6 +31,7 @@ use function in_array;
 use function is_array;
 use function is_dir;
 use function is_file;
+use function is_string;
 use function json_decode;
 use function mkdir;
 use function register_shutdown_function;
@@ -127,6 +130,29 @@ final class VectorLoaderFixture
     private static function listOf(mixed $value): array
     {
         return is_array($value) ? $value : [];
+    }
+
+    /**
+     * Get the architecture revision that the manifest pins.
+     */
+    public function getPinnedRevision(): string
+    {
+        $vectors = $this->readJson($this->manifestPath)['vectors'] ?? '';
+
+        return is_string($vectors) ? $vectors : '';
+    }
+
+    /**
+     * Get the revision of the architecture checkout, or null when the checkout is not a git checkout.
+     */
+    public function getCheckoutRevision(): string|null
+    {
+        $output = [];
+        $status = 0;
+
+        exec('git -C ' . escapeshellarg($this->architecturePath) . ' rev-parse HEAD 2>/dev/null', $output, $status);
+
+        return $status === 0 && isset($output[0]) ? $output[0] : null;
     }
 
     /**
