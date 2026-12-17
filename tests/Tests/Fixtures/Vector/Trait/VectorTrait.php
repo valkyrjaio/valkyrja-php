@@ -13,12 +13,18 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Vector\Trait;
 
 use Closure;
+use Error;
+use LogicException;
+use PHPUnit\Framework\ExpectationFailedException;
 use ReflectionClass;
 use Throwable;
+use TypeError;
+use ValueError;
 
 use function array_is_list;
 use function array_key_exists;
 use function array_map;
+use function count;
 use function is_array;
 use function ksort;
 use function var_export;
@@ -43,7 +49,11 @@ trait VectorTrait
         try {
             self::assertVectorCase($case, $run);
         } catch (Throwable $throwable) {
-            self::markTestIncomplete('Gap: parity.json does not declare this component. ' . $throwable->getMessage());
+            $diff = $throwable instanceof ExpectationFailedException
+                ? (string) $throwable->getComparisonFailure()?->getDiff()
+                : '';
+
+            self::markTestIncomplete('Gap: parity.json does not declare this component. ' . $throwable->getMessage() . $diff);
         }
     }
 
@@ -59,9 +69,21 @@ trait VectorTrait
     {
         $results = [];
 
-        foreach ($steps as $step) {
-            $call   = $step['call'] === 'toString' ? '__toString' : $step['call'];
-            $result = $object->{$call}(...($step['args'] ?? []));
+        $last = count($steps) - 1;
+
+        foreach ($steps as $index => $step) {
+            $call = $step['call'] === 'toString' ? '__toString' : $step['call'];
+
+            try {
+                $result = $object->{$call}(...($step['args'] ?? []));
+            } catch (Throwable $throwable) {
+                // A throws or fails case applies to the last step only, so an earlier throw is a failure of its own.
+                if ($index === $last) {
+                    throw $throwable;
+                }
+
+                throw new LogicException("Step $index `{$step['call']}` threw " . $throwable::class . ' before the last step', 0, $throwable);
+            }
 
             $results[] = $project !== null ? $project($step['call'], $result) : $result;
         }
@@ -98,8 +120,11 @@ trait VectorTrait
         if (($case['fails'] ?? false) === true) {
             try {
                 $result = $run($input);
-            } catch (Throwable) {
-                self::assertTrue(true);
+            } catch (Throwable $throwable) {
+                self::assertFalse(
+                    self::isConsumerError($throwable),
+                    'The test itself failed, not the operation: ' . $throwable->getMessage()
+                );
 
                 return;
             }
@@ -115,6 +140,19 @@ trait VectorTrait
         }
 
         self::assertSame(self::normalizeVector($expected), self::normalizeVector($actual));
+    }
+
+    /**
+     * Report whether a throwable comes from the test rather than from the operation under test.
+     */
+    private static function isConsumerError(Throwable $throwable): bool
+    {
+        // A type error and a value error are how PHP rejects an input the contract does not allow.
+        if ($throwable instanceof TypeError || $throwable instanceof ValueError) {
+            return false;
+        }
+
+        return $throwable instanceof Error || $throwable::class === LogicException::class;
     }
 
     /**
