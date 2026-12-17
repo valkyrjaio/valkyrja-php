@@ -34,6 +34,7 @@ use function is_file;
 use function is_string;
 use function json_decode;
 use function mkdir;
+use function realpath;
 use function register_shutdown_function;
 use function rmdir;
 use function sort;
@@ -143,16 +144,28 @@ final class VectorLoaderFixture
     }
 
     /**
-     * Get the revision of the architecture checkout, or null when the checkout is not a git checkout.
+     * Get the revision of the architecture checkout, or null when the checkout is not a git checkout of its own.
      */
     public function getCheckoutRevision(): string|null
     {
-        $output = [];
-        $status = 0;
+        // A copy inside another repository would report that repository's revision, so the top level must be the checkout.
+        $topLevel = $this->runGit('rev-parse --show-toplevel');
 
-        exec('git -C ' . escapeshellarg($this->architecturePath) . ' rev-parse HEAD 2>/dev/null', $output, $status);
+        if ($topLevel === null || realpath($topLevel[0] ?? '') !== realpath($this->architecturePath)) {
+            return null;
+        }
 
-        return $status === 0 && isset($output[0]) ? $output[0] : null;
+        return $this->runGit('rev-parse HEAD')[0] ?? null;
+    }
+
+    /**
+     * Get the paths that differ from the checkout's revision.
+     *
+     * @return list<string>
+     */
+    public function getCheckoutChanges(): array
+    {
+        return $this->runGit('status --porcelain') ?? [];
     }
 
     /**
@@ -199,6 +212,21 @@ final class VectorLoaderFixture
         sort($operations);
 
         return $operations;
+    }
+
+    /**
+     * Run a git command in the architecture checkout, and get its output lines, or null when the command fails.
+     *
+     * @return list<string>|null
+     */
+    private function runGit(string $arguments): array|null
+    {
+        $output = [];
+        $status = 0;
+
+        exec('git -C ' . escapeshellarg($this->architecturePath) . ' ' . $arguments . ' 2>/dev/null', $output, $status);
+
+        return $status === 0 ? array_values($output) : null;
     }
 
     /**

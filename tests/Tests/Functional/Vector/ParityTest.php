@@ -84,6 +84,11 @@ final class ParityTest extends TestCase
             $revision,
             'The architecture checkout is not at the revision that parity.json pins, so the vectors may differ from CI.'
         );
+        self::assertSame(
+            [],
+            $loader->getCheckoutChanges(),
+            'The architecture checkout has local changes, so the vectors may differ from CI.'
+        );
     }
 
     public function testManifestDeclaresOnlyKnownComponents(): void
