@@ -32,8 +32,16 @@ final class CookieFactoryTest extends TestCase
         $singleString = CookieFactory::convertCookieArrayToHeaderString($single);
         $multiString  = CookieFactory::convertCookieArrayToHeaderString($multi);
 
-        self::assertSame($single, CookieFactory::parseCookieHeader($singleString));
-        self::assertSame($multi, CookieFactory::parseCookieHeader($multiString));
+        self::assertSame(['test' => ['foo']], CookieFactory::parseCookieHeader($singleString));
+        self::assertSame(['test' => ['foo'], 'test2' => ['bar']], CookieFactory::parseCookieHeader($multiString));
+    }
+
+    public function testParseCookieHeaderKeepsARepeatedName(): void
+    {
+        self::assertSame(
+            ['sid' => ['first', 'second'], 'theme' => ['dark']],
+            CookieFactory::parseCookieHeader('sid=first; theme=dark; sid=second')
+        );
     }
 
     public function testConvertCookieArrayToHeaderString(): void

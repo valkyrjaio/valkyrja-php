@@ -12,22 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Param;
 
-use Override;
-use Valkyrja\Http\Message\Param\Abstract\ParamCollection;
+use Valkyrja\Http\Message\Param\Abstract\ListParamCollection;
 use Valkyrja\Http\Message\Param\Contract\CookieParamCollectionContract;
 
-/**
- * @extends ParamCollection<non-empty-string, string>
- */
-class CookieParamCollection extends ParamCollection implements CookieParamCollectionContract
+class CookieParamCollection extends ListParamCollection implements CookieParamCollectionContract
 {
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function get(string|int $key): string
-    {
-        return $this->params[$key]
-            ?? '';
-    }
 }

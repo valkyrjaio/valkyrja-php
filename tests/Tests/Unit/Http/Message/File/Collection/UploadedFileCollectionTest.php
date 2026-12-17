@@ -12,10 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Collection;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 use Valkyrja\Http\Message\File\Collection\Contract\UploadedFileCollectionContract;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
 use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
-use Valkyrja\Http\Message\File\Throwable\Exception\Abstract\UploadedFileInvalidArgumentException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidKeyException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidParamException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -28,11 +29,30 @@ final class UploadedFileCollectionTest extends TestCase
 
     protected UploadedFileContract $file2;
 
+    protected UploadedFileContract $file3;
+
+    /**
+     * @return array<string, array{0: array<array-key, mixed>, 1: string}>
+     */
+    public static function invalidFilesProvider(): array
+    {
+        return [
+            'a file that is not in a list' => [['avatar' => new stdClass()], 'Files must be a non-empty list of UploadedFileContract instances'],
+            'an empty list'                => [['avatar' => []], 'Files must be a non-empty list of UploadedFileContract instances'],
+            'a map of files'               => [['avatar' => ['a' => new stdClass()]], 'Files must be a non-empty list of UploadedFileContract instances'],
+            'a value that is not a file'   => [['avatar' => [new stdClass()]], 'File must be an UploadedFileContract instance'],
+        ];
+    }
+
     protected function setUp(): void
     {
         $this->file     = self::createStub(UploadedFileContract::class);
         $this->file2    = self::createStub(UploadedFileContract::class);
-        $this->fileData = new UploadedFileCollection(['avatar' => $this->file, 'document' => $this->file2]);
+        $this->file3    = self::createStub(UploadedFileContract::class);
+        $this->fileData = new UploadedFileCollection([
+            'avatar' => [$this->file],
+            'docs[]' => [$this->file2, $this->file3],
+        ]);
     }
 
     public function testInstanceOfContract(): void
@@ -42,213 +62,135 @@ final class UploadedFileCollectionTest extends TestCase
 
     public function testConstructorWithNoFiles(): void
     {
-        $fileData = new UploadedFileCollection();
-
-        self::assertEmpty($fileData->getAll());
+        self::assertSame([], new UploadedFileCollection()->getAll());
     }
 
-    public function testConstructorWithFiles(): void
+    public function testGetReturnsTheFirstFile(): void
     {
         self::assertSame($this->file, $this->fileData->get('avatar'));
-        self::assertSame($this->file2, $this->fileData->get('document'));
+        self::assertSame($this->file2, $this->fileData->get('docs[]'));
     }
 
-    public function testConstructorWithNestedFileData(): void
+    public function testGetThrowsForAMissingName(): void
     {
-        $nested   = new UploadedFileCollection(['inner' => $this->file]);
-        $fileData = new UploadedFileCollection(['nested' => $nested]);
+        $this->expectException(UploadedFileInvalidKeyException::class);
+        $this->expectExceptionMessage("The provided key 'missing' does not exist in the collection");
 
-        self::assertSame($nested, $fileData->get('nested'));
+        $this->fileData->get('missing');
     }
 
-    public function testHasFileReturnsTrue(): void
+    public function testGetValuesReturnsEveryFileInOrder(): void
+    {
+        self::assertSame([$this->file2, $this->file3], $this->fileData->getValues('docs[]'));
+    }
+
+    public function testGetValuesReturnsAnEmptyListForAMissingName(): void
+    {
+        self::assertSame([], $this->fileData->getValues('missing'));
+    }
+
+    public function testHas(): void
     {
         self::assertTrue($this->fileData->has('avatar'));
-        self::assertTrue($this->fileData->has('document'));
+        self::assertFalse($this->fileData->has('missing'));
     }
 
-    public function testHasFileReturnsFalse(): void
+    public function testGetAll(): void
     {
-        self::assertFalse($this->fileData->has('nonexistent'));
+        self::assertSame(
+            ['avatar' => [$this->file], 'docs[]' => [$this->file2, $this->file3]],
+            $this->fileData->getAll()
+        );
     }
 
-    public function testGetFileReturnsFile(): void
+    public function testGetOnly(): void
     {
-        self::assertSame($this->file, $this->fileData->get('avatar'));
+        self::assertSame(['avatar' => [$this->file]], $this->fileData->getOnly('avatar', 'missing'));
     }
 
-    public function testGetFileReturnsThrowsForMissing(): void
+    public function testGetAllExcept(): void
     {
-        $key = 'nonexistent';
-
-        $this->expectException(UploadedFileInvalidKeyException::class);
-        $this->expectExceptionMessage("The provided key '$key' does not exist in the collection");
-
-        $this->fileData->get($key);
+        self::assertSame(['docs[]' => [$this->file2, $this->file3]], $this->fileData->getAllExcept('avatar'));
     }
 
-    public function testGetFiles(): void
+    public function testGetOnlyAndGetAllExceptMatchANumericName(): void
     {
-        $files = $this->fileData->getAll();
+        $fileData = new UploadedFileCollection(['0' => [$this->file], '123' => [$this->file2]]);
 
-        self::assertCount(2, $files);
-        self::assertSame($this->file, $files['avatar']);
-        self::assertSame($this->file2, $files['document']);
+        self::assertSame([123 => [$this->file2]], $fileData->getOnly('123'));
+        self::assertSame([123 => [$this->file2]], $fileData->getAllExcept(0));
     }
 
-    public function testOnlyFiles(): void
+    public function testWithReplacesTheCollection(): void
     {
-        $only = $this->fileData->getOnly('avatar');
-
-        self::assertCount(1, $only);
-        self::assertSame($this->file, $only['avatar']);
-        self::assertArrayNotHasKey('document', $only);
-    }
-
-    public function testOnlyFilesWithMultipleNames(): void
-    {
-        $fileMock3 = self::createStub(UploadedFileContract::class);
-        $fileData  = new UploadedFileCollection(['a' => $this->file, 'b' => $this->file2, 'c' => $fileMock3]);
-        $only      = $fileData->getOnly('a', 'c');
-
-        self::assertCount(2, $only);
-        self::assertSame($this->file, $only['a']);
-        self::assertSame($fileMock3, $only['c']);
-        self::assertArrayNotHasKey('b', $only);
-    }
-
-    public function testOnlyFilesWithNonexistentNames(): void
-    {
-        $only = $this->fileData->getOnly('nonexistent');
-
-        self::assertEmpty($only);
-    }
-
-    public function testExceptFiles(): void
-    {
-        $except = $this->fileData->getAllExcept('avatar');
-
-        self::assertCount(1, $except);
-        self::assertSame($this->file2, $except['document']);
-        self::assertArrayNotHasKey('avatar', $except);
-    }
-
-    public function testExceptFilesWithMultipleNames(): void
-    {
-        $fileMock3 = self::createStub(UploadedFileContract::class);
-        $fileData  = new UploadedFileCollection(['a' => $this->file, 'b' => $this->file2, 'c' => $fileMock3]);
-        $except    = $fileData->getAllExcept('a', 'c');
-
-        self::assertCount(1, $except);
-        self::assertSame($this->file2, $except['b']);
-    }
-
-    public function testExceptFilesWithNonexistentNames(): void
-    {
-        $except = $this->fileData->getAllExcept('nonexistent');
-
-        self::assertCount(2, $except);
-    }
-
-    public function testWithFilesReturnsNewInstance(): void
-    {
-        $newFile = self::createStub(UploadedFileContract::class);
-        $new     = $this->fileData->with(['new' => $newFile]);
+        $new = $this->fileData->with(['photo' => [$this->file3]]);
 
         self::assertNotSame($this->fileData, $new);
-        self::assertTrue($new->has('new'));
-        self::assertSame($newFile, $new->get('new'));
-        self::assertFalse($new->has('avatar'));
+        self::assertSame(['photo' => [$this->file3]], $new->getAll());
+        self::assertTrue($this->fileData->has('avatar'));
     }
 
-    public function testWithFilesDoesNotModifyOriginal(): void
+    public function testWithAddedAppendsToEachList(): void
     {
-        $newFile = self::createStub(UploadedFileContract::class);
-        $this->fileData->with(['new' => $newFile]);
+        $new = $this->fileData->withAdded(['avatar' => [$this->file2], 'photo' => [$this->file3]]);
 
-        self::assertSame($this->file, $this->fileData->get('avatar'));
-        self::assertSame($this->file2, $this->fileData->get('document'));
+        self::assertNotSame($this->fileData, $new);
+        self::assertSame([$this->file, $this->file2], $new->getValues('avatar'));
+        self::assertSame([$this->file3], $new->getValues('photo'));
+        self::assertSame([$this->file], $this->fileData->getValues('avatar'));
     }
 
-    public function testWithFilesThrowsForInvalidFile(): void
+    /**
+     * @param array<array-key, mixed> $files The files
+     */
+    #[DataProvider('invalidFilesProvider')]
+    public function testConstructorThrowsForInvalidFiles(array $files, string $message): void
     {
-        $this->expectException(UploadedFileInvalidArgumentException::class);
+        $this->expectException(UploadedFileInvalidParamException::class);
+        $this->expectExceptionMessage($message);
 
         /* @phpstan-ignore-next-line */
-        $this->fileData->with(['invalid' => 'not-a-file']);
+        new UploadedFileCollection($files);
     }
 
-    public function testWithAddedFilesReturnsNewInstance(): void
-    {
-        $newFile = self::createStub(UploadedFileContract::class);
-        $new     = $this->fileData->withAdded(['extra' => $newFile]);
-
-        self::assertNotSame($this->fileData, $new);
-        self::assertSame($this->file, $new->get('avatar'));
-        self::assertSame($this->file2, $new->get('document'));
-        self::assertSame($newFile, $new->get('extra'));
-    }
-
-    public function testWithAddedFilesDoesNotModifyOriginal(): void
-    {
-        $newFile = self::createStub(UploadedFileContract::class);
-        $this->fileData->withAdded(['extra' => $newFile]);
-
-        self::assertFalse($this->fileData->has('extra'));
-    }
-
-    public function testWithAddedFilesWithNestedFileData(): void
-    {
-        $nested = new UploadedFileCollection(['inner' => $this->file]);
-        $new    = $this->fileData->withAdded(['nested' => $nested]);
-
-        self::assertSame($nested, $new->get('nested'));
-    }
-
-    public function testFromArray(): void
-    {
-        $file     = self::createStub(UploadedFileContract::class);
-        $fileData = UploadedFileCollection::fromArray(['uploaded' => $file]);
-
-        self::assertSame($file, $fileData->get('uploaded'));
-    }
-
-    public function testFromArrayWithNestedArray(): void
-    {
-        $file     = self::createStub(UploadedFileContract::class);
-        $fileData = UploadedFileCollection::fromArray(['nested' => [$file]]);
-
-        $nested = $fileData->get('nested');
-
-        self::assertInstanceOf(UploadedFileCollection::class, $nested);
-        self::assertSame($file, $nested->get(0));
-    }
-
-    public function testFromArrayThrowsForInvalidData(): void
+    public function testWithThrowsForInvalidFiles(): void
     {
         $this->expectException(UploadedFileInvalidParamException::class);
 
-        UploadedFileCollection::fromArray(['invalid' => 'not-a-file']);
+        /* @phpstan-ignore-next-line */
+        $this->fileData->with(['avatar' => $this->file]);
     }
 
-    public function testHasFileWithIntKey(): void
+    public function testWithAddedThrowsForInvalidFiles(): void
     {
-        $fileData = new UploadedFileCollection([$this->file, $this->file2]);
+        $this->expectException(UploadedFileInvalidParamException::class);
 
-        self::assertTrue($fileData->has(0));
-        self::assertTrue($fileData->has(1));
-        self::assertFalse($fileData->has(2));
+        /* @phpstan-ignore-next-line */
+        $this->fileData->withAdded(['avatar' => [new stdClass()]]);
     }
 
-    public function testGetFileWithIntKey(): void
+    public function testFromArrayFlattensANestedArrayIntoBracketNames(): void
     {
-        $fileData = new UploadedFileCollection([1 => $this->file, 2 => $this->file2]);
+        $fileData = UploadedFileCollection::fromArray([
+            'avatar' => $this->file,
+            'docs'   => [$this->file2, $this->file3],
+            'form'   => ['photo' => $this->file],
+        ]);
 
-        self::assertFalse($fileData->has(0));
-        self::assertTrue($fileData->has(1));
-        self::assertTrue($fileData->has(2));
-        self::assertSame($this->file, $fileData->get(1));
-        self::assertSame($this->file2, $fileData->get(2));
-        self::assertFalse($fileData->has(3));
+        self::assertSame(
+            [
+                'avatar'      => [$this->file],
+                'docs[]'      => [$this->file2, $this->file3],
+                'form[photo]' => [$this->file],
+            ],
+            $fileData->getAll()
+        );
+    }
+
+    public function testFromArrayThrowsForAValueThatIsNotAFile(): void
+    {
+        $this->expectException(UploadedFileInvalidParamException::class);
+
+        UploadedFileCollection::fromArray(['avatar' => 'not a file']);
     }
 }

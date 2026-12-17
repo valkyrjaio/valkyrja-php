@@ -90,7 +90,7 @@ final class OpenSwooleHttpTest extends TestCase
         $swooleRequest->server = [
             'request_method'  => 'POST',
             'request_uri'     => '/users',
-            'query_string'    => 'page=2',
+            'query_string'    => 'page=2&page=3&a.b=c',
             'server_protocol' => 'HTTP/1.1',
         ];
         $swooleRequest->header = [
@@ -98,6 +98,7 @@ final class OpenSwooleHttpTest extends TestCase
             'content-type'   => 'application/json',
             'content-length' => '7',
             'x-custom'       => 'val',
+            'cookie'         => 'session=abc; session=def',
         ];
         $swooleRequest->get    = ['page' => '2'];
         $swooleRequest->post   = ['name' => 'Jane'];
@@ -112,6 +113,10 @@ final class OpenSwooleHttpTest extends TestCase
         self::assertSame('application/json', $request->getHeaders()->getHeaderLine('content-type'));
         self::assertSame('val', $request->getHeaders()->getHeaderLine('x-custom'));
         self::assertSame('example.com', $request->getHeaders()->getHeaderLine('host'));
+        // The query comes from the raw query string, and the cookies from the raw Cookie header.
+        self::assertSame(['page' => ['2', '3'], 'a.b' => ['c']], $request->getQueryParams()->getAll());
+        self::assertSame(['session' => ['abc', 'def']], $request->getCookieParams()->getAll());
+        self::assertSame(['name' => ['Jane']], $request->getParsedBody()->getAll());
     }
 
     public function testEmitSwooleResponseWritesStatusHeadersAndBody(): void

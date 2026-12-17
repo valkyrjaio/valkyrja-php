@@ -12,15 +12,16 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Factory;
 
-use Valkyrja\Http\Message\File\Collection\Contract\UploadedFileCollectionContract;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
-use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Factory\PsrUploadedFileFactory;
 use Valkyrja\Http\Message\File\Psr\UploadedFile as PsrUploadedFile;
+use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidParamException;
 use Valkyrja\Http\Message\File\UploadedFile;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
 
 final class PsrUploadedFileFactoryTest extends TestCase
 {
@@ -105,41 +106,46 @@ final class PsrUploadedFileFactoryTest extends TestCase
         );
         $psrUploadedFile = new PsrUploadedFile($uploadedFile);
 
-        $fromPsrArray = PsrUploadedFileFactory::fromPsrArray([[$psrUploadedFile]]);
+        $fromPsrArray = PsrUploadedFileFactory::fromPsrArray(['docs' => [$psrUploadedFile], 'form' => ['photo' => $psrUploadedFile]]);
 
-        $nestedCollection = $fromPsrArray->get(0);
-
-        self::assertInstanceOf(UploadedFileCollectionContract::class, $nestedCollection);
-
-        $nestedFile = $nestedCollection->get(0);
-
-        self::assertInstanceOf(UploadedFileContract::class, $nestedFile);
-        self::assertSame($contents, $nestedFile->getStream()->getContents());
+        self::assertSame(['docs[]', 'form[photo]'], array_keys($fromPsrArray->getAll()));
+        self::assertSame($contents, $fromPsrArray->get('docs[]')->getStream()->getContents());
     }
 
-    public function testToPsrArrayWithNestedCollection(): void
+    public function testFromPsrArrayThrowsForAValueThatIsNotAFile(): void
+    {
+        $this->expectException(UploadedFileInvalidParamException::class);
+
+        PsrUploadedFileFactory::fromPsrArray(['avatar' => 'not a file']);
+    }
+
+    public function testToPsrArrayNestsTheBracketNames(): void
     {
         $stream = new Stream();
         $stream->write($contents = 'inner-test');
         $stream->rewind();
 
-        $innerFile       = new UploadedFile(
+        $innerFile  = new UploadedFile(
             stream: $stream,
             uploadError: UploadError::OK,
             size: 1,
             fileName: 'inner.txt',
             mediaType: 'txt',
         );
-        $innerCollection = new UploadedFileCollection([$innerFile]);
-        $outerCollection = new UploadedFileCollection([$innerCollection]);
+        $collection = new UploadedFileCollection([
+            'avatar'      => [$innerFile],
+            'docs[]'      => [$innerFile, $innerFile],
+            'form[photo]' => [$innerFile],
+        ]);
 
-        $result = PsrUploadedFileFactory::toPsrArray($outerCollection);
+        $result = PsrUploadedFileFactory::toPsrArray($collection);
 
-        self::assertIsArray($result);
-        self::assertCount(1, $result);
-        self::assertIsArray($result[0]);
-        self::assertCount(1, $result[0]);
-        self::assertInstanceOf(PsrUploadedFile::class, $result[0][0]);
-        self::assertSame($contents, $result[0][0]->getStream()->getContents());
+        self::assertSame(['avatar', 'docs', 'form'], array_keys($result));
+        self::assertInstanceOf(PsrUploadedFile::class, $result['avatar']);
+        self::assertIsArray($result['docs']);
+        self::assertCount(2, $result['docs']);
+        self::assertIsArray($result['form']);
+        self::assertInstanceOf(PsrUploadedFile::class, $result['form']['photo']);
+        self::assertSame($contents, $result['form']['photo']->getStream()->getContents());
     }
 }

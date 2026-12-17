@@ -17,31 +17,21 @@ use Valkyrja\Http\Message\File\Collection\Contract\UploadedFileCollectionContrac
 use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidKeyException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidParamException;
+use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 
-use function array_filter;
-use function array_merge;
-use function in_array;
+use function array_diff_key;
+use function array_flip;
+use function array_intersect_key;
+use function array_is_list;
 use function is_array;
 
-use const ARRAY_FILTER_USE_KEY;
-
-/**
- * @implements UploadedFileCollectionContract<UploadedFileContract|UploadedFileCollectionContract>
- */
 class UploadedFileCollection implements UploadedFileCollectionContract
 {
-    /** @var array<array-key, UploadedFileContract|UploadedFileCollectionContract> */
+    /** @var array<array-key, non-empty-list<UploadedFileContract>> */
     protected array $files = [];
 
     /**
-     * The position during iteration.
-     *
-     * @var int
-     */
-    protected int $position = 0;
-
-    /**
-     * @param array<array-key, UploadedFileContract|UploadedFileCollectionContract> $files The files
+     * @param array<array-key, non-empty-list<UploadedFileContract>> $files The file names, each with the list of its files
      */
     public function __construct(array $files = [])
     {
@@ -51,32 +41,16 @@ class UploadedFileCollection implements UploadedFileCollectionContract
     }
 
     /**
-     * Create a new instance from an array.
+     * Create a new instance from a nested array of files.
      *
-     * @param array<array-key, mixed> $data The data to create from
+     * @param array<array-key, mixed> $data The nested array
      */
     public static function fromArray(array $data): static
     {
-        $params = [];
+        $files = ParamFactory::flatten($data);
 
-        /**
-         * @var array-key                                           $name
-         * @var scalar|object|array<array-key, mixed>|resource|null $param
-         */
-        foreach ($data as $name => $param) {
-            if (is_array($param)) {
-                $param = static::fromArray($param);
-            }
-
-            $params[$name] = $param;
-        }
-
-        /**
-         * @var array<array-key, UploadedFileContract|UploadedFileCollectionContract> $params
-         *
-         * @phpstan-ignore-next-line
-         */
-        return new static($params);
+        /** @var array<array-key, non-empty-list<UploadedFileContract>> $files */
+        return new static($files);
     }
 
     /**
@@ -92,16 +66,23 @@ class UploadedFileCollection implements UploadedFileCollectionContract
      * @inheritDoc
      */
     #[Override]
-    public function get(int|string $key): UploadedFileContract|UploadedFileCollectionContract
+    public function get(int|string $key): UploadedFileContract
     {
-        return $this->files[$key]
+        return $this->files[$key][0]
             ?? throw new UploadedFileInvalidKeyException("The provided key '$key' does not exist in the collection");
     }
 
     /**
      * @inheritDoc
-     *
-     * @psalm-suppress InvalidReturnStatement
+     */
+    #[Override]
+    public function getValues(int|string $key): array
+    {
+        return $this->files[$key] ?? [];
+    }
+
+    /**
+     * @inheritDoc
      */
     #[Override]
     public function getAll(): array
@@ -111,32 +92,20 @@ class UploadedFileCollection implements UploadedFileCollectionContract
 
     /**
      * @inheritDoc
-     *
-     * @psalm-suppress InvalidReturnStatement
      */
     #[Override]
     public function getOnly(string|int ...$keys): array
     {
-        return array_filter(
-            $this->files,
-            static fn (string|int $name): bool => in_array($name, $keys, true),
-            ARRAY_FILTER_USE_KEY
-        );
+        return array_intersect_key($this->files, array_flip($keys));
     }
 
     /**
      * @inheritDoc
-     *
-     * @psalm-suppress InvalidReturnStatement
      */
     #[Override]
     public function getAllExcept(string|int ...$keys): array
     {
-        return array_filter(
-            $this->files,
-            static fn (string|int $name): bool => ! in_array($name, $keys, true),
-            ARRAY_FILTER_USE_KEY
-        );
+        return array_diff_key($this->files, array_flip($keys));
     }
 
     /**
@@ -164,7 +133,11 @@ class UploadedFileCollection implements UploadedFileCollectionContract
 
         $new = clone $this;
 
-        $new->files = array_merge($new->files, $collection);
+        foreach ($collection as $name => $files) {
+            foreach ($files as $file) {
+                $new->files[$name][] = $file;
+            }
+        }
 
         return $new;
     }
@@ -172,33 +145,26 @@ class UploadedFileCollection implements UploadedFileCollectionContract
     /**
      * Validate files.
      *
-     * @param array<array-key, mixed> $params The params to validate
+     * @param array<array-key, mixed> $collection The file names, each with the list of its files
      *
-     * @psalm-assert array<array-key, UploadedFileContract|UploadedFileCollectionContract> $params
+     * @psalm-assert array<array-key, non-empty-list<UploadedFileContract>> $collection
      *
-     * @phpstan-assert array<array-key, UploadedFileContract|UploadedFileCollectionContract> $params
+     * @phpstan-assert array<array-key, non-empty-list<UploadedFileContract>> $collection
      */
-    protected function validateFiles(array $params): void
+    protected function validateFiles(array $collection): void
     {
-        /**
-         * @var scalar|object|array<array-key, mixed>|resource|null $param
-         */
-        foreach ($params as $param) {
-            $this->validateFile($param);
-        }
-    }
+        /** @var mixed $files */
+        foreach ($collection as $files) {
+            if (! is_array($files) || $files === [] || ! array_is_list($files)) {
+                throw new UploadedFileInvalidParamException('Files must be a non-empty list of UploadedFileContract instances');
+            }
 
-    /**
-     * Validate a file.
-     *
-     * @psalm-assert UploadedFileContract|self $param
-     *
-     * @phpstan-assert UploadedFileContract|self $param
-     */
-    protected function validateFile(mixed $param): void
-    {
-        if (! $param instanceof UploadedFileCollectionContract && ! $param instanceof UploadedFileContract) {
-            throw new UploadedFileInvalidParamException('Param must be an UploadedFileContract or UploadedFileData instance');
+            /** @var mixed $file */
+            foreach ($files as $file) {
+                if (! $file instanceof UploadedFileContract) {
+                    throw new UploadedFileInvalidParamException('File must be an UploadedFileContract instance');
+                }
+            }
         }
     }
 }

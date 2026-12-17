@@ -115,374 +115,127 @@ final class ServerRequestTest extends TestCase
 
     public function testCookies(): void
     {
-        $cookies = [
-            'cookie'  => 'value',
-            'cookie2' => 'foo',
-            'cookie3' => 'null',
-        ];
         $request  = new ServerRequest();
         $request2 = new ServerRequest(
-            cookies: CookieParamCollection::fromArray($cookies)
+            cookies: CookieParamCollection::fromArray(['test' => 'value', 'ids' => ['1', '2'], 2 => 'number'])
         );
-        $request3 = $request2->withCookieParams(
-            CookieParamCollection::fromArray([
-                'cookie4' => 'test',
-                'cookie5' => 'value',
-            ])
-        );
-        $request4 = $request2->withCookieParams(
-            $request2->getCookieParams()->withAdded(['cookie6' => 'null'])
-        );
-        $request5 = $request2->withCookieParams(
-            $request2->getCookieParams()->withAdded(['cookie6' => 'value5'])
-        );
+        $request3 = $request2->withCookieParams(new CookieParamCollection(['param' => ['test']]));
+        $request4 = $request2->withCookieParams($request2->getCookieParams()->withAdded(['test' => ['more'], 'param' => ['new']]));
 
         self::assertNotSame($request, $request2);
         self::assertNotSame($request2, $request3);
         self::assertNotSame($request2, $request4);
-        self::assertNotSame($request2, $request5);
 
-        self::assertEmpty($request->getCookieParams()->getAll());
-        self::assertNotEmpty($request2->getCookieParams()->getAll());
-        self::assertNotEmpty($request3->getCookieParams()->getAll());
-        self::assertNotEmpty($request4->getCookieParams()->getAll());
-        self::assertNotEmpty($request5->getCookieParams()->getAll());
+        self::assertSame([], $request->getCookieParams()->getAll());
+        self::assertSame(
+            ['test' => ['value'], 'ids[]' => ['1', '2'], 2 => ['number']],
+            $request2->getCookieParams()->getAll()
+        );
+        self::assertSame(['ids[]' => ['1', '2']], $request2->getCookieParams()->getOnly('ids[]', 'missing'));
+        self::assertSame(['test' => ['value'], 2 => ['number']], $request2->getCookieParams()->getAllExcept('ids[]'));
 
-        self::assertTrue($request2->getCookieParams()->has('cookie'));
-        self::assertTrue($request2->getCookieParams()->has('cookie2'));
-        self::assertTrue($request2->getCookieParams()->has('cookie3'));
-        self::assertFalse($request2->getCookieParams()->has('cookie4'));
-        self::assertFalse($request2->getCookieParams()->has('cookie5'));
-        self::assertFalse($request2->getCookieParams()->has('cookie6'));
+        self::assertSame('value', $request2->getCookieParams()->get('test'));
+        self::assertSame('number', $request2->getCookieParams()->get(2));
+        self::assertSame(['1', '2'], $request2->getCookieParams()->getValues('ids[]'));
+        self::assertFalse($request2->getCookieParams()->has('ids'));
+        self::assertNull($request2->getCookieParams()->get('missing'));
 
-        self::assertFalse($request3->getCookieParams()->has('cookie'));
-        self::assertFalse($request3->getCookieParams()->has('cookie2'));
-        self::assertFalse($request3->getCookieParams()->has('cookie3'));
-        self::assertTrue($request3->getCookieParams()->has('cookie4'));
-        self::assertTrue($request3->getCookieParams()->has('cookie5'));
+        self::assertSame(['param' => ['test']], $request3->getCookieParams()->getAll());
 
-        self::assertTrue($request4->getCookieParams()->has('cookie'));
-        self::assertTrue($request4->getCookieParams()->has('cookie2'));
-        self::assertTrue($request4->getCookieParams()->has('cookie3'));
-        self::assertFalse($request4->getCookieParams()->has('cookie4'));
-        self::assertFalse($request4->getCookieParams()->has('cookie5'));
-        self::assertTrue($request4->getCookieParams()->has('cookie6'));
-
-        self::assertTrue($request5->getCookieParams()->has('cookie'));
-        self::assertTrue($request5->getCookieParams()->has('cookie2'));
-        self::assertTrue($request5->getCookieParams()->has('cookie3'));
-        self::assertFalse($request5->getCookieParams()->has('cookie4'));
-        self::assertFalse($request5->getCookieParams()->has('cookie5'));
-        self::assertTrue($request5->getCookieParams()->has('cookie6'));
-
-        self::assertSame('value', $request2->getCookieParams()->get('cookie'));
-        self::assertSame('foo', $request2->getCookieParams()->get('cookie2'));
-        self::assertSame('null', $request2->getCookieParams()->get('cookie3'));
-        self::assertFalse($request2->getCookieParams()->has('nonexistent'));
-        self::assertFalse($request2->getCookieParams()->has('nonexistentWithDefault'));
-
-        self::assertSame('test', $request3->getCookieParams()->get('cookie4'));
-        self::assertSame('value', $request3->getCookieParams()->get('cookie5'));
-
-        self::assertSame('value', $request4->getCookieParams()->get('cookie'));
-        self::assertSame('foo', $request4->getCookieParams()->get('cookie2'));
-        self::assertSame('null', $request4->getCookieParams()->get('cookie3'));
-        self::assertSame('null', $request4->getCookieParams()->get('cookie6'));
-
-        self::assertSame('value', $request5->getCookieParams()->get('cookie'));
-        self::assertSame('foo', $request5->getCookieParams()->get('cookie2'));
-        self::assertSame('null', $request5->getCookieParams()->get('cookie3'));
-        self::assertSame('value5', $request5->getCookieParams()->get('cookie6'));
+        self::assertSame(['value', 'more'], $request4->getCookieParams()->getValues('test'));
+        self::assertSame(['new'], $request4->getCookieParams()->getValues('param'));
+        self::assertSame(['value'], $request2->getCookieParams()->getValues('test'));
     }
 
     public function testQuery(): void
     {
-        $queryParams = [
-            'test'  => 'value',
-            'test2' => 'foo',
-            'bar'   => [],
-            'int'   => '1',
-            'float' => '1.0',
-            2       => 'number',
-        ];
         $request  = new ServerRequest();
         $request2 = new ServerRequest(
-            query: QueryParamCollection::fromArray($queryParams)
+            query: QueryParamCollection::fromArray(['test' => 'value', 'ids' => ['1', '2'], 2 => 'number'])
         );
-        $request3 = $request2->withQueryParams(
-            QueryParamCollection::fromArray([
-                'param'  => 'test',
-                'param2' => 'value',
-            ])
-        );
-        $request4 = $request2->withQueryParams(
-            $request2->getQueryParams()->withAdded(['param3' => 'null'])
-        );
-        $request5 = $request2->withQueryParams(
-            $request2->getQueryParams()->withAdded(['param3' => 'value5'])
-        );
+        $request3 = $request2->withQueryParams(new QueryParamCollection(['param' => ['test']]));
+        $request4 = $request2->withQueryParams($request2->getQueryParams()->withAdded(['test' => ['more'], 'param' => ['new']]));
 
         self::assertNotSame($request, $request2);
         self::assertNotSame($request2, $request3);
         self::assertNotSame($request2, $request4);
-        self::assertNotSame($request2, $request5);
 
-        self::assertEmpty($request->getQueryParams()->getAll());
-        self::assertNotEmpty($request2->getQueryParams()->getAll());
-        self::assertNotEmpty($request3->getQueryParams()->getAll());
-        self::assertNotEmpty($request4->getQueryParams()->getAll());
-        self::assertNotEmpty($request5->getQueryParams()->getAll());
-
+        self::assertSame([], $request->getQueryParams()->getAll());
         self::assertSame(
-            array_filter(
-                $queryParams,
-                static fn (string|int $name): bool => $name === 'test2' || $name === 'null',
-                ARRAY_FILTER_USE_KEY
-            ),
-            $request2->getQueryParams()->getOnly('test2', 'null')
+            ['test' => ['value'], 'ids[]' => ['1', '2'], 2 => ['number']],
+            $request2->getQueryParams()->getAll()
         );
-        self::assertSameCount(
-            array_filter(
-                $queryParams,
-                static fn (string|int $name): bool => $name !== 'test2' && $name !== 'null',
-                ARRAY_FILTER_USE_KEY
-            ),
-            $request2->getQueryParams()->getAllExcept('test2', 'null')
-        );
-
-        self::assertTrue($request2->getQueryParams()->has('test'));
-        self::assertTrue($request2->getQueryParams()->has('test2'));
-        self::assertTrue($request2->getQueryParams()->has('bar'));
-        self::assertTrue($request2->getQueryParams()->has('int'));
-        self::assertTrue($request2->getQueryParams()->has('float'));
-        self::assertFalse($request2->getQueryParams()->has('null'));
-        self::assertTrue($request2->getQueryParams()->has(2));
-        self::assertFalse($request2->getQueryParams()->has('nonexistent'));
-        self::assertFalse($request2->getQueryParams()->has('param'));
-        self::assertFalse($request2->getQueryParams()->has('param2'));
-        self::assertFalse($request2->getQueryParams()->has('param3'));
-
-        self::assertFalse($request3->getQueryParams()->has('test'));
-        self::assertFalse($request3->getQueryParams()->has('test2'));
-        self::assertFalse($request3->getQueryParams()->has('bar'));
-        self::assertFalse($request3->getQueryParams()->has('int'));
-        self::assertFalse($request3->getQueryParams()->has('float'));
-        self::assertFalse($request3->getQueryParams()->has('null'));
-        self::assertFalse($request3->getQueryParams()->has(2));
-        self::assertTrue($request3->getQueryParams()->has('param'));
-        self::assertTrue($request3->getQueryParams()->has('param2'));
-        self::assertFalse($request3->getQueryParams()->has('param3'));
-
-        self::assertTrue($request4->getQueryParams()->has('test'));
-        self::assertTrue($request4->getQueryParams()->has('test2'));
-        self::assertTrue($request4->getQueryParams()->has('bar'));
-        self::assertTrue($request4->getQueryParams()->has('int'));
-        self::assertTrue($request4->getQueryParams()->has('float'));
-        self::assertFalse($request4->getQueryParams()->has('null'));
-        self::assertTrue($request4->getQueryParams()->has(2));
-        self::assertFalse($request4->getQueryParams()->has('param'));
-        self::assertFalse($request4->getQueryParams()->has('param2'));
-        self::assertTrue($request4->getQueryParams()->has('param3'));
-
-        self::assertTrue($request5->getQueryParams()->has('test'));
-        self::assertTrue($request5->getQueryParams()->has('test2'));
-        self::assertTrue($request5->getQueryParams()->has('bar'));
-        self::assertTrue($request5->getQueryParams()->has('int'));
-        self::assertTrue($request5->getQueryParams()->has('float'));
-        self::assertFalse($request5->getQueryParams()->has('null'));
-        self::assertTrue($request5->getQueryParams()->has(2));
-        self::assertFalse($request5->getQueryParams()->has('param'));
-        self::assertFalse($request5->getQueryParams()->has('param2'));
-        self::assertTrue($request5->getQueryParams()->has('param3'));
+        self::assertSame(['ids[]' => ['1', '2']], $request2->getQueryParams()->getOnly('ids[]', 'missing'));
+        self::assertSame(['test' => ['value'], 2 => ['number']], $request2->getQueryParams()->getAllExcept('ids[]'));
 
         self::assertSame('value', $request2->getQueryParams()->get('test'));
-        self::assertSame('foo', $request2->getQueryParams()->get('test2'));
-        self::assertInstanceOf(QueryParamCollection::class, $request2->getQueryParams()->get('bar'));
-        self::assertSame('1', $request2->getQueryParams()->get('int'));
-        self::assertSame('1.0', $request2->getQueryParams()->get('float'));
-        self::assertFalse($request2->getQueryParams()->has('null'));
         self::assertSame('number', $request2->getQueryParams()->get(2));
-        self::assertFalse($request2->getQueryParams()->has('nonexistentWithDefault'));
+        self::assertSame(['1', '2'], $request2->getQueryParams()->getValues('ids[]'));
+        self::assertFalse($request2->getQueryParams()->has('ids'));
+        self::assertNull($request2->getQueryParams()->get('missing'));
 
-        self::assertSame('test', $request3->getQueryParams()->get('param'));
-        self::assertSame('value', $request3->getQueryParams()->get('param2'));
+        self::assertSame(['param' => ['test']], $request3->getQueryParams()->getAll());
 
-        self::assertSame('value', $request4->getQueryParams()->get('test'));
-        self::assertSame('foo', $request4->getQueryParams()->get('test2'));
-        self::assertInstanceOf(QueryParamCollection::class, $request4->getQueryParams()->get('bar'));
-        self::assertSame('1', $request4->getQueryParams()->get('int'));
-        self::assertSame('1.0', $request4->getQueryParams()->get('float'));
-        self::assertFalse($request4->getQueryParams()->has('null'));
-        self::assertSame('number', $request4->getQueryParams()->get(2));
-        self::assertSame('null', $request4->getQueryParams()->get('param3'));
-
-        self::assertSame('value', $request5->getQueryParams()->get('test'));
-        self::assertSame('foo', $request5->getQueryParams()->get('test2'));
-        self::assertInstanceOf(QueryParamCollection::class, $request5->getQueryParams()->get('bar'));
-        self::assertSame('1', $request5->getQueryParams()->get('int'));
-        self::assertSame('1.0', $request5->getQueryParams()->get('float'));
-        self::assertFalse($request5->getQueryParams()->has('null'));
-        self::assertSame('number', $request5->getQueryParams()->get(2));
-        self::assertSame('value5', $request5->getQueryParams()->get('param3'));
+        self::assertSame(['value', 'more'], $request4->getQueryParams()->getValues('test'));
+        self::assertSame(['new'], $request4->getQueryParams()->getValues('param'));
+        self::assertSame(['value'], $request2->getQueryParams()->getValues('test'));
     }
 
     public function testUploadedFiles(): void
     {
         $file = Directory::storagePath('/serverRequestTest-testUploadedFiles.txt');
 
+        $first  = new UploadedFile(file: $file);
+        $second = new UploadedFile(file: $file);
+
         $request  = new ServerRequest();
         $request2 = $request->withUploadedFiles(
-            new UploadedFileCollection([
-                new UploadedFile(file: $file),
-                new UploadedFile(file: $file),
-            ])
+            new UploadedFileCollection(['docs[]' => [$first, $second]])
         );
         $request3 = $request->withUploadedFiles(
-            $request->getUploadedFiles()->withAdded(
-                [new UploadedFile(file: $file)]
-            )
+            $request->getUploadedFiles()->withAdded(['avatar' => [$first]])
         );
 
         self::assertNotSame($request, $request2);
         self::assertNotSame($request, $request3);
 
-        self::assertEmpty($request->getUploadedFiles()->getAll());
-        self::assertNotEmpty($request2->getUploadedFiles()->getAll());
-        self::assertNotEmpty($request3->getUploadedFiles()->getAll());
-
-        self::assertCount(2, $request2->getUploadedFiles()->getAll());
-        self::assertCount(1, $request3->getUploadedFiles()->getAll());
+        self::assertSame([], $request->getUploadedFiles()->getAll());
+        self::assertSame([$first, $second], $request2->getUploadedFiles()->getValues('docs[]'));
+        self::assertSame($first, $request3->getUploadedFiles()->get('avatar'));
     }
 
     public function testParsedBody(): void
     {
-        $bodyParams = [
-            'test'  => 'value',
-            'test2' => 'foo',
-            'bar'   => [],
-            'int'   => '1',
-            'float' => '1.0',
-            2       => 'number',
-        ];
         $request  = new ServerRequest();
         $request2 = new ServerRequest(
-            parsedBody: ParsedBodyParamCollection::fromArray($bodyParams)
+            parsedBody: ParsedBodyParamCollection::fromArray(['test' => 'value', 'ids' => ['1', '2'], 2 => 'number'])
         );
-        $request3 = $request2->withParsedBody(
-            ParsedBodyParamCollection::fromArray([
-                'param'  => 'test',
-                'param2' => 'value',
-            ])
-        );
-        $request4 = $request2->withParsedBody(
-            $request2->getParsedBody()->withAdded(['param3' => 'null'])
-        );
-        $request5 = $request2->withParsedBody(
-            $request2->getParsedBody()->withAdded(['param3' => 'value5'])
-        );
+        $request3 = $request2->withParsedBody(new ParsedBodyParamCollection(['param' => ['test']]));
+        $request4 = $request2->withParsedBody($request2->getParsedBody()->withAdded(['test' => ['more'], 'param' => ['new']]));
 
         self::assertNotSame($request, $request2);
         self::assertNotSame($request2, $request3);
         self::assertNotSame($request2, $request4);
-        self::assertNotSame($request2, $request5);
 
-        self::assertEmpty($request->getParsedBody()->getAll());
-        self::assertNotEmpty($request2->getParsedBody()->getAll());
-        self::assertNotEmpty($request3->getParsedBody()->getAll());
-        self::assertNotEmpty($request4->getParsedBody()->getAll());
-        self::assertNotEmpty($request5->getParsedBody()->getAll());
-
+        self::assertSame([], $request->getParsedBody()->getAll());
         self::assertSame(
-            array_filter(
-                $bodyParams,
-                static fn (string|int $name): bool => $name === 'test2' || $name === 'null',
-                ARRAY_FILTER_USE_KEY
-            ),
-            $request2->getParsedBody()->getOnly('test2', 'null')
+            ['test' => ['value'], 'ids[]' => ['1', '2'], 2 => ['number']],
+            $request2->getParsedBody()->getAll()
         );
-        self::assertSameCount(
-            array_filter(
-                $bodyParams,
-                static fn (string|int $name): bool => $name !== 'test2' && $name !== 'null',
-                ARRAY_FILTER_USE_KEY
-            ),
-            $request2->getParsedBody()->getAllExcept('test2', 'null')
-        );
-
-        self::assertTrue($request2->getParsedBody()->has('test'));
-        self::assertTrue($request2->getParsedBody()->has('test2'));
-        self::assertTrue($request2->getParsedBody()->has('bar'));
-        self::assertTrue($request2->getParsedBody()->has('int'));
-        self::assertTrue($request2->getParsedBody()->has('float'));
-        self::assertFalse($request2->getParsedBody()->has('null'));
-        self::assertTrue($request2->getParsedBody()->has(2));
-        self::assertFalse($request2->getParsedBody()->has('nonexistent'));
-        self::assertFalse($request2->getParsedBody()->has('param'));
-        self::assertFalse($request2->getParsedBody()->has('param2'));
-        self::assertFalse($request2->getParsedBody()->has('param3'));
-
-        self::assertFalse($request3->getParsedBody()->has('test'));
-        self::assertFalse($request3->getParsedBody()->has('test2'));
-        self::assertFalse($request3->getParsedBody()->has('bar'));
-        self::assertFalse($request3->getParsedBody()->has('int'));
-        self::assertFalse($request3->getParsedBody()->has('float'));
-        self::assertFalse($request3->getParsedBody()->has('null'));
-        self::assertFalse($request3->getParsedBody()->has(2));
-        self::assertTrue($request3->getParsedBody()->has('param'));
-        self::assertTrue($request3->getParsedBody()->has('param2'));
-        self::assertFalse($request3->getParsedBody()->has('param3'));
-
-        self::assertTrue($request4->getParsedBody()->has('test'));
-        self::assertTrue($request4->getParsedBody()->has('test2'));
-        self::assertTrue($request4->getParsedBody()->has('bar'));
-        self::assertTrue($request4->getParsedBody()->has('int'));
-        self::assertTrue($request4->getParsedBody()->has('float'));
-        self::assertFalse($request4->getParsedBody()->has('null'));
-        self::assertTrue($request4->getParsedBody()->has(2));
-        self::assertFalse($request4->getParsedBody()->has('param'));
-        self::assertFalse($request4->getParsedBody()->has('param2'));
-        self::assertTrue($request4->getParsedBody()->has('param3'));
-
-        self::assertTrue($request5->getParsedBody()->has('test'));
-        self::assertTrue($request5->getParsedBody()->has('test2'));
-        self::assertTrue($request5->getParsedBody()->has('bar'));
-        self::assertTrue($request5->getParsedBody()->has('int'));
-        self::assertTrue($request5->getParsedBody()->has('float'));
-        self::assertFalse($request5->getParsedBody()->has('null'));
-        self::assertTrue($request5->getParsedBody()->has(2));
-        self::assertFalse($request5->getParsedBody()->has('param'));
-        self::assertFalse($request5->getParsedBody()->has('param2'));
-        self::assertTrue($request5->getParsedBody()->has('param3'));
+        self::assertSame(['ids[]' => ['1', '2']], $request2->getParsedBody()->getOnly('ids[]', 'missing'));
+        self::assertSame(['test' => ['value'], 2 => ['number']], $request2->getParsedBody()->getAllExcept('ids[]'));
 
         self::assertSame('value', $request2->getParsedBody()->get('test'));
-        self::assertSame('foo', $request2->getParsedBody()->get('test2'));
-        self::assertInstanceOf(ParsedBodyParamCollection::class, $request2->getParsedBody()->get('bar'));
-        self::assertSame('1', $request2->getParsedBody()->get('int'));
-        self::assertSame('1.0', $request2->getParsedBody()->get('float'));
-        self::assertFalse($request2->getParsedBody()->has('null'));
         self::assertSame('number', $request2->getParsedBody()->get(2));
-        self::assertFalse($request2->getParsedBody()->has('nonexistentWithDefault'));
+        self::assertSame(['1', '2'], $request2->getParsedBody()->getValues('ids[]'));
+        self::assertFalse($request2->getParsedBody()->has('ids'));
+        self::assertNull($request2->getParsedBody()->get('missing'));
 
-        self::assertSame('test', $request3->getParsedBody()->get('param'));
-        self::assertSame('value', $request3->getParsedBody()->get('param2'));
+        self::assertSame(['param' => ['test']], $request3->getParsedBody()->getAll());
 
-        self::assertSame('value', $request4->getParsedBody()->get('test'));
-        self::assertSame('foo', $request4->getParsedBody()->get('test2'));
-        self::assertInstanceOf(ParsedBodyParamCollection::class, $request4->getParsedBody()->get('bar'));
-        self::assertSame('1', $request4->getParsedBody()->get('int'));
-        self::assertSame('1.0', $request4->getParsedBody()->get('float'));
-        self::assertFalse($request4->getParsedBody()->has('null'));
-        self::assertSame('number', $request4->getParsedBody()->get(2));
-        self::assertSame('null', $request4->getParsedBody()->get('param3'));
-
-        self::assertSame('value', $request5->getParsedBody()->get('test'));
-        self::assertSame('foo', $request5->getParsedBody()->get('test2'));
-        self::assertInstanceOf(ParsedBodyParamCollection::class, $request5->getParsedBody()->get('bar'));
-        self::assertSame('1', $request5->getParsedBody()->get('int'));
-        self::assertSame('1.0', $request5->getParsedBody()->get('float'));
-        self::assertFalse($request5->getParsedBody()->has('null'));
-        self::assertSame('number', $request5->getParsedBody()->get(2));
-        self::assertSame('value5', $request5->getParsedBody()->get('param3'));
+        self::assertSame(['value', 'more'], $request4->getParsedBody()->getValues('test'));
+        self::assertSame(['new'], $request4->getParsedBody()->getValues('param'));
+        self::assertSame(['value'], $request2->getParsedBody()->getValues('test'));
     }
 
     public function testAttributes(): void
@@ -546,7 +299,8 @@ final class ServerRequestTest extends TestCase
         self::assertTrue($request4->getAttributes()->has('test'));
         self::assertTrue($request4->getAttributes()->has('foo'));
         self::assertTrue($request4->getAttributes()->has('bar'));
-        self::assertFalse($request4->getAttributes()->has('null'));
+        self::assertTrue($request4->getAttributes()->has('null'));
+        self::assertNull($request4->getAttributes()->get('null'));
         self::assertTrue($request4->getAttributes()->has('test3'));
 
         self::assertSame('bar', $request3->getAttributes()->get('test2'));

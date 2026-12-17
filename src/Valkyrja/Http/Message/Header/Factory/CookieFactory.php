@@ -31,7 +31,7 @@ abstract class CookieFactory
      * PHP will replace special characters in cookie names, which results in other cookies not being available due to
      * overwriting. Thus, the server request should take the cookies from the request header instead.
      *
-     * @return array<string, string>
+     * @return array<string, non-empty-list<string>>
      */
     public static function parseCookieHeader(string $cookieHeader): array
     {
@@ -54,7 +54,7 @@ abstract class CookieFactory
 
         /** @var array<int, array{name: string, value: string}> $matches */
         foreach ($matches as $match) {
-            $cookies[$match['name']] = urldecode($match['value']);
+            $cookies[$match['name']][] = urldecode($match['value']);
         }
 
         return $cookies;

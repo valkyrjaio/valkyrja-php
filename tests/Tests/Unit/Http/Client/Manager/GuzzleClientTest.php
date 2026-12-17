@@ -84,9 +84,10 @@ final class GuzzleClientTest extends TestCase
                 $stringUri,
                 self::logicalAnd(
                     self::arrayHasKey('headers'),
-                    self::arrayHasKey('body'),
                     self::arrayHasKey('cookies'),
-                    self::arrayHasKey('form_params'),
+                    // The raw body is sent as is, so the parsed body does not replace it.
+                    self::callback(static fn (array $options): bool => $options['body'] === 'test'),
+                    self::logicalNot(self::arrayHasKey('form_params')),
                 )
             )
             ->willReturn($psr7Response);
@@ -144,5 +145,79 @@ final class GuzzleClientTest extends TestCase
 
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(StatusCode::OK, $response->getStatusCode());
+    }
+
+    /**
+     * A request with no raw body sends its parsed body as a urlencoded form,
+     * with every value of a repeated name.
+     */
+    public function testSendRequestWithNoBodySendsTheParsedBodyAsAForm(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                parsedBody: new ParsedBodyParamCollection(['id' => ['1', '2'], 'filter[tag]' => ['a b']]),
+            ),
+            [
+                'headers' => ['Host' => 'example.com', 'Content-Type' => 'application/x-www-form-urlencoded'],
+                'body'    => 'id=1&id=2&filter%5Btag%5D=a+b',
+            ]
+        );
+    }
+
+    /**
+     * A content type the request carries is not replaced.
+     */
+    public function testSendRequestWithNoBodyKeepsTheContentType(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                headers: new HeaderCollection(new Header('Content-Type', 'application/x-www-form-urlencoded; charset=utf-8')),
+                parsedBody: new ParsedBodyParamCollection(['id' => ['1']]),
+            ),
+            [
+                'headers' => ['Content-Type' => 'application/x-www-form-urlencoded; charset=utf-8', 'Host' => 'example.com'],
+                'body'    => 'id=1',
+            ]
+        );
+    }
+
+    /**
+     * A JSON request with parsed JSON and no raw body sends no form.
+     */
+    public function testSendJsonRequestWithNoBodyOmitsTheForm(): void
+    {
+        $this->assertGuzzleOptions(
+            new JsonServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                parsedBody: new ParsedBodyParamCollection(['id' => ['1']]),
+                parsedJson: ParsedJsonParamCollection::fromArray(['json' => 'value']),
+            ),
+            ['headers' => ['Host' => 'example.com']]
+        );
+    }
+
+    /**
+     * Assert the options the client passes to Guzzle for a request.
+     *
+     * @param array<string, mixed> $expected The expected options
+     */
+    private function assertGuzzleOptions(ServerRequest $request, array $expected): void
+    {
+        $guzzle       = $this->createMock(Client::class);
+        $psr7Response = self::createStub(ResponseInterface::class);
+        $psr7Body     = self::createStub(StreamInterface::class);
+
+        $psr7Response->method('getHeaders')->willReturn([]);
+        $psr7Response->method('getStatusCode')->willReturn(200);
+        $psr7Response->method('getBody')->willReturn($psr7Body);
+        $psr7Body->method('getContents')->willReturn('');
+        $guzzle->expects($this->once())
+            ->method('request')
+            ->with('GET', 'https://example.com/', $expected)
+            ->willReturn($psr7Response);
+
+        new GuzzleClient(client: $guzzle, responseFactory: new ResponseFactory())->sendRequest($request);
     }
 }

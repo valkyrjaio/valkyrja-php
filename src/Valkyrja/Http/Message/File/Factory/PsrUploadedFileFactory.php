@@ -19,8 +19,10 @@ use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Psr\UploadedFile as PsrUploadedFile;
 use Valkyrja\Http\Message\File\UploadedFile;
+use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 use Valkyrja\Http\Message\Stream\Factory\PsrStreamFactory;
 
+use function array_map;
 use function is_array;
 
 abstract class PsrUploadedFileFactory
@@ -40,53 +42,49 @@ abstract class PsrUploadedFileFactory
     }
 
     /**
-     * Get an array of UploadedFile objects from an array of PSR UploadedFileInterface objects.
+     * Get an UploadedFileCollection object from a nested array of PSR UploadedFileInterface objects.
      *
      * @param array<array-key, mixed> $files The files
      */
     public static function fromPsrArray(array $files): UploadedFileCollectionContract
     {
-        $collection = [];
-
-        /**
-         * @var scalar|object|array<array-key, mixed>|resource|null $file
-         */
-        foreach ($files as $file) {
-            if (is_array($file)) {
-                $file = self::fromPsrArray($file);
-            }
-
-            if ($file instanceof UploadedFileInterface) {
-                $file = self::fromPsr($file);
-            }
-
-            if ($file instanceof UploadedFileContract || $file instanceof UploadedFileCollectionContract) {
-                $collection[] = $file;
-            }
-        }
-
-        return UploadedFileCollection::fromArray($collection);
+        return UploadedFileCollection::fromArray(self::fromPsrTree($files));
     }
 
     /**
-     * Get an array of PSR UploadedFileInterface objects from an UploadedFileCollection object.
+     * Get a nested array of PSR UploadedFileInterface objects from an UploadedFileCollection object.
      *
      * @return array<array-key, mixed>
      */
     public static function toPsrArray(UploadedFileCollectionContract $collection): array
     {
-        $files = [];
+        $files = array_map(
+            static fn (array $items): array => array_map(
+                static fn (UploadedFileContract $item): PsrUploadedFile => new PsrUploadedFile($item),
+                $items
+            ),
+            $collection->getAll()
+        );
 
-        foreach ($collection->getAll() as $item) {
-            if ($item instanceof UploadedFileCollectionContract) {
-                $item = self::toPsrArray($item);
-            }
+        return ParamFactory::nest($files);
+    }
 
-            if ($item instanceof UploadedFileContract) {
-                $item = new PsrUploadedFile($item);
-            }
-
-            $files[] = $item;
+    /**
+     * Replace each PSR UploadedFileInterface object in a nested array with an UploadedFile object.
+     *
+     * @param array<array-key, mixed> $files The files
+     *
+     * @return array<array-key, mixed>
+     */
+    protected static function fromPsrTree(array $files): array
+    {
+        /** @var scalar|object|array<array-key, mixed>|null $file */
+        foreach ($files as $key => $file) {
+            $files[$key] = match (true) {
+                is_array($file)                        => self::fromPsrTree($file),
+                $file instanceof UploadedFileInterface => self::fromPsr($file),
+                default                                => $file,
+            };
         }
 
         return $files;

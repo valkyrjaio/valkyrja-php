@@ -22,6 +22,8 @@ use Valkyrja\Http\Message\File\UploadedFile;
 use Valkyrja\Tests\Fixtures\Http\Message\File\UploadedFileFactorySapiFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_keys;
+
 final class UploadedFileFactoryTest extends TestCase
 {
     /**
@@ -96,10 +98,12 @@ final class UploadedFileFactoryTest extends TestCase
 
         $uploadedFiles = UploadedFileFactory::normalizeFiles($nestedFiles);
 
-        self::assertCount(1, $uploadedFiles->getAll());
-        self::assertCount(2, $uploadedFiles->get('files')->getAll());
-        self::assertInstanceOf(UploadedFile::class, $uploadedFiles->get('files')->get(0));
-        self::assertInstanceOf(UploadedFile::class, $uploadedFiles->get('files')->get(1));
+        $files = $uploadedFiles->getValues('files[]');
+
+        self::assertSame(['files[]'], array_keys($uploadedFiles->getAll()));
+        self::assertCount(2, $files);
+        self::assertSame('file0.txt', $files[0]->getClientFilename());
+        self::assertSame('file1.html', $files[1]->getClientFilename());
     }
 
     public function testNormalizeFilesUploadFilesAlready(): void
@@ -113,7 +117,7 @@ final class UploadedFileFactoryTest extends TestCase
 
         $uploadedFiles = UploadedFileFactory::normalizeFiles($files);
 
-        self::assertCount(2, $uploadedFiles->getAll());
+        self::assertSame(['file1', 'file2[]'], array_keys($uploadedFiles->getAll()));
     }
 
     public function testNormalizeFilesSingleDeeplyNested(): void
@@ -150,10 +154,8 @@ final class UploadedFileFactoryTest extends TestCase
 
         $uploadedFiles = UploadedFileFactory::normalizeFiles($nestedSingleFiles);
 
-        self::assertCount(1, $uploadedFiles->getAll());
-        self::assertCount(1, $uploadedFiles->get('my-form')->getAll());
-        self::assertCount(1, $uploadedFiles->get('my-form')->get('details')->getAll());
-        self::assertInstanceOf(UploadedFile::class, $uploadedFiles->get('my-form')->get('details')->get('avatar'));
+        self::assertSame(['my-form[details][avatar]'], array_keys($uploadedFiles->getAll()));
+        self::assertSame('my-avatar.png', $uploadedFiles->get('my-form[details][avatar]')->getClientFilename());
     }
 
     public function testNormalizeFilesMultiDeeplyNested(): void
@@ -210,16 +212,11 @@ final class UploadedFileFactoryTest extends TestCase
 
         $uploadedFiles = UploadedFileFactory::normalizeFiles($nestedMultipleFiles);
 
-        self::assertCount(1, $uploadedFiles->getAll());
-        self::assertCount(1, $uploadedFiles->get('my-form')->getAll());
-        self::assertCount(1, $uploadedFiles->get('my-form')->get('details')->getAll());
-        self::assertCount(3, $uploadedFiles->get('my-form')->get('details')->get('avatars')->getAll());
+        $avatars = $uploadedFiles->getValues('my-form[details][avatars][]');
 
-        $avatars = $uploadedFiles->get('my-form')->get('details')->get('avatars');
-
-        self::assertInstanceOf(UploadedFile::class, $avatars->get(0));
-        self::assertInstanceOf(UploadedFile::class, $avatars->get(1));
-        self::assertInstanceOf(UploadedFile::class, $avatars->get(2));
+        self::assertSame(['my-form[details][avatars][]'], array_keys($uploadedFiles->getAll()));
+        self::assertCount(3, $avatars);
+        self::assertSame('my-avatar3.png', $avatars[2]->getClientFilename());
     }
 
     public function testNormalizeFilesInvalid(): void

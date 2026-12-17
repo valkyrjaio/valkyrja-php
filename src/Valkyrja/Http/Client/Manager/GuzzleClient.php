@@ -19,9 +19,11 @@ use GuzzleHttp\Exception\GuzzleException;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Valkyrja\Http\Client\Manager\Contract\ClientContract;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Factory\PsrHeaderFactory;
+use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 use Valkyrja\Http\Message\Request\Contract\JsonServerRequestContract;
 use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -102,11 +104,11 @@ class GuzzleClient implements ClientContract
         if ($cookies = $request->getCookieParams()->getAll()) {
             $jar = new CookieJar();
 
-            foreach ($cookies as $name => $value) {
+            foreach ($cookies as $name => $values) {
                 $guzzleCookie = new SetCookie();
 
-                $guzzleCookie->setName($name);
-                $guzzleCookie->setValue($value);
+                $guzzleCookie->setName((string) $name);
+                $guzzleCookie->setValue($values[0]);
 
                 $jar->setCookie($guzzleCookie);
             }
@@ -124,10 +126,20 @@ class GuzzleClient implements ClientContract
     protected function setGuzzleFormParams(ServerRequestContract $request, array &$options): void
     {
         if (
-            ($body = $request->getParsedBody()->getAll())
+            ! isset($options['body'])
+            && ($body = $request->getParsedBody()->getAll())
             && ! ($request instanceof JsonServerRequestContract && $request->getParsedJson()->getAll())
         ) {
-            $options['form_params'] = $body;
+            $options['body'] = ParamFactory::toUrlEncoded($body);
+
+            if (! $request->getHeaders()->has(HeaderName::CONTENT_TYPE)) {
+                /** @var array<string, string> $headers */
+                $headers = $options['headers'] ?? [];
+
+                $headers[HeaderName::CONTENT_TYPE] = 'application/x-www-form-urlencoded';
+
+                $options['headers'] = $headers;
+            }
         }
     }
 
