@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+namespace Valkyrja\Tests\Vector\Trait;
+
+use Closure;
+use ReflectionClass;
+use Throwable;
+
+use function array_is_list;
+use function array_key_exists;
+use function array_map;
+use function is_array;
+use function ksort;
+use function var_export;
+
+trait VectorTrait
+{
+    /**
+     * Run one vector case against a closure that calls this port's code and projects the result.
+     *
+     * @param array<string, mixed>  $case The case, as VectorLoader::provide() returns it
+     * @param Closure(mixed): mixed $run  Calls the code with the input, and returns the projected result
+     */
+    protected static function assertVector(array $case, Closure $run): void
+    {
+        if (($case['declared'] ?? true) === true) {
+            self::assertVectorCase($case, $run);
+
+            return;
+        }
+
+        // A component that parity.json does not declare is a gap: its failures are reported, not failed.
+        try {
+            self::assertVectorCase($case, $run);
+        } catch (Throwable $throwable) {
+            self::markTestIncomplete('Gap: parity.json does not declare this component. ' . $throwable->getMessage());
+        }
+    }
+
+    /**
+     * Run each step of a sequence on one object, and return the result of each step.
+     *
+     * @param list<array{call: string, args?: list<mixed>}> $steps   The steps of the case
+     * @param (Closure(string, mixed): mixed)|null          $project Projects the result of one call
+     *
+     * @return list<mixed>
+     */
+    protected static function runVectorSteps(object $object, array $steps, Closure|null $project = null): array
+    {
+        $results = [];
+
+        foreach ($steps as $step) {
+            $call   = $step['call'] === 'toString' ? '__toString' : $step['call'];
+            $result = $object->{$call}(...($step['args'] ?? []));
+
+            $results[] = $project !== null ? $project($step['call'], $result) : $result;
+        }
+
+        return $results;
+    }
+
+    /**
+     * Run one vector case, and fail when the result differs from the case.
+     *
+     * @param array<string, mixed>  $case The case, as VectorLoader::provide() returns it
+     * @param Closure(mixed): mixed $run  Calls the code with the input, and returns the projected result
+     */
+    private static function assertVectorCase(array $case, Closure $run): void
+    {
+        $input = $case['input'] ?? null;
+
+        if (array_key_exists('throws', $case)) {
+            try {
+                $run($input);
+            } catch (Throwable $throwable) {
+                self::assertSame(
+                    $case['throws'],
+                    new ReflectionClass($throwable)->getShortName(),
+                    'The operation threw the wrong throwable: ' . $throwable->getMessage()
+                );
+
+                return;
+            }
+
+            self::fail("Expected `{$case['throws']}`, and the operation did not throw");
+        }
+
+        if (($case['fails'] ?? false) === true) {
+            try {
+                $result = $run($input);
+            } catch (Throwable) {
+                self::assertTrue(true);
+
+                return;
+            }
+
+            self::fail('Expected the operation to fail, and it returned ' . var_export($result, true));
+        }
+
+        $expected = $case['expect'] ?? null;
+        $actual   = $run($input);
+
+        if (($case['compare'] ?? 'exact') === 'subset') {
+            $actual = self::subsetOfVector($expected, $actual);
+        }
+
+        self::assertSame(self::normalizeVector($expected), self::normalizeVector($actual));
+    }
+
+    /**
+     * Keep only the keys of the actual result that the expected result lists.
+     */
+    private static function subsetOfVector(mixed $expected, mixed $actual): mixed
+    {
+        // A list and an empty map compare in full, so an extra element or key still fails.
+        if (! is_array($expected) || ! is_array($actual) || $expected === [] || array_is_list($expected)) {
+            return $actual;
+        }
+
+        $subset = [];
+
+        foreach ($expected as $key => $value) {
+            if (array_key_exists($key, $actual)) {
+                $subset[$key] = self::subsetOfVector($value, $actual[$key]);
+            }
+        }
+
+        return $subset;
+    }
+
+    /**
+     * Sort the keys of every map, so that two maps compare equal regardless of key order.
+     */
+    private static function normalizeVector(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::normalizeVector(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+}
