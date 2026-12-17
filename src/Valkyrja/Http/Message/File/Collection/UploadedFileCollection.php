@@ -47,7 +47,7 @@ class UploadedFileCollection implements UploadedFileCollectionContract
      */
     public static function fromArray(array $data): static
     {
-        $files = ParamFactory::flatten($data);
+        $files = ParamFactory::getFlattened($data);
 
         /** @var array<array-key, non-empty-list<UploadedFileContract>> $files */
         return new static($files);

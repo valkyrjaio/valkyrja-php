@@ -85,7 +85,7 @@ class ServerRequest extends Request implements ServerRequestInterface
     #[Override]
     public function getQueryParams(): array
     {
-        return ParamFactory::nest($this->request->getQueryParams()->getAll());
+        return ParamFactory::getNested($this->request->getQueryParams()->getAll());
     }
 
     /**
@@ -141,7 +141,7 @@ class ServerRequest extends Request implements ServerRequestInterface
     #[Override]
     public function getParsedBody(): object|array|null
     {
-        return ParamFactory::nest($this->request->getParsedBody()->getAll());
+        return ParamFactory::getNested($this->request->getParsedBody()->getAll());
     }
 
     /**

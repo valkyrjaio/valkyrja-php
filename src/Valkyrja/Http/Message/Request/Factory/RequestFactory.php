@@ -78,10 +78,10 @@ abstract class RequestFactory
 
         $queryParams = $query !== null
             ? QueryParamCollection::fromArray($query)
-            : new QueryParamCollection(ParamFactory::parseUrlEncoded($uri->getQuery()));
+            : new QueryParamCollection(ParamFactory::getParsedUrlEncoded($uri->getQuery()));
 
         $parsedBody = static::isUrlEncodedForm($headers)
-            ? static::parseUrlEncodedBody($stream)
+            ? static::getParsedUrlEncodedBody($stream)
             : ParsedBodyParamCollection::fromArray($body ?? $_POST);
 
         $cookieParams = $cookies !== null
@@ -134,9 +134,9 @@ abstract class RequestFactory
     /**
      * Parse an application/x-www-form-urlencoded body, and leave the body at its start for the next reader.
      */
-    protected static function parseUrlEncodedBody(StreamContract $stream): ParsedBodyParamCollection
+    protected static function getParsedUrlEncodedBody(StreamContract $stream): ParsedBodyParamCollection
     {
-        $params = ParamFactory::parseUrlEncoded($stream->__toString());
+        $params = ParamFactory::getParsedUrlEncoded($stream->__toString());
 
         $stream->rewind();
 

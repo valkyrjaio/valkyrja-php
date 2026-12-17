@@ -66,7 +66,7 @@ abstract class PsrUploadedFileFactory
             $collection->getAll()
         );
 
-        return ParamFactory::nest($files);
+        return ParamFactory::getNested($files);
     }
 
     /**

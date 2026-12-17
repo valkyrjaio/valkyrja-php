@@ -55,7 +55,7 @@ abstract class ListParamCollection implements ListParamCollectionContract
                     : throw new InvalidArgumentException('Param must be scalar'),
                 $values
             ),
-            ParamFactory::flatten($data)
+            ParamFactory::getFlattened($data)
         );
 
         return new static($params);

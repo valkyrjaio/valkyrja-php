@@ -32,7 +32,7 @@ abstract class ParamFactory
      *
      * @return array<array-key, non-empty-list<string>>
      */
-    public static function parseUrlEncoded(string $input): array
+    public static function getParsedUrlEncoded(string $input): array
     {
         $params = [];
 
@@ -42,8 +42,8 @@ abstract class ParamFactory
             }
 
             $pair  = explode('=', $sequence, 2);
-            $name  = static::decodeUrlEncoded($pair[0]);
-            $value = static::decodeUrlEncoded($pair[1] ?? '');
+            $name  = static::getDecodedUrlEncoded($pair[0]);
+            $value = static::getDecodedUrlEncoded($pair[1] ?? '');
 
             $params[$name][] = $value;
         }
@@ -56,7 +56,7 @@ abstract class ParamFactory
      *
      * @param array<array-key, list<string>> $params The params
      */
-    public static function toUrlEncoded(array $params): string
+    public static function getUrlEncoded(array $params): string
     {
         $pairs = [];
 
@@ -79,7 +79,7 @@ abstract class ParamFactory
      *
      * @return array<array-key, non-empty-list<scalar|object|null>>
      */
-    public static function flatten(array $data): array
+    public static function getFlattened(array $data): array
     {
         $params = [];
 
@@ -98,7 +98,7 @@ abstract class ParamFactory
      *
      * @return array<array-key, mixed>
      */
-    public static function nest(array $params): array
+    public static function getNested(array $params): array
     {
         $tree = [];
 
@@ -106,7 +106,7 @@ abstract class ParamFactory
             $segments = static::getNameSegments((string) $name);
 
             foreach ($values as $value) {
-                $tree = static::nestInto($tree, $segments, $value);
+                $tree = static::getNestedInto($tree, $segments, $value);
             }
         }
 
@@ -116,7 +116,7 @@ abstract class ParamFactory
     /**
      * Decode one name or value of an application/x-www-form-urlencoded string.
      */
-    protected static function decodeUrlEncoded(string $input): string
+    protected static function getDecodedUrlEncoded(string $input): string
     {
         return rawurldecode(str_replace('+', ' ', $input));
     }
@@ -179,7 +179,7 @@ abstract class ParamFactory
      *
      * @return array<array-key, mixed>
      */
-    protected static function nestInto(array $tree, array $segments, string|int|float|bool|object|null $value): array
+    protected static function getNestedInto(array $tree, array $segments, string|int|float|bool|object|null $value): array
     {
         $segment = array_shift($segments);
 
@@ -189,7 +189,7 @@ abstract class ParamFactory
             $branch = $segment !== '' && isset($tree[$segment]) && is_array($tree[$segment])
                 ? $tree[$segment]
                 : [];
-            $child  = static::nestInto($branch, $segments, $value);
+            $child  = static::getNestedInto($branch, $segments, $value);
         }
 
         if ($segment === '') {

@@ -40,27 +40,27 @@ final class ParamFactoryTest extends TestCase
      * @param array<array-key, list<string>> $expected The expected params
      */
     #[DataProvider('urlEncodedProvider')]
-    public function testParseUrlEncoded(string $input, array $expected): void
+    public function testGetParsedUrlEncoded(string $input, array $expected): void
     {
-        self::assertSame($expected, ParamFactory::parseUrlEncoded($input));
+        self::assertSame($expected, ParamFactory::getParsedUrlEncoded($input));
     }
 
-    public function testToUrlEncoded(): void
+    public function testGetUrlEncoded(): void
     {
         self::assertSame(
             'id=42&id=43&filter%5Btag%5D=a+b&0=zero',
-            ParamFactory::toUrlEncoded(['id' => ['42', '43'], 'filter[tag]' => ['a b'], 0 => ['zero']])
+            ParamFactory::getUrlEncoded(['id' => ['42', '43'], 'filter[tag]' => ['a b'], 0 => ['zero']])
         );
     }
 
-    public function testToUrlEncodedRoundTripsThroughParseUrlEncoded(): void
+    public function testGetUrlEncodedRoundTripsThroughGetParsedUrlEncoded(): void
     {
         $params = ['id' => ['42', '43'], 'q' => ['a b+c&d=e']];
 
-        self::assertSame($params, ParamFactory::parseUrlEncoded(ParamFactory::toUrlEncoded($params)));
+        self::assertSame($params, ParamFactory::getParsedUrlEncoded(ParamFactory::getUrlEncoded($params)));
     }
 
-    public function testFlatten(): void
+    public function testGetFlattened(): void
     {
         self::assertSame(
             [
@@ -71,7 +71,7 @@ final class ParamFactoryTest extends TestCase
                 'form[details][list][]' => ['x'],
                 3                       => ['three'],
             ],
-            ParamFactory::flatten([
+            ParamFactory::getFlattened([
                 'page'   => 1,
                 'filter' => ['tag' => 'a'],
                 'ids'    => ['1', '2'],
@@ -81,7 +81,7 @@ final class ParamFactoryTest extends TestCase
         );
     }
 
-    public function testNest(): void
+    public function testGetNested(): void
     {
         self::assertSame(
             [
@@ -93,7 +93,7 @@ final class ParamFactoryTest extends TestCase
                 'bad[x'  => 'kept',
                 3        => 'three',
             ],
-            ParamFactory::nest([
+            ParamFactory::getNested([
                 'page'                     => ['1', '2'],
                 'filter[tag]'              => ['a'],
                 'ids[]'                    => ['1', '2'],
@@ -106,11 +106,11 @@ final class ParamFactoryTest extends TestCase
         );
     }
 
-    public function testNestReplacesAValueWithABranch(): void
+    public function testGetNestedReplacesAValueWithABranch(): void
     {
         self::assertSame(
             ['a' => ['b' => '2']],
-            ParamFactory::nest(['a' => ['1'], 'a[b]' => ['2']])
+            ParamFactory::getNested(['a' => ['1'], 'a[b]' => ['2']])
         );
     }
 }

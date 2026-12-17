@@ -42,7 +42,7 @@ abstract class UploadedFileFactory
      */
     public static function normalizeFiles(array $files): UploadedFileCollectionContract
     {
-        return UploadedFileCollection::fromArray(self::normalizeFileTree($files));
+        return UploadedFileCollection::fromArray(self::getNormalizedFileTree($files));
     }
 
     /**
@@ -54,7 +54,7 @@ abstract class UploadedFileFactory
      *
      * @return array<array-key, mixed>
      */
-    public static function normalizeFileTree(array $files): array
+    public static function getNormalizedFileTree(array $files): array
     {
         $normalized = [];
 
@@ -66,7 +66,7 @@ abstract class UploadedFileFactory
             $normalized[$key] = match (true) {
                 $value instanceof UploadedFileContract        => $value,
                 is_array($value) && isset($value['tmp_name']) => self::createUploadedFileFromSpec($value),
-                is_array($value)                              => self::normalizeFileTree($value),
+                is_array($value)                              => self::getNormalizedFileTree($value),
                 default                                       => throw new UploadedFileInvalidValueException('Invalid value in files specification'),
             };
         }

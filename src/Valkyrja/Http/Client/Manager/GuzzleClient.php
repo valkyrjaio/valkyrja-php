@@ -130,7 +130,7 @@ class GuzzleClient implements ClientContract
             && ($body = $request->getParsedBody()->getAll())
             && ! ($request instanceof JsonServerRequestContract && $request->getParsedJson()->getAll())
         ) {
-            $options['body'] = ParamFactory::toUrlEncoded($body);
+            $options['body'] = ParamFactory::getUrlEncoded($body);
 
             if (! $request->getHeaders()->has(HeaderName::CONTENT_TYPE)) {
                 /** @var array<string, string> $headers */
