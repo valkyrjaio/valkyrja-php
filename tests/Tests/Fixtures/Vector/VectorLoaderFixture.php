@@ -165,7 +165,7 @@ final class VectorLoaderFixture
      */
     public function getCheckoutChanges(): array
     {
-        return $this->runGit('status --porcelain') ?? [];
+        return $this->runGit('status --porcelain -- component') ?? [];
     }
 
     /**
