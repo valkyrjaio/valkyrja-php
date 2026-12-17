@@ -18,16 +18,18 @@ use LogicException;
 use PHPUnit\Framework\ExpectationFailedException;
 use ReflectionClass;
 use Throwable;
-use TypeError;
-use ValueError;
 
 use function array_is_list;
 use function array_key_exists;
 use function array_map;
 use function count;
+use function dirname;
 use function is_array;
 use function ksort;
+use function str_starts_with;
 use function var_export;
+
+use const DIRECTORY_SEPARATOR;
 
 trait VectorTrait
 {
@@ -82,7 +84,7 @@ trait VectorTrait
                     throw $throwable;
                 }
 
-                throw new LogicException("Step $index `{$step['call']}` threw " . $throwable::class . ' before the last step', 0, $throwable);
+                throw new LogicException("Step $index `{$step['call']}` threw " . $throwable::class . ' before the last step: ' . $throwable->getMessage(), 0, $throwable);
             }
 
             $results[] = $project !== null ? $project($step['call'], $result) : $result;
@@ -147,12 +149,13 @@ trait VectorTrait
      */
     private static function isConsumerError(Throwable $throwable): bool
     {
-        // A type error and a value error are how PHP rejects an input the contract does not allow.
-        if ($throwable instanceof TypeError || $throwable instanceof ValueError) {
-            return false;
+        if ($throwable::class === LogicException::class) {
+            return true;
         }
 
-        return $throwable instanceof Error || $throwable::class === LogicException::class;
+        // An error raised in the framework is the operation failing; one raised in the tests is a defect of the test.
+        return $throwable instanceof Error
+            && str_starts_with($throwable->getFile(), dirname(__DIR__, 3) . DIRECTORY_SEPARATOR);
     }
 
     /**
