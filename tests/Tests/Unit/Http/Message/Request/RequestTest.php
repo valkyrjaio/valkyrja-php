@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
@@ -21,9 +22,73 @@ use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidRequestT
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function array_key_exists;
+use function array_map;
 
 final class RequestTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.request.request.construct');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithMethodVectors(): array
+    {
+        return VectorLoader::provide('http.message.request.request.with-method');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithRequestTargetVectors(): array
+    {
+        return VectorLoader::provide('http.message.request.request.with-request-target');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithUriVectors(): array
+    {
+        return VectorLoader::provide('http.message.request.request.with-uri');
+    }
+
+    /**
+     * Build a request from the vector input.
+     *
+     * @param array<string, mixed> $input The vector input
+     */
+    private static function vectorRequest(array $input): Request
+    {
+        $args = [];
+
+        if (array_key_exists('uri', $input)) {
+            $args['uri'] = UriFactory::fromString($input['uri']);
+        }
+
+        if (array_key_exists('headers', $input)) {
+            $args['headers'] = new HeaderCollection(
+                ...array_map(
+                    static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                    $input['headers']
+                )
+            );
+        }
+
+        return new Request(...$args);
+    }
+
     public function testRequestTarget(): void
     {
         $requestTarget = '/test';
@@ -132,5 +197,65 @@ final class RequestTest extends TestCase
         self::assertSame($host, $request7->getHeaders()->getHeaderLine(HeaderName::HOST));
         self::assertSame($host, $request8->getHeaders()->getHeaderLine(HeaderName::HOST));
         self::assertSame($host3, $request9->getHeaders()->getHeaderLine(HeaderName::HOST));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request = self::vectorRequest($input);
+
+            return [
+                'method'        => $request->getMethod()->value,
+                'requestTarget' => $request->getRequestTarget(),
+                'uri'           => $request->getUri()->__toString(),
+                'host'          => $request->getHeaders()->getHeaderLine(HeaderName::HOST),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithMethodVectors')]
+    public function testWithMethodVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): string => new Request()
+            ->withMethod(RequestMethod::from($input['method']))
+            ->getMethod()
+            ->value);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithRequestTargetVectors')]
+    public function testWithRequestTargetVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): string => self::vectorRequest($input)
+            ->withRequestTarget($input['requestTarget'])
+            ->getRequestTarget());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithUriVectors')]
+    public function testWithUriVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request = self::vectorRequest($input)->withUri(
+                UriFactory::fromString($input['newUri']),
+                $input['preserveHost'] ?? false
+            );
+
+            return [
+                'uri'  => $request->getUri()->__toString(),
+                'host' => $request->getHeaders()->getHeaderLine(HeaderName::HOST),
+            ];
+        });
     }
 }

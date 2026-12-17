@@ -13,18 +13,70 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Param;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
+use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Http\Message\Param\Contract\ParsedJsonParamCollectionContract;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function array_map;
+use function is_array;
 
 final class ParsedJsonParamCollectionTest extends TestCase
 {
+    use VectorTrait;
+
     protected ParsedJsonParamCollection $paramData;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetVectors(): array
+    {
+        return VectorLoader::provide('http.message.param.parsed-json-param-collection.get');
+    }
+
+    /**
+     * @param array<array-key, mixed> $params
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function vectorParams(array $params): array
+    {
+        return array_map(
+            static fn (mixed $param): mixed => is_array($param) ? new ParsedJsonParamCollection(self::vectorParams($param)) : $param,
+            $params
+        );
+    }
+
+    private static function projectVectorParam(mixed $param): mixed
+    {
+        return $param instanceof ParamCollectionContract
+            ? array_map(self::projectVectorParam(...), $param->getAll())
+            : $param;
+    }
 
     protected function setUp(): void
     {
         $this->paramData = new ParsedJsonParamCollection(['name' => 'John', 'age' => 30, 'active' => true]);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetVectors')]
+    public function testGetVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorParam(
+                new ParsedJsonParamCollection(self::vectorParams((array) $input['params']))->get((string) $input['key'])
+            );
+        });
     }
 
     public function testInstanceOfContract(): void

@@ -16,11 +16,23 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Type\Port;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 use function random_int;
 
 final class PortTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromValueVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.type.port.from-value');
+    }
+
     public static function validPortsProvider(): array
     {
         return [
@@ -37,6 +49,15 @@ final class PortTest extends TestCase
             [0],
             [65536],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromValueVectors')]
+    public function testFromValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => Port::fromValue($input)->asValue());
     }
 
     /**

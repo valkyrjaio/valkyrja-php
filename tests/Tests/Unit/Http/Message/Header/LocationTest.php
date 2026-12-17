@@ -12,15 +12,82 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Location;
+use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function array_map;
+use function array_values;
+use function is_array;
 
 final class LocationTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.header.location.construct');
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     *
+     * @return array<int, Value|string>
+     */
+    private static function vectorHeaderValues(array $values): array
+    {
+        return array_map(
+            static fn (mixed $value): Value|string => is_array($value)
+                ? new Value(...array_map(self::vectorComponent(...), array_values((array) $value['components'])))
+                : (string) $value,
+            array_values($values)
+        );
+    }
+
+    private static function vectorComponent(mixed $component): Component|string
+    {
+        return is_array($component)
+            ? new Component((string) $component['token'], (string) ($component['text'] ?? ''))
+            : (string) $component;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function projectVectorHeader(HeaderContract $header): array
+    {
+        return [
+            'name'           => $header->getName(),
+            'normalizedName' => $header->getNormalizedName(),
+            'values'         => array_map(strval(...), $header->getValues()),
+            'headerLine'     => $header->getHeaderLine(),
+            'string'         => $header->__toString(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeader(new Location(...self::vectorHeaderValues((array) $input['values'])));
+        });
+    }
+
     public function testImplementsHeaderContract(): void
     {
         self::assertInstanceOf(HeaderContract::class, new Location('https://example.com'));

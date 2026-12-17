@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
@@ -25,13 +26,26 @@ use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 use function array_filter;
+use function array_map;
 
 use const ARRAY_FILTER_USE_KEY;
 
 final class ServerRequestTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideIsXmlHttpRequestVectors(): array
+    {
+        return VectorLoader::provide('http.message.request.server-request.is-xml-http-request');
+    }
+
     public function testServerParams(): void
     {
         $server = [
@@ -328,5 +342,23 @@ final class ServerRequestTest extends TestCase
         self::assertTrue($request2->isXmlHttpRequest());
         self::assertTrue($request3->isXmlHttpRequest());
         self::assertFalse($request4->isXmlHttpRequest());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsXmlHttpRequestVectors')]
+    public function testIsXmlHttpRequestVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): bool {
+            $headers = new HeaderCollection(
+                ...array_map(
+                    static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                    $input['headers'] ?? []
+                )
+            );
+
+            return new ServerRequest(headers: $headers)->isXmlHttpRequest();
+        });
     }
 }

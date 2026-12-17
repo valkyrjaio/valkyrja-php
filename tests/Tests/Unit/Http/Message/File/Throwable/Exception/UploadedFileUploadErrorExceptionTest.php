@@ -18,9 +18,15 @@ use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidUploadErrorException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileUploadErrorException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function constant;
 
 final class UploadedFileUploadErrorExceptionTest extends TestCase
 {
+    use VectorTrait;
+
     /**
      * @return array<string, array{UploadError, string}>
      */
@@ -35,6 +41,14 @@ final class UploadedFileUploadErrorExceptionTest extends TestCase
             'cant write' => [UploadError::CANT_WRITE, UploadErrorExceptionMessage::CANT_WRITE_MESSAGE],
             'extension'  => [UploadError::EXTENSION, UploadErrorExceptionMessage::EXTENSION_MESSAGE],
         ];
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.file.throwable.exception.uploaded-file-upload-error-exception.construct');
     }
 
     #[DataProvider('provideUploadErrors')]
@@ -60,5 +74,14 @@ final class UploadedFileUploadErrorExceptionTest extends TestCase
         $this->expectExceptionMessage(UploadErrorExceptionMessage::OK_MESSAGE);
 
         new UploadedFileUploadErrorException(UploadError::OK);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): string => new UploadedFileUploadErrorException(constant(UploadError::class . '::' . (string) $input))->getMessage());
     }
 }

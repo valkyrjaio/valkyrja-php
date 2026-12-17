@@ -21,14 +21,130 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 final class UriFactoryTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string URI           = 'www.example.com';
     protected const string URI_HTTPS     = 'https://' . self::URI;
     protected const string URI_HTTP      = 'http://' . self::URI;
     protected const string URI_EMPTY     = '//' . self::URI;
     protected const string URI_ALL_PARTS = 'https://username:password@example.com:9090/path?arg=value#anchor';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterFragmentVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-fragment');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterHostVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-host');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterPathVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterQueryVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-query');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterSchemeVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-scheme');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterUserInfoVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-user-info');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromStringVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.from-string');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsStandardPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsStandardSecurePortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-secure-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsStandardUnsecurePortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-unsecure-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidateFragmentVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-fragment');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidatePathVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidatePortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidateQueryVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-query');
+    }
 
     /**
      * @return array<string, array{string, string}>
@@ -124,6 +240,172 @@ final class UriFactoryTest extends TestCase
             'keeps a valid triplet'         => ['caf%C3%A9.com', 'caf%C3%A9.com'],
             'encodes a lone percent sign'   => ['100%.com', '100%25.com'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterFragmentVectors')]
+    public function testFilterFragmentVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterFragment((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterHostVectors')]
+    public function testFilterHostVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterHost((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterPathVectors')]
+    public function testFilterPathVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterPath((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterQueryVectors')]
+    public function testFilterQueryVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterQuery((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterSchemeVectors')]
+    public function testFilterSchemeVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterScheme((string) $input)->value);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterUserInfoVectors')]
+    public function testFilterUserInfoVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => UriFactory::filterUserInfo((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromStringVectors')]
+    public function testFromStringVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $uri = UriFactory::fromString((string) $input);
+
+            return [
+                'scheme'   => $uri->getScheme()->value,
+                'username' => $uri->getUsername(),
+                'password' => $uri->getPassword(),
+                'userInfo' => $uri->getUserInfo(),
+                'host'     => $uri->getHost(),
+                'port'     => $uri->getPort(),
+                'hasPort'  => $uri->hasPort(),
+                'path'     => $uri->getPath(),
+                'query'    => $uri->getQuery(),
+                'fragment' => $uri->getFragment(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsStandardPortVectors')]
+    public function testIsStandardPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{scheme: string, host: string, port: int} $input */
+            return UriFactory::isStandardPort(Scheme::from($input['scheme']), $input['host'], $input['port']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsStandardSecurePortVectors')]
+    public function testIsStandardSecurePortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{scheme: string, port: int} $input */
+            return UriFactory::isStandardSecurePort(Scheme::from($input['scheme']), $input['port']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsStandardUnsecurePortVectors')]
+    public function testIsStandardUnsecurePortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{scheme: string, port: int} $input */
+            return UriFactory::isStandardUnsecurePort(Scheme::from($input['scheme']), $input['port']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidateFragmentVectors')]
+    public function testValidateFragmentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            UriFactory::validateFragment((string) $input);
+
+            return null;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidatePathVectors')]
+    public function testValidatePathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            UriFactory::validatePath((string) $input);
+
+            return null;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidatePortVectors')]
+    public function testValidatePortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            UriFactory::validatePort((int) $input);
+
+            return null;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidateQueryVectors')]
+    public function testValidateQueryVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            UriFactory::validateQuery((string) $input);
+
+            return null;
+        });
     }
 
     public function testFromString(): void

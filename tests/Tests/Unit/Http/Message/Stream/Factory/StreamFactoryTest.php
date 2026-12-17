@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Stream\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\Mode;
@@ -26,6 +27,8 @@ use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnreadableStreamE
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnseekableStreamException;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnwritableStreamException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 use function fclose;
 use function fopen;
@@ -34,6 +37,24 @@ use function is_resource;
 
 final class StreamFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsModeReadableVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.factory.stream-factory.is-mode-readable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsModeWriteableVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.factory.stream-factory.is-mode-writeable');
+    }
+
     public function testGetResourceStreamReturnsValidStreamResource(): void
     {
         $resource = StreamFactory::getResourceStream(PhpWrapper::temp, Mode::WRITE_READ);
@@ -228,5 +249,23 @@ final class StreamFactoryTest extends TestCase
         $this->expectException(HttpStreamInvalidStreamException::class);
 
         StreamFactory::validateStream('not-a-stream');
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsModeReadableVectors')]
+    public function testIsModeReadableVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): bool => StreamFactory::isModeReadable((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsModeWriteableVectors')]
+    public function testIsModeWriteableVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): bool => StreamFactory::isModeWriteable((string) $input));
     }
 }

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File;
 
+use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Http\Message\File\Enum\UploadError;
@@ -30,11 +31,26 @@ use Valkyrja\Tests\Fixtures\Http\Message\File\MoveFailureExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\MoveUploadedFileFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\UnableToWriteFileExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
+use function constant;
+use function count;
+use function file_get_contents;
+use function is_dir;
+use function is_file;
+use function is_string;
+use function mkdir;
+use function rmdir;
+use function scandir;
+use function sys_get_temp_dir;
+use function uniqid;
 use function unlink;
 
 final class UploadedFileTest extends TestCase
 {
+    use VectorTrait;
+
     public static function invalidUploadErrorsProvider(): array
     {
         return [
@@ -46,6 +62,125 @@ final class UploadedFileTest extends TestCase
             [UploadError::CANT_WRITE],
             [UploadError::EXTENSION],
         ];
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.file.uploaded-file.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetStreamVectors(): array
+    {
+        return VectorLoader::provide('http.message.file.uploaded-file.get-stream');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMoveToVectors(): array
+    {
+        return VectorLoader::provide('http.message.file.uploaded-file.move-to');
+    }
+
+    /**
+     * Build the default stream that backs a vector uploaded file, with the content the input names.
+     *
+     * @param array<string, mixed> $input
+     */
+    private static function createVectorStream(array $input): Stream|null
+    {
+        if (! isset($input['stream'])) {
+            return null;
+        }
+
+        $stream = new Stream();
+        $stream->write((string) $input['stream']);
+        $stream->rewind();
+
+        return $stream;
+    }
+
+    /**
+     * Build the uploaded file that a vector input names.
+     *
+     * @param array<string, mixed> $input
+     */
+    private static function createVectorUploadedFile(array $input, Stream|null $stream): UploadedFile
+    {
+        /** @var string|null $file */
+        $file = $input['file'] ?? null;
+
+        return new UploadedFile(
+            file: $file,
+            stream: $stream,
+            uploadError: constant(UploadError::class . '::' . (string) ($input['error'] ?? 'OK')),
+            size: (int) ($input['size'] ?? 0),
+            fileName: (string) ($input['fileName'] ?? ''),
+            mediaType: (string) ($input['mediaType'] ?? '')
+        );
+    }
+
+    /**
+     * Make each moveTo target of a vector relative to the given directory.
+     *
+     * @return list<array{call: string, args?: list<mixed>}>
+     */
+    private static function resolveVectorTargets(mixed $steps, string $directory): array
+    {
+        /** @var list<array{call: string, args?: list<mixed>}> $steps */
+        foreach ($steps as $index => $step) {
+            if ($step['call'] === 'moveTo') {
+                $steps[$index]['args'] = [$directory . '/' . (string) ($step['args'][0] ?? '')];
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * Run a closure with a new temporary directory, and remove the directory afterward.
+     *
+     * @template T
+     *
+     * @param Closure(string): T $run
+     *
+     * @return T
+     */
+    private static function runInVectorDirectory(Closure $run): mixed
+    {
+        $directory = sys_get_temp_dir() . '/valkyrja-vector-' . uniqid('', true);
+
+        mkdir($directory);
+
+        try {
+            return $run($directory);
+        } finally {
+            self::removeVectorDirectory($directory);
+        }
+    }
+
+    /**
+     * Remove a directory and everything in it.
+     */
+    private static function removeVectorDirectory(string $directory): void
+    {
+        foreach (scandir($directory) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            $path = "$directory/$entry";
+
+            is_dir($path) ? self::removeVectorDirectory($path) : unlink($path);
+        }
+
+        rmdir($directory);
     }
 
     public function testInvalidFile(): void
@@ -274,5 +409,90 @@ final class UploadedFileTest extends TestCase
         $uploadedFile = new UploadedFile(file: Directory::storagePath('/uploadedFileTest-testGetClientMediaTypeReturnsEmptyStringWhenNonExistent.txt'));
 
         self::assertSame('', $uploadedFile->getClientMediaType());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $file = self::createVectorUploadedFile($input, self::createVectorStream($input));
+
+            return [
+                'size'               => $file->getSize(),
+                'hasSize'            => $file->hasSize(),
+                'clientFilename'     => $file->getClientFilename(),
+                'hasClientFilename'  => $file->hasClientFilename(),
+                'clientMediaType'    => $file->getClientMediaType(),
+                'hasClientMediaType' => $file->hasClientMediaType(),
+                'failed'             => $file->getError() !== UploadError::OK,
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetStreamVectors')]
+    public function testGetStreamVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return self::runInVectorDirectory(static function (string $directory) use ($input): array {
+                $file = self::createVectorUploadedFile($input, self::createVectorStream($input));
+
+                self::runVectorSteps($file, self::resolveVectorTargets($input['steps'] ?? [], $directory));
+
+                $content = $file->getStream()->__toString();
+                $source  = $input['file'] ?? null;
+
+                return [
+                    'content'     => $content,
+                    'sourceAfter' => is_string($source) ? file_get_contents($source) : null,
+                ];
+            });
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideMoveToVectors')]
+    public function testMoveToVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return self::runInVectorDirectory(static function (string $directory) use ($input): array {
+                /** @var list<string> $directories */
+                $directories = $input['directories'] ?? [];
+
+                foreach ($directories as $subdirectory) {
+                    mkdir("$directory/$subdirectory");
+                }
+
+                $stream = self::createVectorStream($input);
+                $file   = self::createVectorUploadedFile($input, $stream);
+                $steps  = self::resolveVectorTargets($input['steps'] ?? [], $directory);
+
+                if (isset($input['position'])) {
+                    $stream?->seek((int) $input['position']);
+                }
+
+                self::runVectorSteps($file, $steps);
+
+                /** @var string $target */
+                $target = $steps[count($steps) - 1]['args'][0];
+                $source = $input['file'] ?? null;
+
+                return [
+                    'target'         => file_get_contents($target),
+                    'sourceExists'   => is_string($source) ? is_file($source) : null,
+                    'streamReadable' => $stream?->isReadable(),
+                ];
+            });
+        });
     }
 }

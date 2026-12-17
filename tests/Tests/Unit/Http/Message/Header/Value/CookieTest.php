@@ -12,14 +12,126 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Value;
 
+use Closure;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 final class CookieTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string COOKIE_NAME = 'test';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.header.value.cookie.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDeleteVectors(): array
+    {
+        return VectorLoader::provide('http.message.header.value.cookie.delete');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetMaxAgeVectors(): array
+    {
+        return VectorLoader::provide('http.message.header.value.cookie.get-max-age');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideToStringVectors(): array
+    {
+        return VectorLoader::provide('http.message.header.value.cookie.to-string');
+    }
+
+    /**
+     * @param array<array-key, mixed> $input
+     * @param Closure(Cookie): mixed  $project
+     */
+    private static function withFrozenVectorTime(array $input, Closure $project): mixed
+    {
+        Time::freeze((int) $input['now']);
+
+        try {
+            return $project(self::vectorCookie((array) $input['cookie']));
+        } finally {
+            Time::unfreeze();
+        }
+    }
+
+    /**
+     * @param array<array-key, mixed> $cookie
+     */
+    private static function vectorCookie(array $cookie): Cookie
+    {
+        if (isset($cookie['sameSite'])) {
+            $cookie['sameSite'] = SameSite::from((string) $cookie['sameSite']);
+        }
+
+        return new Cookie(...$cookie);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::withFrozenVectorTime((array) $input, static fn (Cookie $cookie): array => [
+            'name'     => $cookie->getName(),
+            'value'    => $cookie->getValue(),
+            'expire'   => $cookie->getExpire(),
+            'path'     => $cookie->getPath(),
+            'domain'   => $cookie->getDomain(),
+            'secure'   => $cookie->isSecure(),
+            'httpOnly' => $cookie->isHttpOnly(),
+            'raw'      => $cookie->isRaw(),
+            'sameSite' => $cookie->getSameSite()->value,
+            'maxAge'   => $cookie->getMaxAge(),
+        ]));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideDeleteVectors')]
+    public function testDeleteVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::withFrozenVectorTime((array) $input, static fn (Cookie $cookie): string => $cookie->delete()->__toString()));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetMaxAgeVectors')]
+    public function testGetMaxAgeVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::withFrozenVectorTime((array) $input, static fn (Cookie $cookie): int => $cookie->getMaxAge()));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideToStringVectors')]
+    public function testToStringVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::withFrozenVectorTime((array) $input, static fn (Cookie $cookie): string => $cookie->__toString()));
+    }
 
     public function testDefaults(): void
     {

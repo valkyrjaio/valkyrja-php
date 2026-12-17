@@ -16,10 +16,48 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Enum\StatusText;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 use Valkyrja\Type\Enum\Support\Enumerable;
+
+use function constant;
 
 final class StatusCodeTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAsPhraseVectors(): array
+    {
+        return VectorLoader::provide('http.message.enum.status-code.as-phrase');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCodeVectors(): array
+    {
+        return VectorLoader::provide('http.message.enum.status-code.code');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsErrorVectors(): array
+    {
+        return VectorLoader::provide('http.message.enum.status-code.is-error');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsRedirectVectors(): array
+    {
+        return VectorLoader::provide('http.message.enum.status-code.is-redirect');
+    }
+
     /**
      * @return int[][]
      */
@@ -85,6 +123,47 @@ final class StatusCodeTest extends TestCase
         self::assertTrue(StatusCode::BAD_GATEWAY->isServerError());
         self::assertFalse(StatusCode::BAD_GATEWAY->isClientError());
         self::assertFalse(StatusCode::OK->isError());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideAsPhraseVectors')]
+    public function testAsPhraseVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->asPhrase());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideCodeVectors')]
+    public function testCodeVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var StatusCode $statusCode */
+            $statusCode = constant(StatusCode::class . '::' . (string) $input);
+
+            return $statusCode->code();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsErrorVectors')]
+    public function testIsErrorVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->isError());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsRedirectVectors')]
+    public function testIsRedirectVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->isRedirect());
     }
 
     #[DataProvider('codesProvider')]

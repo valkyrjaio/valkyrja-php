@@ -12,19 +12,156 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Uri\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Uri\Data\HostPortAccumulator;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\MarshalUriFactory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 final class MarshalUriFactoryTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string URI           = 'www.example.com';
     protected const string URI_HTTPS     = 'https://' . self::URI;
     protected const string URI_HTTP      = 'http://' . self::URI;
     protected const string URI_EMPTY     = '//' . self::URI;
     protected const string URI_ALL_PARTS = 'https://username:password@example.com:9090/path?arg=value#anchor';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetHeaderVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.get-header');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMarshalHostAndPortFromHeadersVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-host-and-port-from-headers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMarshalRequestUriVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-request-uri');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMarshalUriFromServerVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-uri-from-server');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideStripQueryStringVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.strip-query-string');
+    }
+
+    /**
+     * Create the header objects of a vector input, keyed by the header name as given.
+     *
+     * @param array<string, string> $headers
+     *
+     * @return array<lowercase-string, Header>
+     */
+    private static function createVectorHeaders(array $headers): array
+    {
+        $objects = [];
+
+        foreach ($headers as $name => $value) {
+            $objects[$name] = new Header($name, $value);
+        }
+
+        /** @var array<lowercase-string, Header> $objects */
+        return $objects;
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetHeaderVectors')]
+    public function testGetHeaderVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{name: string, headers: array<string, string>} $input */
+            return MarshalUriFactory::getHeader($input['name'], self::createVectorHeaders($input['headers']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideMarshalHostAndPortFromHeadersVectors')]
+    public function testMarshalHostAndPortFromHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{server: array<string, string>, headers: array<string, string>} $input */
+            $accumulator = new HostPortAccumulator();
+
+            MarshalUriFactory::marshalHostAndPortFromHeaders($accumulator, $input['server'], self::createVectorHeaders($input['headers']));
+
+            return [
+                'host' => $accumulator->host,
+                'port' => $accumulator->port,
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideMarshalRequestUriVectors')]
+    public function testMarshalRequestUriVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, string> $input */
+            return MarshalUriFactory::marshalRequestUri($input);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideMarshalUriFromServerVectors')]
+    public function testMarshalUriFromServerVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{server: array<string, string>, headers: array<string, string>} $input */
+            $uri = MarshalUriFactory::marshalUriFromServer($input['server'], self::createVectorHeaders($input['headers']));
+
+            return [
+                'scheme'   => $uri->getScheme()->value,
+                'host'     => $uri->getHost(),
+                'port'     => $uri->getPort(),
+                'path'     => $uri->getPath(),
+                'query'    => $uri->getQuery(),
+                'fragment' => $uri->getFragment(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideStripQueryStringVectors')]
+    public function testStripQueryStringVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => MarshalUriFactory::stripQueryString((string) $input));
+    }
 
     public function testMarshalUriFromServer(): void
     {

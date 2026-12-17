@@ -15,19 +15,32 @@ namespace Valkyrja\Tests\Unit\Http\Message\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Location;
 use Valkyrja\Http\Message\Header\Referer;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\RedirectResponse;
 use Valkyrja\Http\Message\Response\Throwable\Exception\HttpRequestInvalidRedirectStatusCodeException;
+use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function array_key_exists;
+use function array_map;
+use function array_values;
+use function strtolower;
+use function strval;
 
 final class RedirectResponseTest extends TestCase
 {
+    use VectorTrait;
+
     /**
      * @return array<int, array{0: StatusCode}>
      */
@@ -58,6 +71,140 @@ final class RedirectResponseTest extends TestCase
         }
 
         return $codes;
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.redirect-response.construct');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideCreateFromUriVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.redirect-response.create-from-uri');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithUriVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.redirect-response.with-uri');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideSecureVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.redirect-response.secure');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideBackVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.redirect-response.back');
+    }
+
+    /**
+     * Map the vector uri, status and headers inputs to named arguments.
+     *
+     * @param array<string, mixed> $input The vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function vectorRedirectArgs(array $input): array
+    {
+        $args = self::vectorResponseArgs($input);
+
+        if (array_key_exists('uri', $input)) {
+            $args['uri'] = UriFactory::fromString($input['uri']);
+        }
+
+        return $args;
+    }
+
+    /**
+     * Project a header collection to a map of the lower-case header name to the list of values.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function projectVectorHeaders(HeaderCollectionContract $headers): array
+    {
+        $projected = [];
+
+        foreach ($headers->getAll() as $header) {
+            $projected[strtolower($header->getName())] = array_values(array_map(strval(...), $header->getValues()));
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
+    /**
+     * Project a response to the named vector fields.
+     *
+     * @return array<string, mixed>
+     */
+    private static function projectVectorResponse(ResponseContract $response, string ...$fields): array
+    {
+        $projected = [];
+
+        foreach ($fields as $field) {
+            $projected[$field] = match ($field) {
+                'status'   => $response->getStatusCode()->value,
+                'reason'   => $response->getReasonPhrase(),
+                'protocol' => $response->getProtocolVersion()->value,
+                'headers'  => self::projectVectorHeaders($response->getHeaders()),
+                'body'     => $response->getBody()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            };
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Map the vector status and headers inputs to named arguments.
+     *
+     * @param array<string, mixed> $input The vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function vectorResponseArgs(array $input): array
+    {
+        $args = [];
+
+        if (array_key_exists('status', $input)) {
+            $args['statusCode'] = StatusCode::from($input['status']);
+        }
+
+        if (array_key_exists('headers', $input)) {
+            $args['headers'] = self::vectorHeaderCollection($input['headers']);
+        }
+
+        return $args;
     }
 
     public function testConstruct(): void
@@ -215,5 +362,92 @@ final class RedirectResponseTest extends TestCase
 
         self::assertSame(StatusCode::FOUND, $response->getStatusCode());
         self::assertSame('/', $response->getHeaders()->getHeaderLine(HeaderName::LOCATION));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new RedirectResponse(...self::vectorRedirectArgs($input));
+
+            return [
+                ...self::projectVectorResponse($response, 'status', 'reason', 'location', 'body'),
+                'uri' => $response->getUri()->__toString(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateFromUriVectors')]
+    public function testCreateFromUriVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = RedirectResponse::createFromUri(...self::vectorRedirectArgs($input));
+
+            return [
+                ...self::projectVectorResponse($response, 'status', 'reason', 'location', 'body'),
+                'uri' => $response->getUri()->__toString(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithUriVectors')]
+    public function testWithUriVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new RedirectResponse(...self::vectorRedirectArgs($input))
+                ->withUri(UriFactory::fromString($input['newUri']));
+
+            return [
+                'uri'      => $response->getUri()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSecureVectors')]
+    public function testSecureVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request  = new ServerRequest(uri: UriFactory::fromString($input['requestUri']));
+            $response = new RedirectResponse()->secure($input['path'], $request);
+
+            return [
+                'uri'      => $response->getUri()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideBackVectors')]
+    public function testBackVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $headers = array_key_exists('referer', $input)
+                ? new HeaderCollection(new Header(HeaderName::REFERER, $input['referer']))
+                : new HeaderCollection();
+
+            $request  = new ServerRequest(uri: UriFactory::fromString($input['requestUri']), headers: $headers);
+            $response = new RedirectResponse()->back($request);
+
+            return [
+                'uri'      => $response->getUri()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            ];
+        });
     }
 }

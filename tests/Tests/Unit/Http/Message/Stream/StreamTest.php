@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Stream;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Enum\ModeTranslation;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
@@ -32,7 +33,11 @@ use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamTellExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamWriteExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
+use function count;
+use function is_array;
 use function serialize;
 use function str_repeat;
 use function unserialize;
@@ -41,6 +46,151 @@ use const SEEK_END;
 
 final class StreamTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCloseVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.close');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDetachVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.detach');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideEofVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.eof');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetContentsVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.get-contents');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetMetadataItemVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.get-metadata-item');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetSizeVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.get-size');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsReadableVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.is-readable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsSeekableVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.is-seekable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsWritableVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.is-writable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideReadVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.read');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRewindVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.rewind');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSeekVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.seek');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideTellVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.tell');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideToStringVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.to-string');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteVectors(): array
+    {
+        return VectorLoader::provide('http.message.stream.stream.write');
+    }
+
+    /**
+     * Build the stream that a vector input names, run its steps, and project each result.
+     *
+     * @return list<mixed>
+     */
+    private static function runStreamVector(mixed $input): array
+    {
+        /** @var array{mode?: string, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        $stream = isset($input['mode'])
+            ? new Stream(PhpWrapper::temp, Mode::from($input['mode']))
+            : new Stream();
+
+        return self::runVectorSteps(
+            $stream,
+            $input['steps'],
+            static fn (string $call, mixed $result): mixed => match ($call) {
+                'detach'      => $result !== null,
+                'getMetadata' => is_array($result) ? count($result) : $result,
+                default       => $result,
+            }
+        );
+    }
+
     public function testIsSeekable(): void
     {
         $stream = new Stream();
@@ -534,5 +684,140 @@ final class StreamTest extends TestCase
         $unserialized->rewind();
         self::assertSame(0, $unserialized->tell());
         self::assertSame($contents, $unserialized->getContents());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideCloseVectors')]
+    public function testCloseVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideDetachVectors')]
+    public function testDetachVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideEofVectors')]
+    public function testEofVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetContentsVectors')]
+    public function testGetContentsVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetMetadataItemVectors')]
+    public function testGetMetadataItemVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetSizeVectors')]
+    public function testGetSizeVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsReadableVectors')]
+    public function testIsReadableVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsSeekableVectors')]
+    public function testIsSeekableVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsWritableVectors')]
+    public function testIsWritableVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideReadVectors')]
+    public function testReadVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRewindVectors')]
+    public function testRewindVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideSeekVectors')]
+    public function testSeekVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideTellVectors')]
+    public function testTellVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideToStringVectors')]
+    public function testToStringVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteVectors')]
+    public function testWriteVectors(array $case): void
+    {
+        self::assertVector($case, self::runStreamVector(...));
     }
 }

@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Uri;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPathException;
@@ -19,14 +21,449 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
 
 final class UriTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string URI           = 'www.example.com';
     protected const string URI_HTTPS     = 'https://' . self::URI;
     protected const string URI_HTTP      = 'http://' . self::URI;
     protected const string URI_EMPTY     = '//' . self::URI;
     protected const string URI_ALL_PARTS = 'https://username:password@example.com:9090/path?arg=value#anchor';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAuthorityVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.get-authority');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetHostPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.get-host-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.get-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetSchemeHostPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.get-scheme-host-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.has-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsSecureVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.is-secure');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideToStringVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.to-string');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithFragmentVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-fragment');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithHostVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-host');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPasswordVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-password');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPathVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPortVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-port');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithQueryVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-query');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithSchemeVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-scheme');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithUserInfoVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-user-info');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithUsernameVectors(): array
+    {
+        return VectorLoader::provide('http.message.uri.uri.with-username');
+    }
+
+    /**
+     * Create a uri from the named constructor arguments of a vector input.
+     *
+     * @param array<string, mixed> $input
+     */
+    private static function createVectorUri(array $input): Uri
+    {
+        return new Uri(
+            scheme: Scheme::from((string) ($input['scheme'] ?? '')),
+            username: (string) ($input['username'] ?? ''),
+            password: (string) ($input['password'] ?? ''),
+            host: (string) ($input['host'] ?? ''),
+            port: (int) ($input['port'] ?? 0),
+            path: (string) ($input['path'] ?? ''),
+            query: (string) ($input['query'] ?? ''),
+            fragment: (string) ($input['fragment'] ?? ''),
+        );
+    }
+
+    /**
+     * Project every part of a uri.
+     *
+     * @return array<string, bool|int|string>
+     */
+    private static function projectVectorUri(UriContract $uri): array
+    {
+        return [
+            'scheme'   => $uri->getScheme()->value,
+            'username' => $uri->getUsername(),
+            'password' => $uri->getPassword(),
+            'userInfo' => $uri->getUserInfo(),
+            'host'     => $uri->getHost(),
+            'port'     => $uri->getPort(),
+            'hasPort'  => $uri->hasPort(),
+            'path'     => $uri->getPath(),
+            'query'    => $uri->getQuery(),
+            'fragment' => $uri->getFragment(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            return self::projectVectorUri(self::createVectorUri($input));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetAuthorityVectors')]
+    public function testGetAuthorityVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->getAuthority();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetHostPortVectors')]
+    public function testGetHostPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->getHostPort();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetPortVectors')]
+    public function testGetPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->getPort();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetSchemeHostPortVectors')]
+    public function testGetSchemeHostPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->getSchemeHostPort();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideHasPortVectors')]
+    public function testHasPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->hasPort();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsSecureVectors')]
+    public function testIsSecureVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->isSecure();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideToStringVectors')]
+    public function testToStringVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $uri = self::createVectorUri($input);
+
+            return $uri->__toString();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithFragmentVectors')]
+    public function testWithFragmentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withFragment((string) $input['value']);
+
+            return $uri->getFragment();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithHostVectors')]
+    public function testWithHostVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withHost((string) $input['value']);
+
+            return $uri->getHost();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithPasswordVectors')]
+    public function testWithPasswordVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withPassword((string) $input['value']);
+
+            return [
+                'username' => $uri->getUsername(),
+                'password' => $uri->getPassword(),
+                'userInfo' => $uri->getUserInfo(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithPathVectors')]
+    public function testWithPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withPath((string) $input['value']);
+
+            return $uri->getPath();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithPortVectors')]
+    public function testWithPortVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withPort((int) $input['value']);
+
+            return [
+                'port'    => $uri->getPort(),
+                'hasPort' => $uri->hasPort(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithQueryVectors')]
+    public function testWithQueryVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withQuery((string) $input['value']);
+
+            return $uri->getQuery();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithSchemeVectors')]
+    public function testWithSchemeVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withScheme(Scheme::from((string) $input['value']));
+
+            return [
+                'scheme'  => $uri->getScheme()->value,
+                'port'    => $uri->getPort(),
+                'hasPort' => $uri->hasPort(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithUserInfoVectors')]
+    public function testWithUserInfoVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: array{user: string, password?: string}} $input */
+            $uri = self::createVectorUri($input['uri'])->withUserInfo($input['value']['user'], $input['value']['password'] ?? '');
+
+            return [
+                'username' => $uri->getUsername(),
+                'password' => $uri->getPassword(),
+                'userInfo' => $uri->getUserInfo(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithUsernameVectors')]
+    public function testWithUsernameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array{uri: array<string, mixed>, value: mixed} $input */
+            $uri = self::createVectorUri($input['uri'])->withUsername((string) $input['value']);
+
+            return [
+                'username' => $uri->getUsername(),
+                'password' => $uri->getPassword(),
+                'userInfo' => $uri->getUserInfo(),
+            ];
+        });
+    }
 
     public function testIsSecure(): void
     {

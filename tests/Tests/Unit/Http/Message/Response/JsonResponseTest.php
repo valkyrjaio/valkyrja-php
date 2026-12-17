@@ -13,20 +13,185 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\JsonResponse;
 use Valkyrja\Http\Message\Response\Throwable\Exception\HttpRequestInvalidJsonCallbackException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Vector\Trait\VectorTrait;
+
+use function array_key_exists;
+use function array_map;
+use function array_values;
+use function strtolower;
+use function strval;
 
 final class JsonResponseTest extends TestCase
 {
+    use VectorTrait;
+
     /** @var array[] */
     protected const array  JSON         = ['test' => ['foo', 'bar']];
     protected const string JSON_AS_TEXT = '{"test":["foo","bar"]}';
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.construct');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideCreateFromDataVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.create-from-data');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideGetBodyAsJsonVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.get-body-as-json');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithCallbackVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.with-callback');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithJsonAsBodyVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.with-json-as-body');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithStatusCodeVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.with-status-code');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function provideWithoutCallbackVectors(): array
+    {
+        return VectorLoader::provide('http.message.response.json-response.without-callback');
+    }
+
+    /**
+     * Build a json response from the vector data, then apply the new data and the callback in that order.
+     *
+     * @param array<string, mixed> $input The vector input
+     */
+    private static function vectorJsonResponse(array $input): JsonResponse
+    {
+        $response = new JsonResponse($input['data']);
+
+        if (array_key_exists('newData', $input)) {
+            $response = $response->withJsonAsBody($input['newData']);
+        }
+
+        if (array_key_exists('callback', $input)) {
+            $response = $response->withCallback($input['callback']);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Project a header collection to a map of the lower-case header name to the list of values.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function projectVectorHeaders(HeaderCollectionContract $headers): array
+    {
+        $projected = [];
+
+        foreach ($headers->getAll() as $header) {
+            $projected[strtolower($header->getName())] = array_values(array_map(strval(...), $header->getValues()));
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
+    /**
+     * Project a response to the named vector fields.
+     *
+     * @return array<string, mixed>
+     */
+    private static function projectVectorResponse(ResponseContract $response, string ...$fields): array
+    {
+        $projected = [];
+
+        foreach ($fields as $field) {
+            $projected[$field] = match ($field) {
+                'status'   => $response->getStatusCode()->value,
+                'reason'   => $response->getReasonPhrase(),
+                'protocol' => $response->getProtocolVersion()->value,
+                'headers'  => self::projectVectorHeaders($response->getHeaders()),
+                'body'     => $response->getBody()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            };
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Map the vector status and headers inputs to named arguments.
+     *
+     * @param array<string, mixed> $input The vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function vectorResponseArgs(array $input): array
+    {
+        $args = [];
+
+        if (array_key_exists('status', $input)) {
+            $args['statusCode'] = StatusCode::from($input['status']);
+        }
+
+        if (array_key_exists('headers', $input)) {
+            $args['headers'] = self::vectorHeaderCollection($input['headers']);
+        }
+
+        return $args;
+    }
 
     /**
      * @throws JsonException
@@ -121,5 +286,109 @@ final class JsonResponseTest extends TestCase
         $response = JsonResponse::createFromData()->withJsonAsBody(['updated' => true]);
 
         self::assertSame(['updated' => true], $response->getBodyAsJson());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $args = self::vectorResponseArgs($input);
+
+            if (array_key_exists('data', $input)) {
+                $args['data'] = $input['data'];
+            }
+
+            return self::projectVectorResponse(new JsonResponse(...$args), 'status', 'reason', 'protocol', 'headers', 'body');
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateFromDataVectors')]
+    public function testCreateFromDataVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $args = self::vectorResponseArgs($input);
+
+            if (array_key_exists('data', $input)) {
+                $args['data'] = $input['data'];
+            }
+
+            $response = JsonResponse::createFromData(...$args);
+
+            return [
+                ...self::projectVectorResponse($response, 'status', 'headers'),
+                'json' => $response->getBodyAsJson(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetBodyAsJsonVectors')]
+    public function testGetBodyAsJsonVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => new JsonResponse($input['data'])->getBodyAsJson());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithCallbackVectors')]
+    public function testWithCallbackVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
+            new JsonResponse($input['data'])->withCallback($input['callback']),
+            'headers',
+            'body'
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithJsonAsBodyVectors')]
+    public function testWithJsonAsBodyVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new JsonResponse($input['data'])->withJsonAsBody($input['newData']);
+
+            return [
+                ...self::projectVectorResponse($response, 'body'),
+                'json' => $response->getBodyAsJson(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithStatusCodeVectors')]
+    public function testWithStatusCodeVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
+            self::vectorJsonResponse($input)->withStatusCode(StatusCode::from($input['newStatus'])),
+            'status',
+            'headers',
+            'body'
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithoutCallbackVectors')]
+    public function testWithoutCallbackVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
+            self::vectorJsonResponse($input)->withoutCallback(),
+            'headers',
+            'body'
+        ));
     }
 }
