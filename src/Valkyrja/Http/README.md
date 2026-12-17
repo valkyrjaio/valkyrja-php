@@ -1801,7 +1801,8 @@ into bracket names. Each value must be a scalar. A null or any other non-scalar
 value throws PHP's `InvalidArgumentException`.
 
 A PSR-15 middleware that decodes a JSON body can put a null in the parsed body.
-Replace each null before the request reaches the bridge:
+Have the middleware decode the body to an array, because a nested object also
+throws. Then replace each null before the request reaches `fromPsr()`:
 
 ```php
 $parsedBody = $psrRequest->getParsedBody();
