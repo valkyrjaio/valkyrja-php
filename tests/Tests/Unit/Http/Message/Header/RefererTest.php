@@ -20,8 +20,8 @@ use Valkyrja\Http\Message\Header\Referer;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_values;
@@ -36,7 +36,7 @@ final class RefererTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.referer.construct');
+        return VectorLoaderFixture::provide('http.message.header.referer.construct');
     }
 
     /**

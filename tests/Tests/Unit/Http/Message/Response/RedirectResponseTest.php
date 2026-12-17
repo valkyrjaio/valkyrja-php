@@ -28,8 +28,8 @@ use Valkyrja\Http\Message\Response\Throwable\Exception\HttpRequestInvalidRedirec
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 use function array_map;
@@ -78,7 +78,7 @@ final class RedirectResponseTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.response.redirect-response.construct');
+        return VectorLoaderFixture::provide('http.message.response.redirect-response.construct');
     }
 
     /**
@@ -86,7 +86,7 @@ final class RedirectResponseTest extends TestCase
      */
     public static function provideCreateFromUriVectors(): array
     {
-        return VectorLoader::provide('http.message.response.redirect-response.create-from-uri');
+        return VectorLoaderFixture::provide('http.message.response.redirect-response.create-from-uri');
     }
 
     /**
@@ -94,7 +94,7 @@ final class RedirectResponseTest extends TestCase
      */
     public static function provideWithUriVectors(): array
     {
-        return VectorLoader::provide('http.message.response.redirect-response.with-uri');
+        return VectorLoaderFixture::provide('http.message.response.redirect-response.with-uri');
     }
 
     /**
@@ -102,7 +102,7 @@ final class RedirectResponseTest extends TestCase
      */
     public static function provideSecureVectors(): array
     {
-        return VectorLoader::provide('http.message.response.redirect-response.secure');
+        return VectorLoaderFixture::provide('http.message.response.redirect-response.secure');
     }
 
     /**
@@ -110,7 +110,7 @@ final class RedirectResponseTest extends TestCase
      */
     public static function provideBackVectors(): array
     {
-        return VectorLoader::provide('http.message.response.redirect-response.back');
+        return VectorLoaderFixture::provide('http.message.response.redirect-response.back');
     }
 
     /**

@@ -15,8 +15,8 @@ namespace Valkyrja\Tests\Unit\Http\Message\Header\Factory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class CookieFactoryTest extends TestCase
 {
@@ -29,7 +29,7 @@ final class CookieFactoryTest extends TestCase
      */
     public static function provideCombineKeyAndValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.cookie-factory.combine-key-and-value');
+        return VectorLoaderFixture::provide('http.message.header.factory.cookie-factory.combine-key-and-value');
     }
 
     /**
@@ -37,7 +37,7 @@ final class CookieFactoryTest extends TestCase
      */
     public static function provideConvertCookieArrayToHeaderStringVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.cookie-factory.convert-cookie-array-to-header-string');
+        return VectorLoaderFixture::provide('http.message.header.factory.cookie-factory.convert-cookie-array-to-header-string');
     }
 
     /**
@@ -45,7 +45,7 @@ final class CookieFactoryTest extends TestCase
      */
     public static function provideParseCookieHeaderVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.cookie-factory.parse-cookie-header');
+        return VectorLoaderFixture::provide('http.message.header.factory.cookie-factory.parse-cookie-header');
     }
 
     /**

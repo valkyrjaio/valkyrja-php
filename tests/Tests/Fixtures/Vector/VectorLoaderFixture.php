@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Vector\Loader;
+namespace Valkyrja\Tests\Fixtures\Vector;
 
 use RuntimeException;
 
@@ -43,7 +43,7 @@ use function unlink;
 use const GLOB_ONLYDIR;
 use const JSON_THROW_ON_ERROR;
 
-final class VectorLoader
+final class VectorLoaderFixture
 {
     /**
      * The environment variable that holds the path to the architecture checkout.

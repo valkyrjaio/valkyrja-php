@@ -33,8 +33,8 @@ use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamTellExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\StreamWriteExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function count;
 use function is_array;
@@ -53,7 +53,7 @@ final class StreamTest extends TestCase
      */
     public static function provideCloseVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.close');
+        return VectorLoaderFixture::provide('http.message.stream.stream.close');
     }
 
     /**
@@ -61,7 +61,7 @@ final class StreamTest extends TestCase
      */
     public static function provideDetachVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.detach');
+        return VectorLoaderFixture::provide('http.message.stream.stream.detach');
     }
 
     /**
@@ -69,7 +69,7 @@ final class StreamTest extends TestCase
      */
     public static function provideEofVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.eof');
+        return VectorLoaderFixture::provide('http.message.stream.stream.eof');
     }
 
     /**
@@ -77,7 +77,7 @@ final class StreamTest extends TestCase
      */
     public static function provideGetContentsVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.get-contents');
+        return VectorLoaderFixture::provide('http.message.stream.stream.get-contents');
     }
 
     /**
@@ -85,7 +85,7 @@ final class StreamTest extends TestCase
      */
     public static function provideGetMetadataItemVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.get-metadata-item');
+        return VectorLoaderFixture::provide('http.message.stream.stream.get-metadata-item');
     }
 
     /**
@@ -93,7 +93,7 @@ final class StreamTest extends TestCase
      */
     public static function provideGetSizeVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.get-size');
+        return VectorLoaderFixture::provide('http.message.stream.stream.get-size');
     }
 
     /**
@@ -101,7 +101,7 @@ final class StreamTest extends TestCase
      */
     public static function provideIsReadableVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.is-readable');
+        return VectorLoaderFixture::provide('http.message.stream.stream.is-readable');
     }
 
     /**
@@ -109,7 +109,7 @@ final class StreamTest extends TestCase
      */
     public static function provideIsSeekableVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.is-seekable');
+        return VectorLoaderFixture::provide('http.message.stream.stream.is-seekable');
     }
 
     /**
@@ -117,7 +117,7 @@ final class StreamTest extends TestCase
      */
     public static function provideIsWritableVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.is-writable');
+        return VectorLoaderFixture::provide('http.message.stream.stream.is-writable');
     }
 
     /**
@@ -125,7 +125,7 @@ final class StreamTest extends TestCase
      */
     public static function provideReadVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.read');
+        return VectorLoaderFixture::provide('http.message.stream.stream.read');
     }
 
     /**
@@ -133,7 +133,7 @@ final class StreamTest extends TestCase
      */
     public static function provideRewindVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.rewind');
+        return VectorLoaderFixture::provide('http.message.stream.stream.rewind');
     }
 
     /**
@@ -141,7 +141,7 @@ final class StreamTest extends TestCase
      */
     public static function provideSeekVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.seek');
+        return VectorLoaderFixture::provide('http.message.stream.stream.seek');
     }
 
     /**
@@ -149,7 +149,7 @@ final class StreamTest extends TestCase
      */
     public static function provideTellVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.tell');
+        return VectorLoaderFixture::provide('http.message.stream.stream.tell');
     }
 
     /**
@@ -157,7 +157,7 @@ final class StreamTest extends TestCase
      */
     public static function provideToStringVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.to-string');
+        return VectorLoaderFixture::provide('http.message.stream.stream.to-string');
     }
 
     /**
@@ -165,7 +165,7 @@ final class StreamTest extends TestCase
      */
     public static function provideWriteVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.stream.write');
+        return VectorLoaderFixture::provide('http.message.stream.stream.write');
     }
 
     /**

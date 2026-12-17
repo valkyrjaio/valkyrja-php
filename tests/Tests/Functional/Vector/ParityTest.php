@@ -10,14 +10,14 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Vector;
+namespace Valkyrja\Tests\Functional\Vector;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 use Valkyrja\Tests\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 use function array_diff;
 use function array_values;
@@ -37,7 +37,7 @@ final class ParityTest extends TestCase
     {
         $rows = [];
 
-        foreach (VectorLoader::fromEnvironment()->getKnownComponents() as $component) {
+        foreach (VectorLoaderFixture::fromEnvironment()->getKnownComponents() as $component) {
             $rows[$component] = ['component' => $component];
         }
 
@@ -45,14 +45,14 @@ final class ParityTest extends TestCase
     }
 
     /**
-     * Get every operation id that a test passes to VectorLoader::provide().
+     * Get every operation id that a test passes to VectorLoaderFixture::provide().
      *
      * @return list<string>
      */
     private static function getConsumedOperations(): array
     {
         $operations = [];
-        $files      = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__)));
+        $files      = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2)));
 
         /** @var SplFileInfo $file */
         foreach ($files as $file) {
@@ -60,7 +60,7 @@ final class ParityTest extends TestCase
                 continue;
             }
 
-            preg_match_all("/VectorLoader::provide\\('([^']+)'\\)/", (string) file_get_contents($file->getPathname()), $matches);
+            preg_match_all("/VectorLoaderFixture::provide\\('([^']+)'\\)/", (string) file_get_contents($file->getPathname()), $matches);
 
             foreach ($matches[1] as $operation) {
                 $operations[] = $operation;
@@ -72,7 +72,7 @@ final class ParityTest extends TestCase
 
     public function testManifestDeclaresOnlyKnownComponents(): void
     {
-        $loader = VectorLoader::fromEnvironment();
+        $loader = VectorLoaderFixture::fromEnvironment();
 
         $unknown = array_values(array_diff($loader->getDeclaredComponents(), $loader->getKnownComponents()));
 
@@ -82,7 +82,7 @@ final class ParityTest extends TestCase
     #[DataProvider('provideKnownComponents')]
     public function testEveryOperationHasAConsumer(string $component): void
     {
-        $loader = VectorLoader::fromEnvironment();
+        $loader = VectorLoaderFixture::fromEnvironment();
 
         if (! in_array($component, $loader->getDeclaredComponents(), true)) {
             self::markTestSkipped("Gap: parity.json does not declare the component `$component`");

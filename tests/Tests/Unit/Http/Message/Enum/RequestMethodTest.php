@@ -15,8 +15,8 @@ namespace Valkyrja\Tests\Unit\Http\Message\Enum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function count;
@@ -30,7 +30,7 @@ final class RequestMethodTest extends TestCase
      */
     public static function provideAllVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.request-method.all');
+        return VectorLoaderFixture::provide('http.message.enum.request-method.all');
     }
 
     /**
@@ -38,7 +38,7 @@ final class RequestMethodTest extends TestCase
      */
     public static function provideFromVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.request-method.from');
+        return VectorLoaderFixture::provide('http.message.enum.request-method.from');
     }
 
     /**

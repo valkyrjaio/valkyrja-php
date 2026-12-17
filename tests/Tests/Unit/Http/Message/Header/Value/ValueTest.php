@@ -19,8 +19,8 @@ use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffset
 use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_merge;
@@ -41,7 +41,7 @@ final class ValueTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.value.construct');
+        return VectorLoaderFixture::provide('http.message.header.value.value.construct');
     }
 
     /**
@@ -49,7 +49,7 @@ final class ValueTest extends TestCase
      */
     public static function provideFromValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.value.from-value');
+        return VectorLoaderFixture::provide('http.message.header.value.value.from-value');
     }
 
     /**
@@ -57,7 +57,7 @@ final class ValueTest extends TestCase
      */
     public static function provideToStringVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.value.to-string');
+        return VectorLoaderFixture::provide('http.message.header.value.value.to-string');
     }
 
     /**
@@ -65,7 +65,7 @@ final class ValueTest extends TestCase
      */
     public static function provideWithAddedComponentsVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.value.with-added-components');
+        return VectorLoaderFixture::provide('http.message.header.value.value.with-added-components');
     }
 
     /**
@@ -73,7 +73,7 @@ final class ValueTest extends TestCase
      */
     public static function provideWithComponentsVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.value.with-components');
+        return VectorLoaderFixture::provide('http.message.header.value.value.with-components');
     }
 
     /**

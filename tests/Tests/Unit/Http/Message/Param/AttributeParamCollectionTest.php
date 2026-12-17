@@ -19,8 +19,8 @@ use Valkyrja\Http\Message\Param\AttributeParamCollection;
 use Valkyrja\Http\Message\Param\Contract\AttributeParamCollectionContract;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function is_array;
@@ -36,7 +36,7 @@ final class AttributeParamCollectionTest extends TestCase
      */
     public static function provideGetVectors(): array
     {
-        return VectorLoader::provide('http.message.param.attribute-param-collection.get');
+        return VectorLoaderFixture::provide('http.message.param.attribute-param-collection.get');
     }
 
     /**

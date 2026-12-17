@@ -20,8 +20,8 @@ use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderPara
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidNameException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidValueException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 
@@ -34,7 +34,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideAssertValidNameVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.assert-valid-name');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.assert-valid-name');
     }
 
     /**
@@ -42,7 +42,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideAssertValidValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.assert-valid-value');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.assert-valid-value');
     }
 
     /**
@@ -50,7 +50,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideFilterValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.filter-value');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.filter-value');
     }
 
     /**
@@ -58,7 +58,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideIsValidNameVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.is-valid-name');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.is-valid-name');
     }
 
     /**
@@ -66,7 +66,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideIsValidValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.is-valid-value');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.is-valid-value');
     }
 
     /**
@@ -74,7 +74,7 @@ final class HeaderFactoryTest extends TestCase
      */
     public static function provideMarshalHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.header.factory.header-factory.marshal-headers');
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.marshal-headers');
     }
 
     /**

@@ -26,8 +26,8 @@ use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_filter;
 use function array_map;
@@ -43,7 +43,7 @@ final class ServerRequestTest extends TestCase
      */
     public static function provideIsXmlHttpRequestVectors(): array
     {
-        return VectorLoader::provide('http.message.request.server-request.is-xml-http-request');
+        return VectorLoaderFixture::provide('http.message.request.server-request.is-xml-http-request');
     }
 
     public function testServerParams(): void

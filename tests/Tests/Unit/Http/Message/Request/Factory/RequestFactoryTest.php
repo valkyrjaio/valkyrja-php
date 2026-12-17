@@ -26,8 +26,8 @@ use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_values;
@@ -43,7 +43,7 @@ final class RequestFactoryTest extends TestCase
      */
     public static function provideFromGlobalsVectors(): array
     {
-        return VectorLoader::provide('http.message.request.factory.request-factory.from-globals');
+        return VectorLoaderFixture::provide('http.message.request.factory.request-factory.from-globals');
     }
 
     /**

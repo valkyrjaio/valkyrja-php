@@ -23,8 +23,8 @@ use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffset
 use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_values;
@@ -44,7 +44,7 @@ final class HeaderTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.header.construct');
+        return VectorLoaderFixture::provide('http.message.header.header.construct');
     }
 
     /**
@@ -52,7 +52,7 @@ final class HeaderTest extends TestCase
      */
     public static function provideWithAddedValuesVectors(): array
     {
-        return VectorLoader::provide('http.message.header.header.with-added-values');
+        return VectorLoaderFixture::provide('http.message.header.header.with-added-values');
     }
 
     /**
@@ -60,7 +60,7 @@ final class HeaderTest extends TestCase
      */
     public static function provideWithNameVectors(): array
     {
-        return VectorLoader::provide('http.message.header.header.with-name');
+        return VectorLoaderFixture::provide('http.message.header.header.with-name');
     }
 
     /**
@@ -68,7 +68,7 @@ final class HeaderTest extends TestCase
      */
     public static function provideWithValuesVectors(): array
     {
-        return VectorLoader::provide('http.message.header.header.with-values');
+        return VectorLoaderFixture::provide('http.message.header.header.with-values');
     }
 
     /**
@@ -76,7 +76,7 @@ final class HeaderTest extends TestCase
      */
     public static function provideFromValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.header.from-value');
+        return VectorLoaderFixture::provide('http.message.header.header.from-value');
     }
 
     /**

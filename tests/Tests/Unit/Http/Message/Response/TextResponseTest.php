@@ -23,8 +23,8 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 use function array_map;
@@ -43,7 +43,7 @@ final class TextResponseTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.response.text-response.construct');
+        return VectorLoaderFixture::provide('http.message.response.text-response.construct');
     }
 
     /**
@@ -51,7 +51,7 @@ final class TextResponseTest extends TestCase
      */
     public static function provideCreateVectors(): array
     {
-        return VectorLoader::provide('http.message.response.text-response.create');
+        return VectorLoaderFixture::provide('http.message.response.text-response.create');
     }
 
     /**

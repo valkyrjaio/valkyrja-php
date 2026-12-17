@@ -18,8 +18,8 @@ use stdClass;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Tests\Fixtures\Http\Message\Param\Abstract\ParamCollectionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function is_array;
@@ -36,7 +36,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.construct');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.construct');
     }
 
     /**
@@ -44,7 +44,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideFromArrayVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.from-array');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.from-array');
     }
 
     /**
@@ -52,7 +52,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideGetAllExceptVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.get-all-except');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.get-all-except');
     }
 
     /**
@@ -60,7 +60,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideGetOnlyVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.get-only');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.get-only');
     }
 
     /**
@@ -68,7 +68,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideHasVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.has');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.has');
     }
 
     /**
@@ -76,7 +76,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideWithAddedVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.with-added');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.with-added');
     }
 
     /**
@@ -84,7 +84,7 @@ final class ParamCollectionTest extends TestCase
      */
     public static function provideWithVectors(): array
     {
-        return VectorLoader::provide('http.message.param.param-collection.with');
+        return VectorLoaderFixture::provide('http.message.param.param-collection.with');
     }
 
     /**

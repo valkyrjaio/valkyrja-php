@@ -16,8 +16,8 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function json_encode;
 
@@ -32,7 +32,7 @@ final class ComponentTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.component.component.construct');
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.construct');
     }
 
     /**
@@ -40,7 +40,7 @@ final class ComponentTest extends TestCase
      */
     public static function provideFromValueVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.component.component.from-value');
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.from-value');
     }
 
     /**
@@ -48,7 +48,7 @@ final class ComponentTest extends TestCase
      */
     public static function provideWithTextVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.component.component.with-text');
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.with-text');
     }
 
     /**
@@ -56,7 +56,7 @@ final class ComponentTest extends TestCase
      */
     public static function provideWithTokenVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.component.component.with-token');
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.with-token');
     }
 
     /**

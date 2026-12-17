@@ -24,8 +24,8 @@ use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_filter;
 use function array_key_exists;
@@ -44,7 +44,7 @@ final class JsonServerRequestTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.request.json-server-request.construct');
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.construct');
     }
 
     /**
@@ -52,7 +52,7 @@ final class JsonServerRequestTest extends TestCase
      */
     public static function provideWithParsedJsonVectors(): array
     {
-        return VectorLoader::provide('http.message.request.json-server-request.with-parsed-json');
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.with-parsed-json');
     }
 
     /**
@@ -60,7 +60,7 @@ final class JsonServerRequestTest extends TestCase
      */
     public static function provideWithHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.request.json-server-request.with-headers');
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.with-headers');
     }
 
     /**

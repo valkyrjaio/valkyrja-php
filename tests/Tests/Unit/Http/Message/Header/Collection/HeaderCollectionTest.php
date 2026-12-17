@@ -21,8 +21,8 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderNameException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderParamException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_values;
@@ -44,7 +44,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.construct');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.construct');
     }
 
     /**
@@ -52,7 +52,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideFromArrayVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.from-array');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.from-array');
     }
 
     /**
@@ -60,7 +60,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideGetAllExceptVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.get-all-except');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-all-except');
     }
 
     /**
@@ -68,7 +68,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideGetHeaderLineVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.get-header-line');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-header-line');
     }
 
     /**
@@ -76,7 +76,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideGetOnlyVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.get-only');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-only');
     }
 
     /**
@@ -84,7 +84,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideGetVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.get');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get');
     }
 
     /**
@@ -92,7 +92,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideHasVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.has');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.has');
     }
 
     /**
@@ -100,7 +100,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideWithAddedHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.with-added-headers');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-added-headers');
     }
 
     /**
@@ -108,7 +108,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideWithHeaderVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.with-header');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-header');
     }
 
     /**
@@ -116,7 +116,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideWithHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.with-headers');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-headers');
     }
 
     /**
@@ -124,7 +124,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideWithoutHeaderVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.without-header');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.without-header');
     }
 
     /**
@@ -132,7 +132,7 @@ final class HeaderCollectionTest extends TestCase
      */
     public static function provideWithoutHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.header.collection.header-collection.without-headers');
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.without-headers');
     }
 
     /**

@@ -22,8 +22,8 @@ use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidRequestT
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 use function array_map;
@@ -37,7 +37,7 @@ final class RequestTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.request.request.construct');
+        return VectorLoaderFixture::provide('http.message.request.request.construct');
     }
 
     /**
@@ -45,7 +45,7 @@ final class RequestTest extends TestCase
      */
     public static function provideWithMethodVectors(): array
     {
-        return VectorLoader::provide('http.message.request.request.with-method');
+        return VectorLoaderFixture::provide('http.message.request.request.with-method');
     }
 
     /**
@@ -53,7 +53,7 @@ final class RequestTest extends TestCase
      */
     public static function provideWithRequestTargetVectors(): array
     {
-        return VectorLoader::provide('http.message.request.request.with-request-target');
+        return VectorLoaderFixture::provide('http.message.request.request.with-request-target');
     }
 
     /**
@@ -61,7 +61,7 @@ final class RequestTest extends TestCase
      */
     public static function provideWithUriVectors(): array
     {
-        return VectorLoader::provide('http.message.request.request.with-uri');
+        return VectorLoaderFixture::provide('http.message.request.request.with-uri');
     }
 
     /**

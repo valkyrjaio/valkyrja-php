@@ -27,8 +27,8 @@ use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnreadableStreamE
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnseekableStreamException;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnwritableStreamException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function fclose;
 use function fopen;
@@ -44,7 +44,7 @@ final class StreamFactoryTest extends TestCase
      */
     public static function provideIsModeReadableVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.factory.stream-factory.is-mode-readable');
+        return VectorLoaderFixture::provide('http.message.stream.factory.stream-factory.is-mode-readable');
     }
 
     /**
@@ -52,7 +52,7 @@ final class StreamFactoryTest extends TestCase
      */
     public static function provideIsModeWriteableVectors(): array
     {
-        return VectorLoader::provide('http.message.stream.factory.stream-factory.is-mode-writeable');
+        return VectorLoaderFixture::provide('http.message.stream.factory.stream-factory.is-mode-writeable');
     }
 
     public function testGetResourceStreamReturnsValidStreamResource(): void

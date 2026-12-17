@@ -18,8 +18,8 @@ use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidUploadErrorException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileUploadErrorException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function constant;
 
@@ -48,7 +48,7 @@ final class UploadedFileUploadErrorExceptionTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.file.throwable.exception.uploaded-file-upload-error-exception.construct');
+        return VectorLoaderFixture::provide('http.message.file.throwable.exception.uploaded-file-upload-error-exception.construct');
     }
 
     #[DataProvider('provideUploadErrors')]

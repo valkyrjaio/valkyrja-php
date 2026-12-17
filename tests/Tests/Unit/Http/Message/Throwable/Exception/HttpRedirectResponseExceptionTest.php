@@ -24,8 +24,8 @@ use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 
@@ -38,7 +38,7 @@ final class HttpRedirectResponseExceptionTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.throwable.exception.http-redirect-response-exception.construct');
+        return VectorLoaderFixture::provide('http.message.throwable.exception.http-redirect-response-exception.construct');
     }
 
     /**

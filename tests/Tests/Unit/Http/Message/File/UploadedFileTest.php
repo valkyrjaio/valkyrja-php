@@ -31,8 +31,8 @@ use Valkyrja\Tests\Fixtures\Http\Message\File\MoveFailureExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\MoveUploadedFileFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\File\UnableToWriteFileExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function constant;
 use function count;
@@ -69,7 +69,7 @@ final class UploadedFileTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.file.uploaded-file.construct');
+        return VectorLoaderFixture::provide('http.message.file.uploaded-file.construct');
     }
 
     /**
@@ -77,7 +77,7 @@ final class UploadedFileTest extends TestCase
      */
     public static function provideGetStreamVectors(): array
     {
-        return VectorLoader::provide('http.message.file.uploaded-file.get-stream');
+        return VectorLoaderFixture::provide('http.message.file.uploaded-file.get-stream');
     }
 
     /**
@@ -85,7 +85,7 @@ final class UploadedFileTest extends TestCase
      */
     public static function provideMoveToVectors(): array
     {
-        return VectorLoader::provide('http.message.file.uploaded-file.move-to');
+        return VectorLoaderFixture::provide('http.message.file.uploaded-file.move-to');
     }
 
     /**

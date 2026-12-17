@@ -21,8 +21,8 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class UriTest extends TestCase
 {
@@ -39,7 +39,7 @@ final class UriTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.construct');
+        return VectorLoaderFixture::provide('http.message.uri.uri.construct');
     }
 
     /**
@@ -47,7 +47,7 @@ final class UriTest extends TestCase
      */
     public static function provideGetAuthorityVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.get-authority');
+        return VectorLoaderFixture::provide('http.message.uri.uri.get-authority');
     }
 
     /**
@@ -55,7 +55,7 @@ final class UriTest extends TestCase
      */
     public static function provideGetHostPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.get-host-port');
+        return VectorLoaderFixture::provide('http.message.uri.uri.get-host-port');
     }
 
     /**
@@ -63,7 +63,7 @@ final class UriTest extends TestCase
      */
     public static function provideGetPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.get-port');
+        return VectorLoaderFixture::provide('http.message.uri.uri.get-port');
     }
 
     /**
@@ -71,7 +71,7 @@ final class UriTest extends TestCase
      */
     public static function provideGetSchemeHostPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.get-scheme-host-port');
+        return VectorLoaderFixture::provide('http.message.uri.uri.get-scheme-host-port');
     }
 
     /**
@@ -79,7 +79,7 @@ final class UriTest extends TestCase
      */
     public static function provideHasPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.has-port');
+        return VectorLoaderFixture::provide('http.message.uri.uri.has-port');
     }
 
     /**
@@ -87,7 +87,7 @@ final class UriTest extends TestCase
      */
     public static function provideIsSecureVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.is-secure');
+        return VectorLoaderFixture::provide('http.message.uri.uri.is-secure');
     }
 
     /**
@@ -95,7 +95,7 @@ final class UriTest extends TestCase
      */
     public static function provideToStringVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.to-string');
+        return VectorLoaderFixture::provide('http.message.uri.uri.to-string');
     }
 
     /**
@@ -103,7 +103,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithFragmentVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-fragment');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-fragment');
     }
 
     /**
@@ -111,7 +111,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithHostVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-host');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-host');
     }
 
     /**
@@ -119,7 +119,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithPasswordVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-password');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-password');
     }
 
     /**
@@ -127,7 +127,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithPathVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-path');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-path');
     }
 
     /**
@@ -135,7 +135,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-port');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-port');
     }
 
     /**
@@ -143,7 +143,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithQueryVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-query');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-query');
     }
 
     /**
@@ -151,7 +151,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithSchemeVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-scheme');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-scheme');
     }
 
     /**
@@ -159,7 +159,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithUserInfoVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-user-info');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-user-info');
     }
 
     /**
@@ -167,7 +167,7 @@ final class UriTest extends TestCase
      */
     public static function provideWithUsernameVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.uri.with-username');
+        return VectorLoaderFixture::provide('http.message.uri.uri.with-username');
     }
 
     /**

@@ -15,8 +15,8 @@ namespace Valkyrja\Tests\Unit\Http\Message\Enum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class ProtocolVersionTest extends TestCase
 {
@@ -27,7 +27,7 @@ final class ProtocolVersionTest extends TestCase
      */
     public static function provideFromVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.protocol-version.from');
+        return VectorLoaderFixture::provide('http.message.enum.protocol-version.from');
     }
 
     /**

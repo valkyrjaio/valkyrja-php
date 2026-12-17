@@ -18,8 +18,8 @@ use Valkyrja\Http\Message\Uri\Data\HostPortAccumulator;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\MarshalUriFactory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class MarshalUriFactoryTest extends TestCase
 {
@@ -36,7 +36,7 @@ final class MarshalUriFactoryTest extends TestCase
      */
     public static function provideGetHeaderVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.get-header');
+        return VectorLoaderFixture::provide('http.message.uri.factory.marshal-uri-factory.get-header');
     }
 
     /**
@@ -44,7 +44,7 @@ final class MarshalUriFactoryTest extends TestCase
      */
     public static function provideMarshalHostAndPortFromHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-host-and-port-from-headers');
+        return VectorLoaderFixture::provide('http.message.uri.factory.marshal-uri-factory.marshal-host-and-port-from-headers');
     }
 
     /**
@@ -52,7 +52,7 @@ final class MarshalUriFactoryTest extends TestCase
      */
     public static function provideMarshalRequestUriVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-request-uri');
+        return VectorLoaderFixture::provide('http.message.uri.factory.marshal-uri-factory.marshal-request-uri');
     }
 
     /**
@@ -60,7 +60,7 @@ final class MarshalUriFactoryTest extends TestCase
      */
     public static function provideMarshalUriFromServerVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.marshal-uri-from-server');
+        return VectorLoaderFixture::provide('http.message.uri.factory.marshal-uri-factory.marshal-uri-from-server');
     }
 
     /**
@@ -68,7 +68,7 @@ final class MarshalUriFactoryTest extends TestCase
      */
     public static function provideStripQueryStringVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.marshal-uri-factory.strip-query-string');
+        return VectorLoaderFixture::provide('http.message.uri.factory.marshal-uri-factory.strip-query-string');
     }
 
     /**

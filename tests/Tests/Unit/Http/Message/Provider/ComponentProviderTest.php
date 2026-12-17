@@ -18,8 +18,8 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Message\Provider\HttpMessageServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_map;
 use function array_values;
@@ -36,7 +36,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetComponentProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-component-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-component-providers');
     }
 
     /**
@@ -44,7 +44,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetContainerProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-container-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-container-providers');
     }
 
     /**
@@ -52,7 +52,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetEventProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-event-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-event-providers');
     }
 
     /**
@@ -60,7 +60,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetCliProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-cli-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-cli-providers');
     }
 
     /**
@@ -68,7 +68,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetHttpProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-http-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-http-providers');
     }
 
     /**
@@ -76,7 +76,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetQueueProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-queue-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-queue-providers');
     }
 
     /**
@@ -84,7 +84,7 @@ final class ComponentProviderTest extends TestCase
      */
     public static function provideGetGrpcProvidersVectors(): array
     {
-        return VectorLoader::provide('http.message.provider.http-message-component-provider.get-grpc-providers');
+        return VectorLoaderFixture::provide('http.message.provider.http-message-component-provider.get-grpc-providers');
     }
 
     /**

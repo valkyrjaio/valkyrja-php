@@ -15,8 +15,8 @@ namespace Valkyrja\Tests\Unit\Http\Message\Constant;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function constant;
 
@@ -29,7 +29,7 @@ final class HeaderNameTest extends TestCase
      */
     public static function provideValueVectors(): array
     {
-        return VectorLoader::provide('http.message.constant.header-name.value');
+        return VectorLoaderFixture::provide('http.message.constant.header-name.value');
     }
 
     /**

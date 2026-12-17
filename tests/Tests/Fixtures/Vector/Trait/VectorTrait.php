@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Vector\Trait;
+namespace Valkyrja\Tests\Fixtures\Vector\Trait;
 
 use Closure;
 use ReflectionClass;
@@ -28,7 +28,7 @@ trait VectorTrait
     /**
      * Run one vector case against a closure that calls this port's code and projects the result.
      *
-     * @param array<string, mixed>  $case The case, as VectorLoader::provide() returns it
+     * @param array<string, mixed>  $case The case, as VectorLoaderFixture::provide() returns it
      * @param Closure(mixed): mixed $run  Calls the code with the input, and returns the projected result
      */
     protected static function assertVector(array $case, Closure $run): void
@@ -72,7 +72,7 @@ trait VectorTrait
     /**
      * Run one vector case, and fail when the result differs from the case.
      *
-     * @param array<string, mixed>  $case The case, as VectorLoader::provide() returns it
+     * @param array<string, mixed>  $case The case, as VectorLoaderFixture::provide() returns it
      * @param Closure(mixed): mixed $run  Calls the code with the input, and returns the projected result
      */
     private static function assertVectorCase(array $case, Closure $run): void

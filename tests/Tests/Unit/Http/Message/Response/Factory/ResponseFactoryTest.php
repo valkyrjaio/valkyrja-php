@@ -23,8 +23,8 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\ResponseFactory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 use function array_map;
@@ -44,7 +44,7 @@ final class ResponseFactoryTest extends TestCase
      */
     public static function provideCreateResponseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.factory.response-factory.create-response');
+        return VectorLoaderFixture::provide('http.message.response.factory.response-factory.create-response');
     }
 
     /**
@@ -52,7 +52,7 @@ final class ResponseFactoryTest extends TestCase
      */
     public static function provideCreateTextResponseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.factory.response-factory.create-text-response');
+        return VectorLoaderFixture::provide('http.message.response.factory.response-factory.create-text-response');
     }
 
     /**
@@ -60,7 +60,7 @@ final class ResponseFactoryTest extends TestCase
      */
     public static function provideCreateJsonResponseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.factory.response-factory.create-json-response');
+        return VectorLoaderFixture::provide('http.message.response.factory.response-factory.create-json-response');
     }
 
     /**
@@ -68,7 +68,7 @@ final class ResponseFactoryTest extends TestCase
      */
     public static function provideCreateJsonpResponseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.factory.response-factory.create-jsonp-response');
+        return VectorLoaderFixture::provide('http.message.response.factory.response-factory.create-jsonp-response');
     }
 
     /**
@@ -76,7 +76,7 @@ final class ResponseFactoryTest extends TestCase
      */
     public static function provideCreateRedirectResponseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.factory.response-factory.create-redirect-response');
+        return VectorLoaderFixture::provide('http.message.response.factory.response-factory.create-redirect-response');
     }
 
     /**

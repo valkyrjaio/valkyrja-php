@@ -28,8 +28,8 @@ use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_filter;
 use function array_key_exists;
@@ -50,7 +50,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.construct');
+        return VectorLoaderFixture::provide('http.message.response.response.construct');
     }
 
     /**
@@ -58,7 +58,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideCreateVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.create');
+        return VectorLoaderFixture::provide('http.message.response.response.create');
     }
 
     /**
@@ -66,7 +66,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideSendHeadersVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.send-headers');
+        return VectorLoaderFixture::provide('http.message.response.response.send-headers');
     }
 
     /**
@@ -74,7 +74,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideSendHttpLineVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.send-http-line');
+        return VectorLoaderFixture::provide('http.message.response.response.send-http-line');
     }
 
     /**
@@ -82,7 +82,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithBodyVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.with-body');
+        return VectorLoaderFixture::provide('http.message.response.response.with-body');
     }
 
     /**
@@ -90,7 +90,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithCookieVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.with-cookie');
+        return VectorLoaderFixture::provide('http.message.response.response.with-cookie');
     }
 
     /**
@@ -98,7 +98,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithProtocolVersionVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.with-protocol-version');
+        return VectorLoaderFixture::provide('http.message.response.response.with-protocol-version');
     }
 
     /**
@@ -106,7 +106,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithReasonPhraseVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.with-reason-phrase');
+        return VectorLoaderFixture::provide('http.message.response.response.with-reason-phrase');
     }
 
     /**
@@ -114,7 +114,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithStatusCodeVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.with-status-code');
+        return VectorLoaderFixture::provide('http.message.response.response.with-status-code');
     }
 
     /**
@@ -122,7 +122,7 @@ final class ResponseTest extends TestCase
      */
     public static function provideWithoutCookieVectors(): array
     {
-        return VectorLoader::provide('http.message.response.response.without-cookie');
+        return VectorLoaderFixture::provide('http.message.response.response.without-cookie');
     }
 
     /**

@@ -24,8 +24,8 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\JsonResponse;
 use Valkyrja\Http\Message\Response\Throwable\Exception\HttpRequestInvalidJsonCallbackException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 use function array_map;
@@ -46,7 +46,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.construct');
+        return VectorLoaderFixture::provide('http.message.response.json-response.construct');
     }
 
     /**
@@ -54,7 +54,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideCreateFromDataVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.create-from-data');
+        return VectorLoaderFixture::provide('http.message.response.json-response.create-from-data');
     }
 
     /**
@@ -62,7 +62,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideGetBodyAsJsonVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.get-body-as-json');
+        return VectorLoaderFixture::provide('http.message.response.json-response.get-body-as-json');
     }
 
     /**
@@ -70,7 +70,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideWithCallbackVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.with-callback');
+        return VectorLoaderFixture::provide('http.message.response.json-response.with-callback');
     }
 
     /**
@@ -78,7 +78,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideWithJsonAsBodyVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.with-json-as-body');
+        return VectorLoaderFixture::provide('http.message.response.json-response.with-json-as-body');
     }
 
     /**
@@ -86,7 +86,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideWithStatusCodeVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.with-status-code');
+        return VectorLoaderFixture::provide('http.message.response.json-response.with-status-code');
     }
 
     /**
@@ -94,7 +94,7 @@ final class JsonResponseTest extends TestCase
      */
     public static function provideWithoutCallbackVectors(): array
     {
-        return VectorLoader::provide('http.message.response.json-response.without-callback');
+        return VectorLoaderFixture::provide('http.message.response.json-response.without-callback');
     }
 
     /**

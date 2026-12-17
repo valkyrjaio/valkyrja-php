@@ -16,8 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Enum\StatusText;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Type\Enum\Support\Enumerable;
 
 use function constant;
@@ -31,7 +31,7 @@ final class StatusCodeTest extends TestCase
      */
     public static function provideAsPhraseVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.status-code.as-phrase');
+        return VectorLoaderFixture::provide('http.message.enum.status-code.as-phrase');
     }
 
     /**
@@ -39,7 +39,7 @@ final class StatusCodeTest extends TestCase
      */
     public static function provideCodeVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.status-code.code');
+        return VectorLoaderFixture::provide('http.message.enum.status-code.code');
     }
 
     /**
@@ -47,7 +47,7 @@ final class StatusCodeTest extends TestCase
      */
     public static function provideIsErrorVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.status-code.is-error');
+        return VectorLoaderFixture::provide('http.message.enum.status-code.is-error');
     }
 
     /**
@@ -55,7 +55,7 @@ final class StatusCodeTest extends TestCase
      */
     public static function provideIsRedirectVectors(): array
     {
-        return VectorLoader::provide('http.message.enum.status-code.is-redirect');
+        return VectorLoaderFixture::provide('http.message.enum.status-code.is-redirect');
     }
 
     /**

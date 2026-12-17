@@ -20,8 +20,8 @@ use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Throwable\Exception\HttpNotFoundResponseException;
 use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function array_key_exists;
 
@@ -34,7 +34,7 @@ final class HttpNotFoundResponseExceptionTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.throwable.exception.http-not-found-response-exception.construct');
+        return VectorLoaderFixture::provide('http.message.throwable.exception.http-not-found-response-exception.construct');
     }
 
     /**

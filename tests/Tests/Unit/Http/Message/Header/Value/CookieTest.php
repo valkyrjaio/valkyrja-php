@@ -18,8 +18,8 @@ use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class CookieTest extends TestCase
 {
@@ -32,7 +32,7 @@ final class CookieTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.cookie.construct');
+        return VectorLoaderFixture::provide('http.message.header.value.cookie.construct');
     }
 
     /**
@@ -40,7 +40,7 @@ final class CookieTest extends TestCase
      */
     public static function provideDeleteVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.cookie.delete');
+        return VectorLoaderFixture::provide('http.message.header.value.cookie.delete');
     }
 
     /**
@@ -48,7 +48,7 @@ final class CookieTest extends TestCase
      */
     public static function provideGetMaxAgeVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.cookie.get-max-age');
+        return VectorLoaderFixture::provide('http.message.header.value.cookie.get-max-age');
     }
 
     /**
@@ -56,7 +56,7 @@ final class CookieTest extends TestCase
      */
     public static function provideToStringVectors(): array
     {
-        return VectorLoader::provide('http.message.header.value.cookie.to-string');
+        return VectorLoaderFixture::provide('http.message.header.value.cookie.to-string');
     }
 
     /**

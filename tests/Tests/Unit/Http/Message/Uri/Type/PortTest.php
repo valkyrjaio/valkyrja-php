@@ -16,8 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Type\Port;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 use function random_int;
 
@@ -30,7 +30,7 @@ final class PortTest extends TestCase
      */
     public static function provideFromValueVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.type.port.from-value');
+        return VectorLoaderFixture::provide('http.message.uri.type.port.from-value');
     }
 
     public static function validPortsProvider(): array

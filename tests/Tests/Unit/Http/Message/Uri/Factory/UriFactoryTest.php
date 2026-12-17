@@ -21,8 +21,8 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Tests\Vector\Loader\VectorLoader;
-use Valkyrja\Tests\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 
 final class UriFactoryTest extends TestCase
 {
@@ -39,7 +39,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterFragmentVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-fragment');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-fragment');
     }
 
     /**
@@ -47,7 +47,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterHostVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-host');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-host');
     }
 
     /**
@@ -55,7 +55,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterPathVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-path');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-path');
     }
 
     /**
@@ -63,7 +63,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterQueryVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-query');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-query');
     }
 
     /**
@@ -71,7 +71,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterSchemeVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-scheme');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-scheme');
     }
 
     /**
@@ -79,7 +79,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFilterUserInfoVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.filter-user-info');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.filter-user-info');
     }
 
     /**
@@ -87,7 +87,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideFromStringVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.from-string');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.from-string');
     }
 
     /**
@@ -95,7 +95,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideIsStandardPortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-port');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.is-standard-port');
     }
 
     /**
@@ -103,7 +103,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideIsStandardSecurePortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-secure-port');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.is-standard-secure-port');
     }
 
     /**
@@ -111,7 +111,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideIsStandardUnsecurePortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.is-standard-unsecure-port');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.is-standard-unsecure-port');
     }
 
     /**
@@ -119,7 +119,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideValidateFragmentVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-fragment');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.validate-fragment');
     }
 
     /**
@@ -127,7 +127,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideValidatePathVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-path');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.validate-path');
     }
 
     /**
@@ -135,7 +135,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideValidatePortVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-port');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.validate-port');
     }
 
     /**
@@ -143,7 +143,7 @@ final class UriFactoryTest extends TestCase
      */
     public static function provideValidateQueryVectors(): array
     {
-        return VectorLoader::provide('http.message.uri.factory.uri-factory.validate-query');
+        return VectorLoaderFixture::provide('http.message.uri.factory.uri-factory.validate-query');
     }
 
     /**
