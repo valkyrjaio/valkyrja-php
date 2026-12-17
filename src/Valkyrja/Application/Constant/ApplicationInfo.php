@@ -26,7 +26,7 @@ final class ApplicationInfo
      *
      * @var non-empty-string
      */
-    public const string VERSION_BUILD_DATE_TIME = 'December 16 2026 13:56:56 MST';
+    public const string VERSION_BUILD_DATE_TIME = 'December 17 2026 10:51:05 MST';
 
     /**
      * The valkyrja framework ascii art.
