@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e5154fd50545f1c8feb2111bf4a3dfeb",
+    "content-hash": "98bdf61921ccef7c38f6f5e250f45f52",
     "packages": [
         {
             "name": "psr/container",
@@ -468,16 +468,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.415.0",
+            "version": "3.415.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4"
+                "reference": "238ffa1d73839c50089a9615594dbdbcc0fd2d72"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4",
-                "reference": "cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/238ffa1d73839c50089a9615594dbdbcc0fd2d72",
+                "reference": "238ffa1d73839c50089a9615594dbdbcc0fd2d72",
                 "shasum": ""
             },
             "require": {
@@ -559,10 +559,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.415.0"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.415.1"
             },
-            "time": "2026-12-15T19:05:09+00:00",
-            "published-time": "2026-12-15T19:12:53+00:00"
+            "time": "2026-12-16T19:06:20+00:00",
+            "published-time": "2026-12-16T19:14:05+00:00"
         },
         {
             "name": "brick/math",
@@ -1342,16 +1342,16 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.19.0",
+            "version": "7.19.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "03a172fa651c5c99bddd36c9c75e9fc0bcd75324"
+                "reference": "b63861354193ae6b39c8fba17338076742d3d38e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/03a172fa651c5c99bddd36c9c75e9fc0bcd75324",
-                "reference": "03a172fa651c5c99bddd36c9c75e9fc0bcd75324",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b63861354193ae6b39c8fba17338076742d3d38e",
+                "reference": "b63861354193ae6b39c8fba17338076742d3d38e",
                 "shasum": ""
             },
             "require": {
@@ -1450,7 +1450,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.19.0"
+                "source": "https://github.com/guzzle/guzzle/tree/7.19.1"
             },
             "funding": [
                 {
@@ -1466,8 +1466,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T23:25:19+00:00",
-            "published-time": "2026-12-15T23:25:55+00:00"
+            "time": "2026-12-17T00:46:39+00:00",
+            "published-time": "2026-12-17T00:47:48+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -1676,16 +1676,16 @@
         },
         {
             "name": "laminas/laminas-diactoros",
-            "version": "3.10.1",
+            "version": "3.10.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-diactoros.git",
-                "reference": "b8c8c3cd636e3b56fb421688470ce14fffa231d2"
+                "reference": "b2c57f790a3e3157de8d97e9036a2a5483dde2be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-diactoros/zipball/b8c8c3cd636e3b56fb421688470ce14fffa231d2",
-                "reference": "b8c8c3cd636e3b56fb421688470ce14fffa231d2",
+                "url": "https://api.github.com/repos/laminas/laminas-diactoros/zipball/b2c57f790a3e3157de8d97e9036a2a5483dde2be",
+                "reference": "b2c57f790a3e3157de8d97e9036a2a5483dde2be",
                 "shasum": ""
             },
             "require": {
@@ -1761,8 +1761,8 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-04T14:56:46+00:00",
-            "published-time": "2026-12-04T14:57:48+00:00"
+            "time": "2026-12-16T19:49:14+00:00",
+            "published-time": "2026-12-16T19:56:42+00:00"
         },
         {
             "name": "lcobucci/jwt",
@@ -3855,16 +3855,16 @@
         },
         {
             "name": "roadrunner/api-dto",
-            "version": "v2.5.0",
+            "version": "v2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-php/roadrunner-api-dto.git",
-                "reference": "c8491b43893183972bd87fdd5740cfc51c47397a"
+                "reference": "5d3f6089162ef39b017d349be4850589e9d91d60"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/c8491b43893183972bd87fdd5740cfc51c47397a",
-                "reference": "c8491b43893183972bd87fdd5740cfc51c47397a",
+                "url": "https://api.github.com/repos/roadrunner-php/roadrunner-api-dto/zipball/5d3f6089162ef39b017d349be4850589e9d91d60",
+                "reference": "5d3f6089162ef39b017d349be4850589e9d91d60",
                 "shasum": ""
             },
             "require": {
@@ -3921,7 +3921,7 @@
                 "temporal"
             ],
             "support": {
-                "chat": "https://discord.gg/V6EK4he",
+                "chat": "https://discord.gg/spiralphp",
                 "docs": "https://docs.roadrunner.dev",
                 "forum": "https://forum.roadrunner.dev",
                 "issues": "https://github.com/roadrunner-server/roadrunner/issues",
@@ -3933,8 +3933,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-11T10:44:00+00:00",
-            "published-time": "2026-12-11T10:44:11+00:00"
+            "time": "2026-12-16T17:23:09+00:00",
+            "published-time": "2026-12-16T17:23:22+00:00"
         },
         {
             "name": "roadrunner/goridge",
