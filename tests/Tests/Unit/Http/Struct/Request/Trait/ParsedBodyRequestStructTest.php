@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Struct\Request\Trait;
 
+use JsonException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
 use Valkyrja\Tests\Fixtures\Http\Struct\ParsedBodyRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -47,14 +49,20 @@ final class ParsedBodyRequestStructTest extends TestCase
     /**
      * Map the struct fixture of a vector to the enum that declares the same fields.
      *
+     * @throws JsonException
+     *
      * @return class-string<RequestStructContract>
      */
     private static function vectorStruct(string $fixture): string
     {
-        return match (basename($fixture)) {
+        $enum = match (basename($fixture)) {
             'request-struct.json' => ParsedBodyRequestStructEnum::class,
             default               => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
+
+        StructVectorFixture::checkRequestStruct($fixture, $enum);
+
+        return $enum;
     }
 
     public function testGetDataFromRequestReturnsOnlyDefinedParsedBodyParams(): void

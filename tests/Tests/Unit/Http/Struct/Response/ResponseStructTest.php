@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Struct\Response;
 
+use JsonException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Struct\Contract\StructContract;
@@ -19,6 +20,7 @@ use Valkyrja\Http\Struct\Response\Contract\ResponseStructContract;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedResponseStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\RenamedResponseStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -43,15 +45,21 @@ final class ResponseStructTest extends TestCase
     /**
      * Map the struct fixture of a vector to the enum that declares the same fields.
      *
+     * @throws JsonException
+     *
      * @return class-string<ResponseStructContract>
      */
     private static function vectorStruct(string $fixture): string
     {
-        return match (basename($fixture)) {
+        $enum = match (basename($fixture)) {
             'response-struct.json'         => ResponseStructEnum::class,
             'renamed-response-struct.json' => RenamedResponseStructEnum::class,
             default                        => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
+
+        StructVectorFixture::checkResponseStruct($fixture, $enum);
+
+        return $enum;
     }
 
     public function testContract(): void
