@@ -114,16 +114,18 @@ class RoadRunnerHttp extends WorkerHttp
         $stream->write($roadRunnerRequest->body);
         $stream->rewind();
 
+        $parsedBody = $roadRunnerRequest->getParsedBody();
+
         $request = RequestFactory::fromGlobals(
             server: $server,
-            body: $roadRunnerRequest->getParsedBody(),
+            body: $parsedBody,
             files: $roadRunnerRequest->uploads,
             stream: $stream,
         );
 
-        // Unless http.raw_body is on, RoadRunner sends a form it parsed as JSON in place of the raw body.
-        if ($roadRunnerRequest->parsed) {
-            return $request->withParsedBody(ParsedBodyParamCollection::fromArray($roadRunnerRequest->getParsedBody()));
+        // RoadRunner parses a form unless http.raw_body is on, and sends the result as JSON in place of the raw body.
+        if ($parsedBody !== null) {
+            return $request->withParsedBody(ParsedBodyParamCollection::fromArray($parsedBody));
         }
 
         return $request;
