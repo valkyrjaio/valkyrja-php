@@ -44,10 +44,10 @@ final class PsrRequestFactoryTest extends TestCase
             headers: $headers       = new HeaderCollection(new Header('header1', 'test')),
             protocol: ProtocolVersion::V2,
             server: $server         = new ServerParamCollection(['VAR' => 'val']),
-            cookies: $cookies       = new CookieParamCollection(['param' => 'cookies']),
-            query: $query           = new QueryParamCollection(['param' => 'query']),
-            parsedBody: $parsedBody = new ParsedBodyParamCollection(['param' => 'parsedBody']),
-            files: new UploadedFileCollection([$uploadedFile, $uploadedFile2])
+            cookies: $cookies       = new CookieParamCollection(['param' => ['cookies']]),
+            query: $query           = new QueryParamCollection(['param' => ['query']]),
+            parsedBody: $parsedBody = new ParsedBodyParamCollection(['param' => ['parsedBody']]),
+            files: new UploadedFileCollection([[$uploadedFile], [$uploadedFile2]])
         );
         $body->write(string: $bodyContents = 'test');
         $body->rewind();

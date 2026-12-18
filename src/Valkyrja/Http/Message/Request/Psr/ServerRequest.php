@@ -17,9 +17,12 @@ use Psr\Http\Message\ServerRequestInterface;
 use Valkyrja\Http\Message\File\Factory\PsrUploadedFileFactory;
 use Valkyrja\Http\Message\Param\AttributeParamCollection;
 use Valkyrja\Http\Message\Param\CookieParamCollection;
+use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+
+use function array_map;
 
 /**
  * @property ServerRequestContract $request
@@ -50,7 +53,10 @@ class ServerRequest extends Request implements ServerRequestInterface
     #[Override]
     public function getCookieParams(): array
     {
-        return $this->request->getCookieParams()->getAll();
+        return array_map(
+            static fn (array $values): string => $values[0],
+            $this->request->getCookieParams()->getAll()
+        );
     }
 
     /**
@@ -79,7 +85,7 @@ class ServerRequest extends Request implements ServerRequestInterface
     #[Override]
     public function getQueryParams(): array
     {
-        return $this->request->getQueryParams()->getAll();
+        return ParamFactory::getNested($this->request->getQueryParams()->getAll());
     }
 
     /**
@@ -135,7 +141,7 @@ class ServerRequest extends Request implements ServerRequestInterface
     #[Override]
     public function getParsedBody(): object|array|null
     {
-        return $this->request->getParsedBody()->getAll();
+        return ParamFactory::getNested($this->request->getParsedBody()->getAll());
     }
 
     /**

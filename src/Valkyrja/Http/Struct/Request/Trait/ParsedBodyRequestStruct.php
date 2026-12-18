@@ -14,6 +14,8 @@ namespace Valkyrja\Http\Struct\Request\Trait;
 
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 
+use function array_map;
+
 trait ParsedBodyRequestStruct
 {
     use RequestStruct;
@@ -23,7 +25,10 @@ trait ParsedBodyRequestStruct
      */
     protected static function getOnlyParamsFromRequest(ServerRequestContract $request, string|int ...$values): array
     {
-        return $request->getParsedBody()->getOnly(...$values);
+        return array_map(
+            static fn (array $list): string => $list[0],
+            $request->getParsedBody()->getOnly(...$values)
+        );
     }
 
     /**

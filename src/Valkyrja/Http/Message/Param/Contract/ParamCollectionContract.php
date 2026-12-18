@@ -35,6 +35,15 @@ interface ParamCollectionContract
     public function get(string|int $key): self|float|bool|int|string|null;
 
     /**
+     * Get every value of a param, in order.
+     *
+     * @param K $key The param name
+     *
+     * @return list<T>
+     */
+    public function getValues(string|int $key): array;
+
+    /**
      * Get all the params.
      *
      * @return array<K, T>

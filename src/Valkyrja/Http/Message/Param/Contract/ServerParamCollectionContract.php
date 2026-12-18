@@ -23,5 +23,5 @@ interface ServerParamCollectionContract extends ParamCollectionContract
      * @inheritDoc
      */
     #[Override]
-    public function get(string|int $key): self|float|bool|int|string;
+    public function get(string|int $key): self|float|bool|int|string|null;
 }

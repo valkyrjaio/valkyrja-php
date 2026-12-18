@@ -17,33 +17,44 @@ use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Factory\UploadedFileFactory;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Factory\HeaderFactory;
 use Valkyrja\Http\Message\Param\CookieParamCollection;
+use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Factory\MarshalUriFactory;
 
-use function array_key_exists;
+use function explode;
 use function preg_match;
 use function sprintf;
+use function strtolower;
+use function trim;
 
 abstract class RequestFactory
 {
     /**
      * Create a request from the supplied superglobal values.
      *
+     * The query comes from the raw query string, unless a query array is supplied.
+     * A form comes from the raw body when the content type is
+     * application/x-www-form-urlencoded, and from the body array otherwise.
+     * The cookies come from the raw Cookie header, unless a cookie array is supplied.
+     *
      * @param array<string, string|int|float|array<scalar>>|null $server  [optional] $_SERVER superglobal
-     * @param array<array-key, mixed>|null                       $query   [optional] $_GET superglobal
+     * @param array<array-key, mixed>|null                       $query   [optional] A nested query array
      * @param array<array-key, mixed>|null                       $body    [optional] $_POST superglobal
-     * @param array<string, string|null>|null                    $cookies [optional] $_COOKIE superglobal
+     * @param array<array-key, mixed>|null                       $cookies [optional] A cookie array
      * @param array<array-key, mixed>|null                       $files   [optional] $_FILES superglobal
      * @param class-string<ServerRequest>                        $class   [optional] The request class to return
+     * @param StreamContract|null                                $stream  [optional] The raw body
      */
     public static function fromGlobals(
         array|null $server = null,
@@ -51,58 +62,63 @@ abstract class RequestFactory
         array|null $body = null,
         array|null $cookies = null,
         array|null $files = null,
-        string $class = ServerRequest::class
+        string $class = ServerRequest::class,
+        StreamContract|null $stream = null,
     ): ServerRequest {
         $files ??= $_FILES;
         $server ??= $_SERVER;
-        $query ??= $_GET;
-        $body ??= $_POST;
+        $stream ??= new Stream(stream: PhpWrapper::input);
 
         /** @var array<string, string> $server */
         $server['REQUEST_METHOD'] ??= RequestMethod::GET->value;
 
         $server  = ServerFactory::normalizeServer($server);
         $headers = HeaderFactory::marshalHeaders($server);
+        $uri     = MarshalUriFactory::marshalUriFromServer($server, $headers);
 
-        $normalizedFiles = UploadedFileFactory::normalizeFiles($files);
+        $queryParams = $query !== null
+            ? QueryParamCollection::fromArray($query)
+            : new QueryParamCollection(ParamFactory::getParsedUrlEncoded($uri->getQuery()));
 
-        if ($cookies === null && array_key_exists('cookie', $headers)) {
-            $cookies = CookieFactory::parseCookieHeader($headers['cookie']->getHeaderLine());
-        }
+        $parsedBody = static::isUrlEncodedForm($headers)
+            ? static::getParsedUrlEncodedBody($stream)
+            : ParsedBodyParamCollection::fromArray($body ?? $_POST);
 
-        $cookies ??= $_COOKIE;
-
-        /** @var array<string, string|null> $cookies */
+        $cookieParams = $cookies !== null
+            ? CookieParamCollection::fromArray($cookies)
+            : new CookieParamCollection(CookieFactory::parseCookieHeader(($headers['cookie'] ?? null)?->getHeaderLine() ?? ''));
 
         return new $class(
-            uri: MarshalUriFactory::marshalUriFromServer($server, $headers),
+            uri: $uri,
             method: RequestMethod::from($server['REQUEST_METHOD']),
-            body: new Stream(stream: PhpWrapper::input),
+            body: $stream,
             headers: HeaderCollection::fromArray($headers),
             server: ServerParamCollection::fromArray($server),
-            cookies: CookieParamCollection::fromArray($cookies),
-            query: QueryParamCollection::fromArray($query),
-            parsedBody: ParsedBodyParamCollection::fromArray($body),
+            cookies: $cookieParams,
+            query: $queryParams,
+            parsedBody: $parsedBody,
             protocol: static::getProtocolVersionFromServer($server),
-            files: $normalizedFiles,
+            files: UploadedFileFactory::normalizeFiles($files),
         );
     }
 
     /**
      * Create a json request.
      *
-     * @param array<string, string>|null      $server  [optional] $_SERVER superglobal
-     * @param array<array-key, mixed>|null    $query   [optional] $_GET superglobal
-     * @param array<array-key, mixed>|null    $body    [optional] $_POST superglobal
-     * @param array<string, string|null>|null $cookies [optional] $_COOKIE superglobal
-     * @param array<array-key, mixed>|null    $files   [optional] $_FILES superglobal
+     * @param array<string, string>|null   $server  [optional] $_SERVER superglobal
+     * @param array<array-key, mixed>|null $query   [optional] A nested query array
+     * @param array<array-key, mixed>|null $body    [optional] $_POST superglobal
+     * @param array<array-key, mixed>|null $cookies [optional] A cookie array
+     * @param array<array-key, mixed>|null $files   [optional] $_FILES superglobal
+     * @param StreamContract|null          $stream  [optional] The raw body
      */
     public static function jsonFromGlobals(
         array|null $server = null,
         array|null $query = null,
         array|null $body = null,
         array|null $cookies = null,
-        array|null $files = null
+        array|null $files = null,
+        StreamContract|null $stream = null,
     ): ServerRequest {
         return self::fromGlobals(
             server: $server,
@@ -110,8 +126,34 @@ abstract class RequestFactory
             body: $body,
             cookies: $cookies,
             files: $files,
-            class: JsonServerRequest::class
+            class: JsonServerRequest::class,
+            stream: $stream,
         );
+    }
+
+    /**
+     * Parse an application/x-www-form-urlencoded body, and leave the body at its start for the next reader.
+     */
+    protected static function getParsedUrlEncodedBody(StreamContract $stream): ParsedBodyParamCollection
+    {
+        $params = ParamFactory::getParsedUrlEncoded($stream->__toString());
+
+        $stream->rewind();
+
+        return new ParsedBodyParamCollection($params);
+    }
+
+    /**
+     * Determine if the content type is application/x-www-form-urlencoded.
+     *
+     * @param array<array-key, HeaderContract> $headers The headers
+     */
+    protected static function isUrlEncodedForm(array $headers): bool
+    {
+        $contentType = ($headers['content-type'] ?? null)?->getHeaderLine() ?? '';
+        $mediaType   = strtolower(trim(explode(';', $contentType, 2)[0]));
+
+        return $mediaType === 'application/x-www-form-urlencoded';
     }
 
     /**

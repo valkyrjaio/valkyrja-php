@@ -77,6 +77,71 @@ final class RequestFactoryTest extends TestCase
         self::assertSame(expected: RequestMethod::DELETE, actual: $delete->getMethod());
     }
 
+    public function testTheQueryComesFromTheRawQueryString(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['QUERY_STRING' => 'id=42&id=43&filter[tag]=a&a.b=c']
+        );
+
+        self::assertSame(
+            expected: ['id' => ['42', '43'], 'filter[tag]' => ['a'], 'a.b' => ['c']],
+            actual: $request->getQueryParams()->getAll()
+        );
+    }
+
+    public function testASuppliedQueryArrayTakesPrecedenceOverTheRawQueryString(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['QUERY_STRING' => 'id=42'],
+            query: ['page' => '2']
+        );
+
+        self::assertSame(expected: ['page' => ['2']], actual: $request->getQueryParams()->getAll());
+    }
+
+    public function testAUrlEncodedFormComesFromTheRawBody(): void
+    {
+        $stream = new Stream();
+        $stream->write('id=42&id=43&filter%5Btag%5D=a+b');
+
+        $request = RequestFactory::fromGlobals(
+            server: ['CONTENT_TYPE' => 'Application/X-WWW-Form-Urlencoded; charset=UTF-8'],
+            body: ['ignored' => 'value'],
+            stream: $stream
+        );
+
+        self::assertSame(
+            expected: ['id' => ['42', '43'], 'filter[tag]' => ['a b']],
+            actual: $request->getParsedBody()->getAll()
+        );
+        self::assertSame(expected: $stream, actual: $request->getBody());
+        // The body is left at its start, so a later reader sees every byte.
+        self::assertSame(expected: 'id=42&id=43&filter%5Btag%5D=a+b', actual: $request->getBody()->getContents());
+    }
+
+    public function testAnotherContentTypeTakesTheFormFromTheBodyArray(): void
+    {
+        $stream = new Stream();
+        $stream->write('ignored=raw');
+
+        $request = RequestFactory::fromGlobals(
+            server: ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'],
+            body: ['title' => 'hello'],
+            stream: $stream
+        );
+
+        self::assertSame(expected: ['title' => ['hello']], actual: $request->getParsedBody()->getAll());
+    }
+
+    public function testARepeatedCookieNameKeepsEveryValue(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['HTTP_COOKIE' => 'sid=first; theme=dark; sid=second']
+        );
+
+        self::assertSame(expected: ['first', 'second'], actual: $request->getCookieParams()->getValues('sid'));
+    }
+
     public function testCookies(): void
     {
         $cookies  = ['cookie' => 'value', 'cookie2' => 'value2'];
@@ -89,10 +154,10 @@ final class RequestFactoryTest extends TestCase
         $cookiesPassedIn   = RequestFactory::fromGlobals(cookies: $cookies);
 
         self::assertEmpty($default->getCookieParams()->getAll());
-        self::assertSame(expected: $cookies, actual: $cookiesFromHeader->getCookieParams()->getAll());
+        self::assertSame(expected: ['cookie' => ['value'], 'cookie2' => ['value2']], actual: $cookiesFromHeader->getCookieParams()->getAll());
         self::assertSame(expected: 'value', actual: $cookiesFromHeader->getCookieParams()->get(key: 'cookie'));
         self::assertSame(expected: 'value2', actual: $cookiesFromHeader->getCookieParams()->get(key: 'cookie2'));
-        self::assertSame(expected: $cookies, actual: $cookiesPassedIn->getCookieParams()->getAll());
+        self::assertSame(expected: ['cookie' => ['value'], 'cookie2' => ['value2']], actual: $cookiesPassedIn->getCookieParams()->getAll());
         self::assertSame(expected: 'value', actual: $cookiesPassedIn->getCookieParams()->get(key: 'cookie'));
         self::assertSame(expected: 'value2', actual: $cookiesPassedIn->getCookieParams()->get(key: 'cookie2'));
     }
@@ -108,11 +173,11 @@ final class RequestFactoryTest extends TestCase
         self::assertCount(expectedCount: 2, haystack: $filesPassedIn->getUploadedFiles()->getAll());
         self::assertInstanceOf(
             expected: UploadedFile::class,
-            actual: $uploadedFileFromGlobal = $filesPassedIn->getUploadedFiles()->getAll()[0]
+            actual: $uploadedFileFromGlobal = $filesPassedIn->getUploadedFiles()->get(0)
         );
         self::assertInstanceOf(
             expected: UploadedFile::class,
-            actual: $uploadedFileFromGlobal2 = $filesPassedIn->getUploadedFiles()->getAll()[1]
+            actual: $uploadedFileFromGlobal2 = $filesPassedIn->getUploadedFiles()->get(1)
         );
         self::assertSame(
             expected: $uploadedFile->getStream()->__toString(),

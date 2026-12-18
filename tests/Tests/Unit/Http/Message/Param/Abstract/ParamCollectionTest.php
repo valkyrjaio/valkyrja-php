@@ -111,6 +111,41 @@ final class ParamCollectionTest extends TestCase
         self::assertNull($this->paramData->get('nonexistent'));
     }
 
+    public function testHasTellsANullValueFromAMissingName(): void
+    {
+        $paramData = new ParamCollectionFixture(['empty' => null]);
+
+        self::assertTrue($paramData->has('empty'));
+        self::assertNull($paramData->get('empty'));
+        self::assertFalse($paramData->has('nonexistent'));
+    }
+
+    public function testGetValuesReturnsAListOfTheOneValue(): void
+    {
+        self::assertSame(['bar'], $this->paramData->getValues('foo'));
+        self::assertSame([null], new ParamCollectionFixture(['empty' => null])->getValues('empty'));
+    }
+
+    public function testGetValuesReturnsAnEmptyListForAMissingName(): void
+    {
+        self::assertSame([], $this->paramData->getValues('nonexistent'));
+    }
+
+    public function testGetValuesReturnsTheElementsOfANestedList(): void
+    {
+        $paramData = ParamCollectionFixture::fromArray(['ids' => ['1', '2']]);
+
+        self::assertSame(['1', '2'], $paramData->getValues('ids'));
+    }
+
+    public function testGetValuesReturnsAListOfOneNestedMap(): void
+    {
+        $nested    = new ParamCollectionFixture(['inner' => 'value']);
+        $paramData = new ParamCollectionFixture(['nested' => $nested]);
+
+        self::assertSame([$nested], $paramData->getValues('nested'));
+    }
+
     public function testGetParams(): void
     {
         $params = $this->paramData->getAll();

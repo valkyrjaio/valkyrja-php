@@ -111,12 +111,12 @@ final class JsonServerRequestTest extends TestCase
         self::assertTrue($request3->getParsedJson()->has('test'));
         self::assertTrue($request3->getParsedJson()->has('foo'));
         self::assertTrue($request3->getParsedJson()->has('bar'));
-        self::assertFalse($request3->getParsedJson()->has('null'));
+        self::assertTrue($request3->getParsedJson()->has('null'));
 
         self::assertTrue($request4->getParsedJson()->has('test'));
         self::assertTrue($request4->getParsedJson()->has('foo'));
         self::assertTrue($request4->getParsedJson()->has('bar'));
-        self::assertFalse($request4->getParsedJson()->has('null'));
+        self::assertTrue($request4->getParsedJson()->has('null'));
 
         self::assertFalse($request5->getParsedJson()->has('test'));
         self::assertFalse($request5->getParsedJson()->has('foo'));
@@ -135,13 +135,13 @@ final class JsonServerRequestTest extends TestCase
         self::assertTrue($request7->getParsedJson()->has('test'));
         self::assertTrue($request7->getParsedJson()->has('foo'));
         self::assertTrue($request7->getParsedJson()->has('bar'));
-        self::assertFalse($request7->getParsedJson()->has('null'));
+        self::assertTrue($request7->getParsedJson()->has('null'));
         self::assertTrue($request7->getParsedJson()->has('test3'));
 
         self::assertTrue($request8->getParsedJson()->has('test'));
         self::assertTrue($request8->getParsedJson()->has('foo'));
         self::assertTrue($request8->getParsedJson()->has('bar'));
-        self::assertFalse($request8->getParsedJson()->has('null'));
+        self::assertTrue($request8->getParsedJson()->has('null'));
         self::assertTrue($request8->getParsedJson()->has('test3'));
 
         self::assertSame('foo', $request3->getParsedJson()->get('test'));

@@ -27,6 +27,13 @@ use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 
+use function array_values;
+use function implode;
+use function parse_url;
+use function strtolower;
+
+use const PHP_URL_QUERY;
+
 class RoadRunnerHttp extends WorkerHttp
 {
     /**
@@ -92,20 +99,26 @@ class RoadRunnerHttp extends WorkerHttp
         /** @var array<string, string|int|float|array<scalar>> $server */
         $server = GlobalState::enrichServerVars($roadRunnerRequest);
 
-        $request = RequestFactory::fromGlobals(
-            server: $server,
-            query: $roadRunnerRequest->query,
-            body: $roadRunnerRequest->getParsedBody(),
-            cookies: $roadRunnerRequest->cookies,
-            files: $roadRunnerRequest->uploads
-        );
+        // RoadRunner sets no QUERY_STRING, and the uri reads the query from it.
+        $server['QUERY_STRING'] = (string) parse_url($roadRunnerRequest->uri, PHP_URL_QUERY);
+
+        // RoadRunner joins repeated headers with a comma, which the Cookie header does not allow.
+        $cookieLines = static::getCookieLinesFromRoadRunnerRequest($roadRunnerRequest);
+
+        if ($cookieLines !== []) {
+            $server['HTTP_COOKIE'] = implode('; ', $cookieLines);
+        }
 
         $stream = new Stream();
         $stream->write($roadRunnerRequest->body);
         $stream->rewind();
 
-        return $request
-            ->withBody($stream);
+        return RequestFactory::fromGlobals(
+            server: $server,
+            body: $roadRunnerRequest->getParsedBody(),
+            files: $roadRunnerRequest->uploads,
+            stream: $stream,
+        );
     }
 
     /**
@@ -150,6 +163,24 @@ class RoadRunnerHttp extends WorkerHttp
             $body->getContents(),
             static::getHeadersForRoadRunnerResponse($response)
         );
+    }
+
+    /**
+     * Get each Cookie header line of a given RoadRunner request.
+     *
+     * @return list<string>
+     */
+    protected static function getCookieLinesFromRoadRunnerRequest(Request $roadRunnerRequest): array
+    {
+        $lines = [];
+
+        foreach ($roadRunnerRequest->headers as $name => $values) {
+            if (strtolower((string) $name) === 'cookie') {
+                $lines = [...$lines, ...array_values($values)];
+            }
+        }
+
+        return $lines;
     }
 
     /**

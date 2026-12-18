@@ -17,6 +17,8 @@ use Override;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 
 use function array_filter;
+use function array_is_list;
+use function array_key_exists;
 use function in_array;
 use function is_array;
 use function is_scalar;
@@ -79,7 +81,7 @@ abstract class ParamCollection implements ParamCollectionContract
     #[Override]
     public function has(int|string $key): bool
     {
-        return isset($this->params[$key]);
+        return array_key_exists($key, $this->params);
     }
 
     /**
@@ -90,6 +92,26 @@ abstract class ParamCollection implements ParamCollectionContract
     {
         return $this->params[$key]
             ?? null;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getValues(int|string $key): array
+    {
+        if (! array_key_exists($key, $this->params)) {
+            return [];
+        }
+
+        $value = $this->params[$key];
+
+        if ($value instanceof ParamCollectionContract && array_is_list($all = $value->getAll())) {
+            /** @var list<T> $all */
+            return $all;
+        }
+
+        return [$value];
     }
 
     /**

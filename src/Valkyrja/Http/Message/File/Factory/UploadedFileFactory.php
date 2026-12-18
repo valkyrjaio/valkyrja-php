@@ -33,14 +33,28 @@ abstract class UploadedFileFactory
 {
     /**
      * Normalize uploaded files.
-     * Transforms each value into an UploadedFile instance, and ensures
-     * that nested arrays are normalized.
+     * Transforms each file specification into an UploadedFile instance, and
+     * flattens nested arrays into bracket names.
      *
      * @param array<array-key, mixed> $files The files
      *
      * @throws HttpMessageInvalidArgumentException for unrecognized values
      */
     public static function normalizeFiles(array $files): UploadedFileCollectionContract
+    {
+        return UploadedFileCollection::fromArray(self::getNormalizedFileTree($files));
+    }
+
+    /**
+     * Transform each file specification in a nested array into an UploadedFile instance.
+     *
+     * @param array<array-key, mixed> $files The files
+     *
+     * @throws HttpMessageInvalidArgumentException for unrecognized values
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function getNormalizedFileTree(array $files): array
     {
         $normalized = [];
 
@@ -49,28 +63,15 @@ abstract class UploadedFileFactory
          * @var array<array-key, mixed>|UploadedFileContract|null $value
          */
         foreach ($files as $key => $value) {
-            if ($value instanceof UploadedFileContract) {
-                $normalized[$key] = $value;
-
-                continue;
-            }
-
-            if (is_array($value) && isset($value['tmp_name'])) {
-                $normalized[$key] = self::createUploadedFileFromSpec($value);
-
-                continue;
-            }
-
-            if (is_array($value)) {
-                $normalized[$key] = self::normalizeFiles($value);
-
-                continue;
-            }
-
-            throw new UploadedFileInvalidValueException('Invalid value in files specification');
+            $normalized[$key] = match (true) {
+                $value instanceof UploadedFileContract        => $value,
+                is_array($value) && isset($value['tmp_name']) => self::createUploadedFileFromSpec($value),
+                is_array($value)                              => self::getNormalizedFileTree($value),
+                default                                       => throw new UploadedFileInvalidValueException('Invalid value in files specification'),
+            };
         }
 
-        return new UploadedFileCollection($normalized);
+        return $normalized;
     }
 
     /**
@@ -81,8 +82,10 @@ abstract class UploadedFileFactory
      * @param array<array-key, mixed> $value $_FILES struct
      *
      * @throws UploadedFileInvalidFilesArrayStructureException
+     *
+     * @return UploadedFileContract|array<array-key, mixed>
      */
-    public static function createUploadedFileFromSpec(array $value): UploadedFileContract|UploadedFileCollectionContract
+    public static function createUploadedFileFromSpec(array $value): UploadedFileContract|array
     {
         /** @var array<array-key, mixed>|string|null $tmpName */
         $tmpName = $value['tmp_name'] ?? null;
@@ -117,14 +120,16 @@ abstract class UploadedFileFactory
 
     /**
      * Normalize an array of file specifications.
-     * Loops through all nested files and returns a normalized array of
-     * UploadedFileInterface instances.
+     * Loops through all nested files and returns a nested array of
+     * UploadedFileContract instances.
      *
      * @param array<array-key, mixed> $files
      *
      * @throws UploadedFileInvalidFilesArrayStructureException
+     *
+     * @return array<array-key, mixed>
      */
-    public static function normalizeNestedFileSpec(array $files = []): UploadedFileCollectionContract
+    public static function normalizeNestedFileSpec(array $files = []): array
     {
         $normalizedFiles = [];
         /** @var array<array-key, mixed>|null $filesTmpName */
@@ -159,7 +164,7 @@ abstract class UploadedFileFactory
             ]);
         }
 
-        return new UploadedFileCollection($normalizedFiles);
+        return $normalizedFiles;
     }
 
     /**

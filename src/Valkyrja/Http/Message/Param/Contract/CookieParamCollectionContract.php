@@ -12,16 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Param\Contract;
 
-use Override;
-
-/**
- * @extends ParamCollectionContract<non-empty-string, string>
- */
-interface CookieParamCollectionContract extends ParamCollectionContract
+interface CookieParamCollectionContract extends ListParamCollectionContract
 {
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function get(string|int $key): string;
 }

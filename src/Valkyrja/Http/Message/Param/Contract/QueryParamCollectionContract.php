@@ -12,16 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Param\Contract;
 
-use Override;
-
-/**
- * @extends ParamCollectionContract<non-empty-string|int, string|QueryParamCollectionContract>
- */
-interface QueryParamCollectionContract extends ParamCollectionContract
+interface QueryParamCollectionContract extends ListParamCollectionContract
 {
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function get(string|int $key): self|string;
 }

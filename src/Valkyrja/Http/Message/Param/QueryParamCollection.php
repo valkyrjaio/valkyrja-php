@@ -12,22 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Param;
 
-use Override;
-use Valkyrja\Http\Message\Param\Abstract\ParamCollection;
+use Valkyrja\Http\Message\Param\Abstract\ListParamCollection;
 use Valkyrja\Http\Message\Param\Contract\QueryParamCollectionContract;
 
-/**
- * @extends ParamCollection<non-empty-string|int, string|QueryParamCollectionContract>
- */
-class QueryParamCollection extends ParamCollection implements QueryParamCollectionContract
+class QueryParamCollection extends ListParamCollection implements QueryParamCollectionContract
 {
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function get(string|int $key): QueryParamCollectionContract|string
-    {
-        return $this->params[$key]
-            ?? '';
-    }
 }

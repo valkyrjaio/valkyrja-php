@@ -672,17 +672,19 @@ $path = $url->getUrl('users.index', []);          // /users
 The object is immutable. Every `with*` method returns a new instance. The
 getters return typed param collections, not arrays:
 
-| Getter               | Returns                             | Source     |
-| -------------------- | ----------------------------------- | ---------- |
-| `getQueryParams()`   | `QueryParamCollectionContract`      | `$_GET`    |
-| `getParsedBody()`    | `ParsedBodyParamCollectionContract` | `$_POST`   |
-| `getCookieParams()`  | `CookieParamCollectionContract`     | `$_COOKIE` |
-| `getServerParams()`  | `ServerParamCollectionContract`     | `$_SERVER` |
-| `getUploadedFiles()` | `UploadedFileCollectionContract`    | `$_FILES`  |
-| `getAttributes()`    | `AttributeParamCollectionContract`  | in-process |
+| Getter               | Returns                             | Source                    |
+| -------------------- | ----------------------------------- | ------------------------- |
+| `getQueryParams()`   | `QueryParamCollectionContract`      | the raw query string      |
+| `getParsedBody()`    | `ParsedBodyParamCollectionContract` | the raw body, or `$_POST` |
+| `getCookieParams()`  | `CookieParamCollectionContract`     | the raw `Cookie` header   |
+| `getServerParams()`  | `ServerParamCollectionContract`     | `$_SERVER`                |
+| `getUploadedFiles()` | `UploadedFileCollectionContract`    | `$_FILES`                 |
+| `getAttributes()`    | `AttributeParamCollectionContract`  | in-process                |
 
-Each collection exposes `has()`, `get()`, `getAll()`, `getOnly()`, and
-`getAllExcept()`. `get()` returns a nested collection for an array value:
+Each collection exposes `has()`, `get()`, `getValues()`, `getAll()`,
+`getOnly()`, and `getAllExcept()`. A param collection's `get()` returns null
+for a missing name. The uploaded file collection's `get()` throws instead (see
+[Uploaded files](#uploaded-files)):
 
 ```php
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -695,6 +697,40 @@ $method = $request->getMethod();                      // a RequestMethod case
 $path   = $request->getUri()->getPath();
 $isAjax = $request->isXmlHttpRequest();               // X-Requested-With check
 ```
+
+**The query, the parsed body and the cookies map each name to a list of
+values.** A name is a literal string, so `filter[tag]` names one parameter, and
+a name can repeat. `get()` returns the first value, and `getValues()` returns
+every value in order. `getAll()` returns each name with its list, and
+`withAdded()` appends to a list rather than replacing it:
+
+```php
+// ?id=42&id=43&filter[tag]=a
+$first = $request->getQueryParams()->get('id');           // '42'
+$ids   = $request->getQueryParams()->getValues('id');     // ['42', '43']
+$tag   = $request->getQueryParams()->get('filter[tag]');  // 'a'
+$all   = $request->getQueryParams()->getAll();            // ['id' => ['42', '43'], 'filter[tag]' => ['a']]
+```
+
+`RequestFactory::fromGlobals()` reads the raw sources, because PHP's
+superglobals drop a repeated name and turn a `.` or a space in a name into
+`_`. It parses the query string, and it parses the body when the content type
+is `application/x-www-form-urlencoded`. It parses the `Cookie` header. PHP
+gives no raw `multipart/form-data` body, so a multipart form comes from
+`$_POST` and its files come from `$_FILES`. The factory flattens each nested
+array into bracket names: a list takes an empty bracket, and a map takes each
+key in a bracket.
+
+```php
+// $_FILES from <input type="file" name="docs[]" multiple>
+$docs = $request->getUploadedFiles()->getValues('docs[]');
+```
+
+The server params, the attributes and the parsed JSON hold one value for each
+name, and the parsed JSON keeps its tree. Their `get()` returns a nested
+collection for an array value, and `withAdded()` replaces a name they hold
+already. `has()` returns true for a name that holds null, so it tells a JSON
+`null` from a missing name.
 
 The request also carries the protocol version (`getProtocolVersion()`), the
 headers (`getHeaders()`), and the body stream (`getBody()`).
@@ -735,16 +771,19 @@ $title = $request->getParsedJson()->get('title');
 
 ### Uploaded files
 
-`getUploadedFiles()` returns a collection of `UploadedFileContract` objects,
-keyed like `$_FILES`:
+`getUploadedFiles()` maps each name to a list of `UploadedFileContract`
+objects. `get()` returns the first file of a name, and `getValues()` returns
+every file of the name. `get()` throws `UploadedFileInvalidKeyException` for a
+name the request holds no file for, so check `has()` first when the file is
+optional:
 
 ```php
-use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 
-$file = $request->getUploadedFiles()->get('avatar');
+$files = $request->getUploadedFiles();
 
-if ($file instanceof UploadedFileContract && $file->getError() === UploadError::OK) {
+if ($files->has('avatar') && $files->get('avatar')->getError() === UploadError::OK) {
+    $file = $files->get('avatar');
     $name = $file->hasClientFilename() ? $file->getClientFilename() : 'upload';
 
     $file->moveTo('/var/uploads/' . $name);
@@ -836,8 +875,11 @@ $request = new ServerRequest(
 );
 ```
 
-`RequestFactory::fromGlobals()` also accepts each superglobal as an argument,
-so a test can feed it explicit arrays instead of the real superglobals.
+`RequestFactory::fromGlobals()` also accepts each source as an argument, so a
+test can feed it explicit values instead of the real ones. The `stream:`
+argument is the raw body. A urlencoded form always comes from that raw body,
+so the factory ignores the `body:` array when the content type is
+`application/x-www-form-urlencoded`.
 
 ## Responses
 
@@ -978,7 +1020,8 @@ A struct is an enum. A request struct implements `RequestStructContract` and
 declares one case per expected field plus the validation rules. The traits in
 `Struct\Request\Trait` supply the data extraction: `QueryRequestStruct` reads
 the query params, `ParsedBodyRequestStruct` the parsed body, and
-`JsonRequestStruct` the parsed JSON body:
+`JsonRequestStruct` the parsed JSON body. A field of the query or the parsed
+body reads the first value of its name:
 
 ```php
 use Override;
@@ -1754,6 +1797,27 @@ $psrResponse = new PsrResponse($response);
 Static factories convert in the other direction: `PsrStreamFactory`,
 `PsrUriFactory`, and `PsrRequestFactory` each have a `fromPsr()` method, and
 `PsrHeaderFactory` and `PsrUploadedFileFactory` convert both ways.
+
+`PsrRequestFactory::fromPsr()` flattens the PSR query, parsed body, and cookies
+into bracket names. Each value must be a scalar. A null or any other non-scalar
+value throws PHP's `InvalidArgumentException`.
+
+A PSR-15 middleware that decodes a JSON body can put a null in the parsed body.
+Have the middleware decode the body to an array, because a nested object also
+throws. Then replace each null before the request reaches `fromPsr()`:
+
+```php
+$parsedBody = $psrRequest->getParsedBody();
+
+if (is_array($parsedBody)) {
+    // A form value cannot be null, so write each null as an empty string.
+    array_walk_recursive($parsedBody, static function (mixed &$value): void {
+        $value ??= '';
+    });
+
+    $psrRequest = $psrRequest->withParsedBody($parsedBody);
+}
+```
 
 `Http\Server\Psr\RequestHandler` bridges PSR-15. Its `handle()` method converts
 the incoming PSR-7 request, runs it through the Valkyrja request handler, and

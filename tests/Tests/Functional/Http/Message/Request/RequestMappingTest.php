@@ -16,12 +16,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
-use Valkyrja\Http\Message\File\Collection\Contract\UploadedFileCollectionContract;
 use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
-use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
@@ -291,19 +289,13 @@ final class RequestMappingTest extends TestCase
         self::assertSame(expected: '2', actual: $query->get('page'));
         self::assertSame(expected: 'name', actual: $query->get('sort'));
 
-        $filter = $query->get('filter');
+        // A nested array flattens into bracket names.
+        self::assertSame(expected: 'active', actual: $query->get('filter[status]'));
+        self::assertSame(expected: ['a', 'b'], actual: $query->getValues('filter[tags][]'));
+        self::assertFalse($query->has('filter'));
 
-        self::assertInstanceOf(expected: ParamCollectionContract::class, actual: $filter);
-        self::assertSame(expected: 'active', actual: $filter->get('status'));
-
-        $tags = $filter->get('tags');
-
-        self::assertInstanceOf(expected: ParamCollectionContract::class, actual: $tags);
-        self::assertSame(expected: 'a', actual: $tags->get(0));
-        self::assertSame(expected: 'b', actual: $tags->get(1));
-
-        // A missing query param reads back as an empty string, never null.
-        self::assertSame(expected: '', actual: $query->get('missing'));
+        // A missing query param reads back as null.
+        self::assertNull($query->get('missing'));
         self::assertFalse($query->has('missing'));
     }
 
@@ -326,13 +318,11 @@ final class RequestMappingTest extends TestCase
         self::assertSame(expected: 'hello', actual: $parsedBody->get('title'));
         self::assertSame(expected: '3', actual: $parsedBody->get('count'));
 
-        $meta = $parsedBody->get('meta');
+        // A nested array flattens into bracket names.
+        self::assertSame(expected: 'yes', actual: $parsedBody->get('meta[draft]'));
 
-        self::assertInstanceOf(expected: ParamCollectionContract::class, actual: $meta);
-        self::assertSame(expected: 'yes', actual: $meta->get('draft'));
-
-        // A missing parsed-body param reads back as an empty string, never null.
-        self::assertSame(expected: '', actual: $parsedBody->get('missing'));
+        // A missing parsed-body param reads back as null.
+        self::assertNull($parsedBody->get('missing'));
         self::assertFalse($parsedBody->has('missing'));
     }
 
@@ -456,7 +446,7 @@ final class RequestMappingTest extends TestCase
 
         $cookies = $request->getCookieParams();
 
-        self::assertSame(expected: ['sid' => 'abc123', 'theme' => 'dark'], actual: $cookies->getAll());
+        self::assertSame(expected: ['sid' => ['abc123'], 'theme' => ['dark']], actual: $cookies->getAll());
         self::assertSame(expected: 'abc123', actual: $cookies->get('sid'));
         self::assertSame(expected: 'dark', actual: $cookies->get('theme'));
         self::assertSame(expected: 'sid=abc123; theme=dark', actual: $request->getHeaders()->getHeaderLine('Cookie'));
@@ -505,7 +495,7 @@ final class RequestMappingTest extends TestCase
     }
 
     /**
-     * A nested $_FILES spec maps onto a nested uploaded-file collection.
+     * A nested $_FILES spec flattens into bracket names.
      */
     public function testUploadedFilesMapFromNestedSpec(): void
     {
@@ -521,15 +511,10 @@ final class RequestMappingTest extends TestCase
             ]
         );
 
-        $documents = $request->getUploadedFiles()->get('documents');
+        self::assertFalse($request->getUploadedFiles()->has('documents'));
 
-        self::assertInstanceOf(expected: UploadedFileCollectionContract::class, actual: $documents);
+        [$first, $second] = $request->getUploadedFiles()->getValues('documents[]');
 
-        $first  = $documents->get(0);
-        $second = $documents->get(1);
-
-        self::assertInstanceOf(expected: UploadedFileContract::class, actual: $first);
-        self::assertInstanceOf(expected: UploadedFileContract::class, actual: $second);
         self::assertSame(expected: 'one.txt', actual: $first->getClientFilename());
         self::assertSame(expected: 10, actual: $first->getSize());
         self::assertSame(expected: UploadError::OK, actual: $first->getError());

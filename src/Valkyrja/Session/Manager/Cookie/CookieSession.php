@@ -57,7 +57,7 @@ class CookieSession extends Session
             return;
         }
 
-        $dataString = $cookieParams->get($id);
+        $dataString = (string) $cookieParams->get($id);
 
         if ($dataString === '') {
             return;
