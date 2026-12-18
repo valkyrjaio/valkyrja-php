@@ -13,23 +13,32 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Server\Handler;
 
 use Exception;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception as MockObjectException;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
+use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
+use Valkyrja\Http\Routing\Collection\RouteCollection;
+use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
+use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersWithCleanRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\FastCgiRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\LitespeedRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\SessionCloseRequestHandlerFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
@@ -40,6 +49,16 @@ use function ob_start;
  */
 final class RequestHandlerTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHandleVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.handler.request-handler.handle');
+    }
+
     /**
      * @throws MockObjectException
      * @throws Throwable
@@ -528,5 +547,38 @@ final class RequestHandlerTest extends TestCase
         ob_start();
         $requestHandler->run($request);
         ob_get_clean();
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHandleVectors')]
+    public function testHandleVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{handler: string, path: string, debug?: bool} $input */
+            $container  = new Container();
+            $collection = new RouteCollection();
+            $collection->add(new Route(
+                path: '/',
+                name: 'route',
+                handler: match ($input['handler']) {
+                    'ok'              => static fn (): Response => new Response(),
+                    'throws'          => static fn (): never => throw new Exception('The handler failed'),
+                    'throws-http-418' => static fn (): never => throw new HttpResponseException(StatusCode::I_AM_A_TEAPOT),
+                    default           => throw new LogicException("Unknown vector handler {$input['handler']}"),
+                },
+            ));
+
+            $requestHandler = new RequestHandler(
+                container: $container,
+                router: new Router(container: $container, matcher: new Matcher(collection: $collection, container: $container)),
+                debug: $input['debug'] ?? false,
+            );
+
+            $response = $requestHandler->handle(new ServerRequest(uri: UriFactory::fromString($input['path'])));
+
+            return ['status' => $response->getStatusCode()->value];
+        });
     }
 }

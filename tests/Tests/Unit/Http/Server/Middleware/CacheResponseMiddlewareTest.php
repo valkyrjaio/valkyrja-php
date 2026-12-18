@@ -13,10 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Server\Middleware;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Constant\HeaderName;
+use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
@@ -30,25 +32,91 @@ use Valkyrja\Http\Message\Response\RedirectResponse;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Response\XmlResponse;
+use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\FirstMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function file_put_contents;
+use function glob;
 use function is_file;
 use function md5;
+use function mkdir;
+use function rmdir;
+use function sys_get_temp_dir;
+use function uniqid;
 use function unlink;
 
 #[RunTestsInSeparateProcesses]
 final class CacheResponseMiddlewareTest extends TestCase
 {
+    use MiddlewareHandlerVectorTrait;
+    use VectorTrait;
+
     /**
      * @var non-empty-string
      */
     protected string $filePath;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRequestReceivedVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.middleware.cache-response-middleware.request-received');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideResponseSentVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.middleware.cache-response-middleware.response-sent');
+    }
+
+    /**
+     * Create a server request from the request spec of a vector.
+     *
+     * @param array{method: string, path: string} $request The request spec
+     */
+    private static function createVectorRequest(array $request): ServerRequest
+    {
+        return new ServerRequest(uri: UriFactory::fromString($request['path']), method: RequestMethod::from($request['method']));
+    }
+
+    /**
+     * Create an empty cache directory for one vector case.
+     *
+     * @return non-empty-string
+     */
+    private static function createVectorCacheDirectory(): string
+    {
+        $directory = sys_get_temp_dir() . '/valkyrja-vector-cache-' . uniqid('', true);
+
+        mkdir($directory);
+
+        return $directory;
+    }
+
+    /**
+     * Remove the cache directory of one vector case.
+     */
+    private static function removeVectorCacheDirectory(string $directory): void
+    {
+        foreach (glob($directory . '/*') ?: [] as $file) {
+            unlink($file);
+        }
+
+        rmdir($directory);
+    }
 
     protected function setUp(): void
     {
@@ -564,6 +632,65 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         // The cache write failed silently — no cache file was created.
         self::assertFalse(is_file($this->getCachePathForRequest($request)));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRequestReceivedVectors')]
+    public function testRequestReceivedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{request: array{method: string, path: string}, cached: array{request: array{method: string, path: string}, status: int}|null, debug?: bool} $input */
+            $directory  = self::createVectorCacheDirectory();
+            $middleware = new CacheResponseMiddleware($directory, $input['debug'] ?? false);
+
+            try {
+                if ($input['cached'] !== null) {
+                    $middleware->responseSent(
+                        self::createVectorRequest($input['cached']['request']),
+                        new Response(statusCode: StatusCode::from($input['cached']['status'])),
+                        new ResponseSentHandler()
+                    );
+                }
+
+                $result = $middleware->requestReceived(self::createVectorRequest($input['request']), new RequestReceivedHandler());
+            } finally {
+                self::removeVectorCacheDirectory($directory);
+            }
+
+            $served = $result instanceof ResponseContract;
+
+            return [
+                'served' => $served,
+                'status' => $served ? $result->getStatusCode()->value : null,
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideResponseSentVectors')]
+    public function testResponseSentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{request: array{method: string, path: string}, status: int} $input */
+            $directory = self::createVectorCacheDirectory();
+            $recorder  = new MiddlewareRunRecorderFixture();
+
+            try {
+                new CacheResponseMiddleware($directory)->responseSent(
+                    self::createVectorRequest($input['request']),
+                    new Response(statusCode: StatusCode::from($input['status'])),
+                    new ResponseSentHandler(self::createVectorMiddlewareContainer($recorder), FirstMiddlewareFixture::class)
+                );
+            } finally {
+                self::removeVectorCacheDirectory($directory);
+            }
+
+            return ['nextRan' => $recorder->ran !== []];
+        });
     }
 
     /**
