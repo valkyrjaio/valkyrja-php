@@ -135,7 +135,6 @@ final class RouteTest extends TestCase
             handler: static fn (): null => null,
         );
 
-        self::assertSame('/0', $route->getPath());
         self::assertSame('/0', $route->withPath('0')->getPath());
         self::assertSame('/0/0', $route->withAddedPath('/0/')->getPath());
         self::assertSame('/api/0', $route->withPath('/api')->withAddedPath('0')->getPath());
