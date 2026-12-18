@@ -41,6 +41,7 @@ use Valkyrja\Tests\Fixtures\Application\Provider\CliRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\ComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CycleEndComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CycleStartComponentProviderFixture;
+use Valkyrja\Tests\Fixtures\Application\Provider\DiamondComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\EventComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteProviderFixture;
@@ -162,6 +163,20 @@ final class ApplicationTest extends TestCase
         self::assertInstanceOf(HttpComponentProviderFixture::class, $providers[2]);
         self::assertInstanceOf(ComponentProviderFixture::class, $providers[3]);
         self::assertInstanceOf(CliComponentProviderFixture::class, $providers[4]);
+    }
+
+    public function testGetProvidersRegistersAProviderTheTreeNamesOnTwoBranches(): void
+    {
+        $config      = new Config(providers: [new DiamondComponentProviderFixture()]);
+        $application = new Valkyrja(container: new Container(), config: $config);
+
+        $providers = $application->getProviders();
+        self::assertCount(5, $providers);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[0]);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[1]);
+        self::assertInstanceOf(HttpComponentProviderFixture::class, $providers[2]);
+        self::assertInstanceOf(ComponentProviderFixture::class, $providers[3]);
+        self::assertInstanceOf(DiamondComponentProviderFixture::class, $providers[4]);
     }
 
     public function testGetProvidersThrowsForAProviderThatNamesItself(): void
