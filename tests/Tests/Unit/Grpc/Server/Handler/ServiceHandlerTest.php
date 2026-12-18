@@ -244,7 +244,7 @@ final class ServiceHandlerTest extends TestCase
         $this->handler(debug: true)->handle(new ServiceCall(self::METHOD));
     }
 
-    public function testSendingRunsTheSendingResponseStage(): void
+    public function testSendRunsTheSendingResponseStage(): void
     {
         SendingResponseMiddlewareFixture::resetCounter();
 
@@ -253,7 +253,7 @@ final class ServiceHandlerTest extends TestCase
         $call     = new ServiceCall(self::METHOD);
         $response = ServiceResponse::ok();
 
-        $sent = $this->handler()->sending($call, $response);
+        $sent = $this->handler()->send($call, $response);
 
         self::assertSame($response, $sent);
         self::assertSame($sent, $this->container->getSingleton(ServiceResponseContract::class));
@@ -271,7 +271,7 @@ final class ServiceHandlerTest extends TestCase
         self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
     }
 
-    public function testRunBundlesHandleAndSending(): void
+    public function testRunBundlesHandleAndSend(): void
     {
         SendingResponseMiddlewareFixture::resetCounter();
 
@@ -285,7 +285,7 @@ final class ServiceHandlerTest extends TestCase
         self::assertSame(1, SendingResponseMiddlewareFixture::getAndResetCounter());
     }
 
-    public function testSendingAndTerminateStillRunForACancelledCall(): void
+    public function testSendAndTerminateStillRunForACancelledCall(): void
     {
         SendingResponseMiddlewareFixture::resetCounter();
         ResponseSentMiddlewareFixture::resetCounter();
@@ -334,7 +334,7 @@ final class ServiceHandlerTest extends TestCase
         // The transport drops the peer while the stage runs.
         $cancellation->cancel(CancellationReason::CLIENT_CANCELLED);
 
-        $sent = $this->handler()->sending($call, $response);
+        $sent = $this->handler()->send($call, $response);
 
         self::assertSame(StatusCode::CANCELLED, $sent->getStatus()->getCode());
         // The overlay keeps what the stage produced rather than discarding it.
@@ -348,7 +348,7 @@ final class ServiceHandlerTest extends TestCase
         $handler = $this->handler();
         $call    = new ServiceCall(self::METHOD);
 
-        $handler->sending($call, $handler->handle($call));
+        $handler->send($call, $handler->handle($call));
 
         // The caller's own call carries no route; the one the stages read does.
         self::assertFalse($call->hasRoute());

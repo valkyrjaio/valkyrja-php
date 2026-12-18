@@ -107,7 +107,7 @@ final class SyncClientTest extends TestCase
         );
 
         // The settling stage has the last word on the outcome, so it has to see
-        // the terminal one too. Capping after `settlingResult()` would leave a
+        // the terminal one too. Capping after `settle()` would leave a
         // RETRY here while the assertion above still passed.
         self::assertSame(
             [JobResult::RETRY, JobResult::RETRY, JobResult::DEAD_LETTER],
