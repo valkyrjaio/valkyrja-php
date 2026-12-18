@@ -12,18 +12,271 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Event\Collection;
 
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Event\Collection\ListenerCollection;
 use Valkyrja\Event\Data\Contract\ListenerContract;
 use Valkyrja\Event\Data\EventData;
 use Valkyrja\Event\Data\Listener;
 use Valkyrja\Tests\Fixtures\Event\EventFixture;
+use Valkyrja\Tests\Fixtures\Event\Vector\EventVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
+use function array_map;
+use function array_slice;
+use function array_values;
+use function is_array;
+use function strval;
 
 /**
  * Test the Collection service.
  */
 final class ListenerCollectionTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAddListenerVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.add-listener');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetEventsWithListenersVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.get-events-with-listeners');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasListenerByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.has-listener-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasListenerVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.has-listener');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasListenersForEventByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.has-listeners-for-event-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasListenersForEventVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.has-listeners-for-event');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRemoveListenerByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.remove-listener-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRemoveListenerVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.remove-listener');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRemoveListenersForEventByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.remove-listeners-for-event-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRemoveListenersForEventVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.remove-listeners-for-event');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetFromDataVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.set-from-data');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetListenersForEventByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.set-listeners-for-event-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetListenersForEventVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.collection.listener-collection.set-listeners-for-event');
+    }
+
+    /**
+     * Run the steps of a collection vector on one new collection, and project the result of each step.
+     *
+     * @return list<mixed>
+     */
+    private static function runCollectionSteps(mixed $input): array
+    {
+        $collection = new ListenerCollection();
+        $steps      = is_array($input) && is_array($input['steps'] ?? null) ? $input['steps'] : [];
+        $results    = [];
+
+        foreach ($steps as $step) {
+            /** @var array{call: string, args?: list<mixed>} $step */
+            $args = $step['args'] ?? [];
+
+            $results[] = match ($step['call']) {
+                'addListener'                 => $collection->addListener(self::listener($args[0])),
+                'removeListener'              => $collection->removeListener(self::listener($args[0])),
+                'hasListener'                 => $collection->hasListener(self::listener($args[0])),
+                'hasListenerById'             => $collection->hasListenerById((string) $args[0]),
+                'removeListenerById'          => $collection->removeListenerById((string) $args[0]),
+                'hasListenersForEvent'        => $collection->hasListenersForEvent(self::event($args[0])),
+                'hasListenersForEventById'    => $collection->hasListenersForEventById(EventVectorFixture::eventClass($args[0])),
+                'getListenersForEvent'        => EventVectorFixture::projectListeners($collection->getListenersForEvent(self::event($args[0]))),
+                'getListenersForEventById'    => EventVectorFixture::projectListeners($collection->getListenersForEventById(EventVectorFixture::eventClass($args[0]))),
+                'setListenersForEvent'        => $collection->setListenersForEvent(self::event($args[0]), ...self::listeners(array_slice($args, 1))),
+                'setListenersForEventById'    => $collection->setListenersForEventById(EventVectorFixture::eventClass($args[0]), ...self::listeners(array_slice($args, 1))),
+                'removeListenersForEvent'     => $collection->removeListenersForEvent(self::event($args[0])),
+                'removeListenersForEventById' => $collection->removeListenersForEventById(EventVectorFixture::eventClass($args[0])),
+                'setFromData'                 => $collection->setFromData(self::eventData($args[0])),
+                'getData'                     => self::projectData($collection->getData()),
+                'getListeners'                => EventVectorFixture::projectListeners($collection->getListeners()),
+                'getEvents'                   => array_map(EventVectorFixture::eventId(...), $collection->getEvents()),
+                'getEventsWithListeners'      => self::projectEventsWithListeners($collection->getEventsWithListeners()),
+                default                       => throw new LogicException("The collection vectors name no call `{$step['call']}`"),
+            };
+        }
+
+        return $results;
+    }
+
+    /**
+     * Create a listener from a vector spec.
+     */
+    private static function listener(mixed $spec): Listener
+    {
+        return EventVectorFixture::makeListener(is_array($spec) ? $spec : []);
+    }
+
+    /**
+     * Create listeners from vector specs.
+     *
+     * @param array<array-key, mixed> $specs The listener specs
+     *
+     * @return list<Listener>
+     */
+    private static function listeners(array $specs): array
+    {
+        return array_values(array_map(self::listener(...), $specs));
+    }
+
+    /**
+     * Create an event from a vector spec of the form {"event": id}.
+     */
+    private static function event(mixed $spec): object
+    {
+        return EventVectorFixture::makeEvent(is_array($spec) ? ($spec['event'] ?? null) : null);
+    }
+
+    /**
+     * Create the data of a collection from {events: map<id, list<name>>, listeners: map<name, spec>}.
+     */
+    private static function eventData(mixed $data): EventData
+    {
+        $data      = is_array($data) ? $data : [];
+        $events    = [];
+        $listeners = [];
+
+        foreach (is_array($data['events'] ?? null) ? $data['events'] : [] as $eventId => $names) {
+            $events[EventVectorFixture::eventClass($eventId)] = [];
+
+            foreach (is_array($names) ? $names : [] as $name) {
+                $events[EventVectorFixture::eventClass($eventId)][(string) $name] = (string) $name;
+            }
+        }
+
+        foreach (is_array($data['listeners'] ?? null) ? $data['listeners'] : [] as $name => $spec) {
+            $listener = self::listener($spec);
+
+            $listeners[(string) $name] = static fn (): ListenerContract => $listener;
+        }
+
+        return new EventData(events: $events, listeners: $listeners);
+    }
+
+    /**
+     * Project the data of a collection to {events: map<id, list<name>>, listeners: list<name>}.
+     *
+     * @return array{events: array<string, list<string>>, listeners: list<string>}
+     */
+    private static function projectData(EventData $data): array
+    {
+        $events = [];
+
+        foreach ($data->events as $eventId => $names) {
+            $events[EventVectorFixture::eventId($eventId)] = array_map(strval(...), array_values($names));
+        }
+
+        return [
+            'events'    => $events,
+            'listeners' => array_map(strval(...), array_keys($data->listeners)),
+        ];
+    }
+
+    /**
+     * Project the events with their listeners to a list of {event, listeners}.
+     *
+     * @param array<array-key, array<array-key, ListenerContract>> $eventsWithListeners The events with their listeners
+     *
+     * @return list<array{event: string, listeners: list<array{name: string, eventId: string}>}>
+     */
+    private static function projectEventsWithListeners(array $eventsWithListeners): array
+    {
+        $projected = [];
+
+        foreach ($eventsWithListeners as $eventId => $listeners) {
+            $projected[] = [
+                'event'     => EventVectorFixture::eventId((string) $eventId),
+                'listeners' => EventVectorFixture::projectListeners($listeners),
+            ];
+        }
+
+        return $projected;
+    }
+
     public function testGetData(): void
     {
         $collection = new ListenerCollection();
@@ -206,5 +459,122 @@ final class ListenerCollectionTest extends TestCase
         self::assertFalse($collection->hasListenerById($listenerName));
         self::assertFalse($collection->hasListenersForEvent($event));
         self::assertFalse($collection->hasListenersForEventById($eventId));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideAddListenerVectors')]
+    public function testAddListenerVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetEventsWithListenersVectors')]
+    public function testGetEventsWithListenersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasListenerByIdVectors')]
+    public function testHasListenerByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasListenerVectors')]
+    public function testHasListenerVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasListenersForEventByIdVectors')]
+    public function testHasListenersForEventByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasListenersForEventVectors')]
+    public function testHasListenersForEventVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRemoveListenerByIdVectors')]
+    public function testRemoveListenerByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRemoveListenerVectors')]
+    public function testRemoveListenerVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRemoveListenersForEventByIdVectors')]
+    public function testRemoveListenersForEventByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRemoveListenersForEventVectors')]
+    public function testRemoveListenersForEventVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetFromDataVectors')]
+    public function testSetFromDataVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetListenersForEventByIdVectors')]
+    public function testSetListenersForEventByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetListenersForEventVectors')]
+    public function testSetListenersForEventVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
     }
 }
