@@ -169,4 +169,20 @@ final class InputTest extends TestCase
 
         self::assertSame([$option2], $input->withoutOption('verbose')->getOptions());
     }
+
+    public function testWithArgumentsKeepsAListForNamedArguments(): void
+    {
+        $argument = new Argument(value: 'a');
+        $input    = new Input()->withArguments(...['first' => $argument]);
+
+        self::assertSame([$argument], $input->getArguments());
+    }
+
+    public function testWithOptionsKeepsAListForNamedArguments(): void
+    {
+        $option = new Option(name: 'verbose');
+        $input  = new Input()->withOptions(...['first' => $option]);
+
+        self::assertSame([$option], $input->getOptions());
+    }
 }

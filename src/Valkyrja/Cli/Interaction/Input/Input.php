@@ -23,10 +23,10 @@ use function array_values;
 class Input implements InputContract
 {
     /**
-     * @param non-empty-string   $caller      The caller (application name)
-     * @param non-empty-string   $commandName The command name
-     * @param ArgumentContract[] $arguments   The arguments
-     * @param OptionContract[]   $options     The options
+     * @param non-empty-string       $caller      The caller (application name)
+     * @param non-empty-string       $commandName The command name
+     * @param list<ArgumentContract> $arguments   The arguments
+     * @param list<OptionContract>   $options     The options
      */
     public function __construct(
         protected string $caller = 'valkyrja',
@@ -99,7 +99,7 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->arguments = $arguments;
+        $new->arguments = array_values($arguments);
 
         return $new;
     }
@@ -186,7 +186,7 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->options = $options;
+        $new->options = array_values($options);
 
         return $new;
     }
