@@ -148,14 +148,12 @@ class Router implements RouterContract
             return $route;
         }
 
-        $allowedMethods = $this->getAllowedRequestMethods($requestPath);
-
-        // If the route matches for another method
-        if ($allowedMethods !== []) {
+        // If the route matches for any method
+        if ($this->matcher->match($requestPath, RequestMethod::ANY) !== null) {
             // Then the route exists but not for the requested method, and so it is not allowed
             return $this->responseFactory->createResponse(
                 statusCode: StatusCode::METHOD_NOT_ALLOWED,
-                headers: new HeaderCollection(new Header(HeaderName::ALLOW, ...$allowedMethods)),
+                headers: new HeaderCollection(new Header(HeaderName::ALLOW, ...$this->getAllowedRequestMethods($requestPath))),
             );
         }
 
