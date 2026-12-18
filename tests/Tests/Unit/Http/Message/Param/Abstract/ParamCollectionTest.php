@@ -13,18 +13,200 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Param\Abstract;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Valkyrja\Http\Message\Param\Contract\ParamCollectionContract;
 use Valkyrja\Tests\Fixtures\Http\Message\Param\Abstract\ParamCollectionFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function is_array;
+use function strval;
 
 final class ParamCollectionTest extends TestCase
 {
+    use VectorTrait;
+
     protected ParamCollectionFixture $paramData;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromArrayVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.from-array');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAllExceptVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.get-all-except');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetOnlyVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.get-only');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.has');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.with-added');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.param.param-collection.with');
+    }
+
+    /**
+     * @param array<array-key, mixed> $params
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function vectorParams(array $params): array
+    {
+        return array_map(
+            static fn (mixed $param): mixed => is_array($param) ? new ParamCollectionFixture(self::vectorParams($param)) : $param,
+            $params
+        );
+    }
+
+    private static function projectVectorParam(mixed $param): mixed
+    {
+        return $param instanceof ParamCollectionContract
+            ? array_map(self::projectVectorParam(...), $param->getAll())
+            : $param;
+    }
 
     protected function setUp(): void
     {
         $this->paramData = new ParamCollectionFixture(['foo' => 'bar', 'baz' => 'qux']);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorParam(new ParamCollectionFixture(self::vectorParams((array) $input))));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromArrayVectors')]
+    public function testFromArrayVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorParam(ParamCollectionFixture::fromArray((array) $input)));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetAllExceptVectors')]
+    public function testGetAllExceptVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return array_map(
+                self::projectVectorParam(...),
+                new ParamCollectionFixture(self::vectorParams((array) $input['params']))
+                    ->getAllExcept(...array_map(strval(...), (array) $input['keys']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetOnlyVectors')]
+    public function testGetOnlyVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return array_map(
+                self::projectVectorParam(...),
+                new ParamCollectionFixture(self::vectorParams((array) $input['params']))
+                    ->getOnly(...array_map(strval(...), (array) $input['keys']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideHasVectors')]
+    public function testHasVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return new ParamCollectionFixture(self::vectorParams((array) $input['params']))->has((string) $input['key']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedVectors')]
+    public function testWithAddedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorParam(
+                new ParamCollectionFixture(self::vectorParams((array) $input['params']))
+                    ->withAdded(self::vectorParams((array) $input['withAdded']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithVectors')]
+    public function testWithVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorParam(
+                new ParamCollectionFixture(self::vectorParams((array) $input['params']))
+                    ->with(self::vectorParams((array) $input['with']))
+            );
+        });
     }
 
     public function testInstanceOfContract(): void

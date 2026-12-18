@@ -13,15 +13,23 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Header;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidNameException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffsetSetException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffsetUnsetException;
+use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+use function array_values;
 use function implode;
+use function is_array;
 use function json_encode;
 use function strtolower;
 
@@ -29,6 +37,164 @@ use const JSON_THROW_ON_ERROR;
 
 final class HeaderTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.header.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.header.with-added-values');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.header.with-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.header.with-values');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.header.from-value');
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     *
+     * @return array<int, Value|string>
+     */
+    private static function vectorHeaderValues(array $values): array
+    {
+        return array_map(
+            static fn (mixed $value): Value|string => is_array($value)
+                ? new Value(...array_map(self::vectorComponent(...), array_values((array) $value['components'])))
+                : (string) $value,
+            array_values($values)
+        );
+    }
+
+    private static function vectorComponent(mixed $component): Component|string
+    {
+        return is_array($component)
+            ? new Component((string) $component['token'], (string) ($component['text'] ?? ''))
+            : (string) $component;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function projectVectorHeader(HeaderContract $header): array
+    {
+        return [
+            'name'           => $header->getName(),
+            'normalizedName' => $header->getNormalizedName(),
+            'values'         => array_map(strval(...), $header->getValues()),
+            'headerLine'     => $header->getHeaderLine(),
+            'string'         => $header->__toString(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeader(
+                new Header((string) $input['name'], ...self::vectorHeaderValues((array) $input['values']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedValuesVectors')]
+    public function testWithAddedValuesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input  = (array) $input;
+            $header = new Header((string) $input['name'], ...self::vectorHeaderValues((array) $input['values']));
+
+            return self::projectVectorHeader(
+                $header->withAddedValues(...self::vectorHeaderValues((array) $input['withAddedValues']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithNameVectors')]
+    public function testWithNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input  = (array) $input;
+            $header = new Header((string) $input['name'], ...self::vectorHeaderValues((array) $input['values']));
+
+            return self::projectVectorHeader($header->withName((string) $input['withName']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithValuesVectors')]
+    public function testWithValuesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input  = (array) $input;
+            $header = new Header((string) $input['name'], ...self::vectorHeaderValues((array) $input['values']));
+
+            return self::projectVectorHeader(
+                $header->withValues(...self::vectorHeaderValues((array) $input['withValues']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromValueVectors')]
+    public function testFromValueVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $header = Header::fromValue((string) $input);
+
+            return [
+                'name'           => $header->getName(),
+                'normalizedName' => $header->getNormalizedName(),
+                'values'         => array_map(strval(...), $header->getValues()),
+                'headerLine'     => $header->getHeaderLine(),
+                'string'         => $header->__toString(),
+            ];
+        });
+    }
+
     public function testFromValue(): void
     {
         $header  = Header::fromValue(HeaderName::HOST);

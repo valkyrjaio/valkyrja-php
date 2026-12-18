@@ -13,7 +13,10 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Value\Component;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function json_encode;
@@ -22,6 +25,104 @@ use const JSON_THROW_ON_ERROR;
 
 final class ComponentTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.from-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithTextVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.with-text');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithTokenVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.component.component.with-token');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function projectVectorComponent(Component $component): array
+    {
+        return [
+            'token'  => $component->getToken(),
+            'text'   => $component->getText(),
+            'string' => $component->__toString(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorComponent(
+                new Component((string) $input['token'], (string) ($input['text'] ?? ''))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromValueVectors')]
+    public function testFromValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorComponent(Component::fromValue((string) $input)));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithTextVectors')]
+    public function testWithTextVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input     = (array) $input;
+            $component = new Component((string) $input['token'], (string) ($input['text'] ?? ''));
+
+            return self::projectVectorComponent($component->withText((string) $input['withText']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithTokenVectors')]
+    public function testWithTokenVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input     = (array) $input;
+            $component = new Component((string) $input['token'], (string) ($input['text'] ?? ''));
+
+            return self::projectVectorComponent($component->withToken((string) $input['withToken']));
+        });
+    }
+
     /**
      * @throws JsonException
      */

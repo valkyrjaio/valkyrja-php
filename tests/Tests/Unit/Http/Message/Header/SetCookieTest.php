@@ -12,15 +12,70 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
+use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\SetCookie;
 use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
+use function strval;
 
 final class SetCookieTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.set-cookie.construct');
+    }
+
+    /**
+     * @param array<array-key, mixed> $cookie
+     */
+    private static function vectorCookie(array $cookie): Cookie
+    {
+        if (isset($cookie['sameSite'])) {
+            $cookie['sameSite'] = SameSite::from((string) $cookie['sameSite']);
+        }
+
+        return new Cookie(...$cookie);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input  = (array) $input;
+            $header = new SetCookie(
+                ...array_map(
+                    static fn (mixed $cookie): Cookie => self::vectorCookie((array) $cookie),
+                    array_values((array) $input['cookies'])
+                )
+            );
+
+            return [
+                'name'           => $header->getName(),
+                'normalizedName' => $header->getNormalizedName(),
+                'values'         => array_map(strval(...), $header->getValues()),
+                'headerLine'     => $header->getHeaderLine(),
+                'string'         => $header->__toString(),
+            ];
+        });
+    }
+
     public function testImplementsHeaderContract(): void
     {
         self::assertInstanceOf(HeaderContract::class, new SetCookie(new Cookie('session')));

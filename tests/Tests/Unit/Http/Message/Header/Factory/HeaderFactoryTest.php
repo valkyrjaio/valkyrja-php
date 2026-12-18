@@ -12,15 +12,141 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Factory\HeaderFactory;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderParamException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidNameException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidValueException;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
 
 final class HeaderFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAssertValidNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.assert-valid-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAssertValidValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.assert-valid-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFilterValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.filter-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsValidNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.is-valid-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsValidValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.is-valid-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMarshalHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.factory.header-factory.marshal-headers');
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideAssertValidNameVectors')]
+    public function testAssertValidNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            HeaderFactory::assertValidName((string) $input);
+
+            return null;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideAssertValidValueVectors')]
+    public function testAssertValidValueVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            HeaderFactory::assertValidValue((string) $input);
+
+            return null;
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFilterValueVectors')]
+    public function testFilterValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => HeaderFactory::filterValue((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsValidNameVectors')]
+    public function testIsValidNameVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => HeaderFactory::isValidName((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsValidValueVectors')]
+    public function testIsValidValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => HeaderFactory::isValidValue((string) $input));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideMarshalHeadersVectors')]
+    public function testMarshalHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, string> $server */
+            $server = (array) $input;
+
+            return array_map(
+                static fn (HeaderContract $header): string => $header->getHeaderLine(),
+                HeaderFactory::marshalHeaders($server)
+            );
+        });
+    }
+
     public function testMarshalHeaders(): void
     {
         $server = [

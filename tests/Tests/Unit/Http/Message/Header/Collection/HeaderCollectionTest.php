@@ -12,29 +12,354 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Collection;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderNameException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderParamException;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+use function array_values;
+use function is_array;
 use function strtolower;
 
 final class HeaderCollectionTest extends TestCase
 {
+    use VectorTrait;
+
     protected HeaderCollection $headerData;
 
     protected Header $hostHeader;
 
     protected Header $contentTypeHeader;
 
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromArrayVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.from-array');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAllExceptVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-all-except');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetHeaderLineVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-header-line');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetOnlyVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get-only');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.get');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.has');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-added-headers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithHeaderVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-header');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.with-headers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutHeaderVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.without-header');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.collection.header-collection.without-headers');
+    }
+
+    /**
+     * @param array<array-key, mixed> $input
+     */
+    private static function vectorCollection(array $input): HeaderCollection
+    {
+        return new HeaderCollection(...self::vectorHeaders((array) $input['headers']));
+    }
+
+    /**
+     * @param array<array-key, mixed> $headers
+     *
+     * @return array<int, Header>
+     */
+    private static function vectorHeaders(array $headers): array
+    {
+        return array_map(
+            static fn (mixed $header): Header => self::vectorHeader((array) $header),
+            array_values($headers)
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed> $header
+     */
+    private static function vectorHeader(array $header): Header
+    {
+        return new Header(
+            (string) $header['name'],
+            ...array_map(strval(...), array_values((array) $header['values']))
+        );
+    }
+
+    /**
+     * @param array<array-key, HeaderContract> $headers
+     *
+     * @return array<array-key, array<string, string>>
+     */
+    private static function projectVectorHeaders(array $headers): array
+    {
+        return array_map(
+            static fn (HeaderContract $header): array => [
+                'name'       => $header->getName(),
+                'headerLine' => $header->getHeaderLine(),
+            ],
+            $headers
+        );
+    }
+
     protected function setUp(): void
     {
         $this->hostHeader        = new Header(HeaderName::HOST, 'example.com');
         $this->contentTypeHeader = new Header(HeaderName::CONTENT_TYPE, 'application/json');
         $this->headerData        = new HeaderCollection($this->hostHeader, $this->contentTypeHeader);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorHeaders(self::vectorCollection((array) $input)->getAll()));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromArrayVectors')]
+    public function testFromArrayVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $data = array_map(
+                static fn (mixed $param): mixed => is_array($param) && isset($param['header'])
+                    ? self::vectorHeader((array) $param['header'])
+                    : $param,
+                (array) $input
+            );
+
+            return self::projectVectorHeaders(HeaderCollection::fromArray($data)->getAll());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetAllExceptVectors')]
+    public function testGetAllExceptVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->getAllExcept(...array_map(strval(...), (array) $input['names']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetHeaderLineVectors')]
+    public function testGetHeaderLineVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::vectorCollection($input)->getHeaderLine((string) $input['name']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetOnlyVectors')]
+    public function testGetOnlyVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->getOnly(...array_map(strval(...), (array) $input['names']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetVectors')]
+    public function testGetVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input  = (array) $input;
+            $header = self::vectorCollection($input)->get((string) $input['name']);
+
+            return ['name' => $header->getName(), 'headerLine' => $header->getHeaderLine()];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideHasVectors')]
+    public function testHasVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::vectorCollection($input)->has((string) $input['name']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedHeadersVectors')]
+    public function testWithAddedHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->withAddedHeaders(...self::vectorHeaders((array) $input['withAddedHeaders']))->getAll()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithHeaderVectors')]
+    public function testWithHeaderVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->withHeader(self::vectorHeader((array) $input['header']))->getAll()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithHeadersVectors')]
+    public function testWithHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->withHeaders(...self::vectorHeaders((array) $input['withHeaders']))->getAll()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithoutHeaderVectors')]
+    public function testWithoutHeaderVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->withoutHeader((string) $input['name'])->getAll()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithoutHeadersVectors')]
+    public function testWithoutHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+
+            return self::projectVectorHeaders(
+                self::vectorCollection($input)->withoutHeaders(...array_map(strval(...), (array) $input['names']))->getAll()
+            );
+        });
     }
 
     public function testInstanceOfContract(): void

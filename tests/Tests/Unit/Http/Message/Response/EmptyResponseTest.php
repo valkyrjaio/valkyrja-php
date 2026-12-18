@@ -12,12 +12,112 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\EmptyResponse;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_key_exists;
+use function array_map;
+use function array_values;
+use function strtolower;
+use function strval;
 
 final class EmptyResponseTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.empty-response.construct');
+    }
+
+    /**
+     * Project a header collection to a map of the lower-case header name to the list of values.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function projectVectorHeaders(HeaderCollectionContract $headers): array
+    {
+        $projected = [];
+
+        foreach ($headers->getAll() as $header) {
+            $projected[strtolower($header->getName())] = array_values(array_map(strval(...), $header->getValues()));
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
+    /**
+     * Project a response to the named vector fields.
+     *
+     * @return array<string, mixed>
+     */
+    private static function projectVectorResponse(ResponseContract $response, string ...$fields): array
+    {
+        $projected = [];
+
+        foreach ($fields as $field) {
+            $projected[$field] = match ($field) {
+                'status'   => $response->getStatusCode()->value,
+                'reason'   => $response->getReasonPhrase(),
+                'protocol' => $response->getProtocolVersion()->value,
+                'headers'  => self::projectVectorHeaders($response->getHeaders()),
+                'body'     => $response->getBody()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            };
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Map the vector status and headers inputs to named arguments.
+     *
+     * @param array<string, mixed> $input The vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function vectorResponseArgs(array $input): array
+    {
+        $args = [];
+
+        if (array_key_exists('status', $input)) {
+            $args['statusCode'] = StatusCode::from($input['status']);
+        }
+
+        if (array_key_exists('headers', $input)) {
+            $args['headers'] = self::vectorHeaderCollection($input['headers']);
+        }
+
+        return $args;
+    }
+
     public function testConstruct(): void
     {
         $response = new EmptyResponse();
@@ -25,5 +125,21 @@ final class EmptyResponseTest extends TestCase
         self::assertSame(StatusCode::NO_CONTENT, $response->getStatusCode());
         self::assertSame(StatusCode::NO_CONTENT->asPhrase(), $response->getReasonPhrase());
         self::assertEmpty($response->getBody()->getContents());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
+            new EmptyResponse(...self::vectorResponseArgs($input)),
+            'status',
+            'reason',
+            'protocol',
+            'headers',
+            'body'
+        ));
     }
 }
