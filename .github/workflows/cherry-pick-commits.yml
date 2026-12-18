@@ -3,50 +3,36 @@ name: Cherry-pick pull-requests to Branches
 on:
   workflow_dispatch:
     inputs:
+      destination:
+        description: 'Destination branch to cherry-pick to'
+        required: true
+        type: string
       hash:
         description: 'Hash to cherry-pick'
         required: true
+  # `pull_request_target` gives the run the secrets. The job checks out no pull request code.
+  pull_request_target:
+    types: [closed]
+    branches:
+      - '[0-9][0-9].x'
 
-run-name: Cherry Pick ${{ inputs.hash }} To ${{ github.ref_name }}
-
-permissions:
-  contents: write
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('Cherry Pick {0} To {1}', inputs.hash, inputs.destination)
+  || format('Cherry Pick #{0} Forward', github.event.pull_request.number) }}
 
 jobs:
   cherry-pick:
-    name: Cherry Pick ${{ inputs.hash }} to ${{ github.ref_name }}
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Ensure using master or major version branch
-        env:
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          if [[ "$BRANCH" == "master" ] || [ $BRANCH =~ ^(2[5-9].x)$ ]]; then
-            echo "All new major release version branches must be made from latest master."
-            echo "Using master or major version branch. Proceed."
-
-            exit 0
-          else
-            echo "Using invalid branch. Exiting."
-
-            exit 1
-          fi
-
-      - name: Generate a token
-        id: generate-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.VALKYRJA_GHA_APP_ID }}
-          private-key: ${{ secrets.VALKYRJA_GHA_PRIVATE_KEY }}
-
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          token: ${{ steps.generate-token.outputs.token }}
-
-      - name: Cherry Pick ${{ inputs.hash }} to ${{ github.ref_name }}
-        run: |
-          git cherry-pick ${{ inputs.hash }}
-          git push origin ${{ github.ref_name }}
+    name: Cherry-pick
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    uses: valkyrjaio/.github/.github/workflows/_cherry-pick-commits.yml@8cccf18a9c4abccd64be084ac8f32bcdee93c9fd
+    permissions:
+      contents: write
+    with:
+      destination: ${{ inputs.destination }}
+      hash: ${{ inputs.hash }}
+      pull-request: ${{ github.event.pull_request.number && format('{0}', github.event.pull_request.number) || '' }}
+      valid-branch-pattern: '^2([6-9]).x$'
+    secrets:
+      VALKYRJA_GHA_APP_ID: ${{ secrets.VALKYRJA_GHA_APP_ID }}
+      VALKYRJA_GHA_PRIVATE_KEY: ${{ secrets.VALKYRJA_GHA_PRIVATE_KEY }}
