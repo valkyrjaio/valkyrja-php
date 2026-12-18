@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Collection;
 
+use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Valkyrja\Http\Message\File\Collection\Contract\UploadedFileCollectionContract;
@@ -161,27 +162,37 @@ final class UploadedFileCollectionTest extends TestCase
     }
 
     /**
-     * Build the collection that a vector input names, and call the method it names.
+     * Build the collection that a vector input names.
      */
-    private static function callVectorCollection(mixed $input): mixed
+    private static function createVectorCollection(mixed $input): UploadedFileCollection
     {
-        /** @var array{files: array<string, mixed>, call: string, args: list<string>} $input */
-        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
-
-        return $collection->{$input['call']}(...$input['args']);
+        /** @var array{files: array<string, mixed>} $input */
+        return new UploadedFileCollection(self::createVectorFiles($input['files']));
     }
 
     /**
-     * Call a copying method that a vector input names, and project the copy and the receiver.
+     * Get the names that a vector input passes to the method.
+     *
+     * @return list<string>
+     */
+    private static function vectorArgs(mixed $input): array
+    {
+        /** @var array{args: list<string>} $input */
+        return $input['args'];
+    }
+
+    /**
+     * Call a copying method with the files that a vector input names, and project the copy and the receiver.
+     *
+     * @param Closure(UploadedFileCollection, array<string, mixed>): UploadedFileCollection $copy The copying call
      *
      * @return array{result: list<array{0: array-key, 1: list<string>}>, original: list<array{0: array-key, 1: list<string>}>}
      */
-    private static function callVectorCopy(mixed $input): array
+    private static function callVectorCopy(mixed $input, Closure $copy): array
     {
-        /** @var array{files: array<string, mixed>, call: string, args: list<array<string, mixed>>} $input */
-        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
-        /** @var UploadedFileCollection $result */
-        $result = $collection->{$input['call']}(self::createVectorFiles($input['args'][0]));
+        /** @var array{files: array<string, mixed>, args: list<array<string, mixed>>} $input */
+        $collection = self::createVectorCollection($input);
+        $result     = $copy($collection, self::createVectorFiles($input['args'][0]));
 
         return [
             'result'   => self::projectVectorFiles($result->getAll()),
@@ -359,7 +370,7 @@ final class UploadedFileCollectionTest extends TestCase
     {
         self::assertVector($case, static function (mixed $input): string {
             /** @var UploadedFileContract $file */
-            $file = self::callVectorCollection($input);
+            $file = self::createVectorCollection($input)->get(...self::vectorArgs($input));
 
             return (string) $file->getClientFilename();
         });
@@ -373,7 +384,7 @@ final class UploadedFileCollectionTest extends TestCase
     {
         self::assertVector($case, static function (mixed $input): array {
             /** @var list<UploadedFileContract> $files */
-            $files = self::callVectorCollection($input);
+            $files = self::createVectorCollection($input)->getValues(...self::vectorArgs($input));
 
             return array_map(static fn (UploadedFileContract $file): string => (string) $file->getClientFilename(), $files);
         });
@@ -385,7 +396,7 @@ final class UploadedFileCollectionTest extends TestCase
     #[DataProvider('provideHasVectors')]
     public function testHasVectors(array $case): void
     {
-        self::assertVector($case, static fn (mixed $input): mixed => self::callVectorCollection($input));
+        self::assertVector($case, static fn (mixed $input): bool => self::createVectorCollection($input)->has(...self::vectorArgs($input)));
     }
 
     /**
@@ -394,7 +405,7 @@ final class UploadedFileCollectionTest extends TestCase
     #[DataProvider('provideGetOnlyVectors')]
     public function testGetOnlyVectors(array $case): void
     {
-        self::assertVector($case, static fn (mixed $input): array => self::projectVectorFiles(self::callVectorCollection($input)));
+        self::assertVector($case, static fn (mixed $input): array => self::projectVectorFiles(self::createVectorCollection($input)->getOnly(...self::vectorArgs($input))));
     }
 
     /**
@@ -403,7 +414,7 @@ final class UploadedFileCollectionTest extends TestCase
     #[DataProvider('provideGetAllExceptVectors')]
     public function testGetAllExceptVectors(array $case): void
     {
-        self::assertVector($case, static fn (mixed $input): array => self::projectVectorFiles(self::callVectorCollection($input)));
+        self::assertVector($case, static fn (mixed $input): array => self::projectVectorFiles(self::createVectorCollection($input)->getAllExcept(...self::vectorArgs($input))));
     }
 
     /**
@@ -412,7 +423,10 @@ final class UploadedFileCollectionTest extends TestCase
     #[DataProvider('provideWithVectors')]
     public function testWithVectors(array $case): void
     {
-        self::assertVector($case, self::callVectorCopy(...));
+        self::assertVector($case, static fn (mixed $input): array => self::callVectorCopy(
+            $input,
+            static fn (UploadedFileCollection $collection, array $files): UploadedFileCollection => $collection->with($files)
+        ));
     }
 
     /**
@@ -421,6 +435,9 @@ final class UploadedFileCollectionTest extends TestCase
     #[DataProvider('provideWithAddedVectors')]
     public function testWithAddedVectors(array $case): void
     {
-        self::assertVector($case, self::callVectorCopy(...));
+        self::assertVector($case, static fn (mixed $input): array => self::callVectorCopy(
+            $input,
+            static fn (UploadedFileCollection $collection, array $files): UploadedFileCollection => $collection->withAdded($files)
+        ));
     }
 }
