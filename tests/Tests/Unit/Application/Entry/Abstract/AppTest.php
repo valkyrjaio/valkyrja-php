@@ -103,6 +103,7 @@ use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
 
 use function date_default_timezone_get;
+use function date_default_timezone_set;
 use function defined;
 use function restore_error_handler;
 use function restore_exception_handler;
@@ -463,58 +464,67 @@ final class AppTest extends TestCase
     #[DataProvider('provideStartVectors')]
     public function testStartVectors(array $case): void
     {
-        self::assertVector($case, static function (mixed $input): array {
-            /** @var array{config: string, args?: array<string, mixed>, callbacks?: list<string>} $input */
-            $calls     = 0;
-            $published = null;
-            $callbacks = [];
+        // The start sets the base path and the default timezone for the whole process.
+        $basePath = Directory::$basePath;
+        $timezone = date_default_timezone_get();
 
-            // A loop, not an arrow function, so each callback writes to the counters of this closure.
-            foreach ($input['callbacks'] ?? [] as $name) {
-                $callbacks[] = match ($name) {
-                    'record'                 => static function () use (&$calls): void {
-                        $calls++;
-                    },
-                    'publish-container-data' => static function (ApplicationContract $app) use (&$published): void {
-                        $published = new ContainerData();
+        try {
+            self::assertVector($case, static function (mixed $input): array {
+                /** @var array{config: string, args?: array<string, mixed>, callbacks?: list<string>} $input */
+                $calls     = 0;
+                $published = null;
+                $callbacks = [];
 
-                        $app->getContainer()->setSingleton(ContainerData::class, $published);
-                    },
-                    default                  => throw new LogicException("No App vector callback `$name`"),
+                // A loop, not an arrow function, so each callback writes to the counters of this closure.
+                foreach ($input['callbacks'] ?? [] as $name) {
+                    $callbacks[] = match ($name) {
+                        'record'                 => static function () use (&$calls): void {
+                            $calls++;
+                        },
+                        'publish-container-data' => static function (ApplicationContract $app) use (&$published): void {
+                            $published = new ContainerData();
+
+                            $app->getContainer()->setSingleton(ContainerData::class, $published);
+                        },
+                        default                  => throw new LogicException("No App vector callback `$name`"),
+                    };
+                }
+
+                $arguments = [...ConfigVectorFixture::arguments($input['args'] ?? []), 'callbacks' => $callbacks];
+                $config    = match ($input['config']) {
+                    'config'       => new Config(...$arguments),
+                    'http-config'  => new HttpConfig(...$arguments),
+                    'cli-config'   => new CliConfig(...$arguments),
+                    'grpc-config'  => new GrpcConfig(...$arguments),
+                    'queue-config' => new QueueConfig(...$arguments),
+                    default        => throw new LogicException("No App vector config `{$input['config']}`"),
                 };
-            }
 
-            $arguments = [...ConfigVectorFixture::arguments($input['args'] ?? []), 'callbacks' => $callbacks];
-            $config    = match ($input['config']) {
-                'config'       => new Config(...$arguments),
-                'http-config'  => new HttpConfig(...$arguments),
-                'cli-config'   => new CliConfig(...$arguments),
-                'grpc-config'  => new GrpcConfig(...$arguments),
-                'queue-config' => new QueueConfig(...$arguments),
-                default        => throw new LogicException("No App vector config `{$input['config']}`"),
-            };
+                VectorAppFixture::$defaultExceptionHandlerCalled = false;
 
-            VectorAppFixture::$defaultExceptionHandlerCalled = false;
+                $application = VectorAppFixture::start($config);
+                $container   = $application->getContainer();
 
-            $application = VectorAppFixture::start($config);
-            $container   = $application->getContainer();
-
-            return [
-                'configContract'                => self::bindsVectorObject($container, ConfigContract::class, $config),
-                'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
-                'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
-                'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
-                'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
-                'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
-                'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
-                'queueConfigContract'           => self::bindsVectorObject($container, QueueConfigContract::class, $config),
-                'basePath'                      => Directory::$basePath,
-                'defaultTimezone'               => date_default_timezone_get(),
-                'defaultExceptionHandlerCalled' => VectorAppFixture::$defaultExceptionHandlerCalled,
-                'callbackCalls'                 => $calls,
-                'containerDataFromCallback'     => $published !== null && self::bindsVectorObject($container, ContainerData::class, $published),
-            ];
-        });
+                return [
+                    'configContract'                => self::bindsVectorObject($container, ConfigContract::class, $config),
+                    'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
+                    'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
+                    'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
+                    'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
+                    'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
+                    'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
+                    'queueConfigContract'           => self::bindsVectorObject($container, QueueConfigContract::class, $config),
+                    'basePath'                      => Directory::$basePath,
+                    'defaultTimezone'               => date_default_timezone_get(),
+                    'defaultExceptionHandlerCalled' => VectorAppFixture::$defaultExceptionHandlerCalled,
+                    'callbackCalls'                 => $calls,
+                    'containerDataFromCallback'     => $published !== null && self::bindsVectorObject($container, ContainerData::class, $published),
+                ];
+            });
+        } finally {
+            Directory::$basePath = $basePath;
+            date_default_timezone_set($timezone);
+        }
     }
 
     /**
