@@ -1188,9 +1188,9 @@ creation: `isInteractive()`, `isQuiet()`, and `isSilent()`. The flags act on
 the write and on the answer a question reads:
 
 - A silent output writes nothing.
-- A quiet output writes nothing while the exit code is identical to
-  `ExitCode::SUCCESS`. An output that holds an error code still writes, and so
-  does one that holds the integer `0`.
+- A quiet output writes nothing while the exit code is `0`, given as
+  `ExitCode::SUCCESS` or as the integer. An output that holds any other code
+  still writes.
 - A question reads an answer from stdin only on an interactive output that is
   neither quiet nor silent. Every other output keeps the answer the question
   already holds.
