@@ -12,8 +12,12 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Option;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\OptionType;
 use Valkyrja\Cli\Interaction\Option\Option;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -21,6 +25,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class OptionTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.option.option.construct');
+    }
+
     public function testDefaults(): void
     {
         $name = 'name';
@@ -80,5 +94,34 @@ final class OptionTest extends TestCase
 
         self::assertNotSame($option, $argument2);
         self::assertSame($newType, $argument2->getType());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{name: string, value?: string, type?: string} $input */
+            $named = ['name' => $input['name']];
+
+            if (isset($input['value'])) {
+                $named['value'] = $input['value'];
+            }
+
+            if (isset($input['type'])) {
+                $named['type'] = InteractionVectorFixture::caseNamed(OptionType::class, $input['type']);
+            }
+
+            $option = new Option(...$named);
+
+            return [
+                'name'     => $option->getName(),
+                'value'    => $option->getValue(),
+                'hasValue' => $option->hasValue(),
+                'type'     => $option->getType()->name,
+            ];
+        });
     }
 }

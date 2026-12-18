@@ -12,10 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Routing\Dispatcher;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Argument\Argument;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Input;
+use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Option\Option;
+use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
@@ -35,16 +38,32 @@ use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingInvalidOptionWithValueExc
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingOptionValuesValidationException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function implode;
 
 /**
  * Test the Router service.
  */
 final class RouterTest extends TestCase
 {
+    use VectorTrait;
+
     public static function dispatch(ContainerContract $container, RouteContract $route): Output
     {
         return new Output(exitCode: ExitCode::SUCCESS);
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.dispatcher.router.dispatch');
     }
 
     public function testRouteNotFound(): void
@@ -518,5 +537,49 @@ final class RouterTest extends TestCase
         $output = $router->dispatch($input);
 
         self::assertSame(ExitCode::SUCCESS, $output->getExitCode());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideDispatchVectors')]
+    public function testDispatchVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $matched = null;
+            $handler = static function (ContainerContract $container, RouteContract $route) use (&$matched): OutputContract {
+                $matched = $route;
+
+                return new Output();
+            };
+
+            $collection = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $collection->add(RouteVectorFixture::route($route, $handler));
+            }
+
+            $output = new Router(collection: $collection)->dispatch(RouteVectorFixture::input((array) $input['input']));
+            $result = [
+                'exitCode'  => $output->getExitCode() instanceof ExitCode ? $output->getExitCode()->name : $output->getExitCode(),
+                'matched'   => $matched !== null,
+                'arguments' => [],
+                'options'   => [],
+                'text'      => implode('', array_map(static fn (MessageContract $message): string => $message->getText(), $output->getMessages())),
+            ];
+
+            if ($matched instanceof RouteContract) {
+                foreach ($matched->getArguments() as $argument) {
+                    $result['arguments'][$argument->getName()] = $argument->getValues();
+                }
+
+                foreach ($matched->getOptions() as $option) {
+                    $result['options'][$option->getName()] = $option->getValues();
+                }
+            }
+
+            return $result;
+        });
     }
 }

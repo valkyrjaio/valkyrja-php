@@ -12,12 +12,16 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Routing\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Argument\Argument;
 use Valkyrja\Cli\Routing\Data\ArgumentParameter;
 use Valkyrja\Cli\Routing\Enum\ArgumentMode;
 use Valkyrja\Cli\Routing\Enum\ArgumentValueMode;
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingArgumentValuesValidationException;
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingNoCastException;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Enum\CastType;
@@ -27,10 +31,52 @@ use Valkyrja\Type\Enum\CastType;
  */
 final class ArgumentParameterTest extends TestCase
 {
+    use VectorTrait;
+
     /** @var non-empty-string */
     protected const string NAME = 'name';
     /** @var non-empty-string */
     protected const string DESCRIPTION = 'Test description';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAreValuesValidVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.argument-parameter.are-values-valid');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.argument-parameter.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetCastVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.argument-parameter.get-cast');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetFirstValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.argument-parameter.get-first-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidateValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.argument-parameter.validate-values');
+    }
 
     public function testDefaults(): void
     {
@@ -432,5 +478,80 @@ final class ArgumentParameterTest extends TestCase
 
         self::assertTrue($withValue->isProvided());
         self::assertTrue($withValue->hasFirstValue());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideAreValuesValidVectors')]
+    public function testAreValuesValidVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): bool => RouteVectorFixture::argumentParameter((array) $input)->areValuesValid());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input     = (array) $input;
+            $parameter = new ArgumentParameter(
+                name: (string) $input['name'],
+                description: (string) $input['description'],
+            );
+
+            return [
+                'name'        => $parameter->getName(),
+                'description' => $parameter->getDescription(),
+                'mode'        => $parameter->getMode()->name,
+                'valueMode'   => $parameter->getValueMode()->name,
+                'hasCast'     => $parameter->hasCast(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetCastVectors')]
+    public function testGetCastVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): Cast {
+            $input = (array) $input;
+
+            return new ArgumentParameter(
+                name: (string) $input['name'],
+                description: (string) $input['description'],
+            )->getCast();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetFirstValueVectors')]
+    public function testGetFirstValueVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $parameter = RouteVectorFixture::argumentParameter((array) $input);
+
+            return [
+                'isProvided'    => $parameter->isProvided(),
+                'hasFirstValue' => $parameter->hasFirstValue(),
+                'firstValue'    => $parameter->getFirstValue(),
+                'values'        => $parameter->getValues(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidateValuesVectors')]
+    public function testValidateValuesVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => RouteVectorFixture::argumentParameter((array) $input)->validateValues()->getValues());
     }
 }

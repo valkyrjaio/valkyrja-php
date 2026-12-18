@@ -12,16 +12,32 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
+use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\InputReceivedHandlerFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\InputReceivedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\InputReceivedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the input received handler.
  */
 final class InputReceivedHandlerTest extends HandlerTestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideInputReceivedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.middleware.handler.input-received-handler.input-received');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +118,25 @@ final class InputReceivedHandlerTest extends HandlerTestCase
         self::assertSame(0, InputReceivedMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, InputReceivedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->input, $before);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideInputReceivedVectors')]
+    public function testInputReceivedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $handler = new InputReceivedHandler(
+                self::makeLabelMiddlewareContainer(),
+                ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
+            );
+
+            $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
+            $handler->inputReceived(new Input());
+
+            return LabelMiddlewareLogFixture::getLabels();
+        });
     }
 }

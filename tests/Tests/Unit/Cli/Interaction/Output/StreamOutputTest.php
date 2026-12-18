@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Output;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Message\Answer;
 use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Message\Question;
@@ -20,10 +21,13 @@ use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\StreamOutput;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionStreamWriteException;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionUnwritableStreamException;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\StreamOutputDiagnosticFwriteFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\StreamOutputFalseFwriteFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\StreamOutputPartialFwriteFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\StreamOutputShortFwriteFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function fclose;
@@ -38,6 +42,16 @@ use function stream_get_contents;
  */
 final class StreamOutputTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteMessagesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.output.stream-output.write-messages');
+    }
+
     public function testOutputMessage(): void
     {
         $text    = 'text';
@@ -254,6 +268,36 @@ final class StreamOutputTest extends TestCase
 
         self::assertStringContainsString('Continue?', (string) stream_get_contents($stream));
         self::assertSame('', (string) $terminal);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteMessagesVectors')]
+    public function testWriteMessagesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            /** @var list<string|array<string, mixed>> $messages */
+            $messages = $input['messages'] ?? [];
+            $stream   = fopen('php://memory', 'w+');
+
+            self::assertNotFalse($stream);
+
+            if ($input['stream'] === 'closed') {
+                fclose($stream);
+            }
+
+            $output = new StreamOutput($stream, ...InteractionVectorFixture::outputFlags($input), ...InteractionVectorFixture::messages($messages));
+            $result = InteractionVectorFixture::writeMessages($output);
+
+            rewind($stream);
+
+            return [
+                'streamAfter' => stream_get_contents($stream),
+                'written'     => InteractionVectorFixture::writtenText($result['output']),
+            ];
+        });
     }
 
     /**

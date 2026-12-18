@@ -12,10 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Format;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\BackgroundColor;
 use Valkyrja\Cli\Interaction\Format\BackgroundColorFormat;
 use Valkyrja\Cli\Interaction\Format\Contract\FormatContract;
 use Valkyrja\Cli\Interaction\Format\Format;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -23,6 +27,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class BackgroundColorFormatTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.format.background-color-format.construct');
+    }
+
     public function testImplementsContract(): void
     {
         $format = new BackgroundColorFormat(BackgroundColor::RED);
@@ -71,5 +85,18 @@ final class BackgroundColorFormatTest extends TestCase
             self::assertSame((string) $color->value, $format->getSetCode());
             self::assertSame((string) $color->getDefault(), $format->getUnsetCode());
         }
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $format = new BackgroundColorFormat(InteractionVectorFixture::caseNamed(BackgroundColor::class, (string) $input));
+
+            return ['setCode' => $format->getSetCode(), 'unsetCode' => $format->getUnsetCode()];
+        });
     }
 }

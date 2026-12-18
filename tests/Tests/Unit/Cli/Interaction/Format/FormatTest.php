@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Format;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Format\Contract\FormatContract;
 use Valkyrja\Cli\Interaction\Format\Format;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -21,6 +24,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class FormatTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.format.format.construct');
+    }
+
     public function testImplementsContract(): void
     {
         $format = new Format('1', '22');
@@ -80,5 +93,19 @@ final class FormatTest extends TestCase
         self::assertSame('22', $format->getUnsetCode());
         self::assertSame($newUnsetCode, $newFormat->getUnsetCode());
         self::assertSame('1', $newFormat->getSetCode());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{setCode: string, unsetCode: string} $input */
+            $format = new Format($input['setCode'], $input['unsetCode']);
+
+            return ['setCode' => $format->getSetCode(), 'unsetCode' => $format->getUnsetCode()];
+        });
     }
 }
