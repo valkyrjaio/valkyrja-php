@@ -24,6 +24,9 @@ use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 
+/**
+ * Logs the label of a CLI middleware at each stage it handles, then passes to the next handler.
+ */
 trait LabelMiddlewareTrait
 {
     /**
