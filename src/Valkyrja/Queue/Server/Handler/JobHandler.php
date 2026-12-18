@@ -65,7 +65,7 @@ class JobHandler implements JobHandlerContract
      * @inheritDoc
      */
     #[Override]
-    public function settlingResult(JobContract $job, JobResult $result): JobResult
+    public function settle(JobContract $job, JobResult $result): JobResult
     {
         return $this->settlingResultHandler->settlingResult($job, $result);
     }
@@ -74,7 +74,7 @@ class JobHandler implements JobHandlerContract
      * @inheritDoc
      */
     #[Override]
-    public function resultSettled(JobContract $job, JobResult $result): void
+    public function terminate(JobContract $job, JobResult $result): void
     {
         $this->resultSettledHandler->resultSettled($job, $result);
     }
@@ -87,7 +87,7 @@ class JobHandler implements JobHandlerContract
     #[Override]
     public function run(JobContract $job): JobResult
     {
-        return $this->settlingResult($job, $this->handle($job));
+        return $this->settle($job, $this->handle($job));
     }
 
     /**

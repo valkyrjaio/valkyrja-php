@@ -18,27 +18,22 @@ use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 interface ServiceHandlerContract
 {
     /**
-     * Run CallReceived then the Router, converting any thrown throwable via ThrowableCaught.
-     *
-     * Includes the entry-point cancellation pre-check — the one location where no response exists
-     * yet.
+     * Handle the call, and return the response.
      *
      * @param ServiceCallContract $call The inbound call
      */
     public function handle(ServiceCallContract $call): ServiceResponseContract;
 
     /**
-     * Run the SendingResponse stage over a response.
-     *
-     * Always runs, including on the error and cancellation paths.
+     * Send the response, and return the response that the adapter writes.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response produced by `handle()`
      */
-    public function sending(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract;
+    public function send(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract;
 
     /**
-     * Run the ResponseSent stage after the response has been written to the wire.
+     * Terminate the call after the adapter writes the response.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response that was written
@@ -46,7 +41,7 @@ interface ServiceHandlerContract
     public function terminate(ServiceCallContract $call, ServiceResponseContract $response): void;
 
     /**
-     * Run `handle()` then `sending()`.
+     * Run `handle()` then `send()`.
      *
      * The adapter writes the returned response to the wire, then calls `terminate()`.
      *

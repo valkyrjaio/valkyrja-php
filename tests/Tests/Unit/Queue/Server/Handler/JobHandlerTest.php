@@ -189,29 +189,29 @@ final class JobHandlerTest extends TestCase
         $this->handler(debug: true)->handle(new Job(name: self::NAME));
     }
 
-    public function testSettlingResultRunsItsStage(): void
+    public function testSettleRunsTheSettlingResultStage(): void
     {
         SettlingResultMiddlewareFixture::resetCounter();
         $this->settlingResultHandler->add(SettlingResultMiddlewareFixture::class);
 
         self::assertSame(
             JobResult::ACK,
-            $this->handler()->settlingResult(new Job(name: self::NAME), JobResult::ACK)
+            $this->handler()->settle(new Job(name: self::NAME), JobResult::ACK)
         );
         self::assertSame(1, SettlingResultMiddlewareFixture::getCounter());
     }
 
-    public function testResultSettledRunsItsStage(): void
+    public function testTerminateRunsTheResultSettledStage(): void
     {
         ResultSettledMiddlewareFixture::resetCounter();
         $this->resultSettledHandler->add(ResultSettledMiddlewareFixture::class);
 
-        $this->handler()->resultSettled(new Job(name: self::NAME), JobResult::ACK);
+        $this->handler()->terminate(new Job(name: self::NAME), JobResult::ACK);
 
         self::assertSame(1, ResultSettledMiddlewareFixture::getCounter());
     }
 
-    public function testRunBundlesHandleAndSettlingResult(): void
+    public function testRunBundlesHandleAndSettle(): void
     {
         SettlingResultMiddlewareFixture::resetCounter();
         $this->settlingResultHandler->add(SettlingResultMiddlewareFixture::class);
@@ -221,7 +221,7 @@ final class JobHandlerTest extends TestCase
         self::assertSame(1, SettlingResultMiddlewareFixture::getCounter());
     }
 
-    public function testRunLeavesResultSettledForTheAdapter(): void
+    public function testRunLeavesTerminateForTheAdapter(): void
     {
         ResultSettledMiddlewareFixture::resetCounter();
         $this->resultSettledHandler->add(ResultSettledMiddlewareFixture::class);
@@ -229,7 +229,7 @@ final class JobHandlerTest extends TestCase
 
         $this->handler()->run(new Job(name: self::NAME));
 
-        // The adapter settles between run() and resultSettled(), so run() must not fire it
+        // The adapter settles between run() and terminate(), so run() must not fire it
         self::assertSame(0, ResultSettledMiddlewareFixture::getCounter());
     }
 

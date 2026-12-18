@@ -576,8 +576,10 @@ nothing reports it.
 
 The service handler declares `run` as the entry point an adapter calls. `run`
 runs `handle`, which produces the response from the first five stages, and then
-`sending`. The adapter writes the response `run` returns, then calls
-`terminate`.
+`send`. The adapter writes the response `run` returns, then calls
+`terminate`. Under the buffered model, an adapter that calls `handle` instead
+calls `send` with the response, writes the response that `send` returns, then
+passes that same response to `terminate`.
 
 Warning: a port that invokes the handler reflectively **rethrows the handler's
 own throwable**. A reflective call wraps whatever the target threw, so

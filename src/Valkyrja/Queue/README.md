@@ -247,10 +247,12 @@ that stage and runs it in order.
 
 `Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract` runs a job through
 those stages. An entry calls `run`, which returns the outcome, and calls
-`resultSettled` last. Settling the outcome with the processor is the entry's
-own work, and it belongs between the two calls. `run` is `handle` plus
-`settlingResult`. An entry calls `handle` and `settlingResult` separately when
-it has to change the outcome between them.
+`terminate` last. Settling the outcome with the processor is the entry's own
+work, and it belongs between the two calls. `run` is `handle` plus the job
+handler's `settle`. An entry calls `handle` and the job handler's `settle`
+separately when it has to change the outcome between them. That entry settles
+the result that `settle` returns, then passes that same result to
+`terminate`.
 
 `JobReceived`, `SettlingResult`, and `ResultSettled` always run. The other four
 are conditional. A `JobReceived` middleware that returns an outcome
