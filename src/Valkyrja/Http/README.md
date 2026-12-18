@@ -868,8 +868,10 @@ $created  = new JsonResponse(['id' => 42], StatusCode::CREATED);
 
 `Response::create()` builds the body stream from a string, so most code uses it
 over the stream-based constructor. The `StatusCode` enum backs every status by
-its integer code and answers `code()`, `asPhrase()`, `isError()`, and
-`isRedirect()`.
+its integer code and answers `code()`, `asPhrase()`, `isRedirect()`,
+`isClientError()`, `isServerError()`, and `isError()`. The classes follow RFC
+9110: `isRedirect()` covers 3xx, `isClientError()` covers 4xx,
+`isServerError()` covers 5xx, and `isError()` covers 4xx and 5xx together.
 
 `JsonResponse` adds JSON-specific methods: `getBodyAsJson()` decodes the body
 back to an array, `withJsonAsBody($data)` replaces it, and `withCallback()`

@@ -61,11 +61,30 @@ final class StatusCodeTest extends TestCase
     #[DataProvider('casesProvider')]
     public static function testIsError(StatusCode $status): void
     {
-        if ($status->value >= StatusCode::INTERNAL_SERVER_ERROR->value) {
-            self::assertTrue($status->isError());
-        } else {
-            self::assertFalse($status->isError());
-        }
+        // RFC 9110 section 15: 4xx is a client error, and 5xx is a server error.
+        self::assertSame($status->value >= 400 && $status->value <= 599, $status->isError());
+    }
+
+    #[DataProvider('casesProvider')]
+    public static function testIsClientError(StatusCode $status): void
+    {
+        self::assertSame($status->value >= 400 && $status->value <= 499, $status->isClientError());
+    }
+
+    #[DataProvider('casesProvider')]
+    public static function testIsServerError(StatusCode $status): void
+    {
+        self::assertSame($status->value >= 500 && $status->value <= 599, $status->isServerError());
+    }
+
+    public static function testTheErrorClassesOfNamedCodes(): void
+    {
+        self::assertTrue(StatusCode::NOT_FOUND->isError());
+        self::assertTrue(StatusCode::NOT_FOUND->isClientError());
+        self::assertFalse(StatusCode::NOT_FOUND->isServerError());
+        self::assertTrue(StatusCode::BAD_GATEWAY->isServerError());
+        self::assertFalse(StatusCode::BAD_GATEWAY->isClientError());
+        self::assertFalse(StatusCode::OK->isError());
     }
 
     #[DataProvider('codesProvider')]
