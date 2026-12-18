@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Cli\Routing\Dispatcher;
 
 use Override;
+use Valkyrja\Cli\Interaction\Argument\Contract\ArgumentContract;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Message\Banner;
@@ -151,7 +152,8 @@ class Router implements RouterContract
      */
     protected function addArgumentsToRoute(InputContract $input, RouteContract $route): RouteContract
     {
-        $arguments          = [...$input->getArguments()];
+        /** @var array<array-key, ArgumentContract> $arguments */
+        $arguments          = $input->getArguments();
         $argumentParameters = $route->getArguments();
 
         foreach ($argumentParameters as $key => $argumentParameter) {
