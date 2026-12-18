@@ -33,6 +33,7 @@ final class GrpcConfigTest extends TestCase
         self::assertSame('production', $config->environment);
         self::assertFalse($config->debugMode);
         self::assertSame('UTC', $config->timezone);
+        self::assertSame('', $config->key);
         self::assertSame('App/Provider/Data', $config->dataPath);
         self::assertSame('App\\Provider\\Data', $config->dataNamespace);
         self::assertSame(GrpcConfigContract::DEFAULT_MAX_INBOUND_MESSAGES, $config->maxInboundMessages);
