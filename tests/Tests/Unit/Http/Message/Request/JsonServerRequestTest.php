@@ -81,7 +81,7 @@ final class JsonServerRequestTest extends TestCase
         }
 
         if (array_key_exists('parsedBody', $input)) {
-            $args['parsedBody'] = ParsedBodyParamCollection::fromArray($input['parsedBody']);
+            $args['parsedBody'] = new ParsedBodyParamCollection($input['parsedBody']);
         }
 
         return new JsonServerRequest(...$args);
