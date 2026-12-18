@@ -25,6 +25,8 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+
 final class UploadedFileCollectionTest extends TestCase
 {
     use VectorTrait;
@@ -112,6 +114,79 @@ final class UploadedFileCollectionTest extends TestCase
     public static function provideWithAddedVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.file.collection.uploaded-file-collection.with-added');
+    }
+
+    /**
+     * Build the uploaded files that a vector input names, one list for each name.
+     *
+     * @param array<string, mixed> $files The files of the vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function createVectorFiles(array $files): array
+    {
+        $created = [];
+
+        foreach ($files as $name => $list) {
+            /** @var list<array{fileName: string}>|null $list */
+            $created[$name] = $list === null
+                ? null
+                : array_map(
+                    static fn (array $file): UploadedFileContract => new UploadedFile(stream: new Stream(), fileName: $file['fileName']),
+                    $list
+                );
+        }
+
+        return $created;
+    }
+
+    /**
+     * Project files to a list of each name with the client file names of its files.
+     *
+     * @return list<array{0: array-key, 1: list<string>}>
+     */
+    private static function projectVectorFiles(mixed $files): array
+    {
+        $projected = [];
+
+        /** @var array<array-key, list<UploadedFileContract>> $files */
+        foreach ($files as $name => $list) {
+            $projected[] = [
+                $name,
+                array_map(static fn (UploadedFileContract $file): string => (string) $file->getClientFilename(), $list),
+            ];
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build the collection that a vector input names, and call the method it names.
+     */
+    private static function callVectorCollection(mixed $input): mixed
+    {
+        /** @var array{files: array<string, mixed>, call: string, args: list<string>} $input */
+        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
+
+        return $collection->{$input['call']}(...$input['args']);
+    }
+
+    /**
+     * Call a copying method that a vector input names, and project the copy and the receiver.
+     *
+     * @return array{result: list<array{0: array-key, 1: list<string>}>, original: list<array{0: array-key, 1: list<string>}>}
+     */
+    private static function callVectorCopy(mixed $input): array
+    {
+        /** @var array{files: array<string, mixed>, call: string, args: list<array<string, mixed>>} $input */
+        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
+        /** @var UploadedFileCollection $result */
+        $result = $collection->{$input['call']}(self::createVectorFiles($input['args'][0]));
+
+        return [
+            'result'   => self::projectVectorFiles($result->getAll()),
+            'original' => self::projectVectorFiles($collection->getAll()),
+        ];
     }
 
     protected function setUp(): void
@@ -347,78 +422,5 @@ final class UploadedFileCollectionTest extends TestCase
     public function testWithAddedVectors(array $case): void
     {
         self::assertVector($case, self::callVectorCopy(...));
-    }
-
-    /**
-     * Build the uploaded files that a vector input names, one list for each name.
-     *
-     * @param array<string, mixed> $files The files of the vector input
-     *
-     * @return array<string, mixed>
-     */
-    private static function createVectorFiles(array $files): array
-    {
-        $created = [];
-
-        foreach ($files as $name => $list) {
-            /** @var list<array{fileName: string}>|null $list */
-            $created[$name] = $list === null
-                ? null
-                : array_map(
-                    static fn (array $file): UploadedFileContract => new UploadedFile(stream: new Stream(), fileName: $file['fileName']),
-                    $list
-                );
-        }
-
-        return $created;
-    }
-
-    /**
-     * Project files to a list of each name with the client file names of its files.
-     *
-     * @return list<array{0: array-key, 1: list<string>}>
-     */
-    private static function projectVectorFiles(mixed $files): array
-    {
-        $projected = [];
-
-        /** @var array<array-key, list<UploadedFileContract>> $files */
-        foreach ($files as $name => $list) {
-            $projected[] = [
-                $name,
-                array_map(static fn (UploadedFileContract $file): string => (string) $file->getClientFilename(), $list),
-            ];
-        }
-
-        return $projected;
-    }
-
-    /**
-     * Build the collection that a vector input names, and call the method it names.
-     */
-    private static function callVectorCollection(mixed $input): mixed
-    {
-        /** @var array{files: array<string, mixed>, call: string, args: list<string>} $input */
-        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
-
-        return $collection->{$input['call']}(...$input['args']);
-    }
-
-    /**
-     * Call a copying method that a vector input names, and project the copy and the receiver.
-     *
-     * @return array{result: list<array{0: array-key, 1: list<string>}>, original: list<array{0: array-key, 1: list<string>}>}
-     */
-    private static function callVectorCopy(mixed $input): array
-    {
-        /** @var array{files: array<string, mixed>, call: string, args: list<array<string, mixed>>} $input */
-        $collection = new UploadedFileCollection(self::createVectorFiles($input['files']));
-        /** @var UploadedFileCollection $result */
-        $result = $collection->{$input['call']}(self::createVectorFiles($input['args'][0]));
-
-        return [
-            'result'   => self::projectVectorFiles($result->getAll()),
-            'original' => self::projectVectorFiles($collection->getAll()),
-        ];
     }
 }
