@@ -12,24 +12,207 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Http\Message\Constant\HeaderName;
+use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_filter;
+use function array_key_exists;
+use function array_map;
+use function array_values;
 use function ob_get_clean;
 use function ob_start;
+use function strtolower;
+use function strval;
 
 #[RunTestsInSeparateProcesses]
 final class ResponseTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCreateVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.create');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.send-headers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendHttpLineVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.send-http-line');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithBodyVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.with-body');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithCookieVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.with-cookie');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithProtocolVersionVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.with-protocol-version');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithReasonPhraseVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.with-reason-phrase');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithStatusCodeVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.with-status-code');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutCookieVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.response.response.without-cookie');
+    }
+
+    /**
+     * Project a header collection to a map of the lower-case header name to the list of values.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function projectVectorHeaders(HeaderCollectionContract $headers): array
+    {
+        $projected = [];
+
+        foreach ($headers->getAll() as $header) {
+            $projected[strtolower($header->getName())] = array_values(array_map(strval(...), $header->getValues()));
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
+    /**
+     * Project a response to the named vector fields.
+     *
+     * @return array<string, mixed>
+     */
+    private static function projectVectorResponse(ResponseContract $response, string ...$fields): array
+    {
+        $projected = [];
+
+        foreach ($fields as $field) {
+            $projected[$field] = match ($field) {
+                'status'   => $response->getStatusCode()->value,
+                'reason'   => $response->getReasonPhrase(),
+                'protocol' => $response->getProtocolVersion()->value,
+                'headers'  => self::projectVectorHeaders($response->getHeaders()),
+                'body'     => $response->getBody()->__toString(),
+                'location' => $response->getHeaders()->getHeaderLine(HeaderName::LOCATION),
+            };
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Map the vector status and headers inputs to named arguments.
+     *
+     * @param array<string, mixed> $input The vector input
+     *
+     * @return array<string, mixed>
+     */
+    private static function vectorResponseArgs(array $input): array
+    {
+        $args = [];
+
+        if (array_key_exists('status', $input)) {
+            $args['statusCode'] = StatusCode::from($input['status']);
+        }
+
+        if (array_key_exists('headers', $input)) {
+            $args['headers'] = self::vectorHeaderCollection($input['headers']);
+        }
+
+        return $args;
+    }
+
+    /**
+     * Build a stream that holds the given content.
+     */
+    private static function vectorStream(string $content): Stream
+    {
+        $stream = new Stream();
+        $stream->write($content);
+        $stream->rewind();
+
+        return $stream;
+    }
+
     public function testCreate(): void
     {
         $response  = Response::create();
@@ -209,5 +392,175 @@ final class ResponseTest extends TestCase
         ob_get_clean();
 
         self::assertSame($response, $result);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $args = self::vectorResponseArgs($input);
+
+            if (array_key_exists('body', $input)) {
+                $args['body'] = self::vectorStream($input['body']);
+            }
+
+            return self::projectVectorResponse(new Response(...$args), 'status', 'reason', 'protocol', 'headers', 'body');
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateVectors')]
+    public function testCreateVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $args = self::vectorResponseArgs($input);
+
+            if (array_key_exists('content', $input)) {
+                $args['content'] = $input['content'];
+            }
+
+            return self::projectVectorResponse(Response::create(...$args), 'status', 'reason', 'protocol', 'headers', 'body');
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendHeadersVectors')]
+    public function testSendHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new ResponseSendRecorderFixture(...self::vectorResponseArgs($input));
+
+            foreach ($input['cookies'] ?? [] as $cookie) {
+                $response = $response->withCookie(new Cookie($cookie['name'], $cookie['value']));
+            }
+
+            $response->sendHeaders();
+
+            return array_values(array_filter($response->sentHeaders, is_string(...)));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendHttpLineVectors')]
+    public function testSendHttpLineVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): string {
+            $response = new ResponseSendRecorderFixture(...self::vectorResponseArgs($input));
+
+            if (array_key_exists('protocol', $input)) {
+                $response = $response->withProtocolVersion(ProtocolVersion::from($input['protocol']));
+            }
+
+            if (array_key_exists('reason', $input)) {
+                $response = $response->withReasonPhrase($input['reason']);
+            }
+
+            $response->sendHttpLine();
+
+            return (string) $response->sentHeaders[0];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithBodyVectors')]
+    public function testWithBodyVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): string => new Response(self::vectorStream($input['body']))
+            ->withBody(self::vectorStream($input['newBody']))
+            ->getBody()
+            ->__toString());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithCookieVectors')]
+    public function testWithCookieVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new Response();
+
+            foreach ($input['cookies'] as $cookie) {
+                $response = $response->withCookie(new Cookie($cookie['name'], $cookie['value']));
+            }
+
+            return self::projectVectorHeaders($response->getHeaders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithProtocolVersionVectors')]
+    public function testWithProtocolVersionVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): string => new Response()
+            ->withProtocolVersion(ProtocolVersion::from($input['protocol']))
+            ->getProtocolVersion()
+            ->value);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithReasonPhraseVectors')]
+    public function testWithReasonPhraseVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
+            new Response(...self::vectorResponseArgs($input))->withReasonPhrase($input['reason']),
+            'status',
+            'reason'
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithStatusCodeVectors')]
+    public function testWithStatusCodeVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $response = new Response(...self::vectorResponseArgs($input));
+
+            if (array_key_exists('reason', $input)) {
+                $response = $response->withReasonPhrase($input['reason']);
+            }
+
+            return self::projectVectorResponse(
+                $response->withStatusCode(StatusCode::from($input['newStatus'])),
+                'status',
+                'reason'
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithoutCookieVectors')]
+    public function testWithoutCookieVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            Time::freeze($input['now']);
+
+            try {
+                $cookie = new Cookie($input['cookie']['name'], $input['cookie']['value']);
+
+                return self::projectVectorHeaders(new Response()->withoutCookie($cookie)->getHeaders());
+            } finally {
+                Time::unfreeze();
+            }
+        });
     }
 }

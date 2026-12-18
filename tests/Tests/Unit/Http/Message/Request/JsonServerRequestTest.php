@@ -13,16 +13,23 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Request;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\ContentTypeValue;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_filter;
+use function array_key_exists;
+use function array_map;
 use function json_encode;
 
 use const ARRAY_FILTER_USE_KEY;
@@ -30,6 +37,83 @@ use const JSON_THROW_ON_ERROR;
 
 final class JsonServerRequestTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithParsedJsonVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.with-parsed-json');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithHeadersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.with-headers');
+    }
+
+    /**
+     * Build a json server request from the vector input.
+     *
+     * @param array<string, mixed> $input The vector input
+     */
+    private static function vectorJsonServerRequest(array $input): JsonServerRequest
+    {
+        $args = [];
+
+        if (array_key_exists('body', $input)) {
+            $args['body'] = self::vectorStream($input['body']);
+        }
+
+        if (array_key_exists('contentType', $input)) {
+            $args['headers'] = new HeaderCollection(new Header(HeaderName::CONTENT_TYPE, $input['contentType']));
+        }
+
+        if (array_key_exists('parsedBody', $input)) {
+            $args['parsedBody'] = new ParsedBodyParamCollection($input['parsedBody']);
+        }
+
+        return new JsonServerRequest(...$args);
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
+    /**
+     * Build a stream that holds the given content.
+     */
+    private static function vectorStream(string $content): Stream
+    {
+        $stream = new Stream();
+        $stream->write($content);
+        $stream->rewind();
+
+        return $stream;
+    }
+
     /**
      * @throws JsonException
      */
@@ -161,5 +245,55 @@ final class JsonServerRequestTest extends TestCase
 
         self::assertSame('fire', $request7->getParsedJson()->get('test3'));
         self::assertSame('pie', $request8->getParsedJson()->get('test3'));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request = self::vectorJsonServerRequest($input);
+
+            return [
+                'parsedJson' => $request->getParsedJson()->getAll(),
+                'parsedBody' => $request->getParsedBody()->getAll(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithParsedJsonVectors')]
+    public function testWithParsedJsonVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request = self::vectorJsonServerRequest($input)
+                ->withParsedJson(ParsedJsonParamCollection::fromArray($input['parsedJson']));
+
+            return [
+                'parsedJson' => $request->getParsedJson()->getAll(),
+                'parsedBody' => $request->getParsedBody()->getAll(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithHeadersVectors')]
+    public function testWithHeadersVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            $request = self::vectorJsonServerRequest($input)
+                ->withParsedJson(ParsedJsonParamCollection::fromArray($input['parsedJson']))
+                ->withHeaders(self::vectorHeaderCollection($input['newHeaders']));
+
+            return [
+                'parsedJson' => $request->getParsedJson()->getAll(),
+            ];
+        });
     }
 }

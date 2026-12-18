@@ -12,19 +12,71 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\UploadedFile;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
+use function strtolower;
+use function strval;
 
 final class RequestFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromGlobalsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.factory.request-factory.from-globals');
+    }
+
+    /**
+     * Project a header collection to a map of the lower-case header name to the list of values.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function projectVectorHeaders(HeaderCollectionContract $headers): array
+    {
+        $projected = [];
+
+        foreach ($headers->getAll() as $header) {
+            $projected[strtolower($header->getName())] = array_values(array_map(strval(...), $header->getValues()));
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Build a header collection from a vector list of headers.
+     *
+     * @param list<array{name: string, values: list<string>}> $headers The headers
+     */
+    private static function vectorHeaderCollection(array $headers): HeaderCollection
+    {
+        return new HeaderCollection(
+            ...array_map(
+                static fn (array $header): Header => new Header($header['name'], ...$header['values']),
+                $headers
+            )
+        );
+    }
+
     public function testFromGlobal(): void
     {
         $request = RequestFactory::fromGlobals();
@@ -236,6 +288,44 @@ final class RequestFactoryTest extends TestCase
             expected: JsonServerRequest::class,
             actual: $request
         );
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideFromGlobalsVectors')]
+    public function testFromGlobalsVectors(array $case): void
+    {
+        self::assertVector($case, static function (array $input): array {
+            // The factory reads the Cookie header only when no cookies are passed, so clear the global it would fall back to.
+            $cookies  = $_COOKIE;
+            $_COOKIE  = [];
+
+            try {
+                $request = RequestFactory::fromGlobals(server: $input['server'], query: [], body: [], files: []);
+            } finally {
+                $_COOKIE = $cookies;
+            }
+
+            $uri     = $request->getUri();
+
+            return [
+                'method'        => $request->getMethod()->value,
+                'protocol'      => $request->getProtocolVersion()->value,
+                'requestTarget' => $request->getRequestTarget(),
+                'uri'           => $uri->__toString(),
+                'scheme'        => $uri->getScheme()->value,
+                'host'          => $uri->getHost(),
+                'port'          => $uri->getPort(),
+                'path'          => $uri->getPath(),
+                'query'         => $uri->getQuery(),
+                'fragment'      => $uri->getFragment(),
+                'headers'       => self::projectVectorHeaders($request->getHeaders()),
+                'cookies'       => $request->getCookieParams()->getAll(),
+                'serverParams'  => $request->getServerParams()->getAll(),
+                'xhr'           => $request->isXmlHttpRequest(),
+            ];
+        });
     }
 
     protected function getUploadedFiles(): array

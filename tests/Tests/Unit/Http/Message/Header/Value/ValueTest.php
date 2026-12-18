@@ -13,20 +13,154 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Value;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffsetSetException;
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderUnsupportedOffsetUnsetException;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
 use Valkyrja\Http\Message\Header\Value\Value;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
 use function array_merge;
+use function array_values;
 use function implode;
+use function is_array;
 use function json_encode;
+use function strval;
 
 use const JSON_THROW_ON_ERROR;
 
 final class ValueTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.value.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.value.from-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideToStringVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.value.to-string');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedComponentsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.value.with-added-components');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithComponentsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.header.value.value.with-components');
+    }
+
+    /**
+     * @param array<array-key, mixed> $components
+     *
+     * @return array<int, Component|string>
+     */
+    private static function vectorComponents(array $components): array
+    {
+        return array_map(
+            static fn (mixed $component): Component|string => is_array($component)
+                ? new Component((string) $component['token'], (string) ($component['text'] ?? ''))
+                : (string) $component,
+            array_values($components)
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function projectVectorValue(Value $value): array
+    {
+        return [
+            'components' => array_map(strval(...), $value->getComponents()),
+            'string'     => $value->__toString(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorValue(new Value(...self::vectorComponents((array) $input))));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromValueVectors')]
+    public function testFromValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => self::projectVectorValue(Value::fromValue((string) $input)));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideToStringVectors')]
+    public function testToStringVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => new Value(...self::vectorComponents((array) $input))->__toString());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedComponentsVectors')]
+    public function testWithAddedComponentsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+            $value = new Value(...self::vectorComponents((array) $input['components']));
+
+            return self::projectVectorValue(
+                $value->withAddedComponents(...self::vectorComponents((array) $input['withAddedComponents']))
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithComponentsVectors')]
+    public function testWithComponentsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = (array) $input;
+            $value = new Value(...self::vectorComponents((array) $input['components']));
+
+            return self::projectVectorValue(
+                $value->withComponents(...self::vectorComponents((array) $input['withComponents']))
+            );
+        });
+    }
+
     public function testFromValue(): void
     {
         $value  = Value::fromValue('');
