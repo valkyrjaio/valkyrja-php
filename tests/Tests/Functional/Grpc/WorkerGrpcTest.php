@@ -19,6 +19,7 @@ use Valkyrja\Application\Data\GrpcConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\WorkerGrpc;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
 use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
@@ -45,7 +46,7 @@ use function iterator_to_array;
 #[RunTestsInSeparateProcesses]
 final class WorkerGrpcTest extends TestCase
 {
-    private ApplicationContract $app;
+    private GrpcApplicationContract $app;
 
     private ContainerData $data;
 
@@ -323,6 +324,18 @@ final class WorkerGrpcTest extends TestCase
         self::assertSame(['headers', 'message', 'message', 'close'], $outbound->events);
         self::assertSame(['one', 'two'], $outbound->messages);
         self::assertSame(StatusCode::OK, $outbound->terminal->getStatus()->getCode());
+    }
+
+    public function testTheChildContainerBindsTheChildApplicationUnderBothContracts(): void
+    {
+        $container = WorkerGrpc::getChildContainer($this->app, $this->data);
+        $child     = WorkerGrpc::getChildApplication($this->app, $container);
+
+        WorkerGrpc::bootstrapChildContainer($child, $container);
+
+        self::assertSame($child, $container->getSingleton(ApplicationContract::class));
+        self::assertSame($child, $container->getSingleton(GrpcApplicationContract::class));
+        self::assertNotSame($this->app, $container->getSingleton(GrpcApplicationContract::class));
     }
 
     public function testOpenStreamCommitsHeadersExactlyOnce(): void
