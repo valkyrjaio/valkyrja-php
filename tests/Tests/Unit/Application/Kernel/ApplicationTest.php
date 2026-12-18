@@ -146,6 +146,20 @@ final class ApplicationTest extends TestCase
         }
     }
 
+    public function testConstructThrowsForATimezoneIdInTheWrongCase(): void
+    {
+        $original = date_default_timezone_get();
+
+        try {
+            new Valkyrja(container: new Container(), config: new Config(timezone: 'utc'));
+
+            self::fail('Expected a timezone id in the wrong case to throw');
+        } catch (ApplicationInvalidTimezoneIdException $exception) {
+            self::assertSame('Timezone id `utc` does not exist.', $exception->getMessage());
+            self::assertSame($original, date_default_timezone_get());
+        }
+    }
+
     public function testConstructThrowsForAnInvalidTimezoneIdAndKeepsTheDefault(): void
     {
         $original = date_default_timezone_get();

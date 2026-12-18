@@ -546,7 +546,8 @@ object: a required PHP file, a generated class, or a cache.
    application. The application's constructor sets PHP's default timezone from
    `config->timezone`. A timezone id that does not exist throws
    `ApplicationInvalidTimezoneIdException`, and the default timezone does not
-   change.
+   change. The id matches exactly, case included, so `utc` throws and `UTC`
+   does not.
 5. `bootstrapServices()` registers the core singletons.
 6. The application invokes each config callback with itself.
 7. `loadContainerData()` fills the container, through the `ContainerData` gate
