@@ -14,14 +14,14 @@ namespace Valkyrja\Tests\Fixtures\Queue\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
 use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 
 /**
  * Boots the whole queue stack plus the fixture routes.
  */
-final class QueueTestComponentProviderFixture implements ComponentProviderContract
+final class QueueTestComponentProviderFixture implements QueueComponentProviderContract
 {
     /**
      * @inheritDoc
@@ -58,37 +58,10 @@ final class QueueTestComponentProviderFixture implements ComponentProviderContra
      * @inheritDoc
      */
     #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
     public function getQueueProviders(ApplicationContract $app): array
     {
         return [
             new QueueRoutingProviderFixture(),
         ];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }

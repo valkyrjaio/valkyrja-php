@@ -12,13 +12,30 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry;
 
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
+use Valkyrja\Application\Kernel\QueueValkyrja;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 
 class Queue extends App
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): QueueApplicationContract
+    {
+        return new QueueValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
     /**
      * Run a single job.
      *

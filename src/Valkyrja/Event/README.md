@@ -612,26 +612,6 @@ class AppComponentProvider implements ComponentProviderContract
             new AppListenerProvider(),
         ];
     }
-
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
 }
 ```
 
@@ -784,26 +764,6 @@ class AppComponentProvider implements ComponentProviderContract
     public function getEventProviders(ApplicationContract $app): array
     {
         return [new AppListenerProvider()];
-    }
-
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }
 

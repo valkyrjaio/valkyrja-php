@@ -18,7 +18,7 @@ use OpenSwoole\Http\Server;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -51,7 +51,7 @@ final class OpenSwooleHttpTest extends TestCase
         $container = self::createStub(ContainerContract::class);
         $container->method('getData')->willReturn(new ContainerData());
 
-        $app = self::createStub(ApplicationContract::class);
+        $app = self::createStub(HttpApplicationContract::class);
         $app->method('getContainer')->willReturn($container);
 
         OpenSwooleHttpFixture::$app = $app;

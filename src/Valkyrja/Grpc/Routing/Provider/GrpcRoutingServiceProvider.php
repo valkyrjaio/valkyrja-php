@@ -14,6 +14,7 @@ namespace Valkyrja\Grpc\Routing\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -107,7 +108,7 @@ class GrpcRoutingServiceProvider implements ServiceProviderContract
     public static function publishData(ContainerContract $container): void
     {
         $collection  = $container->getSingleton(RouteCollectionContract::class);
-        $application = $container->getSingleton(ApplicationContract::class);
+        $application = $container->getSingleton(GrpcApplicationContract::class);
 
         $providers = $application->getGrpcProviders();
 

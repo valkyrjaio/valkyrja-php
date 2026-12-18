@@ -14,8 +14,8 @@ namespace Valkyrja\Tests\Unit\Application\Entry;
 
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\HttpChildApplication;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
@@ -151,7 +151,7 @@ final class WorkerHttpTest extends TestCase
         $child    = WorkerHttpFixture::$childContainers[0];
         $childApp = $child->getSingleton(ApplicationContract::class);
 
-        self::assertInstanceOf(ChildApplication::class, $childApp);
+        self::assertInstanceOf(HttpChildApplication::class, $childApp);
     }
 
     public function testChildContainerContractIsChildContainer(): void

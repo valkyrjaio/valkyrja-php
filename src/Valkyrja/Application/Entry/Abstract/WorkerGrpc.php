@@ -13,10 +13,14 @@ declare(strict_types=1);
 namespace Valkyrja\Application\Entry\Abstract;
 
 use Closure;
+use Override;
 use Throwable;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
+use Valkyrja\Application\Kernel\GrpcChildApplication;
+use Valkyrja\Application\Kernel\GrpcValkyrja;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -31,13 +35,25 @@ use Valkyrja\Grpc\Server\Handler\Contract\ServiceHandlerContract;
 abstract class WorkerGrpc extends App
 {
     /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): GrpcApplicationContract
+    {
+        return new GrpcValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
+    /**
      * Bootstrap the application once at worker startup.
      *
      * Call this once before the worker call loop begins. The returned application is frozen after
      * this call — its container must not be written to again. Pass it to dispatch() for every
      * subsequent call.
      */
-    public static function bootstrap(GrpcConfigContract $config): ApplicationContract
+    public static function bootstrap(GrpcConfigContract $config): GrpcApplicationContract
     {
         $app = static::start(
             config: $config,
@@ -50,7 +66,7 @@ abstract class WorkerGrpc extends App
         // Force-resolve services that must live in the parent's frozen map.
         static::bootstrapParentServices($app);
 
-        return $app;
+        return $container->getSingleton(GrpcApplicationContract::class);
     }
 
     /**
@@ -59,12 +75,12 @@ abstract class WorkerGrpc extends App
      * Resolves the ServiceHandler, runs the pipeline through SendingResponse, hands the response to
      * the writer to write to the wire, then runs ResponseSent.
      *
-     * @param ApplicationContract                   $app    The frozen parent application
+     * @param GrpcApplicationContract               $app    The frozen parent application
      * @param ContainerData                         $data   The container data snapshot
      * @param ServiceCallContract                   $call   The inbound call
      * @param Closure(ServiceResponseContract):void $writer Writes the response to the wire
      */
-    public static function dispatch(ApplicationContract $app, ContainerData $data, ServiceCallContract $call, Closure $writer): void
+    public static function dispatch(GrpcApplicationContract $app, ContainerData $data, ServiceCallContract $call, Closure $writer): void
     {
         $childContainer = static::getChildContainer($app, $data);
         $childApp       = static::getChildApplication($app, $childContainer);
@@ -105,12 +121,12 @@ abstract class WorkerGrpc extends App
      * throwable must not send a gRPC status of its own. A close that itself throws leaves the call
      * needing a transport-level reset.
      *
-     * @param ApplicationContract                              $app         The frozen parent application
+     * @param GrpcApplicationContract                          $app         The frozen parent application
      * @param ContainerData                                    $data        The container data snapshot
      * @param Closure(Closure(mixed):void):ServiceCallContract $callFactory Builds the streaming call around the supplied outbound sink
      * @param OutboundStreamContract                           $outbound    The transport-side outbound stream
      */
-    public static function dispatchStreaming(ApplicationContract $app, ContainerData $data, Closure $callFactory, OutboundStreamContract $outbound): void
+    public static function dispatchStreaming(GrpcApplicationContract $app, ContainerData $data, Closure $callFactory, OutboundStreamContract $outbound): void
     {
         $childContainer = static::getChildContainer($app, $data);
         $childApp       = static::getChildApplication($app, $childContainer);
@@ -185,9 +201,9 @@ abstract class WorkerGrpc extends App
     /**
      * Get a child application for the call.
      */
-    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): ApplicationContract
+    public static function getChildApplication(GrpcApplicationContract $app, ContainerContract $container): GrpcApplicationContract
     {
-        return new ChildApplication($app, $container);
+        return new GrpcChildApplication($app, $container);
     }
 
     /**
@@ -201,9 +217,10 @@ abstract class WorkerGrpc extends App
     /**
      * Bootstrap a child container with the call-scoped singletons.
      */
-    public static function bootstrapChildContainer(ApplicationContract $app, ContainerContract $container): void
+    public static function bootstrapChildContainer(GrpcApplicationContract $app, ContainerContract $container): void
     {
         $container->setSingleton(ApplicationContract::class, $app);
+        $container->setSingleton(GrpcApplicationContract::class, $app);
         $container->setSingleton(ContainerContract::class, $container);
     }
 

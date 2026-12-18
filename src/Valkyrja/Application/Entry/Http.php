@@ -12,14 +12,31 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry;
 
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
+use Valkyrja\Application\Kernel\HttpValkyrja;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 
 class Http extends App
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): HttpApplicationContract
+    {
+        return new HttpValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
     /**
      * Run the http app.
      */

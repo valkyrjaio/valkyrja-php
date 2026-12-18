@@ -10,16 +10,15 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Kernel;
+namespace Valkyrja\Application\Kernel\Abstract;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 
-class ChildApplication implements ApplicationContract
+abstract class ChildApplication implements ApplicationContract
 {
     public function __construct(
-        protected ApplicationContract $parent,
         protected ContainerContract $container,
     ) {
     }
@@ -39,7 +38,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function publishProviderCallbacks(): void
     {
-        $this->parent->publishProviderCallbacks();
+        $this->getParent()->publishProviderCallbacks();
     }
 
     /**
@@ -48,7 +47,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getProviders(): array
     {
-        return $this->parent->getProviders();
+        return $this->getParent()->getProviders();
     }
 
     /**
@@ -57,7 +56,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getContainerProviders(): array
     {
-        return $this->parent->getContainerProviders();
+        return $this->getParent()->getContainerProviders();
     }
 
     /**
@@ -66,43 +65,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getEventProviders(): array
     {
-        return $this->parent->getEventProviders();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getCliProviders(): array
-    {
-        return $this->parent->getCliProviders();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(): array
-    {
-        return $this->parent->getHttpProviders();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(): array
-    {
-        return $this->parent->getQueueProviders();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(): array
-    {
-        return $this->parent->getGrpcProviders();
+        return $this->getParent()->getEventProviders();
     }
 
     /**
@@ -111,7 +74,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getDebugMode(): bool
     {
-        return $this->parent->getDebugMode();
+        return $this->getParent()->getDebugMode();
     }
 
     /**
@@ -120,7 +83,7 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getEnvironment(): string
     {
-        return $this->parent->getEnvironment();
+        return $this->getParent()->getEnvironment();
     }
 
     /**
@@ -129,6 +92,11 @@ class ChildApplication implements ApplicationContract
     #[Override]
     public function getVersion(): string
     {
-        return $this->parent->getVersion();
+        return $this->getParent()->getVersion();
     }
+
+    /**
+     * Get the parent application.
+     */
+    abstract protected function getParent(): ApplicationContract;
 }

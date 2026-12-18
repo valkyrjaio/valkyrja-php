@@ -17,7 +17,7 @@ use Spiral\RoadRunner\Http\Request;
 use Spiral\RoadRunner\WorkerInterface;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
@@ -38,7 +38,7 @@ final class RoadRunnerHttpTest extends TestCase
         $container = self::createStub(ContainerContract::class);
         $container->method('getData')->willReturn(new ContainerData());
 
-        $app = self::createStub(ApplicationContract::class);
+        $app = self::createStub(HttpApplicationContract::class);
         $app->method('getContainer')->willReturn($container);
 
         RoadRunnerHttpFixture::$app    = $app;

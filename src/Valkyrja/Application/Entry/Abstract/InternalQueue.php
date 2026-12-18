@@ -17,6 +17,7 @@ use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
@@ -34,7 +35,7 @@ abstract class InternalQueue extends WorkerQueue
      * @inheritDoc
      */
     #[Override]
-    public static function bootstrap(QueueConfigContract $config): ApplicationContract
+    public static function bootstrap(QueueConfigContract $config): QueueApplicationContract
     {
         $basePath = Directory::$basePath;
         $timezone = date_default_timezone_get();
@@ -53,7 +54,7 @@ abstract class InternalQueue extends WorkerQueue
      */
     #[Override]
     public static function handle(
-        ApplicationContract $app,
+        QueueApplicationContract $app,
         ContainerData $data,
         JobContract $job,
         ClientContract $client,

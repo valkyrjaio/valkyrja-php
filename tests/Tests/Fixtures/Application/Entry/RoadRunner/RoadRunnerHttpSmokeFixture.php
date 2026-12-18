@@ -17,14 +17,14 @@ use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 
 /**
  * Drives RoadRunnerHttp's real run() loop end to end, doubling only the relay-bound seams.
  */
 final class RoadRunnerHttpSmokeFixture extends RoadRunnerHttp
 {
-    public static ApplicationContract $app;
+    public static HttpApplicationContract $app;
 
     public static HttpWorker $worker;
 
@@ -53,7 +53,7 @@ final class RoadRunnerHttpSmokeFixture extends RoadRunnerHttp
     }
 
     #[Override]
-    public static function bootstrap(HttpConfigContract $config): ApplicationContract
+    public static function bootstrap(HttpConfigContract $config): HttpApplicationContract
     {
         return self::$app;
     }

@@ -16,6 +16,7 @@ use Override;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareServiceProvider;
@@ -41,7 +42,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         parent::setUp();
 
         $this->container->setSingleton(QueueConfigContract::class, new QueueConfig());
-        $this->container->setSingleton(ApplicationContract::class, $this->application());
+        $protocolApplication = $this->application();
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(QueueApplicationContract::class, $protocolApplication);
     }
 
     public function testExpectedPublishers(): void
@@ -100,7 +103,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishRouteCollectionOutsideDebugModeReadsTheCache(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: false));
+        $protocolApplication = $this->application(debugMode: false);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(QueueApplicationContract::class, $protocolApplication);
         $this->container->setSingleton(QueueRoutingData::class, new QueueRoutingData());
 
         $this->publish(RouteCollectionContract::class);
@@ -110,7 +115,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishDataWithNoControllersOrRoutes(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application(providers: []));
+        $protocolApplication = $this->application(providers: []);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(QueueApplicationContract::class, $protocolApplication);
         $this->publish(RouteCollectorContract::class);
         $this->publish(RouteCollectionContract::class);
 
@@ -142,9 +149,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     /**
      * @param QueueRouteProviderFixture[] $providers
      */
-    protected function application(bool $debugMode = true, array|null $providers = null): ApplicationContract
+    protected function application(bool $debugMode = true, array|null $providers = null): QueueApplicationContract
     {
-        $app = self::createStub(ApplicationContract::class);
+        $app = self::createStub(QueueApplicationContract::class);
 
         $app->method('getDebugMode')->willReturn($debugMode);
         $app->method('getQueueProviders')->willReturn($providers ?? [new QueueRouteProviderFixture()]);

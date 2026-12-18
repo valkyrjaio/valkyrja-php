@@ -59,7 +59,7 @@ Every constructor argument, with its default and what it does:
 | `dataNamespace`          | `'App\\Provider\\Data'`                           | Names the namespace of generated data classes; the framework does not read this    |
 | `applicationName`        | `'valkyrja'`                                      | The binary name shown in help and version output                                   |
 | `defaultCommandName`     | `'list'`                                          | The command that runs when the input names no command                              |
-| `providers`              | `[new CliWithHttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                  |
+| `providers`              | `[new CliApplicationComponentProvider()]`         | The `ComponentProviderContract` instances to boot                                  |
 | `callbacks`              | `[]`                                              | Callables the application runs at boot, each `callable(ApplicationContract): void` |
 | six `*Middleware` arrays | see [Global Middleware](#global-middleware)       | The global pipeline, one array per stage                                           |
 
@@ -282,16 +282,17 @@ contract. `CliRoutingComponentProvider::getCliProviders()` returns
 four built-in command classes and carries the four static handlers that their
 `#[Handler]` attributes name.
 
-A component provider returns route providers from its `getCliProviders()`
-method, and `CliConfig`'s `providers` array lists the component providers:
+A component provider that implements
+`Valkyrja\Application\Provider\Contract\CliComponentProviderContract`
+returns route providers from its `getCliProviders()` method, and `CliConfig`'s `providers` array lists the component providers:
 
 ```php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
 
-class AppComponentProvider implements ComponentProviderContract
+class AppComponentProvider implements CliComponentProviderContract
 {
-    // The other ComponentProviderContract methods return empty arrays.
+    // The shared ComponentProviderContract methods return empty arrays.
 
     public function getCliProviders(ApplicationContract $app): array
     {
@@ -1527,7 +1528,6 @@ public function run(): OutputContract
 | `list:bash` | Outputs a bash-completion-compatible command list     |
 | `help`      | Displays help text for a given command                |
 | `version`   | Displays the application version                      |
-| `http:list` | Lists all registered HTTP routes (HTTP component)     |
 
 ```
 php myapp list                      # every command
@@ -1537,9 +1537,6 @@ php myapp list --help               # the same help page
 php myapp version                   # the version number
 php myapp list:bash myapp           # command names for bash completion
 ```
-
-The HTTP routing component registers `http:list` through its own provider,
-`Valkyrja\Http\Routing\Provider\HttpRoutingCliRouteProvider`.
 
 The global options work on every command. The `InputReceived` defaults handle
 the first two; the interaction options set the output flags:

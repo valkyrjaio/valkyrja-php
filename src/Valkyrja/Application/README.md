@@ -1,7 +1,9 @@
 # The Application
 
-The application class, `Valkyrja\Application\Kernel\Valkyrja`, ties a Valkyrja
-project together. It holds the container, carries the config, and collects the
+The application class ties a Valkyrja project together. Each protocol has its
+own application class in `Valkyrja\Application\Kernel`: `HttpValkyrja`,
+`CliValkyrja`, `GrpcValkyrja`, and `QueueValkyrja`. Each one extends the
+abstract `Valkyrja\Application\Kernel\Abstract\Valkyrja`. It holds the container, carries the config, and collects the
 component providers. An entry class bootstraps it once at the entry point.
 
 This component also carries the entry classes, the config classes, the
@@ -30,7 +32,7 @@ covers each in turn:
 
 ## Entry Points
 
-Do not instantiate `Valkyrja` directly. Use an entry class:
+Do not instantiate an application class directly. Use an entry class:
 
 - `Valkyrja\Application\Entry\Http` — PHP-FPM / CGI web applications
 - `Valkyrja\Application\Entry\Cli` — console applications
@@ -389,7 +391,7 @@ seven middleware lists. Each entry is a middleware class name.
 ### CLI Properties
 
 `Valkyrja\Application\Data\CliConfig` repeats the base properties, changes the
-`providers` default to `[CliWithHttpApplicationComponentProvider]`, and adds
+`providers` default to `[CliApplicationComponentProvider]`, and adds
 a command name and six middleware lists. The CLI shows `applicationName` as
 the binary name in version and help output.
 
@@ -423,6 +425,23 @@ and seven middleware lists:
 Warning: `maxInboundMessages` bounds the inbound direction only. The framework
 puts no bound on the outbound direction, so a worker adapter applies its own
 backpressure when the transport cannot accept another message.
+
+### CLI Access to Another Protocol
+
+A CLI command that reads another protocol boots that protocol's application
+from a config. A CLI config implements one contract in
+`Valkyrja\Application\Data\Contract` for each protocol the CLI reads:
+
+| Contract                 | Property      | Holds                                     |
+| ------------------------ | ------------- | ----------------------------------------- |
+| `CliHttpConfigContract`  | `httpConfig`  | the `HttpConfigContract` to boot HTTP     |
+| `CliGrpcConfigContract`  | `grpcConfig`  | the `GrpcConfigContract` to boot gRPC     |
+| `CliQueueConfigContract` | `queueConfig` | the `QueueConfigContract` to boot a queue |
+
+No default implementation exists, because no protocol config has a default
+that suits every application. The bootstrap binds the config under each of
+these contracts that it implements. The `http:list` command reads
+`CliHttpConfigContract`, and the CLI README describes it.
 
 ### Sourcing Values From the Environment
 
@@ -543,7 +562,8 @@ object: a required PHP file, a generated class, or a cache.
 3. `start()` sets `Directory::$basePath` from `config->dir` (see
    [Directories](#directories)).
 4. `getContainer()` creates the container, and `getApplication()` creates the
-   application. The application's constructor sets PHP's default timezone from
+   application of the entry's protocol. `getApplication()` is abstract on
+   `App`, and each entry class implements it. The application's constructor sets PHP's default timezone from
    `config->timezone`.
 5. `bootstrapServices()` registers the core singletons.
 6. The application invokes each config callback with itself.
@@ -569,7 +589,8 @@ flowchart TD
 ```
 
 The core singletons are the config, `ContainerContract`, and
-`ApplicationContract`. The bootstrap registers the config under
+`ApplicationContract`. The bootstrap also registers the application under the
+contract of its protocol, such as `HttpApplicationContract`. The bootstrap registers the config under
 `ConfigContract` and under its concrete class. When the config implements
 `CliConfigContract` or `HttpConfigContract`, the bootstrap registers the same
 config object as a singleton under that contract too.
@@ -615,13 +636,22 @@ The full `ApplicationContract` surface:
 | `getProviders()`             | `ComponentProviderContract[]`  | The expanded, flat component provider list             |
 | `getContainerProviders()`    | `ServiceProviderContract[]`    | Every component's service providers, merged            |
 | `getEventProviders()`        | `ListenerProviderContract[]`   | Every component's listener providers, merged           |
-| `getCliProviders()`          | `CliRouteProviderContract[]`   | Every component's CLI route providers, merged          |
-| `getHttpProviders()`         | `HttpRouteProviderContract[]`  | Every component's HTTP route providers, merged         |
-| `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
-| `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | Every component's gRPC route providers, merged         |
 | `getDebugMode()`             | `bool`                         | `config->debugMode`                                    |
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
+
+Each protocol has its own application contract in
+`Valkyrja\Application\Kernel\Contract`. A protocol application contract extends
+`ApplicationContract` and declares the reader for the routes of its protocol.
+The reader merges the route providers of every component provider that
+implements the component provider contract of the same protocol:
+
+| Contract                   | Declares              |
+| -------------------------- | --------------------- |
+| `HttpApplicationContract`  | `getHttpProviders()`  |
+| `CliApplicationContract`   | `getCliProviders()`   |
+| `GrpcApplicationContract`  | `getGrpcProviders()`  |
+| `QueueApplicationContract` | `getQueueProviders()` |
 
 The config is a singleton too. Resolve it under `ConfigContract` for the
 shared properties, or under the entry-specific contract for the full set:
@@ -647,18 +677,15 @@ application object. The application is a framework-level concern.
 
 A component provider is the top-level unit, listed in `config->providers`. It
 implements `Valkyrja\Application\Provider\Contract\ComponentProviderContract`,
-which declares one method per kind of provider:
+which declares one method for each kind of provider that every protocol
+shares:
 
 ```text
 config->providers[]
   └── ComponentProviderContract
         ├── getComponentProviders() → ComponentProviderContract[] (dependencies)
         ├── getContainerProviders() → ServiceProviderContract[]
-        ├── getEventProviders()     → ListenerProviderContract[]
-        ├── getCliProviders()       → CliRouteProviderContract[]
-        ├── getHttpProviders()      → HttpRouteProviderContract[]
-        ├── getQueueProviders()     → QueueRouteProviderContract[]
-        └── getGrpcProviders()      → GrpcRouteProviderContract[]
+        └── getEventProviders()     → ListenerProviderContract[]
 ```
 
 Each method receives the `ApplicationContract` and returns instances of the
@@ -669,10 +696,19 @@ matching contract:
 | `getComponentProviders()` | `Valkyrja\Application\Provider\Contract\ComponentProviderContract`    | Dependency components |
 | `getContainerProviders()` | `Valkyrja\Container\Provider\Contract\ServiceProviderContract`        | Container services    |
 | `getEventProviders()`     | `Valkyrja\Event\Provider\Contract\ListenerProviderContract`           | Event listeners       |
-| `getCliProviders()`       | `Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract`     | CLI commands          |
-| `getHttpProviders()`      | `Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract`   | HTTP routes           |
-| `getQueueProviders()`     | `Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract` | Queue routes          |
-| `getGrpcProviders()`      | `Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract`   | gRPC routes           |
+
+Each protocol also has its own component provider contract in
+`Valkyrja\Application\Provider\Contract`. A protocol component provider
+contract extends `ComponentProviderContract` and declares the route providers
+of its protocol. A component provider implements only the contracts of the
+protocols that it serves:
+
+| Contract                         | Declares              | Element contract                                                      |
+| -------------------------------- | --------------------- | --------------------------------------------------------------------- |
+| `HttpComponentProviderContract`  | `getHttpProviders()`  | `Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract`   |
+| `CliComponentProviderContract`   | `getCliProviders()`   | `Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract`     |
+| `GrpcComponentProviderContract`  | `getGrpcProviders()`  | `Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract`   |
+| `QueueComponentProviderContract` | `getQueueProviders()` | `Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract` |
 
 **Service providers** map service ids to resolution logic in the container.
 **Route providers** (CLI, HTTP, queue, and gRPC) register the routes of their
@@ -693,9 +729,12 @@ config after a built-in aggregator:
 namespace App\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\GrpcComponentProviderContract;
 
-class AppComponentProvider implements ComponentProviderContract
+class AppComponentProvider implements CliComponentProviderContract, HttpComponentProviderContract, QueueComponentProviderContract, GrpcComponentProviderContract
 {
     public function getComponentProviders(ApplicationContract $app): array
     {
@@ -737,7 +776,8 @@ class AppComponentProvider implements ComponentProviderContract
 }
 ```
 
-Return `[]` from a method whose kind the component does not provide. Then list
+Implement the contract of each protocol whose routes the component provides,
+and no other protocol contract. Then list
 the provider in the config:
 
 ```php
@@ -757,7 +797,7 @@ framework's own services register through the same mechanism.
 ### Loading Order
 
 **Sub-component providers**, returned by `getComponentProviders()`, declare the
-components a component depends on. `Valkyrja::collectProviders()` expands the
+components a component depends on. `Abstract\Valkyrja::collectProviders()` expands the
 list depth-first: it adds each sub-provider before the provider that declares
 it. A component's dependencies therefore register first, and the declaring
 component registers after them. List order in `config->providers` is preserved
@@ -772,14 +812,14 @@ list.
 
 The framework ships the following aggregators in
 `Valkyrja\Application\Provider`. Each declares framework components through
-`getComponentProviders()` and returns `[]` from every other method.
+`getComponentProviders()`, returns `[]` from the other shared methods, and
+implements no protocol component provider contract.
 
 | Provider                                  | Composition                                                                                         | Default for   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- |
 | `ApplicationComponentProvider`            | Container, Event                                                                                    | `Config`      |
-| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log                 | —             |
-| `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server           | `CliConfig`   |
-| `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server + Log + View | `HttpConfig`  |
+| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log                 | `CliConfig`   |
+| `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, Server + Log + View             | `HttpConfig`  |
 | `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Middleware, Routing + Log                           | `QueueConfig` |
 | `GrpcApplicationComponentProvider`        | `ApplicationComponentProvider` + gRPC Middleware, Routing, Server + Log                             | `GrpcConfig`  |
 
@@ -788,11 +828,9 @@ Choose by application shape:
 - `ApplicationComponentProvider` is the minimal core: the container and the
   event components only. Use it when you compose every other component
   yourself.
-- `CliApplicationComponentProvider` serves a pure console application with no
-  HTTP surface.
-- `CliWithHttpApplicationComponentProvider` serves a console application whose
-  commands work with HTTP routing data. An application that has both a web and
-  a console entry is the common case.
+- `CliApplicationComponentProvider` serves a console application. A command
+  that reads HTTP routes boots its own HTTP application, as
+  [CLI Access to Another Protocol](#cli-access-to-another-protocol) describes.
 - `HttpApplicationComponentProvider` serves a web application; it has no CLI
   components.
 - `QueueApplicationComponentProvider` serves a queue consumer, which runs jobs
@@ -913,7 +951,9 @@ three concrete classes in the table above supply each runtime's request loop.
 
 The invariant: **the parent application and its container are frozen after
 `bootstrap()` returns.** Every request gets its own `ChildContainer` and
-`ChildApplication`, and the worker discards both when the request ends.
+child application, and the worker discards both when the request ends. Each
+protocol has its own child application in `Valkyrja\Application\Kernel`:
+`HttpChildApplication`, `GrpcChildApplication`, and `QueueChildApplication`.
 
 `Valkyrja\Application\Entry\Abstract\WorkerGrpc` holds the same invariant for
 gRPC. It bootstraps once, freezes the parent, and gives every call its own child
@@ -935,7 +975,7 @@ flowchart TD
     D --> E(["Parent frozen — the request loop begins"])
     E --> F["The runtime delivers a request"]
     F --> G["handle(app, data, request)"]
-    G --> H["New ChildContainer(parent, data)\nNew ChildApplication(app, childContainer)"]
+    G --> H["New ChildContainer(parent, data)\nNew HttpChildApplication(app, childContainer)"]
     H --> I["Dispatch the request"]
     I --> J["Discard the child"]
     J --> E
@@ -963,18 +1003,18 @@ logical copy at no cost until the child writes to a map.
 1. `getChildContainer()` creates a `ChildContainer` from the parent and the
    `ContainerData` snapshot.
 2. `getChildApplication()` wraps the parent application and the child
-   container in a `ChildApplication`.
-3. `bootstrapChildContainer()` registers the child application and the child
-   container as the child's `ApplicationContract` and `ContainerContract`
-   singletons, so request-scoped resolution stays in the child.
+   container in an `HttpChildApplication`.
+3. `bootstrapChildContainer()` registers the child application as the child's
+   `ApplicationContract` and `HttpApplicationContract` singletons, and the
+   child container as its `ContainerContract` singleton, so request-scoped
+   resolution stays in the child.
 4. `handleRequest()` resolves `RequestHandlerContract` from the child and runs
    the request.
 
 The `ChildContainer` reads its own maps first and falls back to the parent
 through `ContainerContract`. A singleton resolved in the child stays in the
-child. The `ChildApplication` returns the child container from
-`getContainer()` and delegates every other `ApplicationContract` method to the
-parent.
+child. The child application returns the child container from
+`getContainer()` and delegates every other method to the parent.
 
 `FrankenPhpHttp` uses `handle()` directly, because the PHP SAPI emits the
 response. `OpenSwooleHttp` and `RoadRunnerHttp` mirror the same pipeline but

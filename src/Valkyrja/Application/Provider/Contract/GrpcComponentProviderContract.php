@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Provider\Contract;
 
-use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
 
@@ -23,6 +22,5 @@ interface GrpcComponentProviderContract extends ComponentProviderContract
      *
      * @return GrpcRouteProviderContract[]
      */
-    #[Override]
     public function getGrpcProviders(ApplicationContract $app): array;
 }

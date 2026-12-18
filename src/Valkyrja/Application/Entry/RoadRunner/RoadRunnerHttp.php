@@ -18,7 +18,7 @@ use Spiral\RoadRunner\Http\Request;
 use Spiral\RoadRunner\Worker;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -139,7 +139,7 @@ class RoadRunnerHttp extends WorkerHttp
      * response middleware) but returns the response for the worker to emit
      * instead of sending it through the PHP SAPI.
      */
-    public static function handleRoadRunnerRequest(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
+    public static function handleRoadRunnerRequest(HttpApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
     {
         $childContainer = static::getChildContainer($app, $data);
         $childApp       = static::getChildApplication($app, $childContainer);

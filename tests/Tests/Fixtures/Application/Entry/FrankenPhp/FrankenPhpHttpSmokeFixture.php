@@ -15,7 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Entry\FrankenPhp;
 use Override;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 
@@ -28,7 +28,7 @@ use function ob_start;
  */
 final class FrankenPhpHttpSmokeFixture extends FrankenPhpHttp
 {
-    public static ApplicationContract $app;
+    public static HttpApplicationContract $app;
 
     public static string $requestUri = '/';
 
@@ -44,7 +44,7 @@ final class FrankenPhpHttpSmokeFixture extends FrankenPhpHttp
     }
 
     #[Override]
-    public static function bootstrap(HttpConfigContract $config): ApplicationContract
+    public static function bootstrap(HttpConfigContract $config): HttpApplicationContract
     {
         return self::$app;
     }

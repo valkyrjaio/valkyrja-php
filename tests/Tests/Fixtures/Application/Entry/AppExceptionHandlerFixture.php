@@ -16,8 +16,8 @@ use Override;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Tests\Fixtures\Application\Kernel\ValkyrjaFixture;
 
 abstract class AppExceptionHandlerFixture extends App
 {
@@ -45,7 +45,7 @@ abstract class AppExceptionHandlerFixture extends App
     #[Override]
     public static function app(ConfigContract $config): ApplicationContract
     {
-        return new Valkyrja(new Container(), $config);
+        return new ValkyrjaFixture(new Container(), $config);
     }
 
     /**

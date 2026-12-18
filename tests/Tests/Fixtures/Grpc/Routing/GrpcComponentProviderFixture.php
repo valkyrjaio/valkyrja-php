@@ -14,9 +14,9 @@ namespace Valkyrja\Tests\Fixtures\Grpc\Routing;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\GrpcComponentProviderContract;
 
-final class GrpcComponentProviderFixture implements ComponentProviderContract
+final class GrpcComponentProviderFixture implements GrpcComponentProviderContract
 {
     /**
      * @inheritDoc
@@ -41,33 +41,6 @@ final class GrpcComponentProviderFixture implements ComponentProviderContract
      */
     #[Override]
     public function getEventProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
     {
         return [];
     }

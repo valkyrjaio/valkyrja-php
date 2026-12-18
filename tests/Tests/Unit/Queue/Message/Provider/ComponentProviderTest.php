@@ -13,6 +13,10 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Message\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\GrpcComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
 use Valkyrja\Queue\Message\Provider\QueueMessageComponentProvider;
 use Valkyrja\Queue\Message\Provider\QueueMessageServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -40,31 +44,13 @@ final class ComponentProviderTest extends TestCase
         self::assertEmpty(new QueueMessageComponentProvider()->getEventProviders($app));
     }
 
-    public function testGetCliProviders(): void
+    public function testImplementsNoUnservedProtocolContract(): void
     {
-        $app = self::createStub(ApplicationContract::class);
+        $provider = new QueueMessageComponentProvider();
 
-        self::assertEmpty(new QueueMessageComponentProvider()->getCliProviders($app));
-    }
-
-    public function testGetHttpProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new QueueMessageComponentProvider()->getHttpProviders($app));
-    }
-
-    public function testGetQueueProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new QueueMessageComponentProvider()->getQueueProviders($app));
-    }
-
-    public function testGetGrpcProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new QueueMessageComponentProvider()->getGrpcProviders($app));
+        self::assertNotInstanceOf(CliComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(HttpComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(QueueComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(GrpcComponentProviderContract::class, $provider);
     }
 }

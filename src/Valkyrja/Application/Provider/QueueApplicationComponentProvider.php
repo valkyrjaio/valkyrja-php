@@ -58,40 +58,4 @@ class QueueApplicationComponentProvider implements ComponentProviderContract
     {
         return [];
     }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
 }

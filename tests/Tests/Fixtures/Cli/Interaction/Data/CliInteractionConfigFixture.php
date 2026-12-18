@@ -15,7 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Cli\Interaction\Data;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 
@@ -44,7 +44,7 @@ final class CliInteractionConfigFixture extends Config implements CliInteraction
         string $dataPath = 'App/Provider/Data',
         string $dataNamespace = 'App\\Provider\\Data',
         array $providers = [
-            new CliWithHttpApplicationComponentProvider(),
+            new CliApplicationComponentProvider(),
         ],
         array $callbacks = [],
         public bool $isQuiet = false,

@@ -278,10 +278,10 @@ namespace App\Http\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
 use Valkyrja\Container\Provider\ServiceProvider as ContainerServiceProvider;
 
-final class ComponentProvider implements ComponentProviderContract
+final class ComponentProvider implements HttpComponentProviderContract
 {
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
@@ -305,23 +305,11 @@ final class ComponentProvider implements ComponentProviderContract
     }
 
     #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    #[Override]
     public function getHttpProviders(ApplicationContract $app): array
     {
         return [
             new RouteProvider(),
         ];
-    }
-
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 
     public static function publish(ApplicationContract $app): void

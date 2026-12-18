@@ -10,15 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Kernel;
+namespace Valkyrja\Tests\Unit\Application\Kernel\Abstract;
 
 use ReflectionClass;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliApplicationComponentProvider;
-use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
 use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
@@ -26,28 +24,16 @@ use Valkyrja\Cli\Server\Provider\CliServerComponentProvider;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Provider\ContainerComponentProvider;
 use Valkyrja\Event\Provider\EventComponentProvider;
-use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
-use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
-use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;
-use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
-use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Log\Provider\LogComponentProvider;
+use Valkyrja\Tests\Fixtures\Application\Kernel\ValkyrjaFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliContainerDataProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\ComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\EventComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpContainerDataProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\HttpRouteComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\HttpRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpRoutingDataProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
@@ -55,9 +41,9 @@ use Valkyrja\Type\Provider\TypeComponentProvider;
 use function date_default_timezone_get;
 
 /**
- * Test the Application service.
+ * Test the shared application.
  */
-final class ApplicationTest extends TestCase
+final class ValkyrjaTest extends TestCase
 {
     /**
      * Test the application with defaults.
@@ -67,7 +53,7 @@ final class ApplicationTest extends TestCase
         $config    = new Config();
         $container = new Container();
 
-        $application = new Valkyrja(
+        $application = new ValkyrjaFixture(
             container: $container,
             config: $config,
         );
@@ -92,13 +78,13 @@ final class ApplicationTest extends TestCase
     {
         $config    = new Config(
             providers: [
-                new CliWithHttpApplicationComponentProvider(),
+                new CliApplicationComponentProvider(),
                 new CliComponentProviderFixture(),
             ],
         );
         $container = new Container();
 
-        $application = new Valkyrja(
+        $application = new ValkyrjaFixture(
             container: $container,
             config: $config,
         );
@@ -110,7 +96,7 @@ final class ApplicationTest extends TestCase
         self::assertSame($config->timezone, date_default_timezone_get());
 
         $providers = $application->getProviders();
-        self::assertCount(18, $providers);
+        self::assertCount(11, $providers);
         self::assertInstanceOf(ContainerComponentProvider::class, $providers[0]);
         self::assertInstanceOf(EventComponentProvider::class, $providers[1]);
         self::assertInstanceOf(ApplicationComponentProvider::class, $providers[2]);
@@ -121,14 +107,7 @@ final class ApplicationTest extends TestCase
         self::assertInstanceOf(CliServerComponentProvider::class, $providers[7]);
         self::assertInstanceOf(LogComponentProvider::class, $providers[8]);
         self::assertInstanceOf(CliApplicationComponentProvider::class, $providers[9]);
-        self::assertInstanceOf(HttpMessageComponentProvider::class, $providers[10]);
-        self::assertInstanceOf(HttpMiddlewareComponentProvider::class, $providers[11]);
-        self::assertInstanceOf(TypeComponentProvider::class, $providers[12]);
-        self::assertInstanceOf(HttpRoutingComponentProvider::class, $providers[13]);
-        self::assertInstanceOf(HttpRoutingCliComponentProvider::class, $providers[14]);
-        self::assertInstanceOf(HttpServerComponentProvider::class, $providers[15]);
-        self::assertInstanceOf(CliWithHttpApplicationComponentProvider::class, $providers[16]);
-        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[17]);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[10]);
     }
 
     /**
@@ -137,7 +116,7 @@ final class ApplicationTest extends TestCase
     public function testGetProvidersExpandsComponentProviders(): void
     {
         $config      = new Config(providers: [new ComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
 
         $providers = $application->getProviders();
         self::assertCount(3, $providers);
@@ -152,7 +131,7 @@ final class ApplicationTest extends TestCase
     public function testGetProvidersIsCached(): void
     {
         $config      = new Config(providers: [new ComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
         $reflection  = new ReflectionClass($application);
         $property    = $reflection->getProperty('providers');
 
@@ -174,7 +153,7 @@ final class ApplicationTest extends TestCase
     public function testGetContainerProviders(): void
     {
         $config      = new Config(providers: [new ComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
 
         $result = $application->getContainerProviders();
 
@@ -191,7 +170,7 @@ final class ApplicationTest extends TestCase
     public function testGetContainerProvidersIsCached(): void
     {
         $config      = new Config(providers: [new ComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
         $reflection  = new ReflectionClass($application);
         $property    = $reflection->getProperty('serviceProviders');
 
@@ -214,7 +193,7 @@ final class ApplicationTest extends TestCase
     public function testGetEventProviders(): void
     {
         $config      = new Config(providers: [new EventComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
 
         self::assertSame(
             [ListenerProviderFixture::class],
@@ -228,7 +207,7 @@ final class ApplicationTest extends TestCase
     public function testGetEventProvidersIsCached(): void
     {
         $config      = new Config(providers: [new EventComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
         $reflection  = new ReflectionClass($application);
         $property    = $reflection->getProperty('eventProviders');
 
@@ -239,138 +218,6 @@ final class ApplicationTest extends TestCase
         self::assertSame([ListenerProviderFixture::class], $result);
         self::assertSame($result, $property->getValue($application));
         self::assertSame($result, $application->getEventProviders());
-    }
-
-    /**
-     * Test that getCliProviders collects results from all expanded providers.
-     */
-    public function testGetCliProviders(): void
-    {
-        $config      = new Config(providers: [new CliRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-
-        self::assertSame(
-            [CliRouteProviderFixture::class],
-            $application->getCliProviders(),
-        );
-    }
-
-    /**
-     * Test that getCliProviders populates the internal cache and subsequent calls use it.
-     */
-    public function testGetCliProvidersIsCached(): void
-    {
-        $config      = new Config(providers: [new CliRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-        $reflection  = new ReflectionClass($application);
-        $property    = $reflection->getProperty('cliRouteProviders');
-
-        self::assertSame([], $property->getValue($application));
-
-        $result = $application->getCliProviders();
-
-        self::assertSame([CliRouteProviderFixture::class], $result);
-        self::assertSame($result, $property->getValue($application));
-        self::assertSame($result, $application->getCliProviders());
-    }
-
-    /**
-     * Test that getHttpProviders collects results from all expanded providers.
-     */
-    public function testGetHttpProviders(): void
-    {
-        $config      = new Config(providers: [new HttpRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-
-        self::assertSame(
-            [HttpRouteProviderFixture::class],
-            $application->getHttpProviders(),
-        );
-    }
-
-    /**
-     * Test that getQueueProviders collects results from all expanded providers.
-     */
-    public function testGetQueueProviders(): void
-    {
-        $config      = new Config(providers: [new QueueRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-
-        self::assertSame(
-            [QueueRouteProviderFixture::class],
-            $application->getQueueProviders(),
-        );
-    }
-
-    /**
-     * Test that getGrpcProviders collects results from all expanded providers.
-     */
-    public function testGetGrpcProviders(): void
-    {
-        $config      = new Config(providers: [new GrpcRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-
-        self::assertSame(
-            [GrpcRouteProviderFixture::class],
-            $application->getGrpcProviders(),
-        );
-    }
-
-    /**
-     * Test that getHttpProviders populates the internal cache and subsequent calls use it.
-     */
-    public function testGetHttpProvidersIsCached(): void
-    {
-        $config      = new Config(providers: [new HttpRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-        $reflection  = new ReflectionClass($application);
-        $property    = $reflection->getProperty('httpRouteProviders');
-
-        self::assertSame([], $property->getValue($application));
-
-        $result = $application->getHttpProviders();
-
-        self::assertSame([HttpRouteProviderFixture::class], $result);
-        self::assertSame($result, $property->getValue($application));
-        self::assertSame($result, $application->getHttpProviders());
-    }
-
-    /**
-     * Test that getQueueProviders populates the internal cache and subsequent calls use it.
-     */
-    public function testGetQueueProvidersIsCached(): void
-    {
-        $config      = new Config(providers: [new QueueRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-        $reflection  = new ReflectionClass($application);
-        $property    = $reflection->getProperty('queueRouteProviders');
-
-        self::assertSame([], $property->getValue($application));
-
-        $result = $application->getQueueProviders();
-
-        self::assertSame([QueueRouteProviderFixture::class], $result);
-        self::assertSame($result, $property->getValue($application));
-        self::assertSame($result, $application->getQueueProviders());
-    }
-
-    /**
-     * Test that getGrpcProviders populates the internal cache and subsequent calls use it.
-     */
-    public function testGetGrpcProvidersIsCached(): void
-    {
-        $config      = new Config(providers: [new GrpcRouteComponentProviderFixture()]);
-        $application = new Valkyrja(container: new Container(), config: $config);
-        $reflection  = new ReflectionClass($application);
-        $property    = $reflection->getProperty('grpcRouteProviders');
-
-        self::assertSame([], $property->getValue($application));
-
-        $result = $application->getGrpcProviders();
-
-        self::assertSame([GrpcRouteProviderFixture::class], $result);
-        self::assertSame($result, $property->getValue($application));
-        self::assertSame($result, $application->getGrpcProviders());
     }
 
     /**
@@ -392,7 +239,7 @@ final class ApplicationTest extends TestCase
             ],
         );
 
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
         $application->publishProviderCallbacks();
 
         self::assertCount(2, $received);
@@ -406,15 +253,11 @@ final class ApplicationTest extends TestCase
     public function testProviderGettersWithNoProviders(): void
     {
         $config      = new Config(providers: []);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
 
         self::assertSame([], $application->getProviders());
         self::assertSame([], $application->getContainerProviders());
         self::assertSame([], $application->getEventProviders());
-        self::assertSame([], $application->getCliProviders());
-        self::assertSame([], $application->getHttpProviders());
-        self::assertSame([], $application->getQueueProviders());
-        self::assertSame([], $application->getGrpcProviders());
     }
 
     /**
@@ -423,7 +266,7 @@ final class ApplicationTest extends TestCase
     public function testPublishProviderCallbacksWithNoCallbacks(): void
     {
         $config      = new Config(providers: [], callbacks: []);
-        $application = new Valkyrja(container: new Container(), config: $config);
+        $application = new ValkyrjaFixture(container: new Container(), config: $config);
 
         // No exception should be thrown
         $application->publishProviderCallbacks();

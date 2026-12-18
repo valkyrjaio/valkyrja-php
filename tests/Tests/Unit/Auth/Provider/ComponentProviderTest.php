@@ -13,6 +13,10 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Auth\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\GrpcComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
 use Valkyrja\Auth\Provider\AuthComponentProvider;
 use Valkyrja\Auth\Provider\AuthServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -43,31 +47,13 @@ final class ComponentProviderTest extends TestCase
         self::assertEmpty(new AuthComponentProvider()->getEventProviders($app));
     }
 
-    public function testGetCliProviders(): void
+    public function testImplementsNoUnservedProtocolContract(): void
     {
-        $app = self::createStub(ApplicationContract::class);
+        $provider = new AuthComponentProvider();
 
-        self::assertEmpty(new AuthComponentProvider()->getCliProviders($app));
-    }
-
-    public function testGetHttpProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new AuthComponentProvider()->getHttpProviders($app));
-    }
-
-    public function testGetQueueProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new AuthComponentProvider()->getQueueProviders($app));
-    }
-
-    public function testGetGrpcProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new AuthComponentProvider()->getGrpcProviders($app));
+        self::assertNotInstanceOf(CliComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(HttpComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(QueueComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(GrpcComponentProviderContract::class, $provider);
     }
 }

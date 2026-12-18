@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Kernel\Contract;
 
-use Override;
 use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 interface QueueApplicationContract extends ApplicationContract
@@ -22,6 +21,5 @@ interface QueueApplicationContract extends ApplicationContract
      *
      * @return QueueRouteProviderContract[]
      */
-    #[Override]
     public function getQueueProviders(): array;
 }

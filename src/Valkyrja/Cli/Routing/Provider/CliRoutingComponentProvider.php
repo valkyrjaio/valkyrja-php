@@ -14,10 +14,10 @@ namespace Valkyrja\Cli\Routing\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
-class CliRoutingComponentProvider implements ComponentProviderContract
+class CliRoutingComponentProvider implements CliComponentProviderContract
 {
     /**
      * @inheritDoc
@@ -59,32 +59,5 @@ class CliRoutingComponentProvider implements ComponentProviderContract
         return [
             new CliRoutingCliRouteProvider(),
         ];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }

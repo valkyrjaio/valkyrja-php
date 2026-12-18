@@ -17,7 +17,7 @@ use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
@@ -29,7 +29,7 @@ use Valkyrja\Http\Message\Response\Response;
  */
 final class RoadRunnerHttpFixture extends RoadRunnerHttp
 {
-    public static ApplicationContract $app;
+    public static HttpApplicationContract $app;
 
     public static HttpWorker $worker;
 
@@ -67,13 +67,13 @@ final class RoadRunnerHttpFixture extends RoadRunnerHttp
     }
 
     #[Override]
-    public static function bootstrap(HttpConfigContract $config): ApplicationContract
+    public static function bootstrap(HttpConfigContract $config): HttpApplicationContract
     {
         return self::$app;
     }
 
     #[Override]
-    public static function handleRoadRunnerRequest(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
+    public static function handleRoadRunnerRequest(HttpApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
     {
         self::$handleRoadRunnerRequestCallCount++;
 

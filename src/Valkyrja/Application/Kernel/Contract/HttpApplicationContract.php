@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Kernel\Contract;
 
-use Override;
 use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
 
 interface HttpApplicationContract extends ApplicationContract
@@ -22,6 +21,5 @@ interface HttpApplicationContract extends ApplicationContract
      *
      * @return HttpRouteProviderContract[]
      */
-    #[Override]
     public function getHttpProviders(): array;
 }

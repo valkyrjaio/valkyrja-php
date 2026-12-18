@@ -13,12 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Application\Provider\Contract;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Event\Provider\Contract\ListenerProviderContract;
-use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
-use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
-use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 interface ComponentProviderContract
 {
@@ -42,32 +38,4 @@ interface ComponentProviderContract
      * @return ListenerProviderContract[]
      */
     public function getEventProviders(ApplicationContract $app): array;
-
-    /**
-     * Get the component's cli route providers.
-     *
-     * @return CliRouteProviderContract[]
-     */
-    public function getCliProviders(ApplicationContract $app): array;
-
-    /**
-     * Get the component's http route providers.
-     *
-     * @return HttpRouteProviderContract[]
-     */
-    public function getHttpProviders(ApplicationContract $app): array;
-
-    /**
-     * Get the component's queue route providers.
-     *
-     * @return QueueRouteProviderContract[]
-     */
-    public function getQueueProviders(ApplicationContract $app): array;
-
-    /**
-     * Get the component's gRPC route providers.
-     *
-     * @return GrpcRouteProviderContract[]
-     */
-    public function getGrpcProviders(ApplicationContract $app): array;
 }

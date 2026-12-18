@@ -14,6 +14,7 @@ namespace Valkyrja\Cli\Routing\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\CliApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
@@ -126,7 +127,7 @@ class CliRoutingServiceProvider implements ServiceProviderContract
     public static function publishData(ContainerContract $container): void
     {
         $collection  = $container->getSingleton(RouteCollectionContract::class);
-        $application = $container->getSingleton(ApplicationContract::class);
+        $application = $container->getSingleton(CliApplicationContract::class);
 
         $providers = $application->getCliProviders();
 

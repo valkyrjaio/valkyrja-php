@@ -14,13 +14,14 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
 use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
 
 /**
  * Returns sub-providers that existing test providers also return, so deduplication can be asserted.
  */
-final class DuplicateSubProviderFixture implements ComponentProviderContract
+final class DuplicateSubProviderFixture implements CliComponentProviderContract, HttpComponentProviderContract
 {
     /**
      * @inheritDoc
@@ -73,23 +74,5 @@ final class DuplicateSubProviderFixture implements ComponentProviderContract
         return [
             HttpRouteProviderFixture::class,
         ];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }

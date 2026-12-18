@@ -14,6 +14,7 @@ namespace Valkyrja\Queue\Routing\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -107,7 +108,7 @@ class QueueRoutingServiceProvider implements ServiceProviderContract
     public static function publishData(ContainerContract $container): void
     {
         $collection  = $container->getSingleton(RouteCollectionContract::class);
-        $application = $container->getSingleton(ApplicationContract::class);
+        $application = $container->getSingleton(QueueApplicationContract::class);
 
         $providers = $application->getQueueProviders();
 

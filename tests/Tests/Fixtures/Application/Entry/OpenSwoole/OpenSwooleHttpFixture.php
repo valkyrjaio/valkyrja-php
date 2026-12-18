@@ -18,7 +18,7 @@ use OpenSwoole\Http\Server;
 use Override;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -29,7 +29,7 @@ use Valkyrja\Http\Message\Response\Response as FrameworkResponse;
  */
 final class OpenSwooleHttpFixture extends OpenSwooleHttp
 {
-    public static ApplicationContract $app;
+    public static HttpApplicationContract $app;
 
     public static bool $serverStarted = false;
 
@@ -62,13 +62,13 @@ final class OpenSwooleHttpFixture extends OpenSwooleHttp
     }
 
     #[Override]
-    public static function bootstrap(HttpConfigContract $config): ApplicationContract
+    public static function bootstrap(HttpConfigContract $config): HttpApplicationContract
     {
         return self::$app;
     }
 
     #[Override]
-    public static function handleSwooleRequest(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
+    public static function handleSwooleRequest(HttpApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
     {
         self::$handleSwooleRequestCallCount++;
 

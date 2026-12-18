@@ -14,6 +14,7 @@ namespace Valkyrja\Application\Entry\Abstract;
 
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
@@ -44,7 +45,7 @@ abstract class PullQueue extends WorkerQueue
      * @param int<0, max> $maxSeconds The seconds to run before exiting; 0 for no bound
      */
     public static function loop(
-        ApplicationContract $app,
+        QueueApplicationContract $app,
         int $maxJobs = 0,
         int $maxSeconds = 0,
     ): void {

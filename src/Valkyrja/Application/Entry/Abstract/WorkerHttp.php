@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry\Abstract;
 
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
+use Valkyrja\Application\Kernel\HttpChildApplication;
+use Valkyrja\Application\Kernel\HttpValkyrja;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -39,13 +43,25 @@ use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 abstract class WorkerHttp extends App
 {
     /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): HttpApplicationContract
+    {
+        return new HttpValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
+    /**
      * Bootstrap the application once at worker startup.
      *
      * Call this once before the worker request loop begins. The returned
-     * ApplicationContract is frozen after this call — its container must not
+     * application is frozen after this call — its container must not
      * be written to again. Pass it to run() for every subsequent request.
      */
-    public static function bootstrap(HttpConfigContract $config): ApplicationContract
+    public static function bootstrap(HttpConfigContract $config): HttpApplicationContract
     {
         $app = static::start(
             config: $config,
@@ -60,7 +76,7 @@ abstract class WorkerHttp extends App
         // child container, which is correct but incurs creation cost each time.
         static::bootstrapParentServices($app);
 
-        return $app;
+        return $container->getSingleton(HttpApplicationContract::class);
     }
 
     /**
@@ -70,7 +86,7 @@ abstract class WorkerHttp extends App
      * request-scoped singletons on the child, dispatches the request, then
      * discards the child. The parent application is never mutated.
      */
-    public static function handle(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): void
+    public static function handle(HttpApplicationContract $app, ContainerData $data, ServerRequestContract $request): void
     {
         $childContainer = static::getChildContainer($app, $data);
         $childApp       = static::getChildApplication($app, $childContainer);
@@ -83,9 +99,9 @@ abstract class WorkerHttp extends App
     /**
      * Get a child application for the request.
      */
-    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): ApplicationContract
+    public static function getChildApplication(HttpApplicationContract $app, ContainerContract $container): HttpApplicationContract
     {
-        return new ChildApplication($app, $container);
+        return new HttpChildApplication($app, $container);
     }
 
     /**
@@ -101,9 +117,10 @@ abstract class WorkerHttp extends App
     /**
      * Bootstrap a child container with the request-scoped singletons.
      */
-    public static function bootstrapChildContainer(ApplicationContract $app, ContainerContract $container): void
+    public static function bootstrapChildContainer(HttpApplicationContract $app, ContainerContract $container): void
     {
         $container->setSingleton(ApplicationContract::class, $app);
+        $container->setSingleton(HttpApplicationContract::class, $app);
         $container->setSingleton(ContainerContract::class, $container);
     }
 

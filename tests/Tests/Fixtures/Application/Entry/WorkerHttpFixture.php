@@ -16,6 +16,7 @@ use Override;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -35,7 +36,7 @@ final class WorkerHttpFixture extends WorkerHttp
     /** @var list<ContainerContract> Containers created across all handle() calls */
     public static array $childContainers = [];
 
-    /** @var list<ApplicationContract> Applications created across all handle() calls */
+    /** @var list<HttpApplicationContract> Applications created across all handle() calls */
     public static array $childApplications = [];
 
     /** @var string[] responses created across all handleRequest() calls */
@@ -132,7 +133,7 @@ final class WorkerHttpFixture extends WorkerHttp
      * @inheritDoc
      */
     #[Override]
-    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): ApplicationContract
+    public static function getChildApplication(HttpApplicationContract $app, ContainerContract $container): HttpApplicationContract
     {
         $childApp = parent::getChildApplication($app, $container);
 

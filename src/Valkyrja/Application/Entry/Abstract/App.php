@@ -13,13 +13,19 @@ declare(strict_types=1);
 namespace Valkyrja\Application\Entry\Abstract;
 
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\CliGrpcConfigContract;
+use Valkyrja\Application\Data\Contract\CliHttpConfigContract;
+use Valkyrja\Application\Data\Contract\CliQueueConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Application\Kernel\Contract\CliApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -95,17 +101,6 @@ abstract class App
     }
 
     /**
-     * Get the application.
-     */
-    public static function getApplication(ContainerContract $container, ConfigContract $config): ApplicationContract
-    {
-        return new Valkyrja(
-            container: $container,
-            config: $config,
-        );
-    }
-
-    /**
      * Bootstrap container services.
      */
     public static function bootstrapServices(ApplicationContract $app, ContainerContract $container, ConfigContract $config): void
@@ -129,6 +124,34 @@ abstract class App
 
         if ($config instanceof GrpcConfigContract) {
             $container->setSingleton(GrpcConfigContract::class, $config);
+        }
+
+        if ($config instanceof CliHttpConfigContract) {
+            $container->setSingleton(CliHttpConfigContract::class, $config);
+        }
+
+        if ($config instanceof CliGrpcConfigContract) {
+            $container->setSingleton(CliGrpcConfigContract::class, $config);
+        }
+
+        if ($config instanceof CliQueueConfigContract) {
+            $container->setSingleton(CliQueueConfigContract::class, $config);
+        }
+
+        if ($app instanceof CliApplicationContract) {
+            $container->setSingleton(CliApplicationContract::class, $app);
+        }
+
+        if ($app instanceof HttpApplicationContract) {
+            $container->setSingleton(HttpApplicationContract::class, $app);
+        }
+
+        if ($app instanceof QueueApplicationContract) {
+            $container->setSingleton(QueueApplicationContract::class, $app);
+        }
+
+        if ($app instanceof GrpcApplicationContract) {
+            $container->setSingleton(GrpcApplicationContract::class, $app);
         }
 
         $app->publishProviderCallbacks();
@@ -202,4 +225,9 @@ abstract class App
     {
         return new Container();
     }
+
+    /**
+     * Get the application.
+     */
+    abstract public static function getApplication(ContainerContract $container, ConfigContract $config): ApplicationContract;
 }

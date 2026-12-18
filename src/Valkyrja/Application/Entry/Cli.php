@@ -12,14 +12,31 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry;
 
+use Override;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Application\Kernel\CliValkyrja;
+use Valkyrja\Application\Kernel\Contract\CliApplicationContract;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Input\Factory\InputFactory;
 use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 
 class Cli extends App
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): CliApplicationContract
+    {
+        return new CliValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
     /**
      * Run the cli app.
      */

@@ -14,9 +14,9 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
 
-final class HttpRouteComponentProviderFixture implements ComponentProviderContract
+final class HttpRouteComponentProviderFixture implements HttpComponentProviderContract
 {
     /**
      * @inheritDoc
@@ -49,37 +49,10 @@ final class HttpRouteComponentProviderFixture implements ComponentProviderContra
      * @inheritDoc
      */
     #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
     public function getHttpProviders(ApplicationContract $app): array
     {
         return [
             HttpRouteProviderFixture::class,
         ];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }

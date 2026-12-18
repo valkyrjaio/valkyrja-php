@@ -18,7 +18,7 @@ use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -64,7 +64,7 @@ class OpenSwooleHttp extends WorkerHttp
     /**
      * Register the Swoole server event handlers.
      */
-    public static function registerHandlers(Server $server, ApplicationContract $app, ContainerData $data): void
+    public static function registerHandlers(Server $server, HttpApplicationContract $app, ContainerData $data): void
     {
         $server->on('start', [static::class, 'onStart']);
         $server->on('request', static::getRequestHandler($app, $data));
@@ -73,7 +73,7 @@ class OpenSwooleHttp extends WorkerHttp
     /**
      * Get the request handler closure for the Swoole server.
      */
-    public static function getRequestHandler(ApplicationContract $app, ContainerData $data): Closure
+    public static function getRequestHandler(HttpApplicationContract $app, ContainerData $data): Closure
     {
         return static function (Request $request, Response $response) use ($app, $data): void {
             static::onRequest($app, $data, $request, $response);
@@ -87,7 +87,7 @@ class OpenSwooleHttp extends WorkerHttp
      * through an isolated child application, and writes the framework response
      * back out through the OpenSwoole response.
      */
-    public static function onRequest(ApplicationContract $app, ContainerData $data, Request $request, Response $response): void
+    public static function onRequest(HttpApplicationContract $app, ContainerData $data, Request $request, Response $response): void
     {
         $serverRequest = static::getRequestFromSwooleRequest($request);
 
@@ -128,7 +128,7 @@ class OpenSwooleHttp extends WorkerHttp
      * response middleware) but returns the response for the worker to emit
      * instead of sending it through the PHP SAPI.
      */
-    public static function handleSwooleRequest(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
+    public static function handleSwooleRequest(HttpApplicationContract $app, ContainerData $data, ServerRequestContract $request): ResponseContract
     {
         $childContainer = static::getChildContainer($app, $data);
         $childApp       = static::getChildApplication($app, $childContainer);

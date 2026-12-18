@@ -13,11 +13,16 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Application\Entry\Abstract;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\CliGrpcConfigContract;
+use Valkyrja\Application\Data\Contract\CliHttpConfigContract;
+use Valkyrja\Application\Data\Contract\CliQueueConfigContract;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
@@ -26,7 +31,16 @@ use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Application\Entry\Grpc;
+use Valkyrja\Application\Entry\Http;
+use Valkyrja\Application\Entry\PushQueue;
+use Valkyrja\Application\Entry\Queue;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\CliApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
@@ -72,8 +86,6 @@ use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract as HttpRoutingRoute
 use Valkyrja\Http\Routing\Factory\Contract\RoutingResponseFactoryContract;
 use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
-use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;
-use Valkyrja\Http\Routing\Provider\HttpRoutingCliRouteProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 use Valkyrja\Http\Routing\Url\Contract\UrlContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
@@ -86,7 +98,9 @@ use Valkyrja\Http\Server\Middleware\ThrowableCaught\ViewThrowableCaughtMiddlewar
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Support\Time\Microtime;
+use Valkyrja\Tests\Fixtures\Application\Data\CliProtocolsConfigFixture;
 use Valkyrja\Tests\Fixtures\Application\Entry\AppExceptionHandlerFixture;
+use Valkyrja\Tests\Fixtures\Application\Entry\AppFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 use Valkyrja\View\Provider\ViewComponentProvider;
@@ -104,6 +118,20 @@ use function unlink;
 #[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
+    /**
+     * @return array<string, array{class-string<App>, ConfigContract, class-string<ApplicationContract>}>
+     */
+    public static function provideProtocolEntries(): array
+    {
+        return [
+            'cli'        => [Cli::class, new CliConfig(providers: []), CliApplicationContract::class],
+            'http'       => [Http::class, new HttpConfig(providers: []), HttpApplicationContract::class],
+            'grpc'       => [Grpc::class, new GrpcConfig(providers: []), GrpcApplicationContract::class],
+            'queue'      => [Queue::class, new QueueConfig(providers: []), QueueApplicationContract::class],
+            'push queue' => [PushQueue::class, new QueueConfig(providers: []), QueueApplicationContract::class],
+        ];
+    }
+
     #[Override]
     protected function tearDown(): void
     {
@@ -173,7 +201,7 @@ final class AppTest extends TestCase
 
         $config = new Config();
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         $container = $application->getContainer();
 
@@ -196,7 +224,7 @@ final class AppTest extends TestCase
             ]
         );
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         $container = $application->getContainer();
 
@@ -223,12 +251,11 @@ final class AppTest extends TestCase
                 new HttpMessageComponentProvider(),
                 new HttpMiddlewareComponentProvider(),
                 new HttpRoutingComponentProvider(),
-                new HttpRoutingCliComponentProvider(),
                 new HttpServerComponentProvider(),
             ]
         );
 
-        $application = App::app($config);
+        $application = Cli::app($config);
 
         $container = $application->getContainer();
 
@@ -276,14 +303,14 @@ final class AppTest extends TestCase
         self::assertTrue($container->has(LogThrowableCaughtMiddleware::class));
         self::assertTrue($container->has(ViewThrowableCaughtMiddleware::class));
 
+        self::assertInstanceOf(CliApplicationContract::class, $application);
+
         $cliProviders = $application->getCliProviders();
 
-        self::assertCount(2, $cliProviders);
+        self::assertCount(1, $cliProviders);
         self::assertInstanceOf(CliRoutingCliRouteProvider::class, $cliProviders[0]);
-        self::assertInstanceOf(HttpRoutingCliRouteProvider::class, $cliProviders[1]);
 
         self::assertEmpty($application->getEventProviders());
-        self::assertEmpty($application->getHttpProviders());
     }
 
     /**
@@ -297,7 +324,7 @@ final class AppTest extends TestCase
             ],
         );
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         $container = $application->getContainer();
 
@@ -311,7 +338,7 @@ final class AppTest extends TestCase
             ],
         );
 
-        $application2 = App::app($config2);
+        $application2 = AppFixture::app($config2);
 
         $container2 = $application2->getContainer();
 
@@ -328,7 +355,7 @@ final class AppTest extends TestCase
 
         $config = new CliConfig(providers: []);
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         self::assertTrue($application->getContainer()->has(CliConfigContract::class));
         self::assertSame($config, $application->getContainer()->getSingleton(CliConfigContract::class));
@@ -343,7 +370,7 @@ final class AppTest extends TestCase
 
         $config = new HttpConfig(providers: []);
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         self::assertTrue($application->getContainer()->has(HttpConfigContract::class));
         self::assertSame($config, $application->getContainer()->getSingleton(HttpConfigContract::class));
@@ -355,7 +382,7 @@ final class AppTest extends TestCase
 
         $config = new GrpcConfig(providers: []);
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         self::assertTrue($application->getContainer()->has(GrpcConfigContract::class));
         self::assertSame($config, $application->getContainer()->getSingleton(GrpcConfigContract::class));
@@ -370,10 +397,63 @@ final class AppTest extends TestCase
 
         $config = new QueueConfig(providers: []);
 
-        $application = App::app($config);
+        $application = AppFixture::app($config);
 
         self::assertTrue($application->getContainer()->has(QueueConfigContract::class));
         self::assertSame($config, $application->getContainer()->getSingleton(QueueConfigContract::class));
+    }
+
+    public function testBootstrapServicesRegistersCliProtocolConfigContracts(): void
+    {
+        App::directory(Directory::$basePath);
+
+        $config = new CliProtocolsConfigFixture();
+
+        $container = AppFixture::app($config)->getContainer();
+
+        self::assertSame($config, $container->getSingleton(CliHttpConfigContract::class));
+        self::assertSame($config, $container->getSingleton(CliGrpcConfigContract::class));
+        self::assertSame($config, $container->getSingleton(CliQueueConfigContract::class));
+    }
+
+    public function testBootstrapServicesSkipsAbsentCliProtocolConfigContracts(): void
+    {
+        App::directory(Directory::$basePath);
+
+        $container = AppFixture::app(new CliConfig(providers: []))->getContainer();
+
+        self::assertFalse($container->isSingleton(CliHttpConfigContract::class));
+        self::assertFalse($container->isSingleton(CliGrpcConfigContract::class));
+        self::assertFalse($container->isSingleton(CliQueueConfigContract::class));
+    }
+
+    public function testBootstrapServicesBindsNoProtocolApplicationForAnApplicationOfNoProtocol(): void
+    {
+        App::directory(Directory::$basePath);
+
+        $container = AppFixture::app(new Config(providers: []))->getContainer();
+
+        self::assertFalse($container->isSingleton(CliApplicationContract::class));
+        self::assertFalse($container->isSingleton(HttpApplicationContract::class));
+        self::assertFalse($container->isSingleton(GrpcApplicationContract::class));
+        self::assertFalse($container->isSingleton(QueueApplicationContract::class));
+    }
+
+    /**
+     * @param class-string<App>                 $entry    The entry
+     * @param class-string<ApplicationContract> $contract The protocol application contract
+     */
+    #[DataProvider('provideProtocolEntries')]
+    public function testProtocolEntryBindsItsApplicationUnderBothContracts(string $entry, ConfigContract $config, string $contract): void
+    {
+        App::directory(Directory::$basePath);
+
+        $application = $entry::app($config);
+        $container   = $application->getContainer();
+
+        self::assertInstanceOf($contract, $application);
+        self::assertSame($application, $container->getSingleton(ApplicationContract::class));
+        self::assertSame($application, $container->getSingleton($contract));
     }
 
     /**

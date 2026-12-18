@@ -10,24 +10,20 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Kernel;
+namespace Valkyrja\Application\Kernel\Abstract;
 
 use Override;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
-use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Event\Provider\Contract\ListenerProviderContract;
-use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
-use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
-use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 use function array_merge;
 use function date_default_timezone_set;
 
-class Valkyrja implements ApplicationContract
+abstract class Valkyrja implements ApplicationContract
 {
     /** @var ComponentProviderContract[] */
     protected array $providers = [];
@@ -35,15 +31,6 @@ class Valkyrja implements ApplicationContract
     protected array $serviceProviders = [];
     /** @var ListenerProviderContract[] */
     protected array $eventProviders = [];
-    /** @var CliRouteProviderContract[] */
-    protected array $cliRouteProviders = [];
-    /** @var HttpRouteProviderContract[] */
-    protected array $httpRouteProviders = [];
-    /** @var QueueRouteProviderContract[] */
-    protected array $queueRouteProviders = [];
-
-    /** @var GrpcRouteProviderContract[] */
-    protected array $grpcRouteProviders = [];
 
     public function __construct(
         protected ContainerContract $container,
@@ -133,98 +120,6 @@ class Valkyrja implements ApplicationContract
             : [];
 
         return $this->eventProviders;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getCliProviders(): array
-    {
-        if ($this->cliRouteProviders !== []) {
-            return $this->cliRouteProviders;
-        }
-
-        $providers = [];
-
-        foreach ($this->getProviders() as $provider) {
-            $providers[] = $provider->getCliProviders($this);
-        }
-
-        $this->cliRouteProviders = $providers !== []
-            ? array_merge(...$providers)
-            : [];
-
-        return $this->cliRouteProviders;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(): array
-    {
-        if ($this->httpRouteProviders !== []) {
-            return $this->httpRouteProviders;
-        }
-
-        $providers = [];
-
-        foreach ($this->getProviders() as $provider) {
-            $providers[] = $provider->getHttpProviders($this);
-        }
-
-        $this->httpRouteProviders = $providers !== []
-            ? array_merge(...$providers)
-            : [];
-
-        return $this->httpRouteProviders;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(): array
-    {
-        if ($this->queueRouteProviders !== []) {
-            return $this->queueRouteProviders;
-        }
-
-        $providers = [];
-
-        foreach ($this->getProviders() as $provider) {
-            $providers[] = $provider->getQueueProviders($this);
-        }
-
-        $this->queueRouteProviders = $providers !== []
-            ? array_merge(...$providers)
-            : [];
-
-        return $this->queueRouteProviders;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(): array
-    {
-        if ($this->grpcRouteProviders !== []) {
-            return $this->grpcRouteProviders;
-        }
-
-        $providers = [];
-
-        foreach ($this->getProviders() as $provider) {
-            $providers[] = $provider->getGrpcProviders($this);
-        }
-
-        $this->grpcRouteProviders = $providers !== []
-            ? array_merge(...$providers)
-            : [];
-
-        return $this->grpcRouteProviders;
     }
 
     /**

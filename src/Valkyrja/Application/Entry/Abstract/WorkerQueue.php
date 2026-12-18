@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry\Abstract;
 
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
+use Valkyrja\Application\Kernel\QueueChildApplication;
+use Valkyrja\Application\Kernel\QueueValkyrja;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -27,12 +31,24 @@ use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 abstract class WorkerQueue extends App
 {
     /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): QueueApplicationContract
+    {
+        return new QueueValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
+    /**
      * Bootstrap the application once at worker startup.
      *
      * The returned application is frozen after this call — its container must
      * not be written to again. Pass it to handle() for every subsequent job.
      */
-    public static function bootstrap(QueueConfigContract $config): ApplicationContract
+    public static function bootstrap(QueueConfigContract $config): QueueApplicationContract
     {
         $app = static::start(
             config: $config,
@@ -45,14 +61,14 @@ abstract class WorkerQueue extends App
         // Force-resolve services that must live in the parent's frozen map.
         static::bootstrapParentServices($app);
 
-        return $app;
+        return $container->getSingleton(QueueApplicationContract::class);
     }
 
     /**
      * Handle a single job using an isolated child application.
      */
     public static function handle(
-        ApplicationContract $app,
+        QueueApplicationContract $app,
         ContainerData $data,
         JobContract $job,
         ClientContract $client,
@@ -68,9 +84,9 @@ abstract class WorkerQueue extends App
     /**
      * Get a child application for the job.
      */
-    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): ApplicationContract
+    public static function getChildApplication(QueueApplicationContract $app, ContainerContract $container): QueueApplicationContract
     {
-        return new ChildApplication($app, $container);
+        return new QueueChildApplication($app, $container);
     }
 
     /**
@@ -86,9 +102,10 @@ abstract class WorkerQueue extends App
     /**
      * Bootstrap a child container with the job-scoped singletons.
      */
-    public static function bootstrapChildContainer(ApplicationContract $app, ContainerContract $container): void
+    public static function bootstrapChildContainer(QueueApplicationContract $app, ContainerContract $container): void
     {
         $container->setSingleton(ApplicationContract::class, $app);
+        $container->setSingleton(QueueApplicationContract::class, $app);
         $container->setSingleton(ContainerContract::class, $container);
     }
 

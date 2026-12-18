@@ -10,39 +10,36 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Kernel;
+namespace Valkyrja\Tests\Unit\Application\Kernel\Abstract;
 
 use Valkyrja\Application\Data\Config;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Application\Kernel\HttpChildApplication;
+use Valkyrja\Application\Kernel\HttpValkyrja;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\NativeChildContainer;
-use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Container\SingletonFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
- * Test the ChildApplication: own container, all other methods delegate to parent.
+ * Test the shared child application: own container, all other methods delegate to parent.
  */
 final class ChildApplicationTest extends TestCase
 {
-    private Valkyrja $parent;
-    private ChildApplication $child;
+    private HttpValkyrja $parent;
+    private HttpChildApplication $child;
     private NativeChildContainer $childContainer;
 
     protected function setUp(): void
     {
         $config          = new Config();
         $parentContainer = new Container();
-        $this->parent    = new Valkyrja(container: $parentContainer, config: $config);
+        $this->parent    = new HttpValkyrja(container: $parentContainer, config: $config);
 
         $this->childContainer = new NativeChildContainer($parentContainer);
-        $this->child          = new ChildApplication($this->parent, $this->childContainer);
+        $this->child          = new HttpChildApplication($this->parent, $this->childContainer);
     }
 
     // -----------------------------------------------------------------------
@@ -70,8 +67,8 @@ final class ChildApplicationTest extends TestCase
         );
 
         $parentContainer = new Container();
-        $parent          = new Valkyrja(container: $parentContainer, config: $config);
-        $child           = new ChildApplication($parent, new NativeChildContainer($parentContainer));
+        $parent          = new HttpValkyrja(container: $parentContainer, config: $config);
+        $child           = new HttpChildApplication($parent, new NativeChildContainer($parentContainer));
 
         $child->publishProviderCallbacks();
 
@@ -97,44 +94,6 @@ final class ChildApplicationTest extends TestCase
     public function testGetEventProvidersDelegatesToParent(): void
     {
         self::assertSame($this->parent->getEventProviders(), $this->child->getEventProviders());
-    }
-
-    public function testGetCliProvidersDelegatesToParent(): void
-    {
-        self::assertSame($this->parent->getCliProviders(), $this->child->getCliProviders());
-    }
-
-    public function testGetHttpProvidersDelegatesToParent(): void
-    {
-        self::assertSame($this->parent->getHttpProviders(), $this->child->getHttpProviders());
-    }
-
-    public function testGetQueueProvidersDelegatesToParent(): void
-    {
-        $config          = new Config(providers: [new QueueRouteComponentProviderFixture()]);
-        $parentContainer = new Container();
-        $parent          = new Valkyrja(container: $parentContainer, config: $config);
-        $child           = new ChildApplication($parent, new NativeChildContainer($parentContainer));
-
-        $expected = $parent->getQueueProviders();
-
-        // An empty parent would pass against a child that never delegates
-        self::assertNotSame([], $expected);
-        self::assertSame($expected, $child->getQueueProviders());
-    }
-
-    public function testGetGrpcProvidersDelegatesToParent(): void
-    {
-        $parentContainer = new Container();
-        $parent          = new Valkyrja(
-            container: $parentContainer,
-            config: new Config(providers: [new GrpcRouteComponentProviderFixture()])
-        );
-        $child = new ChildApplication($parent, new NativeChildContainer($parentContainer));
-
-        // A non-empty list, so a child that answered on its own would fail this.
-        self::assertSame([GrpcRouteProviderFixture::class], $child->getGrpcProviders());
-        self::assertSame($parent->getGrpcProviders(), $child->getGrpcProviders());
     }
 
     public function testGetDebugModeDelegatesToParent(): void
@@ -179,13 +138,13 @@ final class ChildApplicationTest extends TestCase
     public function testWorksWithChildContainer(): void
     {
         $parentContainer = new Container();
-        $parent          = new Valkyrja(container: $parentContainer, config: new Config());
+        $parent          = new HttpValkyrja(container: $parentContainer, config: new Config());
         $data            = $parentContainer->getData();
         $childContainer  = new ChildContainer($parentContainer, new ContainerData(
             callbacks: $data->callbacks,
             singletons: $data->singletons,
         ));
-        $child = new ChildApplication($parent, $childContainer);
+        $child = new HttpChildApplication($parent, $childContainer);
 
         self::assertSame($childContainer, $child->getContainer());
         self::assertSame($parent->getEnvironment(), $child->getEnvironment());
@@ -200,7 +159,7 @@ final class ChildApplicationTest extends TestCase
     {
         $parentContainer = new Container();
         $child2Container = new NativeChildContainer($parentContainer);
-        $child2          = new ChildApplication($this->parent, $child2Container);
+        $child2          = new HttpChildApplication($this->parent, $child2Container);
 
         self::assertNotSame($this->child->getContainer(), $child2->getContainer());
         self::assertSame($this->child->getEnvironment(), $child2->getEnvironment());
@@ -210,7 +169,7 @@ final class ChildApplicationTest extends TestCase
     {
         $parentContainer = new Container();
         $child2Container = new NativeChildContainer($parentContainer);
-        $child2          = new ChildApplication($this->parent, $child2Container);
+        $child2          = new HttpChildApplication($this->parent, $child2Container);
 
         $instance = new SingletonFixture();
         $this->child->getContainer()->setSingleton(SingletonFixture::class, $instance);

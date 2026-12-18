@@ -14,7 +14,8 @@ namespace Valkyrja\Tests\Unit\Grpc\Routing\Provider;
 
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
+use Valkyrja\Application\Kernel\GrpcValkyrja;
 use Valkyrja\Attribute\Collector\Collector;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareServiceProvider;
@@ -85,7 +86,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishRouter(): void
     {
         $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture());
-        $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: true));
+        $protocolApplication = $this->application(debugMode: true);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(GrpcApplicationContract::class, $protocolApplication);
 
         GrpcMiddlewareServiceProvider::publishCallReceivedHandler($this->container);
         GrpcMiddlewareServiceProvider::publishRouteMatchedHandler($this->container);
@@ -106,7 +109,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishRouteCollectionScansInDebugMode(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: true));
+        $protocolApplication = $this->application(debugMode: true);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(GrpcApplicationContract::class, $protocolApplication);
 
         GrpcRoutingServiceProvider::publishAttributeRouteCollector($this->container);
 
@@ -123,7 +128,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishRouteCollectionLoadsTheCacheOutsideDebugMode(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application());
+        $protocolApplication = $this->application();
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(GrpcApplicationContract::class, $protocolApplication);
 
         $cached = new RouteCollection();
         $cached->add(...new GrpcRouteProviderWithRoutesFixture()->getRoutes());
@@ -142,7 +149,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishData(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: true));
+        $protocolApplication = $this->application(debugMode: true);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(GrpcApplicationContract::class, $protocolApplication);
 
         GrpcRoutingServiceProvider::publishAttributeRouteCollector($this->container);
 
@@ -159,7 +168,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishDataWithNoProviders(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: true, withGrpc: false));
+        $protocolApplication = $this->application(debugMode: true, withGrpc: false);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(GrpcApplicationContract::class, $protocolApplication);
 
         $this->container->setSingleton(RouteCollectionContract::class, new RouteCollection());
 
@@ -168,9 +179,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertSame([], $this->container->getSingleton(GrpcRoutingData::class)->routes);
     }
 
-    private function application(bool $debugMode = false, bool $withGrpc = true): ApplicationContract
+    private function application(bool $debugMode = false, bool $withGrpc = true): GrpcApplicationContract
     {
-        return new Valkyrja(
+        return new GrpcValkyrja(
             container: $this->container,
             config: new GrpcConfigFixture(
                 debugMode: $debugMode,

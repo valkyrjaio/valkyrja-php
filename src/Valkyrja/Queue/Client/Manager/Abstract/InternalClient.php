@@ -15,7 +15,7 @@ namespace Valkyrja\Queue\Client\Manager\Abstract;
 use Override;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Entry\Abstract\InternalQueue;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Queue\Client\Manager\Contract\InternalClientContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
@@ -23,7 +23,7 @@ use Valkyrja\Queue\Message\Job\Contract\JobContract;
 
 abstract class InternalClient extends Client implements InternalClientContract
 {
-    protected ApplicationContract|null $application = null;
+    protected QueueApplicationContract|null $application = null;
 
     protected ContainerData|null $data = null;
 

@@ -15,6 +15,11 @@ namespace Valkyrja\Tests\Unit\Http\Message\Provider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Provider\Contract\CliComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\GrpcComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Message\Provider\HttpMessageServiceProvider;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -102,6 +107,54 @@ final class ComponentProviderTest extends TestCase
         ));
     }
 
+    /**
+     * Get the cli route providers of a component provider, which are none when it serves no cli routes.
+     *
+     * @return object[]
+     */
+    private static function getCliProvidersOf(ComponentProviderContract $provider): array
+    {
+        return $provider instanceof CliComponentProviderContract
+            ? $provider->getCliProviders(self::createStub(ApplicationContract::class))
+            : [];
+    }
+
+    /**
+     * Get the http route providers of a component provider, which are none when it serves no http routes.
+     *
+     * @return object[]
+     */
+    private static function getHttpProvidersOf(ComponentProviderContract $provider): array
+    {
+        return $provider instanceof HttpComponentProviderContract
+            ? $provider->getHttpProviders(self::createStub(ApplicationContract::class))
+            : [];
+    }
+
+    /**
+     * Get the queue route providers of a component provider, which are none when it serves no queue routes.
+     *
+     * @return object[]
+     */
+    private static function getQueueProvidersOf(ComponentProviderContract $provider): array
+    {
+        return $provider instanceof QueueComponentProviderContract
+            ? $provider->getQueueProviders(self::createStub(ApplicationContract::class))
+            : [];
+    }
+
+    /**
+     * Get the gRPC route providers of a component provider, which are none when it serves no gRPC routes.
+     *
+     * @return object[]
+     */
+    private static function getGrpcProvidersOf(ComponentProviderContract $provider): array
+    {
+        return $provider instanceof GrpcComponentProviderContract
+            ? $provider->getGrpcProviders(self::createStub(ApplicationContract::class))
+            : [];
+    }
+
     public function testGetComponentProviders(): void
     {
         $app = self::createStub(ApplicationContract::class);
@@ -121,34 +174,6 @@ final class ComponentProviderTest extends TestCase
         $app = self::createStub(ApplicationContract::class);
 
         self::assertEmpty(new HttpMessageComponentProvider()->getEventProviders($app));
-    }
-
-    public function testGetCliProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new HttpMessageComponentProvider()->getCliProviders($app));
-    }
-
-    public function testGetHttpProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new HttpMessageComponentProvider()->getHttpProviders($app));
-    }
-
-    public function testGetQueueProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new HttpMessageComponentProvider()->getQueueProviders($app));
-    }
-
-    public function testGetGrpcProviders(): void
-    {
-        $app = self::createStub(ApplicationContract::class);
-
-        self::assertEmpty(new HttpMessageComponentProvider()->getGrpcProviders($app));
     }
 
     /**
@@ -191,7 +216,7 @@ final class ComponentProviderTest extends TestCase
     public function testGetCliProvidersVectors(array $case): void
     {
         self::assertVector($case, static fn (): array => self::projectVectorProviders(
-            new HttpMessageComponentProvider()->getCliProviders(self::createStub(ApplicationContract::class))
+            self::getCliProvidersOf(new HttpMessageComponentProvider())
         ));
     }
 
@@ -202,7 +227,7 @@ final class ComponentProviderTest extends TestCase
     public function testGetHttpProvidersVectors(array $case): void
     {
         self::assertVector($case, static fn (): array => self::projectVectorProviders(
-            new HttpMessageComponentProvider()->getHttpProviders(self::createStub(ApplicationContract::class))
+            self::getHttpProvidersOf(new HttpMessageComponentProvider())
         ));
     }
 
@@ -213,7 +238,7 @@ final class ComponentProviderTest extends TestCase
     public function testGetQueueProvidersVectors(array $case): void
     {
         self::assertVector($case, static fn (): array => self::projectVectorProviders(
-            new HttpMessageComponentProvider()->getQueueProviders(self::createStub(ApplicationContract::class))
+            self::getQueueProvidersOf(new HttpMessageComponentProvider())
         ));
     }
 
@@ -224,7 +249,17 @@ final class ComponentProviderTest extends TestCase
     public function testGetGrpcProvidersVectors(array $case): void
     {
         self::assertVector($case, static fn (): array => self::projectVectorProviders(
-            new HttpMessageComponentProvider()->getGrpcProviders(self::createStub(ApplicationContract::class))
+            self::getGrpcProvidersOf(new HttpMessageComponentProvider())
         ));
+    }
+
+    public function testImplementsNoUnservedProtocolContract(): void
+    {
+        $provider = new HttpMessageComponentProvider();
+
+        self::assertNotInstanceOf(CliComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(HttpComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(QueueComponentProviderContract::class, $provider);
+        self::assertNotInstanceOf(GrpcComponentProviderContract::class, $provider);
     }
 }

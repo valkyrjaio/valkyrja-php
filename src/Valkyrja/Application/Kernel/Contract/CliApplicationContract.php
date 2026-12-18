@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Kernel\Contract;
 
-use Override;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 
 interface CliApplicationContract extends ApplicationContract
@@ -22,6 +21,5 @@ interface CliApplicationContract extends ApplicationContract
      *
      * @return CliRouteProviderContract[]
      */
-    #[Override]
     public function getCliProviders(): array;
 }

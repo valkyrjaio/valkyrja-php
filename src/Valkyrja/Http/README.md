@@ -117,15 +117,16 @@ pre-built route from `getRoutes()`. Choose by how the route is written:
   when a route has no controller class, or when another system generates the
   routes.
 
-A component provider returns the route providers from its `getHttpProviders()`
-method:
+A component provider that implements
+`Valkyrja\Application\Provider\Contract\HttpComponentProviderContract` returns
+the route providers from its `getHttpProviders()` method:
 
 ```php
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Provider\Contract\HttpComponentProviderContract;
 
-class AppComponentProvider implements ComponentProviderContract
+class AppComponentProvider implements HttpComponentProviderContract
 {
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
@@ -146,30 +147,9 @@ class AppComponentProvider implements ComponentProviderContract
     }
 
     #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    #[Override]
     public function getHttpProviders(ApplicationContract $app): array
     {
         return [new UserRouteProvider()];
-    }
-
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
     }
 }
 ```
@@ -648,8 +628,6 @@ fresh on every request from the route providers. When `debugMode` is `false`,
 the collection loads from the `HttpRoutingData` singleton. A generated data
 class under `dataPath` provides that singleton in production; without one, the
 default publisher builds the data from the route providers at boot.
-
-The `http:list` CLI command prints every registered route.
 
 ### URL generation
 

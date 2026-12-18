@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Unit\Application\Entry\FrankenPhp;
 
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Tests\Fixtures\Application\Entry\FrankenPhp\FrankenPhpHttpFixture;
@@ -32,7 +32,7 @@ final class FrankenPhpHttpTest extends TestCase
         $container = self::createStub(ContainerContract::class);
         $container->method('getData')->willReturn(new ContainerData());
 
-        $app = self::createStub(ApplicationContract::class);
+        $app = self::createStub(HttpApplicationContract::class);
         $app->method('getContainer')->willReturn($container);
 
         FrankenPhpHttpFixture::$app = $app;

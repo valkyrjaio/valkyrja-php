@@ -85,15 +85,18 @@ file lookups behave consistently regardless of where the PHP process was invoked
 from.
 
 **3. Application instantiation.** A new container is created. The container,
-along with your configuration object, is passed to a new
-`Valkyrja\Application\Kernel\Valkyrja` instance. This instance is the
-application — it holds the container, exposes the configuration, and coordinates
-component loading.
+along with your configuration object, is passed to a new protocol
+application. Each entry builds the application of its own protocol:
+`Valkyrja\Application\Kernel\HttpValkyrja` for HTTP,
+`Valkyrja\Application\Kernel\CliValkyrja` for the CLI, and the same pattern
+for gRPC and the queue. This instance is the application — it holds the
+container, exposes the configuration, and coordinates component loading.
 
 Several core singletons are immediately registered into the container:
 `Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. If a `CliConfig` is in use, its embedded
-`HttpConfig` is also registered.
+and the application itself. The application registers under
+`ApplicationContract` and under the contract of its protocol, such as
+`HttpApplicationContract`.
 
 ## Loading Components
 
@@ -105,9 +108,11 @@ container.
 When `debugMode` is `true` (or no data cache exists), the application iterates
 through the component providers listed in your configuration's `providers`
 array. Each component provider is asked for its container service providers,
-which are registered into the container's deferred service map. Routes and
-events are loaded the same way via `getHttpProviders()`, `getCliProviders()`,
-`getQueueProviders()`, and `getEventProviders()`.
+which are registered into the container's deferred service map. Events are
+loaded the same way via `getEventProviders()`. Routes load through the reader
+of the protocol application, such as `getHttpProviders()`, which reads only the
+component providers that implement the component provider contract of that
+protocol.
 
 No services are instantiated at this stage — the container only builds a map of
 what exists and how to create it. Services are resolved lazily, on first access.
@@ -247,14 +252,14 @@ this snapshot to each child costs nothing until the child writes to it.
 **Phase 2 — Handle (once per request, inside the worker loop)**
 
 For every incoming request, `handle()` creates a fresh `ChildContainer` and
-`ChildApplication`. Both inherit from the frozen parent — reads fall through to
+`HttpChildApplication`. Both inherit from the frozen parent — reads fall through to
 the parent transparently — but all writes stay local to the child. When the
 request ends the child is discarded and the parent is unmodified.
 
 ```
 handle(app, data, request)
   ├── new ChildContainer(parent, data)
-  ├── new ChildApplication(parent, childContainer)
+  ├── new HttpChildApplication(parent, childContainer)
   ├── Register request-scoped singletons on child
   └── Dispatch request → (same seven-stage pipeline as Http)
 ```
@@ -379,7 +384,7 @@ Worker process starts
                                 └── [request loop]
                                       └── handle(app, data, request)
                                             ├── new ChildContainer(parent, data)
-                                            ├── new ChildApplication(parent, childContainer)
+                                            ├── new HttpChildApplication(parent, childContainer)
                                             ├── Register request-scoped singletons on child
                                             └── Dispatch request  ← same seven-stage pipeline
                                                   └── Child discarded → loop repeats
@@ -471,7 +476,7 @@ flowchart TD
     H --> I(["Parent frozen — request loop begins"])
     I --> J[Runtime delivers request]
     J --> K["handle(app, data, request)"]
-    K --> L["new ChildContainer(parent, data)\nnew ChildApplication(app, container)"]
+    K --> L["new ChildContainer(parent, data)\nnew HttpChildApplication(app, container)"]
     L --> M["Register request-scoped singletons\non child container"]
     M --> N[Stage 1 - RequestReceived]
     N -->|"cache hit / short-circuit"| S[Stage 6 - SendingResponse]

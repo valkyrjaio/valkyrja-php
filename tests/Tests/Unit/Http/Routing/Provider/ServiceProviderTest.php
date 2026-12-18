@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Routing\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\HttpApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -96,7 +97,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishCollectionWithCustomDataProvided(): void
     {
-        $this->container->setSingleton(ApplicationContract::class, $application = self::createStub(ApplicationContract::class));
+        $protocolApplication = $application = self::createStub(HttpApplicationContract::class);
+        $this->container->setSingleton(ApplicationContract::class, $protocolApplication);
+        $this->container->setSingleton(HttpApplicationContract::class, $protocolApplication);
         $this->container->setSingleton(HttpRoutingData::class, new HttpRoutingData());
         $application->method('getDebugMode')->willReturn(false);
 
@@ -125,7 +128,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
             ],
         );
 
-        $container->setSingleton(ApplicationContract::class, $application = self::createStub(ApplicationContract::class));
+        $protocolApplication = $application = self::createStub(HttpApplicationContract::class);
+
+        $container->setSingleton(ApplicationContract::class, $protocolApplication);
+
+        $container->setSingleton(HttpApplicationContract::class, $protocolApplication);
         $container->setSingleton(RouteCollectorContract::class, self::createStub(RouteCollectorContract::class));
         $container->setSingleton(HttpRoutingData::class, $data);
         $application->method('getDebugMode')->willReturn(false);
@@ -148,7 +155,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $container = $this->container;
 
-        $container->setSingleton(ApplicationContract::class, $application = $this->createMock(ApplicationContract::class));
+        $protocolApplication = $application = $this->createMock(HttpApplicationContract::class);
+
+        $container->setSingleton(ApplicationContract::class, $protocolApplication);
+
+        $container->setSingleton(HttpApplicationContract::class, $protocolApplication);
         $container->setSingleton(RouteCollectorContract::class, $collector = $this->createMock(RouteCollectorContract::class));
         $container->setSingleton(ProcessorContract::class, $processor = $this->createMock(ProcessorContract::class));
         $application->method('getDebugMode')->willReturn(false);
@@ -182,7 +193,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $container = $this->container;
 
-        $container->setSingleton(ApplicationContract::class, $application = $this->createMock(ApplicationContract::class));
+        $protocolApplication = $application = $this->createMock(HttpApplicationContract::class);
+
+        $container->setSingleton(ApplicationContract::class, $protocolApplication);
+
+        $container->setSingleton(HttpApplicationContract::class, $protocolApplication);
         $container->setSingleton(RouteCollectorContract::class, $collector = $this->createMock(RouteCollectorContract::class));
         $container->setSingleton(ProcessorContract::class, $processor = $this->createMock(ProcessorContract::class));
         $application->method('getDebugMode')->willReturn(true);
@@ -216,7 +231,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $container = $this->container;
 
-        $container->setSingleton(ApplicationContract::class, $application = $this->createMock(ApplicationContract::class));
+        $protocolApplication = $application = $this->createMock(HttpApplicationContract::class);
+
+        $container->setSingleton(ApplicationContract::class, $protocolApplication);
+
+        $container->setSingleton(HttpApplicationContract::class, $protocolApplication);
         $container->setSingleton(RouteCollectorContract::class, $collector = $this->createMock(RouteCollectorContract::class));
         $container->setSingleton(ProcessorContract::class, $processor = $this->createMock(ProcessorContract::class));
         $application->method('getDebugMode')->willReturn(true);

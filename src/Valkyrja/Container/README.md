@@ -676,26 +676,6 @@ class AppComponentProvider implements ComponentProviderContract
     {
         return [];
     }
-
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public function getGrpcProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
 }
 ```
 

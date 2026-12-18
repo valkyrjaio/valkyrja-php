@@ -15,7 +15,7 @@ namespace Valkyrja\Application\Data;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Cli\Middleware\Contract\InputReceivedMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\ProcessExitingMiddlewareContract;
@@ -66,7 +66,7 @@ class CliConfig implements CliConfigContract
         public readonly string $applicationName = 'valkyrja',
         public readonly string $defaultCommandName = CommandName::LIST,
         public readonly array $providers = [
-            new CliWithHttpApplicationComponentProvider(),
+            new CliApplicationComponentProvider(),
         ],
         public readonly array $callbacks = [],
         public readonly array $inputReceivedMiddleware = [

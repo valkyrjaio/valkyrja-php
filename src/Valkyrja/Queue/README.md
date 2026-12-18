@@ -92,9 +92,10 @@ application extends it to return its own route providers:
 ```php
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Provider\Contract\QueueComponentProviderContract;
 use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
 
-final class AppQueueComponentProvider extends QueueApplicationComponentProvider
+final class AppQueueComponentProvider extends QueueApplicationComponentProvider implements QueueComponentProviderContract
 {
     #[Override]
     public function getQueueProviders(ApplicationContract $app): array
@@ -699,8 +700,9 @@ gathers them from the classes an application names, and
 `Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract` is how an
 application names those classes and contributes routes in code.
 
-A component provider returns its queue route providers from its
-`getQueueProviders()` method.
+A component provider that implements
+`Valkyrja\Application\Provider\Contract\QueueComponentProviderContract` returns
+its queue route providers from its `getQueueProviders()` method.
 
 A controller declares a route with `Valkyrja\Queue\Routing\Attribute\Route`
 on a method. The attribute takes the job name, a description, the handler, and

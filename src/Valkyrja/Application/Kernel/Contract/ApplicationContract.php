@@ -13,13 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Application\Kernel\Contract;
 
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
-use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Event\Provider\Contract\ListenerProviderContract;
-use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
-use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
-use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 interface ApplicationContract
 {
@@ -53,34 +49,6 @@ interface ApplicationContract
      * @return ListenerProviderContract[]
      */
     public function getEventProviders(): array;
-
-    /**
-     * Get all the registered components' cli providers.
-     *
-     * @return CliRouteProviderContract[]
-     */
-    public function getCliProviders(): array;
-
-    /**
-     * Get all the registered components' http providers.
-     *
-     * @return HttpRouteProviderContract[]
-     */
-    public function getHttpProviders(): array;
-
-    /**
-     * Get all the registered components' queue providers.
-     *
-     * @return QueueRouteProviderContract[]
-     */
-    public function getQueueProviders(): array;
-
-    /**
-     * Get all the registered components' gRPC providers.
-     *
-     * @return GrpcRouteProviderContract[]
-     */
-    public function getGrpcProviders(): array;
 
     /**
      * Whether the application is running in debug mode or not.

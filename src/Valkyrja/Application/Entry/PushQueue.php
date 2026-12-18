@@ -13,8 +13,13 @@ declare(strict_types=1);
 namespace Valkyrja\Application\Entry;
 
 use JsonException;
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Application\Kernel\Contract\QueueApplicationContract;
+use Valkyrja\Application\Kernel\QueueValkyrja;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -27,6 +32,18 @@ use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 
 class PushQueue extends App
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): QueueApplicationContract
+    {
+        return new QueueValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
     /**
      * Handle one pushed job and send the settlement status.
      */

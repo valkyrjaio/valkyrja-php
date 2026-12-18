@@ -12,15 +12,32 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry;
 
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Contract\GrpcApplicationContract;
+use Valkyrja\Application\Kernel\GrpcValkyrja;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Server\Handler\Contract\ServiceHandlerContract;
 
 class Grpc extends App
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function getApplication(ContainerContract $container, ConfigContract $config): GrpcApplicationContract
+    {
+        return new GrpcValkyrja(
+            container: $container,
+            config: $config,
+        );
+    }
+
     /**
      * Bootstrap the application from the given gRPC configuration.
      */

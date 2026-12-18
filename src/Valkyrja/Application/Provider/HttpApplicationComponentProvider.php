@@ -17,7 +17,6 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
-use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Log\Provider\LogComponentProvider;
@@ -36,7 +35,6 @@ class HttpApplicationComponentProvider implements ComponentProviderContract
             new HttpMessageComponentProvider(),
             new HttpMiddlewareComponentProvider(),
             new HttpRoutingComponentProvider(),
-            new HttpRoutingCliComponentProvider(),
             new HttpServerComponentProvider(),
             new LogComponentProvider(),
             new ViewComponentProvider(),
@@ -57,42 +55,6 @@ class HttpApplicationComponentProvider implements ComponentProviderContract
      */
     #[Override]
     public function getEventProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getGrpcProviders(ApplicationContract $app): array
     {
         return [];
     }
