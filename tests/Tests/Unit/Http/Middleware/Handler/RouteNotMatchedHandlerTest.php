@@ -12,16 +12,34 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Handler\RouteNotMatchedHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteNotMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the route not matched handler.
  */
 final class RouteNotMatchedHandlerTest extends HandlerTestCase
 {
+    use MiddlewareHandlerVectorTrait;
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteNotMatchedVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.middleware.handler.route-not-matched-handler.route-not-matched');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +120,30 @@ final class RouteNotMatchedHandlerTest extends HandlerTestCase
         self::assertSame(0, RouteNotMatchedMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, RouteNotMatchedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->response, $routeNotMatched);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRouteNotMatchedVectors')]
+    public function testRouteNotMatchedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{middleware: list<string>, added: list<list<string>>} $input */
+            $recorder = new MiddlewareRunRecorderFixture();
+            $handler  = new RouteNotMatchedHandler(self::createVectorMiddlewareContainer($recorder), ...self::vectorMiddlewareClasses($input['middleware']));
+
+            foreach ($input['added'] as $added) {
+                $handler->add(...self::vectorMiddlewareClasses($added));
+            }
+
+            $response = new Response();
+            $result   = $handler->routeNotMatched(new ServerRequest(), $response);
+
+            return [
+                'ran'            => $recorder->ran,
+                'shortCircuited' => $result !== $response,
+            ];
+        });
     }
 }

@@ -12,16 +12,35 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Handler\RouteDispatchedHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the route dispatched handler.
  */
 final class RouteDispatchedHandlerTest extends HandlerTestCase
 {
+    use MiddlewareHandlerVectorTrait;
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteDispatchedVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.middleware.handler.route-dispatched-handler.route-dispatched');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +121,30 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
         self::assertSame(0, RouteDispatchedMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, RouteDispatchedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->response, $dispatched);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRouteDispatchedVectors')]
+    public function testRouteDispatchedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{middleware: list<string>, added: list<list<string>>} $input */
+            $recorder = new MiddlewareRunRecorderFixture();
+            $handler  = new RouteDispatchedHandler(self::createVectorMiddlewareContainer($recorder), ...self::vectorMiddlewareClasses($input['middleware']));
+
+            foreach ($input['added'] as $added) {
+                $handler->add(...self::vectorMiddlewareClasses($added));
+            }
+
+            $response = new Response();
+            $result   = $handler->routeDispatched(new ServerRequest(), $response, new Route('/', 'name', handler: static fn (): Response => new Response()));
+
+            return [
+                'ran'            => $recorder->ran,
+                'shortCircuited' => $result !== $response,
+            ];
+        });
     }
 }
