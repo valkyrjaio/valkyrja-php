@@ -123,7 +123,7 @@ class RoadRunnerHttp extends WorkerHttp
             stream: $stream,
         );
 
-        // RoadRunner parses a form unless http.raw_body is on, and sends the result as JSON in place of the raw body.
+        // RoadRunner sends a form it parsed as JSON in place of the raw body. http.raw_body keeps a urlencoded body raw.
         if ($parsedBody !== null) {
             return $request->withParsedBody(ParsedBodyParamCollection::fromArray($parsedBody));
         }
