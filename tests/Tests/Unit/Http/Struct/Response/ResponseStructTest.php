@@ -45,21 +45,26 @@ final class ResponseStructTest extends TestCase
     /**
      * Map the struct fixture of a vector to the enum that declares the same fields.
      *
-     * @throws JsonException
-     *
      * @return class-string<ResponseStructContract>
      */
     private static function vectorStruct(string $fixture): string
     {
-        $enum = match (basename($fixture)) {
+        return match (basename($fixture)) {
             'response-struct.json'         => ResponseStructEnum::class,
             'renamed-response-struct.json' => RenamedResponseStructEnum::class,
             default                        => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
+    }
 
-        StructVectorFixture::checkResponseStruct($fixture, $enum);
+    /**
+     * @throws JsonException
+     */
+    public function testEnumsMatchTheVectorStructFixtures(): void
+    {
+        StructVectorFixture::checkResponseStruct(StructVectorFixture::fixturePath('response-struct.json'), ResponseStructEnum::class);
+        StructVectorFixture::checkResponseStruct(StructVectorFixture::fixturePath('renamed-response-struct.json'), RenamedResponseStructEnum::class);
 
-        return $enum;
+        $this->addToAssertionCount(2);
     }
 
     public function testContract(): void

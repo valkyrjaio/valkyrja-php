@@ -16,13 +16,15 @@ use BackedEnum;
 use JsonException;
 use LogicException;
 use UnitEnum;
-use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Validation\Rule\Contract\RuleContract;
 
 use function array_map;
 use function array_values;
 use function file_get_contents;
+use function getenv;
 use function json_decode;
 use function json_encode;
 use function lcfirst;
@@ -38,6 +40,14 @@ use const JSON_THROW_ON_ERROR;
  */
 final class StructVectorFixture
 {
+    /**
+     * Get the path of a struct fixture in the architecture checkout that the vectors come from.
+     */
+    public static function fixturePath(string $name): string
+    {
+        return getenv(VectorLoaderFixture::PATH_VARIABLE) . "/component/http/fixtures/struct/$name";
+    }
+
     /**
      * Check that a response struct enum writes each fixture field under its output name.
      *
@@ -59,17 +69,18 @@ final class StructVectorFixture
     /**
      * Check that a request struct enum declares each fixture field with the fixture's rules.
      *
-     * @param class-string<RequestStructContract> $enum The enum
+     * @param class-string<RequestStructContract> $enum    The enum
+     * @param ServerRequestContract               $request A request of the type the enum reads
      *
      * @throws JsonException
      */
-    public static function checkRequestStruct(string $fixture, string $enum): void
+    public static function checkRequestStruct(string $fixture, string $enum, ServerRequestContract $request): void
     {
         self::check($fixture, $enum, 'fields', array_map(static fn ($case): string => $case->name, $enum::cases()));
 
         $rules = array_map(
             static fn (array $fieldRules): array => array_values(array_map(self::ruleName(...), $fieldRules)),
-            $enum::getValidationRules(new ServerRequest())
+            $enum::getValidationRules($request)
         );
 
         self::check($fixture, $enum, 'rules', $rules);
