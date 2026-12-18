@@ -1853,3 +1853,17 @@ The `throwable` edges show non-debug dispatch. In debug mode the
 `RequestHandler` rethrows the caught throwable, so the `ThrowableCaught`,
 `SendingResponse`, and `ResponseSent` stages never run on that path. See
 [SendingResponse](#sendingresponse).
+
+`RequestHandlerContract` runs this pipeline in four methods:
+
+| Method      | Runs                                                                          |
+| :---------- | :---------------------------------------------------------------------------- |
+| `handle`    | the stages up to `ThrowableCaught`, and returns the response                  |
+| `send`      | the `SendingResponse` stage, writes the response, and returns the written one |
+| `terminate` | the `ResponseSent` stage                                                      |
+| `run`       | `handle`, then `send`, then `terminate` with the response that `send` returns |
+
+`send` writes the response through the PHP SAPI. A worker entry that writes
+through its own server does not call `send`. `OpenSwooleHttp` and
+`RoadRunnerHttp` call `handle`, run the `SendingResponse` handler from the
+container, and give that response to `terminate` and to the runtime.

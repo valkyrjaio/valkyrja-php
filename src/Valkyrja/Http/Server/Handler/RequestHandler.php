@@ -88,14 +88,20 @@ class RequestHandler implements RequestHandlerContract
      * @inheritDoc
      */
     #[Override]
-    public function send(ResponseContract $response): static
+    public function send(ServerRequestContract $request, ResponseContract $response): ResponseContract
     {
+        // Dispatch the sending response middleware
+        $response = $this->sendingResponseHandler->sendingResponse($request, $response);
+
+        // Set the returned response in the container
+        $this->container->setSingleton(ResponseContract::class, $response);
+
         $response->send();
 
         $this->finishSession();
         $this->finishRequest();
 
-        return $this;
+        return $response;
     }
 
     /**
@@ -116,17 +122,8 @@ class RequestHandler implements RequestHandlerContract
     #[Override]
     public function run(ServerRequestContract $request): void
     {
-        // Handle the request, dispatch the after request middleware
-        $response = $this->handle($request);
-        // Dispatch the sending middleware
-        $response = $this->sendingResponseHandler->sendingResponse($request, $response);
+        $response = $this->send($request, $this->handle($request));
 
-        // Set the returned response in the container
-        $this->container->setSingleton(ResponseContract::class, $response);
-
-        // Send the response
-        $this->send($response);
-        // Terminate the application
         $this->terminate($request, $response);
     }
 

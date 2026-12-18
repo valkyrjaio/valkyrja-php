@@ -21,6 +21,7 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Dispatcher\Router;
@@ -528,5 +529,94 @@ final class RequestHandlerTest extends TestCase
         ob_start();
         $requestHandler->run($request);
         ob_get_clean();
+    }
+
+    /**
+     * @throws MockObjectException
+     */
+    public function testSendRunsTheSendingResponseStage(): void
+    {
+        $request = new ServerRequest();
+
+        $handledResponse = $this->createMock(ResponseContract::class);
+        $handledResponse
+            ->expects($this->never())
+            ->method('send');
+
+        $sendingResponse = $this->createMock(ResponseContract::class);
+        $sendingResponse
+            ->expects($this->once())
+            ->method('send');
+
+        $sendingResponseHandler = $this->createMock(SendingResponseHandlerContract::class);
+        $sendingResponseHandler
+            ->expects($this->once())
+            ->method('sendingResponse')
+            ->with($request, $handledResponse)
+            ->willReturn($sendingResponse);
+
+        $container = new Container();
+
+        $requestHandler = new RequestHandler(
+            container: $container,
+            sendingResponseHandler: $sendingResponseHandler,
+        );
+
+        $sentResponse = $requestHandler->send($request, $handledResponse);
+
+        self::assertSame($sendingResponse, $sentResponse);
+        self::assertSame($sendingResponse, $container->get(ResponseContract::class));
+    }
+
+    /**
+     * @throws MockObjectException
+     * @throws Throwable
+     */
+    public function testRunTerminatesWithTheSentResponse(): void
+    {
+        $request = new ServerRequest();
+
+        $handledResponse = $this->createMock(ResponseContract::class);
+        $handledResponse
+            ->expects($this->never())
+            ->method('send');
+
+        $sendingResponse = $this->createMock(ResponseContract::class);
+        $sendingResponse
+            ->expects($this->once())
+            ->method('send');
+
+        $router = $this->createMock(Router::class);
+        $router
+            ->expects($this->once())
+            ->method('dispatch')
+            ->with($request)
+            ->willReturn($handledResponse);
+
+        $sendingResponseHandler = $this->createMock(SendingResponseHandlerContract::class);
+        $sendingResponseHandler
+            ->expects($this->once())
+            ->method('sendingResponse')
+            ->with($request, $handledResponse)
+            ->willReturn($sendingResponse);
+
+        $responseSentHandler = $this->createMock(ResponseSentHandlerContract::class);
+        $responseSentHandler
+            ->expects($this->once())
+            ->method('responseSent')
+            ->with($request, $sendingResponse);
+
+        $container = new Container();
+
+        $requestHandler = new RequestHandler(
+            container: $container,
+            router: $router,
+            sendingResponseHandler: $sendingResponseHandler,
+            responseSentHandler: $responseSentHandler,
+        );
+
+        $requestHandler->run($request);
+
+        self::assertSame($sendingResponse, $container->get(ResponseContract::class));
     }
 }

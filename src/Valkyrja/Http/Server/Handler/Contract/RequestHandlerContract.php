@@ -25,15 +25,18 @@ interface RequestHandlerContract
     public function handle(ServerRequestContract $request): ResponseContract;
 
     /**
-     * Send the response.
+     * Send the response, and return the response that is sent.
+     *
+     * @param ServerRequestContract $request  The request
+     * @param ResponseContract      $response The response produced by `handle()`
      */
-    public function send(ResponseContract $response): static;
+    public function send(ServerRequestContract $request, ResponseContract $response): ResponseContract;
 
     /**
      * Terminate the kernel request.
      *
      * @param ServerRequestContract $request  The request
-     * @param ResponseContract      $response The response
+     * @param ResponseContract      $response The response that was sent
      */
     public function terminate(ServerRequestContract $request, ResponseContract $response): void;
 
