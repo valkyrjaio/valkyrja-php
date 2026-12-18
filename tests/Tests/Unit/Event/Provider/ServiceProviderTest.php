@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Event\Provider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\MockObject\Exception;
+use ReflectionClass;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Event\Collection\Contract\ListenerCollectionContract;
@@ -27,6 +29,13 @@ use Valkyrja\Event\Dispatcher\EventDispatcher;
 use Valkyrja\Event\Provider\EventServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+
+use function array_keys;
+use function array_map;
+use function in_array;
+use function is_array;
 
 /**
  * Test the ServiceProvider.
@@ -34,8 +43,18 @@ use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
 #[RunTestsInSeparateProcesses]
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
+    use VectorTrait;
+
     /** @inheritDoc */
     protected static string $provider = EventServiceProvider::class;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishersVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.provider.event-service-provider.publishers');
+    }
 
     public function testExpectedPublishers(): void
     {
@@ -240,5 +259,21 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertNotContains(ListenerProviderFixture::class, $collection->getEvents());
         self::assertFalse($collection->hasListenerById('listener-from-provider-name'));
         self::assertFalse($collection->hasListenersForEventById(ListenerProviderFixture::class));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishersVectors')]
+    public function testPublishersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): bool => in_array(
+            is_array($input) ? ($input['key'] ?? null) : null,
+            array_map(
+                static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+                array_keys(new EventServiceProvider()->publishers())
+            ),
+            true
+        ));
     }
 }

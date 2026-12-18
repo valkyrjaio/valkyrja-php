@@ -12,10 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Event\Dispatcher;
 
+use Closure;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Throwable\Exception\ContainerInvalidReferenceException;
 use Valkyrja\Event\Collection\ListenerCollection;
+use Valkyrja\Event\Contract\DispatchCollectableEventContract;
 use Valkyrja\Event\Data\Listener;
 use Valkyrja\Event\Dispatcher\EventDispatcher;
 use Valkyrja\Event\Throwable\Exception\EventInvalidEventException;
@@ -23,13 +26,23 @@ use Valkyrja\Tests\Fixtures\Event\ArgumentsCapableEventFixture;
 use Valkyrja\Tests\Fixtures\Event\DispatchCollectableEventFixture;
 use Valkyrja\Tests\Fixtures\Event\EventFixture;
 use Valkyrja\Tests\Fixtures\Event\StoppableEventFixture;
+use Valkyrja\Tests\Fixtures\Event\Vector\EventVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_all;
+use function array_key_exists;
+use function array_values;
+use function is_array;
 
 /**
  * Test the Dispatcher service.
  */
 final class DispatcherTest extends TestCase
 {
+    use VectorTrait;
+
     protected static bool $dispatched = false;
 
     /**
@@ -40,6 +53,54 @@ final class DispatcherTest extends TestCase
         self::$dispatched = true;
 
         return 'test';
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchIfHasListenersVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch-if-has-listeners');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchByIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch-by-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchByIdIfHasListenersVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch-by-id-if-has-listeners');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchListenersVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch-listeners');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchListenerVectors(): array
+    {
+        return VectorLoaderFixture::provide('event.dispatcher.event-dispatcher.dispatch-listener');
     }
 
     /**
@@ -55,6 +116,129 @@ final class DispatcherTest extends TestCase
         $container->bind(StoppableEventFixture::class, static fn (): StoppableEventFixture => new StoppableEventFixture());
 
         return $container;
+    }
+
+    /**
+     * Dispatch the event the input names with a dispatcher that holds the input's listeners, and project the result.
+     *
+     * @param Closure(EventDispatcher, object, list<Listener>): object $call         The dispatch to make
+     * @param bool                                                     $withReceived Whether to project what each handler received
+     *
+     * @return array<string, mixed>
+     */
+    private static function runDispatchVector(mixed $input, Closure $call, bool $withReceived = false): array
+    {
+        $input     = is_array($input) ? $input : [];
+        $container = new Container();
+        $received  = [];
+        $listeners = self::vectorListeners($input['listeners'] ?? [], $received);
+        $given     = self::vectorListeners($input['given'] ?? [], $received);
+        $event     = EventVectorFixture::makeEvent($input['event'] ?? null);
+
+        $result = $call(new EventDispatcher(self::vectorCollection($listeners), $container), $event, $given);
+
+        $projected = [
+            'sameEvent'  => $result === $event,
+            'dispatches' => self::vectorDispatches($result),
+        ];
+
+        if ($withReceived) {
+            $projected['receivedEvent']     = $received !== [] && array_all($received, static fn (array $call): bool => $call['event'] === $event);
+            $projected['receivedContainer'] = $received !== [] && array_all($received, static fn (array $call): bool => $call['container'] === $container);
+        }
+
+        return $projected;
+    }
+
+    /**
+     * Dispatch the event id the input names, with a container that binds the input's bindings, and project the result.
+     *
+     * With no "bindings" key, the container binds the event id to a new event of that id.
+     *
+     * @param Closure(EventDispatcher, class-string): object $call The dispatch to make
+     *
+     * @return array{eventId: string, returnsTheResolvedEvent: bool, dispatches: list<mixed>|null}
+     */
+    private static function runDispatchByIdVector(mixed $input, Closure $call): array
+    {
+        $input     = is_array($input) ? $input : [];
+        $container = new Container();
+        $received  = [];
+        $listeners = self::vectorListeners($input['listeners'] ?? [], $received);
+        $eventId   = $input['eventId'] ?? null;
+        $bindings  = array_key_exists('bindings', $input) ? $input['bindings'] : [$eventId => $eventId];
+        $resolved  = null;
+
+        foreach (is_array($bindings) ? $bindings : [] as $id => $target) {
+            $container->bind(
+                EventVectorFixture::eventClass($id),
+                static function () use ($target, &$resolved): object {
+                    return $resolved = EventVectorFixture::makeEvent($target);
+                }
+            );
+        }
+
+        $result = $call(new EventDispatcher(self::vectorCollection($listeners), $container), EventVectorFixture::eventClass($eventId));
+
+        return [
+            'eventId'                 => EventVectorFixture::eventId($result::class),
+            'returnsTheResolvedEvent' => $result === $resolved,
+            'dispatches'              => self::vectorDispatches($result),
+        ];
+    }
+
+    /**
+     * Create listeners from vector specs whose handler records what it received and returns the spec's "returns".
+     *
+     * @param list<array{event: mixed, container: ContainerContract}> $received The record of each handler call
+     *
+     * @return list<Listener>
+     */
+    private static function vectorListeners(mixed $specs, array &$received): array
+    {
+        $listeners = [];
+
+        foreach (is_array($specs) ? $specs : [] as $spec) {
+            $spec    = is_array($spec) ? $spec : [];
+            $returns = $spec['returns'] ?? null;
+
+            $listeners[] = EventVectorFixture::makeListener(
+                $spec,
+                static function (ContainerContract $container, array $arguments) use ($returns, &$received): mixed {
+                    $received[] = ['event' => $arguments['event'] ?? null, 'container' => $container];
+
+                    return $returns;
+                }
+            );
+        }
+
+        return $listeners;
+    }
+
+    /**
+     * Create a collection that holds the listeners, in order.
+     *
+     * @param list<Listener> $listeners The listeners
+     */
+    private static function vectorCollection(array $listeners): ListenerCollection
+    {
+        $collection = new ListenerCollection();
+
+        foreach ($listeners as $listener) {
+            $collection->addListener($listener);
+        }
+
+        return $collection;
+    }
+
+    /**
+     * Project what an event collected, or null for an event that collects nothing.
+     *
+     * @return list<mixed>|null
+     */
+    private static function vectorDispatches(object $event): array|null
+    {
+        return $event instanceof DispatchCollectableEventContract ? array_values($event->getDispatches()) : null;
     }
 
     /**
@@ -293,5 +477,78 @@ final class DispatcherTest extends TestCase
         $this->expectException(ContainerInvalidReferenceException::class);
 
         $dispatcher->dispatchByIdIfHasListeners('NonExistent\\Class\\Name');
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchVectors')]
+    public function testDispatchVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, object $event): object => $dispatcher->dispatch($event)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchIfHasListenersVectors')]
+    public function testDispatchIfHasListenersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, object $event): object => $dispatcher->dispatchIfHasListeners($event)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchByIdVectors')]
+    public function testDispatchByIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchByIdVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, string $eventId): object => $dispatcher->dispatchById($eventId)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchByIdIfHasListenersVectors')]
+    public function testDispatchByIdIfHasListenersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchByIdVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, string $eventId): object => $dispatcher->dispatchByIdIfHasListeners($eventId)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchListenersVectors')]
+    public function testDispatchListenersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, object $event, array $given): object => $dispatcher->dispatchListeners($event, ...$given)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchListenerVectors')]
+    public function testDispatchListenerVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => self::runDispatchVector(
+            $input,
+            static fn (EventDispatcher $dispatcher, object $event, array $given): object => $dispatcher->dispatchListener($event, $given[0]),
+            true
+        ));
     }
 }
