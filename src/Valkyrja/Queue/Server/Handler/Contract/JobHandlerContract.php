@@ -23,12 +23,12 @@ interface JobHandlerContract
     public function handle(JobContract $job): JobResult;
 
     /**
-     * Settle the job's result.
+     * Settle the job's result, and return the result the entry settles with the processor.
      */
     public function settle(JobContract $job, JobResult $result): JobResult;
 
     /**
-     * Terminate the job.
+     * Terminate the job after the entry settles the result with the processor.
      */
     public function terminate(JobContract $job, JobResult $result): void;
 

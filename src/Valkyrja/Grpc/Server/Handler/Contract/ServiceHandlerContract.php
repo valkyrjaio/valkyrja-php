@@ -28,7 +28,7 @@ interface ServiceHandlerContract
     public function handle(ServiceCallContract $call): ServiceResponseContract;
 
     /**
-     * Send the response.
+     * Send the response, and return the response the adapter writes, on every path.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response produced by `handle()`
@@ -36,7 +36,7 @@ interface ServiceHandlerContract
     public function send(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract;
 
     /**
-     * Terminate the call.
+     * Terminate the call after the adapter writes the response.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response that was written
