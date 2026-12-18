@@ -212,8 +212,8 @@ through the worker relay.
 By default, RoadRunner parses a urlencoded form itself and sends the result in
 place of the raw body. The class then reads the form that RoadRunner parsed, so
 the names and the values follow RoadRunner's parser. Turn on `http.raw_body` to
-keep each literal name and every value of a repeated name. RoadRunner then sends the
-raw form, and the class parses the raw form itself:
+keep each literal name and every value of a repeated name. RoadRunner then sends
+the raw form, and the class parses the raw form itself:
 
 ```yaml
 http:
