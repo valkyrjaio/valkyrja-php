@@ -98,11 +98,27 @@ enum StatusCode: int
     }
 
     /**
-     * Check if this is an error code.
+     * Check if this is a client error or a server error code.
      */
     public function isError(): bool
     {
-        return $this->value >= self::INTERNAL_SERVER_ERROR->value;
+        return $this->isClientError() || $this->isServerError();
+    }
+
+    /**
+     * Check if this is a client error code.
+     */
+    public function isClientError(): bool
+    {
+        return $this->value >= 400 && $this->value < 500;
+    }
+
+    /**
+     * Check if this is a server error code.
+     */
+    public function isServerError(): bool
+    {
+        return $this->value >= 500;
     }
 
     /**
