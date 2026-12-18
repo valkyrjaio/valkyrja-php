@@ -1563,6 +1563,11 @@ final class AppCliConfig extends CliConfig implements CliHttpConfigContract
 When the CLI config does not implement the contract, `http:list` writes an
 error and ends with the error exit code.
 
+Warning: the HTTP application sets the default timezone when the command boots
+it, and the timezone is process-wide. The `timezone` of `httpConfig` replaces
+the timezone of the CLI process for the rest of the command. Give `httpConfig`
+the same `timezone` as the CLI config.
+
 The global options work on every command. The `InputReceived` defaults handle
 the first two; the interaction options set the output flags:
 
