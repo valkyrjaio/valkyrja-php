@@ -576,8 +576,9 @@ nothing reports it.
 
 The service handler declares `run` as the entry point an adapter calls. `run`
 runs `handle`, which produces the response from the first five stages, and then
-`sending`. The adapter writes the response `run` returns, then calls
-`terminate`.
+`send`. The adapter writes the response `run` returns, then calls
+`terminate`. The service handler names its methods for what it does, and the
+middleware carries the stage names.
 
 Warning: a port that invokes the handler reflectively **rethrows the handler's
 own throwable**. A reflective call wraps whatever the target threw, so

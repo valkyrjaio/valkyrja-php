@@ -82,7 +82,7 @@ class ServiceHandler implements ServiceHandlerContract
      * @inheritDoc
      */
     #[Override]
-    public function sending(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract
+    public function send(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract
     {
         $call = $this->getCurrentCall($call);
         $sent = $this->sendingResponseHandler->sendingResponse($call, $response);
@@ -116,7 +116,7 @@ class ServiceHandler implements ServiceHandlerContract
     #[Override]
     public function run(ServiceCallContract $call): ServiceResponseContract
     {
-        return $this->sending($call, $this->handle($call));
+        return $this->send($call, $this->handle($call));
     }
 
     /**

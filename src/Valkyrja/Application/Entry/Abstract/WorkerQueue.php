@@ -106,7 +106,7 @@ abstract class WorkerQueue extends App
 
         static::settle($job, $result, $client);
 
-        $handler->resultSettled($job, $result);
+        $handler->terminate($job, $result);
     }
 
     /**

@@ -80,7 +80,7 @@ abstract class WorkerGrpc extends App
 
         try {
             $response = $handler->handle($call);
-            $response = $handler->sending($call, $response);
+            $response = $handler->send($call, $response);
 
             $writer($response);
         } finally {
@@ -177,7 +177,7 @@ abstract class WorkerGrpc extends App
 
         $opened = true;
 
-        $shell = $handler->sending($call, ServiceResponse::ok());
+        $shell = $handler->send($call, ServiceResponse::ok());
 
         $outbound->sendHeaders($shell->getInitialMetadata());
     }

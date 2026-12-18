@@ -23,17 +23,17 @@ interface JobHandlerContract
     public function handle(JobContract $job): JobResult;
 
     /**
-     * Run the always-run stage before the entry settles the outcome.
+     * Settle the job's result.
      */
-    public function settlingResult(JobContract $job, JobResult $result): JobResult;
+    public function settle(JobContract $job, JobResult $result): JobResult;
 
     /**
-     * Run the always-run stage after the entry has settled the outcome.
+     * Terminate the job.
      */
-    public function resultSettled(JobContract $job, JobResult $result): void;
+    public function terminate(JobContract $job, JobResult $result): void;
 
     /**
-     * Handle a job and run `settlingResult` to get what the entry settles.
+     * Handle a job and run `settle` to get what the entry settles.
      */
     public function run(JobContract $job): JobResult;
 }

@@ -113,14 +113,14 @@ abstract class InternalQueue extends WorkerQueue
         $handler = $container->getSingleton(JobHandlerContract::class);
 
         // The stages run one at a time rather than through `run()`, which is
-        // `settlingResult(handle())`. The cap has to land between the two, or
-        // the stage whose job is the last word on the outcome never sees the
+        // `settle(handle())`. The cap has to land between the two, or the
+        // stage whose job is the last word on the outcome never sees the
         // outcome that is settled.
-        $result = $handler->settlingResult($job, static::capExhaustedRetry($job, $handler->handle($job)));
+        $result = $handler->settle($job, static::capExhaustedRetry($job, $handler->handle($job)));
 
         static::settle($job, $result, $client);
 
-        $handler->resultSettled($job, $result);
+        $handler->terminate($job, $result);
     }
 
     /**
