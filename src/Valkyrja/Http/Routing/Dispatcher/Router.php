@@ -15,8 +15,11 @@ namespace Valkyrja\Http\Routing\Dispatcher;
 use Override;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
@@ -145,11 +148,14 @@ class Router implements RouterContract
             return $route;
         }
 
-        // If the route matches for any method
-        if ($this->matcher->match($requestPath, RequestMethod::ANY) !== null) {
+        $allowedMethods = $this->getAllowedRequestMethods($requestPath);
+
+        // If the route matches for another method
+        if ($allowedMethods !== []) {
             // Then the route exists but not for the requested method, and so it is not allowed
             return $this->responseFactory->createResponse(
                 statusCode: StatusCode::METHOD_NOT_ALLOWED,
+                headers: new HeaderCollection(new Header(HeaderName::ALLOW, ...$allowedMethods)),
             );
         }
 
@@ -157,6 +163,26 @@ class Router implements RouterContract
         return $this->responseFactory->createResponse(
             statusCode: StatusCode::NOT_FOUND,
         );
+    }
+
+    /**
+     * Get the request methods that a path matches a route under.
+     *
+     * @param non-empty-string $path The path
+     *
+     * @return string[]
+     */
+    protected function getAllowedRequestMethods(string $path): array
+    {
+        $allowedMethods = [];
+
+        foreach (RequestMethod::all() as $requestMethod) {
+            if ($this->matcher->match(path: $path, requestMethod: $requestMethod) !== null) {
+                $allowedMethods[] = $requestMethod->value;
+            }
+        }
+
+        return $allowedMethods;
     }
 
     /**
