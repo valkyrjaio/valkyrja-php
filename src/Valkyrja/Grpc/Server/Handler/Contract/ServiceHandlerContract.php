@@ -18,10 +18,7 @@ use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 interface ServiceHandlerContract
 {
     /**
-     * Run CallReceived then the Router, converting any thrown throwable via ThrowableCaught.
-     *
-     * Includes the entry-point cancellation pre-check — the one location where no response exists
-     * yet.
+     * Handle the call, and return the response.
      *
      * @param ServiceCallContract $call The inbound call
      */
