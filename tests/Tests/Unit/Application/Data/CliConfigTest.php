@@ -32,6 +32,7 @@ final class CliConfigTest extends TestCase
         self::assertSame('production', $config->environment);
         self::assertFalse($config->debugMode);
         self::assertSame('UTC', $config->timezone);
+        self::assertSame('', $config->key);
         self::assertSame('valkyrja', $config->applicationName);
         self::assertSame(CommandName::LIST, $config->defaultCommandName);
         self::assertCount(1, $config->providers);

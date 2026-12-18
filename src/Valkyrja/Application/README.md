@@ -358,12 +358,17 @@ config shares:
 | `environment`     | `'production'`                   | The environment name                                 |
 | `debugMode`       | `false`                          | Enable the Whoops throwable handler                  |
 | `timezone`        | `'UTC'`                          | PHP's default timezone, set at boot                  |
-| `key`             | `'some_secret_app_key'`          | The application secret key — always override it      |
+| `key`             | `''`                             | The application secret key — no default, so set it   |
 | `dataPath`        | `'App/Provider/Data'`            | The framework does not read this property            |
 | `dataNamespace`   | `'App\\Provider\\Data'`          | The framework does not read this property            |
 | `applicationName` | `'valkyrja'`                     | The application's name                               |
 | `providers`       | `[ApplicationComponentProvider]` | The component providers to load                      |
 | `callbacks`       | `[]`                             | Callables the bootstrap invokes with the application |
+
+Warning: `key` has no default. A default key is a published key, because every
+installation of the framework carries the same one. Set `key` to a secret of the
+application's own. Crypt throws `CryptMissingKeyException` when it runs with no
+key, and an empty key is no key.
 
 Every property is `public readonly`, so any code that holds the config reads
 the values directly (`$config->environment`). The bootstrap registers the

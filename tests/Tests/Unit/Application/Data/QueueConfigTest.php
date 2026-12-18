@@ -30,6 +30,7 @@ final class QueueConfigTest extends TestCase
         self::assertSame('production', $config->environment);
         self::assertFalse($config->debugMode);
         self::assertSame('UTC', $config->timezone);
+        self::assertSame('', $config->key);
         self::assertSame('valkyrja', $config->applicationName);
         self::assertInstanceOf(QueueApplicationComponentProvider::class, $config->providers[0]);
         self::assertEmpty($config->callbacks);

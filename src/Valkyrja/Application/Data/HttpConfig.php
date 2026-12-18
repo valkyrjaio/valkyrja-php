@@ -36,7 +36,6 @@ class HttpConfig implements HttpConfigContract
      * @param non-empty-string                                  $version
      * @param non-empty-string                                  $environment
      * @param non-empty-string                                  $timezone
-     * @param non-empty-string                                  $key
      * @param non-empty-string                                  $dataPath
      * @param non-empty-string                                  $dataNamespace
      * @param non-empty-string                                  $applicationName
@@ -57,7 +56,7 @@ class HttpConfig implements HttpConfigContract
         public readonly string $environment = 'production',
         public readonly bool $debugMode = false,
         public readonly string $timezone = 'UTC',
-        public readonly string $key = 'some_secret_app_key',
+        public readonly string $key = '',
         public readonly string $dataPath = 'App/Provider/Data',
         public readonly string $dataNamespace = 'App\\Provider\\Data',
         public readonly string $applicationName = 'valkyrja',
