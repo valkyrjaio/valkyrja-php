@@ -21,6 +21,7 @@ use Valkyrja\Container\Throwable\Exception\Abstract\ContainerInvalidArgumentExce
 use Valkyrja\Container\Throwable\Exception\ContainerCyclicAliasException;
 use Valkyrja\Container\Throwable\Exception\ContainerInvalidReferenceException;
 use Valkyrja\Tests\Fixtures\Container\Provider\ProvidedFixture;
+use Valkyrja\Tests\Fixtures\Container\Provider\ProviderFixture;
 use Valkyrja\Tests\Fixtures\Container\Provider\PublishingProviderFixture;
 use Valkyrja\Tests\Fixtures\Container\ServiceFixture;
 use Valkyrja\Tests\Fixtures\Container\SingletonFixture;
@@ -458,6 +459,20 @@ final class ContainerTest extends TestCase
         $container = new Container();
 
         $container->get(Throwable::class);
+    }
+
+    public function testHasIsFalseAfterAPublisherThatBindsNothing(): void
+    {
+        $container = new Container();
+
+        $container->register(new ProviderFixture());
+
+        self::assertTrue($container->has(ProvidedFixture::class));
+
+        $container->publish(ProvidedFixture::class);
+
+        self::assertFalse($container->isDeferred(ProvidedFixture::class));
+        self::assertFalse($container->has(ProvidedFixture::class));
     }
 
     public function testIsDeferredIsFalseAfterGetPublishesTheId(): void

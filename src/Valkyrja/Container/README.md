@@ -315,7 +315,8 @@ but adds up in a hot path such as route dispatch.
 Before a resolution, you can inspect what is registered:
 
 - `has(string $id): bool` — PSR-11; true when the id is registered in any
-  form, a deferred publish callback included.
+  form, a deferred publish callback included. After the id publishes, the
+  answer depends on what the publish callback bound.
 - `isSingleton(string $id): bool` — a singleton binding or a resolved
   instance exists.
 - `isSingletonBinding(string $id): bool` — a singleton binding exists. The
