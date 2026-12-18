@@ -544,7 +544,9 @@ object: a required PHP file, a generated class, or a cache.
    [Directories](#directories)).
 4. `getContainer()` creates the container, and `getApplication()` creates the
    application. The application's constructor sets PHP's default timezone from
-   `config->timezone`.
+   `config->timezone`. A timezone id that does not exist throws
+   `ApplicationInvalidTimezoneIdException`, and the default timezone does not
+   change.
 5. `bootstrapServices()` registers the core singletons.
 6. The application invokes each config callback with itself.
 7. `loadContainerData()` fills the container, through the `ContainerData` gate
@@ -883,6 +885,10 @@ the framework-wide `ValkyrjaThrowable`. Two abstract bases exist for the
 component's exceptions: `ApplicationInvalidArgumentException` and
 `ApplicationRuntimeException` in
 `Valkyrja\Application\Throwable\Exception\Abstract`.
+
+| Exception                               | Thrown when                                                |
+| --------------------------------------- | ---------------------------------------------------------- |
+| `ApplicationInvalidTimezoneIdException` | `config->timezone` names a timezone id that does not exist |
 
 Catch `ApplicationThrowable` to handle every exception from this component,
 or `ValkyrjaThrowable` to handle every framework exception, without masking
