@@ -88,6 +88,37 @@ final class RoadRunnerHttpTest extends TestCase
         self::assertSame(['session' => ['abc', 'def'], 'theme' => ['dark']], $request->getCookieParams()->getAll());
     }
 
+    public function testGetRequestFromRoadRunnerRequestReadsAParsedFormFromTheParsedBody(): void
+    {
+        // RoadRunner sends the form it parsed as JSON in the body, and marks the request as parsed.
+        $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(
+            new Request(
+                uri: 'http://example.com/users',
+                method: 'POST',
+                headers: ['Content-Type' => ['application/x-www-form-urlencoded']],
+                body: '{"title":"Hello","filter":{"tag":"a"}}',
+                parsed: true,
+            )
+        );
+
+        self::assertSame(['title' => ['Hello'], 'filter[tag]' => ['a']], $request->getParsedBody()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsARawFormFromTheBody(): void
+    {
+        // With http.raw_body on, RoadRunner sends the raw form and does not mark the request as parsed.
+        $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(
+            new Request(
+                uri: 'http://example.com/users',
+                method: 'POST',
+                headers: ['Content-Type' => ['application/x-www-form-urlencoded']],
+                body: 'id=42&id=43',
+            )
+        );
+
+        self::assertSame(['id' => ['42', '43']], $request->getParsedBody()->getAll());
+    }
+
     public function testGetRequestFromRoadRunnerRequestWithNoCookieHeaderHasNoCookies(): void
     {
         $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(
