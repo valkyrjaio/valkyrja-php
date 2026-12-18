@@ -188,36 +188,6 @@ final class SodiumCryptTest extends TestCase
     /**
      * @throws SodiumException
      */
-    public function testEncryptWithNoKeyThrows(): void
-    {
-        $this->expectException(CryptMissingKeyException::class);
-        $this->expectExceptionMessage('No crypt key is set. Set the application key, or pass a key to the operation.');
-
-        new SodiumCrypt('')->encrypt('message');
-    }
-
-    public function testDecryptWithNoKeyThrows(): void
-    {
-        $this->expectException(CryptMissingKeyException::class);
-
-        new SodiumCrypt('')->decrypt('encrypted');
-    }
-
-    public function testAnEmptyKeyArgumentIsNoKey(): void
-    {
-        $this->expectException(CryptMissingKeyException::class);
-
-        $this->crypt->encrypt('message', '');
-    }
-
-    public function testAKeyArgumentReplacesAMissingConfiguredKey(): void
-    {
-        $key   = bin2hex(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
-        $crypt = new SodiumCrypt('');
-
-        self::assertSame('message', $crypt->decrypt($crypt->encrypt('message', $key), $key));
-    }
-
     public function testInvalidKeyThrowsException(): void
     {
         $key = 'test';
@@ -237,5 +207,48 @@ final class SodiumCryptTest extends TestCase
         };
 
         $crypt->decrypt('encrypted', $key);
+    }
+
+    /**
+     * @throws SodiumException
+     */
+    public function testEncryptWithNoKeyThrows(): void
+    {
+        $this->expectException(CryptMissingKeyException::class);
+        $this->expectExceptionMessage('No crypt key is set. Set the application key, or pass a key to the operation.');
+
+        new SodiumCrypt('')->encrypt('message');
+    }
+
+    /**
+     * @throws SodiumException
+     */
+    public function testDecryptWithNoKeyThrows(): void
+    {
+        $this->expectException(CryptMissingKeyException::class);
+
+        new SodiumCrypt('')->decrypt('encrypted');
+    }
+
+    /**
+     * @throws SodiumException
+     */
+    public function testAnEmptyKeyArgumentIsNoKey(): void
+    {
+        $this->expectException(CryptMissingKeyException::class);
+
+        $this->crypt->encrypt('message', '');
+    }
+
+    /**
+     * @throws RandomException
+     * @throws SodiumException
+     */
+    public function testAKeyArgumentReplacesAMissingConfiguredKey(): void
+    {
+        $key   = bin2hex(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
+        $crypt = new SodiumCrypt('');
+
+        self::assertSame('message', $crypt->decrypt($crypt->encrypt('message', $key), $key));
     }
 }
