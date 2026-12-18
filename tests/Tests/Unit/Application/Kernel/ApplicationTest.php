@@ -19,6 +19,7 @@ use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
@@ -53,6 +54,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
 use function date_default_timezone_get;
+use function date_default_timezone_set;
 
 /**
  * Test the Application service.
@@ -129,6 +131,47 @@ final class ApplicationTest extends TestCase
         self::assertInstanceOf(HttpServerComponentProvider::class, $providers[15]);
         self::assertInstanceOf(CliWithHttpApplicationComponentProvider::class, $providers[16]);
         self::assertInstanceOf(CliComponentProviderFixture::class, $providers[17]);
+    }
+
+    public function testConstructSetsTheConfiguredTimezone(): void
+    {
+        $original = date_default_timezone_get();
+
+        try {
+            new Valkyrja(container: new Container(), config: new Config(timezone: 'America/Denver'));
+
+            self::assertSame('America/Denver', date_default_timezone_get());
+        } finally {
+            date_default_timezone_set($original);
+        }
+    }
+
+    public function testConstructThrowsForATimezoneIdInTheWrongCase(): void
+    {
+        $original = date_default_timezone_get();
+
+        try {
+            new Valkyrja(container: new Container(), config: new Config(timezone: 'utc'));
+
+            self::fail('Expected a timezone id in the wrong case to throw');
+        } catch (ApplicationInvalidTimezoneIdException $exception) {
+            self::assertSame('Timezone id `utc` does not exist.', $exception->getMessage());
+            self::assertSame($original, date_default_timezone_get());
+        }
+    }
+
+    public function testConstructThrowsForAnInvalidTimezoneIdAndKeepsTheDefault(): void
+    {
+        $original = date_default_timezone_get();
+
+        try {
+            new Valkyrja(container: new Container(), config: new Config(timezone: 'Not/AZone'));
+
+            self::fail('Expected an invalid timezone id to throw');
+        } catch (ApplicationInvalidTimezoneIdException $exception) {
+            self::assertSame('Timezone id `Not/AZone` does not exist.', $exception->getMessage());
+            self::assertSame($original, date_default_timezone_get());
+        }
     }
 
     /**
