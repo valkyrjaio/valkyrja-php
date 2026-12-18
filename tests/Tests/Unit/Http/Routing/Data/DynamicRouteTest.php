@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Routing\Constant\Regex;
+use Valkyrja\Http\Routing\Data\Contract\DynamicRouteContract;
+use Valkyrja\Http\Routing\Data\Contract\ParameterContract;
 use Valkyrja\Http\Routing\Data\DynamicRoute;
 use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRouteParameterException;
@@ -27,17 +30,57 @@ use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixt
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedJsonRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedParsedBodyRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedResponseStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
 
 /**
  * Test the DynamicRoute service.
  */
 final class DynamicRouteTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetParameterVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.dynamic-route.get-parameter');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasParameterVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.dynamic-route.has-parameter');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedParametersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.dynamic-route.with-added-parameters');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithParametersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.dynamic-route.with-parameters');
+    }
+
     public function testDefaultValues(): void
     {
         $path = '/';
@@ -526,5 +569,84 @@ final class DynamicRouteTest extends TestCase
         self::assertNotSame($route, $route2);
         self::assertSame($responseStruct, $route->getResponseStruct());
         self::assertSame($responseStruct2, $route2->getResponseStruct());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetParameterVectors')]
+    public function testGetParameterVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            self::assertInstanceOf(DynamicRouteContract::class, $route);
+
+            $parameter = $route->getParameter((string) $input['name']);
+
+            return [
+                'name'  => $parameter->getName(),
+                'regex' => RouteVectorFixture::regexName($parameter->getRegex()),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasParameterVectors')]
+    public function testHasParameterVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            self::assertInstanceOf(DynamicRouteContract::class, $route);
+
+            return $route->hasParameter((string) $input['name']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedParametersVectors')]
+    public function testWithAddedParametersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            self::assertInstanceOf(DynamicRouteContract::class, $route);
+
+            return array_values(array_map(
+                static fn (ParameterContract $parameter): string => $parameter->getName(),
+                $route->withAddedParameters(...RouteVectorFixture::parameters(RouteVectorFixture::maps($input['parameters'])))->getParameters()
+            ));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithParametersVectors')]
+    public function testWithParametersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            self::assertInstanceOf(DynamicRouteContract::class, $route);
+
+            return array_values(array_map(
+                static fn (ParameterContract $parameter): string => $parameter->getName(),
+                $route->withParameters(...RouteVectorFixture::parameters(RouteVectorFixture::maps($input['parameters'])))->getParameters()
+            ));
+        });
     }
 }

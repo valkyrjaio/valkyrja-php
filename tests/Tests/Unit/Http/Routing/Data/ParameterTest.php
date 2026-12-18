@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Routing\Constant\Regex;
 use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingNoCastException;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Enum\CastType;
@@ -24,6 +28,24 @@ use Valkyrja\Type\Enum\CastType;
  */
 final class ParameterTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.parameter.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetCastVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.parameter.get-cast');
+    }
+
     public function testDefaultValues(): void
     {
         $name  = 'name';
@@ -178,5 +200,44 @@ final class ParameterTest extends TestCase
         self::assertNotSame($parameter, $parameter2);
         self::assertNull($parameter->getValue());
         self::assertSame($value, $parameter2->getValue());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input     = RouteVectorFixture::map($input);
+            $parameter = RouteVectorFixture::parameter($input);
+
+            return [
+                'name'          => $parameter->getName(),
+                'regex'         => RouteVectorFixture::regexName($parameter->getRegex()),
+                'hasCast'       => $parameter->hasCast(),
+                'isOptional'    => $parameter->isOptional(),
+                'shouldCapture' => $parameter->shouldCapture(),
+                'default'       => $parameter->getDefault(),
+                'value'         => $parameter->getValue(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetCastVectors')]
+    public function testGetCastVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+            $cast  = RouteVectorFixture::parameter($input)->getCast();
+
+            return [
+                'type'    => RouteVectorFixture::castTypeName($cast),
+                'convert' => $cast->convert,
+            ];
+        });
     }
 }

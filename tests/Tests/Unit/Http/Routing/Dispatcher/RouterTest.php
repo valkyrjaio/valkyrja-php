@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Dispatcher;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -24,6 +25,7 @@ use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
 use Valkyrja\Http\Routing\Constant\Regex;
+use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 use Valkyrja\Http\Routing\Data\DynamicRoute;
 use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Data\Route;
@@ -32,6 +34,9 @@ use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -39,6 +44,8 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class RouterTest extends TestCase
 {
+    use VectorTrait;
+
     public static function dispatch(): ResponseContract
     {
         return new Response(statusCode: StatusCode::I_AM_A_TEAPOT);
@@ -47,6 +54,14 @@ final class RouterTest extends TestCase
     public static function invalidDispatch(): string
     {
         return 'invalid';
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDispatchVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.dispatcher.router.dispatch');
     }
 
     /**
@@ -250,5 +265,35 @@ final class RouterTest extends TestCase
         $response = $router->dispatch(request: $request);
 
         self::assertSame(StatusCode::I_AM_A_TEAPOT, $response->getStatusCode());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDispatchVectors')]
+    public function testDispatchVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input     = RouteVectorFixture::map($input);
+            $container = RouteVectorFixture::container(true);
+            $router    = new Router(
+                container: $container,
+                matcher: new Matcher(
+                    collection: RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes'])),
+                    container: $container
+                )
+            );
+
+            $response = $router->dispatch(new ServerRequest(
+                uri: UriFactory::fromString((string) $input['path']),
+                method: RequestMethod::from((string) $input['method'])
+            ));
+
+            return [
+                'status'         => $response->getStatusCode()->value,
+                'route'          => $container->has(RouteContract::class) ? $container->getSingleton(RouteContract::class)->getName() : null,
+                'hasAllowHeader' => $response->getHeaders()->has('Allow'),
+            ];
+        });
     }
 }

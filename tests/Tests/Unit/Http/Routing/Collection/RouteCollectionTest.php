@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Routing\Collection;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use TypeError;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -28,13 +29,21 @@ use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRouteNameExcepti
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRoutePathException;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRouteRegexException;
 use Valkyrja\Tests\Fixtures\Http\Routing\Collection\CollectionFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
 
 /**
  * Test the Collection service.
  */
 final class RouteCollectionTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string ROUTE_PATH = '/version';
     protected const string ROUTE_NAME = 'version';
 
@@ -45,6 +54,54 @@ final class RouteCollectionTest extends TestCase
     protected Route $route;
     protected DynamicRoute $dynamicRoute;
     protected RouteCollection $collection;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAllVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.get-all');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetByNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.get-by-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetByPathVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.get-by-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetPathsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.get-paths');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.has-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasPathVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.collection.route-collection.has-path');
+    }
 
     #[Override]
     protected function setUp(): void
@@ -592,5 +649,92 @@ final class RouteCollectionTest extends TestCase
         $collection->add($this->route);
 
         $collection->getDynamicRouteFromNameWrapper(self::ROUTE_NAME);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetAllVectors')]
+    public function testGetAllVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return array_values(array_map(
+                static fn (RouteContract $route): string => $route->getName(),
+                $collection->getAll(RequestMethod::from((string) $input['method']))
+            ));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetByNameVectors')]
+    public function testGetByNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return $collection->getByName((string) $input['name'])->getPath();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetByPathVectors')]
+    public function testGetByPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return $collection->getByPath((string) $input['path'], RequestMethod::from((string) $input['method']))->getName();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetPathsVectors')]
+    public function testGetPathsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return $collection->getPaths(RequestMethod::from((string) $input['method']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasNameVectors')]
+    public function testHasNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return $collection->hasName((string) $input['name']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasPathVectors')]
+    public function testHasPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input      = RouteVectorFixture::map($input);
+            $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
+
+            return $collection->hasPath((string) $input['path'], RequestMethod::from((string) $input['method']));
+        });
     }
 }
