@@ -766,7 +766,7 @@ for the top-level entries.
 For the config above the flat list is: the aggregator's dependencies, the
 aggregator, `BlogComponentProvider`, `AppComponentProvider`. The expansion
 does not dedupe: a provider declared in two places appears twice in the flat
-list, and the later registration replaces the earlier one.
+list, and it registers each time it appears.
 
 A provider that names itself, directly or through its dependencies, is a cycle.
 `getProviders()` throws `ApplicationProviderCycleException` for a cycle, so
