@@ -18,6 +18,7 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Option\Contract\OptionContract;
 
 use function array_filter;
+use function array_values;
 
 class Input implements InputContract
 {
@@ -124,10 +125,10 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->arguments = array_filter(
+        $new->arguments = array_values(array_filter(
             $this->arguments,
             static fn (ArgumentContract $argument): bool => $argument->getValue() !== $value,
-        );
+        ));
 
         return $new;
     }
@@ -162,10 +163,10 @@ class Input implements InputContract
     #[Override]
     public function getOption(string $name): array
     {
-        return array_filter(
+        return array_values(array_filter(
             $this->options,
             static fn (OptionContract $option): bool => $option->getName() === $name,
-        );
+        ));
     }
 
     /**
@@ -211,10 +212,10 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->options = array_filter(
+        $new->options = array_values(array_filter(
             $this->options,
             static fn (OptionContract $option): bool => $option->getName() !== $name,
-        );
+        ));
 
         return $new;
     }
