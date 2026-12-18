@@ -53,6 +53,22 @@ final class StatusCodeTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideIsClientErrorVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.enum.status-code.is-client-error');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsServerErrorVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.enum.status-code.is-server-error');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideIsRedirectVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.enum.status-code.is-redirect');
@@ -155,6 +171,24 @@ final class StatusCodeTest extends TestCase
     public function testIsErrorVectors(array $case): void
     {
         self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->isError());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsClientErrorVectors')]
+    public function testIsClientErrorVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->isClientError());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideIsServerErrorVectors')]
+    public function testIsServerErrorVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): mixed => StatusCode::from((int) $input)->isServerError());
     }
 
     /**
