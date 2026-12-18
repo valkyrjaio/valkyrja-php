@@ -14,11 +14,15 @@ namespace Valkyrja\Tests\Unit\Http\Routing\Processor;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Routing\Constant\Regex;
+use Valkyrja\Http\Routing\Data\Contract\DynamicRouteContract;
 use Valkyrja\Http\Routing\Data\DynamicRoute;
 use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRoutePathException;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function preg_match;
@@ -28,6 +32,8 @@ use function preg_match;
  */
 final class ProcessorTest extends TestCase
 {
+    use VectorTrait;
+
     /**
      * @return array<non-empty-string, array{non-empty-string}>
      */
@@ -126,6 +132,14 @@ final class ProcessorTest extends TestCase
                 '/^\/(?<cap>[a-zA-Z]+)\/(?:\d+)$/',
             ],
         ];
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.processor.processor.route');
     }
 
     /**
@@ -415,6 +429,24 @@ final class ProcessorTest extends TestCase
 
         self::assertNotInstanceOf(DynamicRoute::class, $routeAfterProcessing);
         self::assertSame('/{notDynamic}', $routeAfterProcessing->getPath());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRouteVectors')]
+    public function testRouteVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+            $route = new Processor()->route(RouteVectorFixture::route($input));
+
+            return [
+                'path'     => $route->getPath(),
+                'dynamic'  => $route instanceof DynamicRouteContract,
+                'hasRegex' => $route instanceof DynamicRouteContract ? $route->getRegex() !== '' : null,
+            ];
+        });
     }
 
     /**
