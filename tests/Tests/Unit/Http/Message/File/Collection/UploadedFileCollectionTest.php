@@ -129,13 +129,13 @@ final class UploadedFileCollectionTest extends TestCase
         $created = [];
 
         foreach ($files as $name => $list) {
-            /** @var list<array{fileName: string}>|null $list */
-            $created[$name] = $list === null
-                ? null
-                : array_map(
-                    static fn (array $file): UploadedFileContract => new UploadedFile(stream: new Stream(), fileName: $file['fileName']),
-                    $list
-                );
+            /** @var list<array{fileName: string}|null> $list */
+            $created[$name] = array_map(
+                static fn (array|null $file): UploadedFileContract|null => $file === null
+                    ? null
+                    : new UploadedFile(stream: new Stream(), fileName: $file['fileName']),
+                $list
+            );
         }
 
         return $created;
