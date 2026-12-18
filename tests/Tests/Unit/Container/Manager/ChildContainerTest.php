@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Container\Manager;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Container;
@@ -22,12 +23,129 @@ use Valkyrja\Tests\Fixtures\Container\Provider\ProvidedFixture;
 use Valkyrja\Tests\Fixtures\Container\Provider\PublishingProviderFixture;
 use Valkyrja\Tests\Fixtures\Container\ServiceFixture;
 use Valkyrja\Tests\Fixtures\Container\SingletonFixture;
+use Valkyrja\Tests\Fixtures\Container\Vector\ContainerStepRunnerFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class ChildContainerTest extends TestCase
 {
+    use VectorTrait;
+
     private Container $parent;
     private ChildContainer $child;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideBindAliasVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.bind-alias');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.get');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAliasedVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.get-aliased');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetAliasedIdVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.get-aliased-id');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetServiceVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.get-service');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetSingletonVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.get-singleton');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.has');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsAliasVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.is-alias');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsPublishedVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.is-published');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsServiceVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.is-service');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsSingletonBindingVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.is-singleton-binding');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideIsSingletonInstanceVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.is-singleton-instance');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.publish');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetFromDataVectors(): array
+    {
+        return VectorLoaderFixture::provide('container.manager.child-container.set-from-data');
+    }
 
     protected function setUp(): void
     {
@@ -892,6 +1010,132 @@ final class ChildContainerTest extends TestCase
         $this->expectException(ContainerCyclicAliasException::class);
 
         $child->getAliased('cyclicAlias');
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideBindAliasVectors')]
+    public function testBindAliasVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetVectors')]
+    public function testGetVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetAliasedVectors')]
+    public function testGetAliasedVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetAliasedIdVectors')]
+    public function testGetAliasedIdVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetServiceVectors')]
+    public function testGetServiceVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetSingletonVectors')]
+    public function testGetSingletonVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasVectors')]
+    public function testHasVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsAliasVectors')]
+    public function testIsAliasVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsPublishedVectors')]
+    public function testIsPublishedVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsServiceVectors')]
+    public function testIsServiceVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsSingletonBindingVectors')]
+    public function testIsSingletonBindingVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideIsSingletonInstanceVectors')]
+    public function testIsSingletonInstanceVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishVectors')]
+    public function testPublishVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetFromDataVectors')]
+    public function testSetFromDataVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => ContainerStepRunnerFixture::runSteps($input['steps']));
     }
 
     /**
