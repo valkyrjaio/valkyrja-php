@@ -31,7 +31,6 @@ use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
-use Valkyrja\Http\Routing\Cli\Command\ListCommand;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Collector\Contract\RouteCollectorContract;
 use Valkyrja\Http\Routing\Data\HttpRoutingData;
@@ -39,7 +38,6 @@ use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Routing\Factory\Contract\RoutingResponseFactoryContract;
 use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
-use Valkyrja\Http\Routing\Provider\HttpRoutingCliServiceProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingServiceProvider;
 use Valkyrja\Http\Routing\Url\Contract\UrlContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
@@ -90,7 +88,6 @@ final readonly class HttpTestContainerDataFixture extends ContainerData
                 ProcessorContract::class              => [HttpRoutingServiceProvider::class, 'publishProcessor'],
                 RoutingResponseFactoryContract::class => [HttpRoutingServiceProvider::class, 'publishResponseFactory'],
                 HttpRoutingData::class                => [HttpRoutingDataProviderFixture::class, 'publishData'],
-                ListCommand::class                    => [HttpRoutingCliServiceProvider::class, 'publishListCommand'],
                 RequestHandlerContract::class         => [HttpServerServiceProvider::class, 'publishRequestHandler'],
                 LogThrowableCaughtMiddleware::class   => [HttpServerServiceProvider::class, 'publishLogThrowableCaughtMiddleware'],
                 ViewThrowableCaughtMiddleware::class  => [HttpServerServiceProvider::class, 'publishViewThrowableCaughtMiddleware'],
