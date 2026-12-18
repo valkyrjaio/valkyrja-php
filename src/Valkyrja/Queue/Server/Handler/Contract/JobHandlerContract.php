@@ -18,7 +18,7 @@ use Valkyrja\Queue\Message\Job\Contract\JobContract;
 interface JobHandlerContract
 {
     /**
-     * Handle a job and map any throwable to an outcome.
+     * Handle the job, and return the result.
      */
     public function handle(JobContract $job): JobResult;
 
