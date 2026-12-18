@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90128d763dddf212ff4b3de210582d14",
+    "content-hash": "f1a99165bc320ae2bf49b933786d7786",
     "packages": [],
     "packages-dev": [
         {
@@ -2889,16 +2889,16 @@
         },
         {
             "name": "valkyrja/ci-phpcsfixer",
-            "version": "v26.4.109",
+            "version": "v26.4.110",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpcsfixer-php.git",
-                "reference": "a56b03566534ab9b4f4d41e6b851d36e062e2574"
+                "reference": "945faa9ac5d255c44e59c3987539bf34d60296b9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcsfixer-php/zipball/a56b03566534ab9b4f4d41e6b851d36e062e2574",
-                "reference": "a56b03566534ab9b4f4d41e6b851d36e062e2574",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcsfixer-php/zipball/945faa9ac5d255c44e59c3987539bf34d60296b9",
+                "reference": "945faa9ac5d255c44e59c3987539bf34d60296b9",
                 "shasum": ""
             },
             "require": {
@@ -2930,10 +2930,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpcsfixer-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpcsfixer-php/tree/v26.4.109"
+                "source": "https://github.com/valkyrjaio/ci-phpcsfixer-php/tree/v26.4.110"
             },
-            "time": "2026-12-16T20:09:55+00:00",
-            "published-time": "2026-12-16T20:13:02+00:00"
+            "time": "2026-12-17T17:04:32+00:00",
+            "published-time": "2026-12-17T17:04:42+00:00"
         }
     ],
     "aliases": [],
