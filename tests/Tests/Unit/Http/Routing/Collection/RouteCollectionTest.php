@@ -657,7 +657,7 @@ final class RouteCollectionTest extends TestCase
     #[DataProvider('provideGetAllVectors')]
     public function testGetAllVectors(array $case): void
     {
-        self::assertVector($case, static function (mixed $input): mixed {
+        self::assertVectorSet($case, static function (mixed $input): array {
             $input      = RouteVectorFixture::map($input);
             $collection = RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes']));
 
