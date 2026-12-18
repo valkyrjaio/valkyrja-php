@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Server\Provider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\HttpConfig;
@@ -37,16 +39,31 @@ use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Fixtures\Http\Server\Data\HttpServerConfigFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\View\Factory\Contract\ViewResponseFactoryContract;
 use Valkyrja\View\Renderer\Contract\RendererContract;
+
+use function array_keys;
+use function array_map;
 
 /**
  * Test the ServiceProvider.
  */
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
+    use VectorTrait;
+
     /** @inheritDoc */
     protected static string $provider = HttpServerServiceProvider::class;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.provider.http-server-service-provider.publishers');
+    }
 
     public function testExpectedPublishers(): void
     {
@@ -283,6 +300,18 @@ final class ServiceProviderTest extends ServiceProviderTestCase
             CacheResponseMiddleware::class,
             $this->container->getSingleton(CacheResponseMiddleware::class)
         );
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishersVectors')]
+    public function testPublishersVectors(array $case): void
+    {
+        self::assertVector($case, static fn (): array => array_map(
+            static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+            array_keys(new HttpServerServiceProvider()->publishers())
+        ));
     }
 
     /**
