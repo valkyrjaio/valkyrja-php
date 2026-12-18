@@ -31,6 +31,7 @@ use function str_starts_with;
 use function var_export;
 
 use const DIRECTORY_SEPARATOR;
+use const SORT_STRING;
 
 trait VectorTrait
 {
@@ -103,13 +104,13 @@ trait VectorTrait
     protected static function assertVectorSet(array $case, callable $run): void
     {
         if (is_array($case['expect'] ?? null)) {
-            sort($case['expect']);
+            sort($case['expect'], SORT_STRING);
         }
 
         self::assertVector($case, static function (mixed $input) use ($run): array {
             $actual = $run($input);
 
-            sort($actual);
+            sort($actual, SORT_STRING);
 
             return $actual;
         });

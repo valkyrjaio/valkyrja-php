@@ -52,20 +52,24 @@ final class JsonRequestStructTest extends TestCase
     /**
      * Map the struct fixture of a vector to the enum that declares the same fields.
      *
-     * @throws JsonException
-     *
      * @return class-string<RequestStructContract>
      */
     private static function vectorStruct(string $fixture): string
     {
-        $enum = match (basename($fixture)) {
+        return match (basename($fixture)) {
             'request-struct.json' => JsonRequestStructEnum::class,
             default               => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
+    }
 
-        StructVectorFixture::checkRequestStruct($fixture, $enum);
+    /**
+     * @throws JsonException
+     */
+    public function testEnumsMatchTheVectorStructFixtures(): void
+    {
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('request-struct.json'), JsonRequestStructEnum::class, new JsonServerRequest());
 
-        return $enum;
+        $this->addToAssertionCount(1);
     }
 
     public function testGetDataFromRequestReturnsOnlyDefinedJsonParams(): void
