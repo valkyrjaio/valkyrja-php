@@ -12,11 +12,15 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Option\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\OptionType;
 use Valkyrja\Cli\Interaction\Option\Factory\OptionFactory;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionInvalidEmptyValueException;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionInvalidNonEmptyValueException;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionInvalidOptionNameException;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -24,6 +28,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class OptionFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromArgVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.option.factory.option-factory.from-arg');
+    }
+
     public function testFromArgInvalidArg(): void
     {
         $this->expectException(CliInteractionInvalidOptionNameException::class);
@@ -129,5 +143,14 @@ final class OptionFactoryTest extends TestCase
         $this->expectExceptionMessage('Option name cannot be empty');
 
         OptionFactory::fromArg(arg: '-');
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFromArgVectors')]
+    public function testFromArgVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => InteractionVectorFixture::optionsData(OptionFactory::fromArg((string) $input)));
     }
 }

@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Writer;
 
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Message\Answer;
+use Valkyrja\Cli\Interaction\Message\Contract\AnswerContract;
 use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Message\Question;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
@@ -21,7 +24,10 @@ use Valkyrja\Cli\Interaction\Output\EmptyOutput;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionExpectedQuestionOutputException;
 use Valkyrja\Cli\Interaction\Writer\QuestionWriter;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Message\QuestionAskManipulationFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
@@ -29,6 +35,24 @@ use function ob_start;
 
 final class QuestionWriterTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideShouldWriteMessageVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.writer.question-writer.should-write-message');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.writer.question-writer.write');
+    }
+
     public function testShouldWriteMessage(): void
     {
         $writer   = new QuestionWriter();
@@ -159,5 +183,56 @@ final class QuestionWriterTest extends TestCase
         self::assertTrue($called);
         self::assertSame(2, $question->getTimesAsked());
         self::assertInstanceOf(OutputContract::class, $result);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideShouldWriteMessageVectors')]
+    public function testShouldWriteMessageVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{message: string} $input */
+            $message = match ($input['message']) {
+                'question' => new Question('question', static fn (OutputContract $output): OutputContract => $output, new Answer('yes')),
+                'message'  => new Message('message'),
+                default    => throw new LogicException("Unknown message `{$input['message']}`"),
+            };
+
+            return new QuestionWriter()->shouldWriteMessage($message);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteVectors')]
+    public function testWriteVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            /** @var list<string> $allowed */
+            $allowed  = $input['allowedResponses'] ?? [];
+            $response = null;
+            $question = new Question(
+                (string) $input['question'],
+                static function (OutputContract $output, AnswerContract $answer) use (&$response): OutputContract {
+                    $response = $answer->getUserResponse();
+
+                    return $output;
+                },
+                new Answer((string) $input['defaultResponse'], allowedResponses: $allowed)
+            );
+
+            ob_start();
+
+            try {
+                new QuestionWriter()->write(new Output(...InteractionVectorFixture::outputFlags($input)), $question);
+            } finally {
+                ob_get_clean();
+            }
+
+            return ['callbackResponse' => $response];
+        });
     }
 }

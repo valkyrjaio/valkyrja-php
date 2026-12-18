@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Message;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Formatter\HighlightedTextFormatter;
 use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Message\Messages;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -22,6 +26,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class MessagesTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetTextVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.message.messages.get-text');
+    }
+
     public function testEmptyTextReturnsEmptyString(): void
     {
         $message = new Messages();
@@ -65,5 +79,17 @@ final class MessagesTest extends TestCase
             . $message4->getFormattedText(),
             $messages->getFormattedText()
         );
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetTextVectors')]
+    public function testGetTextVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): string {
+            /** @var array{messages: list<string|array<string, mixed>>} $input */
+            return new Messages(...InteractionVectorFixture::messages($input['messages']))->getText();
+        });
     }
 }

@@ -12,19 +12,38 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Argument\Argument;
+use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Factory\OutputFactory;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\ArgumentParameter;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function implode;
 
 final class ListBashCommandTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRunVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.command.list-bash-command.run');
+    }
+
     public function testRunWithNoRoutes(): void
     {
         $output        = new Output();
@@ -207,6 +226,34 @@ final class ListBashCommandTest extends TestCase
 
         self::assertSame($text, ListBashCommand::help()->getText());
         self::assertSame($text, ListBashCommand::help()->getFormattedText());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRunVectors')]
+    public function testRunVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): string {
+            $input      = (array) $input;
+            $collection = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $collection->add(RouteVectorFixture::route($route));
+            }
+
+            $namespace = $input['namespace'] === null ? [] : [(string) $input['namespace']];
+            $output    = new ListBashCommand(
+                route: RouteVectorFixture::route([
+                    'name'      => 'list:bash',
+                    'arguments' => [['name' => 'applicationName'], ['name' => 'namespace', 'arguments' => $namespace]],
+                ]),
+                collection: $collection,
+                outputFactory: new OutputFactory(),
+            )->run();
+
+            return implode('', array_map(static fn (MessageContract $message): string => $message->getText(), $output->getMessages()));
+        });
     }
 
     /**

@@ -12,16 +12,81 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Input;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Argument\Argument;
+use Valkyrja\Cli\Interaction\Argument\Contract\ArgumentContract;
+use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Option\Option;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
 
 /**
  * Test the Input class.
  */
 final class InputTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.input.input.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetOptionVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.input.input.get-option');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasOptionVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.input.input.has-option');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutArgumentVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.input.input.without-argument');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutOptionVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.input.input.without-option');
+    }
+
+    /**
+     * Project an input to neutral data.
+     *
+     * @return array<string, mixed>
+     */
+    private static function inputVectorData(InputContract $input): array
+    {
+        return [
+            'caller'      => $input->getCaller(),
+            'commandName' => $input->getCommandName(),
+            'arguments'   => array_map(static fn (ArgumentContract $argument): string => $argument->getValue(), $input->getArguments()),
+            'options'     => InteractionVectorFixture::optionsData($input->getOptions()),
+        ];
+    }
+
     public function testDefaults(): void
     {
         $input = new Input();
@@ -139,5 +204,94 @@ final class InputTest extends TestCase
         self::assertSame([], $input->getOption('missing'));
         self::assertTrue($input->hasOption('verbose'));
         self::assertFalse($input->hasOption('missing'));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{caller?: string, commandName?: string, arguments?: list<string>, options?: list<array<string, mixed>>} $input */
+            $named = [];
+
+            if (isset($input['caller'])) {
+                $named['caller'] = $input['caller'];
+            }
+
+            if (isset($input['commandName'])) {
+                $named['commandName'] = $input['commandName'];
+            }
+
+            if (isset($input['arguments'])) {
+                $named['arguments'] = array_map(static fn (string $value): Argument => new Argument($value), $input['arguments']);
+            }
+
+            if (isset($input['options'])) {
+                $named['options'] = InteractionVectorFixture::options($input['options']);
+            }
+
+            return self::inputVectorData(new Input(...$named));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetOptionVectors')]
+    public function testGetOptionVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{options: list<array<string, mixed>>, name: string} $input */
+            $subject = new Input(options: InteractionVectorFixture::options($input['options']));
+
+            return InteractionVectorFixture::optionsData($subject->getOption($input['name']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideHasOptionVectors')]
+    public function testHasOptionVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{options: list<array<string, mixed>>, name: string} $input */
+            $subject = new Input(options: InteractionVectorFixture::options($input['options']));
+
+            return $subject->hasOption($input['name']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithoutArgumentVectors')]
+    public function testWithoutArgumentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{arguments: list<string>, value: string} $input */
+            $subject = new Input(arguments: array_map(static fn (string $value): Argument => new Argument($value), $input['arguments']));
+
+            return array_map(
+                static fn (ArgumentContract $argument): string => $argument->getValue(),
+                $subject->withoutArgument($input['value'])->getArguments()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithoutOptionVectors')]
+    public function testWithoutOptionVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{options: list<array<string, mixed>>, name: string} $input */
+            $subject = new Input(options: InteractionVectorFixture::options($input['options']));
+
+            return InteractionVectorFixture::optionsData($subject->withoutOption($input['name'])->getOptions());
+        });
     }
 }

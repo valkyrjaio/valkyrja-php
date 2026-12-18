@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Formatter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\BackgroundColor;
 use Valkyrja\Cli\Interaction\Enum\Style;
 use Valkyrja\Cli\Interaction\Enum\TextColor;
@@ -19,6 +20,9 @@ use Valkyrja\Cli\Interaction\Format\BackgroundColorFormat;
 use Valkyrja\Cli\Interaction\Format\StyleFormat;
 use Valkyrja\Cli\Interaction\Format\TextColorFormat;
 use Valkyrja\Cli\Interaction\Formatter\Formatter;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -26,6 +30,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class FormatterTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFormatTextVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.formatter.formatter.format-text');
+    }
+
     public function testDefaults(): void
     {
         $text = 'text';
@@ -113,5 +127,17 @@ final class FormatterTest extends TestCase
         );
 
         self::assertSame("\033[$color;$backgroundColor;{$style}m$text\033[$colorEnd;$backgroundColorEnd;{$styleEnd}m", $formatter->formatText($text));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideFormatTextVectors')]
+    public function testFormatTextVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): string {
+            /** @var array{formats: list<array<string, mixed>>, text: string} $input */
+            return InteractionVectorFixture::formatter($input['formats'])->formatText($input['text']);
+        });
     }
 }

@@ -12,16 +12,34 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
+use Valkyrja\Cli\Interaction\Output\Output;
+use Valkyrja\Cli\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\RouteDispatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the route dispatched handler.
  */
 final class RouteDispatchedHandlerTest extends HandlerTestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteDispatchedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.middleware.handler.route-dispatched-handler.route-dispatched');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +120,25 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
         self::assertSame(0, RouteDispatchedMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, RouteDispatchedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->output, $before);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRouteDispatchedVectors')]
+    public function testRouteDispatchedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $handler = new RouteDispatchedHandler(
+                self::makeLabelMiddlewareContainer(),
+                ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
+            );
+
+            $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
+            $handler->routeDispatched(new Input(), new Output(), RouteVectorFixture::route('route'));
+
+            return LabelMiddlewareLogFixture::getLabels();
+        });
     }
 }
