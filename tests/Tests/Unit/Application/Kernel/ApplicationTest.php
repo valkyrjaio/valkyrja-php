@@ -19,6 +19,7 @@ use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Application\Throwable\Exception\ApplicationProviderCycleException;
 use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
@@ -38,6 +39,8 @@ use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteComponentProviderFixtur
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\ComponentProviderFixture;
+use Valkyrja\Tests\Fixtures\Application\Provider\CycleEndComponentProviderFixture;
+use Valkyrja\Tests\Fixtures\Application\Provider\CycleStartComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\EventComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\GrpcRouteProviderFixture;
@@ -48,6 +51,7 @@ use Valkyrja\Tests\Fixtures\Application\Provider\HttpRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteProviderFixture;
+use Valkyrja\Tests\Fixtures\Application\Provider\SelfCycleComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
@@ -144,6 +148,62 @@ final class ApplicationTest extends TestCase
         self::assertInstanceOf(CliComponentProviderFixture::class, $providers[0]);
         self::assertInstanceOf(HttpComponentProviderFixture::class, $providers[1]);
         self::assertInstanceOf(ComponentProviderFixture::class, $providers[2]);
+    }
+
+    public function testGetProvidersRegistersAProviderEachTimeTheTreeNamesIt(): void
+    {
+        $config      = new Config(providers: [new CliComponentProviderFixture(), new ComponentProviderFixture(), new CliComponentProviderFixture()]);
+        $application = new Valkyrja(container: new Container(), config: $config);
+
+        $providers = $application->getProviders();
+        self::assertCount(5, $providers);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[0]);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[1]);
+        self::assertInstanceOf(HttpComponentProviderFixture::class, $providers[2]);
+        self::assertInstanceOf(ComponentProviderFixture::class, $providers[3]);
+        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[4]);
+    }
+
+    public function testGetProvidersThrowsForAProviderThatNamesItself(): void
+    {
+        $config      = new Config(providers: [new SelfCycleComponentProviderFixture()]);
+        $application = new Valkyrja(container: new Container(), config: $config);
+
+        $this->expectException(ApplicationProviderCycleException::class);
+        $this->expectExceptionMessage(
+            'Component provider `' . SelfCycleComponentProviderFixture::class . '` names itself through its dependencies: '
+            . SelfCycleComponentProviderFixture::class . ' -> ' . SelfCycleComponentProviderFixture::class . '.'
+        );
+
+        $application->getProviders();
+    }
+
+    public function testGetProvidersThrowsForACycleBetweenTwoProviders(): void
+    {
+        $config      = new Config(providers: [new CycleStartComponentProviderFixture()]);
+        $application = new Valkyrja(container: new Container(), config: $config);
+
+        $this->expectException(ApplicationProviderCycleException::class);
+        $this->expectExceptionMessage(
+            CycleStartComponentProviderFixture::class . ' -> ' . CycleEndComponentProviderFixture::class . ' -> ' . CycleStartComponentProviderFixture::class . '.'
+        );
+
+        $application->getProviders();
+    }
+
+    public function testGetProvidersKeepsNoPartialListAfterACycle(): void
+    {
+        $config      = new Config(providers: [new CliComponentProviderFixture(), new SelfCycleComponentProviderFixture()]);
+        $application = new Valkyrja(container: new Container(), config: $config);
+
+        try {
+            $application->getProviders();
+        } catch (ApplicationProviderCycleException) {
+        }
+
+        $this->expectException(ApplicationProviderCycleException::class);
+
+        $application->getProviders();
     }
 
     /**

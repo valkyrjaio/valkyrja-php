@@ -16,6 +16,7 @@ use Override;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Throwable\Exception\ApplicationProviderCycleException;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
@@ -24,6 +25,7 @@ use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
 use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
 use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
+use function array_keys;
 use function array_merge;
 use function date_default_timezone_set;
 
@@ -82,11 +84,13 @@ class Valkyrja implements ApplicationContract
             return $this->providers;
         }
 
+        $providers = [];
+
         foreach ($this->config->providers as $provider) {
-            $this->collectProviders($provider);
+            $this->collectProviders($provider, $providers);
         }
 
-        return $this->providers;
+        return $this->providers = $providers;
     }
 
     /**
@@ -257,14 +261,28 @@ class Valkyrja implements ApplicationContract
     /**
      * Recursively expand a component provider and its sub-providers depth-first,
      * ensuring each sub-provider is added before the provider that depends on it.
+     *
+     * @param ComponentProviderContract[] $providers The collected providers
+     * @param array<class-string, true>   $path      The providers on the path from the config to this provider
+     *
+     * @throws ApplicationProviderCycleException When the provider names itself through its dependencies
      */
-    protected function collectProviders(ComponentProviderContract $provider): void
+    protected function collectProviders(ComponentProviderContract $provider, array &$providers, array $path = []): void
     {
-        foreach ($provider->getComponentProviders($this) as $subProvider) {
-            $this->collectProviders($subProvider);
+        // A provider list constructs new instances each time it runs, so the path compares classes.
+        $class = $provider::class;
+
+        if (isset($path[$class])) {
+            throw new ApplicationProviderCycleException($class, array_keys($path));
         }
 
-        $this->providers[] = $provider;
+        $path[$class] = true;
+
+        foreach ($provider->getComponentProviders($this) as $subProvider) {
+            $this->collectProviders($subProvider, $providers, $path);
+        }
+
+        $providers[] = $provider;
     }
 
     /**
