@@ -34,7 +34,7 @@ public function decryptObject(string $encrypted, string|null $key = null): objec
 
 All `$key` parameters accept `#[SensitiveParameter]` values. When a `$key` is
 `null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`. All methods
-throw `CryptException` on failure.
+throw a `CryptThrowable` on failure.
 
 `isValidEncryptedMessage()` returns `false` rather than throwing when the
 message is invalid.
