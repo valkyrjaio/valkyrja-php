@@ -433,9 +433,11 @@ final class ChildApplicationTest extends TestCase
     {
         self::assertVector($case, static function (mixed $input): array {
             /** @var array<string, mixed> $input */
+            /** @var array<string, mixed> $parentInput */
+            $parentInput     = $input['parent'] ?? [];
             $parentContainer = new Container();
             $childContainer  = new NativeChildContainer($parentContainer);
-            $parent          = new Valkyrja($parentContainer, new Config(...ConfigVectorFixture::arguments($input)));
+            $parent          = new Valkyrja($parentContainer, new Config(...ConfigVectorFixture::arguments($parentInput)));
             $container       = new ChildApplication($parent, $childContainer)->getContainer();
 
             return [

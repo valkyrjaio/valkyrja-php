@@ -27,9 +27,6 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
-/**
- * Test each application aggregator against the component provider contract vectors.
- */
 final class ComponentProviderContractTest extends TestCase
 {
     use VectorTrait;

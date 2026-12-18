@@ -23,9 +23,6 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function is_array;
 use function is_string;
 
-/**
- * Test the Directory class against the application vectors.
- */
 final class DirectoryTest extends TestCase
 {
     use VectorTrait;
