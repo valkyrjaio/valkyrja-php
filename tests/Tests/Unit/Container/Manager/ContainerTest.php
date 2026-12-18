@@ -459,4 +459,19 @@ final class ContainerTest extends TestCase
 
         $container->get(Throwable::class);
     }
+
+    public function testIsDeferredIsFalseAfterGetPublishesTheId(): void
+    {
+        $container = new Container();
+
+        $container->register(new PublishingProviderFixture());
+
+        self::assertTrue($container->isDeferred(ProvidedFixture::class));
+
+        $container->get(ProvidedFixture::class);
+
+        self::assertFalse($container->isDeferred(ProvidedFixture::class));
+        self::assertTrue($container->isPublished(ProvidedFixture::class));
+        self::assertTrue($container->has(ProvidedFixture::class));
+    }
 }

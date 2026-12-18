@@ -183,7 +183,7 @@ class ChildContainer extends Container
 
             // The parent reads these before it follows an alias, so it can answer at this
             // hop rather than continue the chain.
-            if (($this->parent->isDeferred($current) && ! $this->parent->isPublished($current))
+            if ($this->parent->isDeferred($current)
                 || $this->parent->isSingleton($current)
                 || $this->parent->isService($current)
             ) {
@@ -202,10 +202,7 @@ class ChildContainer extends Container
     private function resolvesInChild(string $target): bool
     {
         // The parent publishes before it reads any map, so this test comes first.
-        if ($this->parent->isDeferred($target)
-            && ! $this->parent->isPublished($target)
-            && $this->isDeferred($target)
-        ) {
+        if ($this->parent->isDeferred($target) && $this->getCallback($target) !== null) {
             return true;
         }
 

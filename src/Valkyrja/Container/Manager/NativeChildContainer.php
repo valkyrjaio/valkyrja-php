@@ -100,8 +100,8 @@ class NativeChildContainer extends Container
     #[Override]
     public function isDeferred(string $id): bool
     {
-        return isset($this->callbacks[$id])
-            || isset($this->parent->callbacks[$id]);
+        return (isset($this->callbacks[$id]) || isset($this->parent->callbacks[$id]))
+            && ! $this->isPublished($id);
     }
 
     /**
@@ -206,7 +206,7 @@ class NativeChildContainer extends Container
 
             // The parent reads these before it follows an alias, so it can answer at this
             // hop rather than continue the chain.
-            if (($this->parent->isDeferred($current) && ! $this->parent->isPublished($current))
+            if ($this->parent->isDeferred($current)
                 || isset($this->parent->singletons[$current])
                 || isset($this->parent->instances[$current])
                 || isset($this->parent->services[$current])
@@ -227,7 +227,7 @@ class NativeChildContainer extends Container
     {
         // The parent publishes before it reads any map, so this test comes first. This
         // class copies no callback map, so the parent's callback is the child's as well.
-        if ($this->parent->isDeferred($target) && ! $this->parent->isPublished($target)) {
+        if ($this->parent->isDeferred($target)) {
             return true;
         }
 

@@ -327,9 +327,9 @@ Before a resolution, you can inspect what is registered:
   `bindSingleton()` id also stores its factory in the service map, so the
   method returns `true` for a singleton binding too.
 - `isAlias(string $id): bool` — the id is an alias.
-- `isDeferred(string $id): bool` — a publish callback is registered for the id.
-  The method reports the registration, not whether the callback ran; pair it
-  with `isPublished()` to find a service that is registered and still unrun.
+- `isDeferred(string $id): bool` — a publish callback is registered for the id,
+  and the id is not yet published. The method returns `false` once
+  `isPublished()` returns `true` for the id.
 - `isPublished(string $id): bool` — the id's publish callback ran, or a
   boot-time `bind()`, `bindSingleton()`, or `setSingleton()` marked the id.
   `bindAlias()` does not mark the id.
@@ -962,8 +962,9 @@ The two answer `isDeferred()` and `isSingletonBinding()` about **themselves**
 differently, because they hold different state. `ChildContainer` copies the
 callbacks and the markers, so it answers for its own maps.
 `NativeChildContainer` copies nothing, so it answers for the child and the
-parent. The exception above reads both, so the two classes take it on different
-state for one id.
+parent. Both read `isPublished()` for the child and the parent, so an id that
+either one published is not deferred in the child. The exception above reads
+both, so the two classes take it on different state for one id.
 
 ### Using a Child Container
 
