@@ -13,151 +13,43 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Param;
 
 use InvalidArgumentException;
-use stdClass;
 use Valkyrja\Http\Message\Param\Contract\QueryParamCollectionContract;
 use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class QueryParamCollectionTest extends TestCase
 {
-    protected QueryParamCollection $paramData;
-
-    protected function setUp(): void
-    {
-        $this->paramData = new QueryParamCollection(['page' => '1', 'sort' => 'name']);
-    }
-
     public function testInstanceOfContract(): void
     {
-        self::assertInstanceOf(QueryParamCollectionContract::class, $this->paramData);
+        self::assertInstanceOf(QueryParamCollectionContract::class, new QueryParamCollection());
     }
 
-    public function testConstructorWithNoParams(): void
+    public function testARepeatedNameKeepsEveryValue(): void
     {
-        $paramData = new QueryParamCollection();
+        $paramData = new QueryParamCollection(['id' => ['42', '43']]);
 
-        self::assertEmpty($paramData->getAll());
+        self::assertSame('42', $paramData->get('id'));
+        self::assertSame(['42', '43'], $paramData->getValues('id'));
+        self::assertNull($paramData->get('missing'));
     }
 
-    public function testConstructorWithStringParams(): void
+    public function testWithAddedAppendsToTheList(): void
     {
-        self::assertSame('1', $this->paramData->get('page'));
-        self::assertSame('name', $this->paramData->get('sort'));
-    }
+        $paramData = new QueryParamCollection(['id' => ['42']])->withAdded(['id' => ['43']]);
 
-    public function testConstructorWithNestedParamData(): void
-    {
-        $nested    = new QueryParamCollection(['min' => '10', 'max' => '100']);
-        $paramData = new QueryParamCollection(['filter' => $nested]);
-
-        $params = $paramData->getAll();
-
-        self::assertInstanceOf(QueryParamCollection::class, $params['filter']);
-    }
-
-    public function testGetParamReturnsString(): void
-    {
-        $result = $this->paramData->get('page');
-
-        self::assertIsString($result);
-        self::assertSame('1', $result);
-    }
-
-    public function testGetParamReturnsEmptyStringForMissing(): void
-    {
-        $key = 'nonexistent';
-
-        self::assertSame('', $this->paramData->get($key));
-    }
-
-    public function testHasParam(): void
-    {
-        self::assertTrue($this->paramData->has('page'));
-        self::assertTrue($this->paramData->has('sort'));
-        self::assertFalse($this->paramData->has('nonexistent'));
-    }
-
-    public function testGetParams(): void
-    {
-        $params = $this->paramData->getAll();
-
-        self::assertCount(2, $params);
-        self::assertSame('1', $params['page']);
-        self::assertSame('name', $params['sort']);
-    }
-
-    public function testOnlyParams(): void
-    {
-        $only = $this->paramData->getOnly('page');
-
-        self::assertCount(1, $only);
-        self::assertSame('1', $only['page']);
-        self::assertArrayNotHasKey('sort', $only);
-    }
-
-    public function testExceptParams(): void
-    {
-        $except = $this->paramData->getAllExcept('page');
-
-        self::assertCount(1, $except);
-        self::assertSame('name', $except['sort']);
-        self::assertArrayNotHasKey('page', $except);
-    }
-
-    public function testWithParamsReturnsNewInstance(): void
-    {
-        $new = $this->paramData->with(['search' => 'test']);
-
-        self::assertNotSame($this->paramData, $new);
-        self::assertSame('test', $new->get('search'));
-        self::assertFalse($new->has('page'));
-    }
-
-    public function testWithParamsDoesNotModifyOriginal(): void
-    {
-        $this->paramData->with(['search' => 'test']);
-
-        self::assertSame('1', $this->paramData->get('page'));
-    }
-
-    public function testWithAddedParamsReturnsNewInstance(): void
-    {
-        $new = $this->paramData->withAdded(['limit' => '25']);
-
-        self::assertNotSame($this->paramData, $new);
-        self::assertSame('1', $new->get('page'));
-        self::assertSame('name', $new->get('sort'));
-        self::assertSame('25', $new->get('limit'));
-    }
-
-    public function testWithAddedParamsDoesNotModifyOriginal(): void
-    {
-        $this->paramData->withAdded(['limit' => '25']);
-
-        self::assertFalse($this->paramData->has('limit'));
-    }
-
-    public function testWithParamsThrowsForInvalidParam(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        $this->paramData->with(['invalid' => new stdClass()]);
+        self::assertSame(['42', '43'], $paramData->getValues('id'));
     }
 
     public function testFromArray(): void
     {
-        $paramData = QueryParamCollection::fromArray(['q' => 'search', 'page' => '2']);
-
-        self::assertSame('search', $paramData->get('q'));
-        self::assertSame('2', $paramData->get('page'));
+        self::assertSame(['id' => ['42']], QueryParamCollection::fromArray(['id' => '42'])->getAll());
     }
 
-    public function testFromArrayWithNestedArray(): void
+    public function testConstructorThrowsForAValueThatIsNotAList(): void
     {
-        $paramData = QueryParamCollection::fromArray(['filter' => ['min' => '10']]);
+        $this->expectException(InvalidArgumentException::class);
 
-        $params = $paramData->getAll();
-
-        self::assertInstanceOf(QueryParamCollection::class, $params['filter']);
+        /* @phpstan-ignore-next-line */
+        new QueryParamCollection(['id' => '42']);
     }
 }

@@ -71,6 +71,8 @@ final class RoadRunnerHttpTest extends TestCase
     public function testGetRequestFromRoadRunnerRequestBuildsServerRequest(): void
     {
         $roadRunnerRequest = new Request(
+            uri: 'http://example.com/users?foo=bar&foo=baz',
+            headers: ['Cookie' => ['session=abc; theme=dark', 'session=def']],
             cookies: ['session' => 'abc'],
             query: ['foo' => 'bar'],
             body: 'payload',
@@ -80,6 +82,21 @@ final class RoadRunnerHttpTest extends TestCase
 
         self::assertInstanceOf(ServerRequestContract::class, $request);
         self::assertSame('payload', (string) $request->getBody());
+        // The query comes from the request uri, and the cookies from each raw Cookie header line.
+        self::assertSame('foo=bar&foo=baz', $request->getUri()->getQuery());
+        self::assertSame(['foo' => ['bar', 'baz']], $request->getQueryParams()->getAll());
+        self::assertSame(['session' => ['abc', 'def'], 'theme' => ['dark']], $request->getCookieParams()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestWithNoCookieHeaderHasNoCookies(): void
+    {
+        $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(
+            new Request(uri: 'http://example.com/users', headers: ['X-Custom' => ['val']], cookies: ['stale' => 'value'])
+        );
+
+        self::assertSame([], $request->getCookieParams()->getAll());
+        self::assertFalse($request->getHeaders()->has('Cookie'));
+        self::assertSame([], $request->getQueryParams()->getAll());
     }
 
     public function testRespondToWorkerWritesStatusHeadersAndBody(): void

@@ -103,29 +103,21 @@ class OpenSwooleHttp extends WorkerHttp
     {
         $server = static::getServerParamsFromSwooleRequest($request);
 
-        /** @var array<array-key, mixed> $query */
-        $query = $request->get ?? [];
         /** @var array<array-key, mixed> $body */
         $body = $request->post ?? [];
-        /** @var array<string, string|null> $cookies */
-        $cookies = $request->cookie ?? [];
         /** @var array<array-key, mixed> $files */
         $files = $request->files ?? [];
-
-        $serverRequest = RequestFactory::fromGlobals(
-            server: $server,
-            query: $query,
-            body: $body,
-            cookies: $cookies,
-            files: $files,
-        );
 
         $stream = new Stream();
         $stream->write(static::getContentFromSwooleRequest($request));
         $stream->rewind();
 
-        return $serverRequest
-            ->withBody($stream);
+        return RequestFactory::fromGlobals(
+            server: $server,
+            body: $body,
+            files: $files,
+            stream: $stream,
+        );
     }
 
     /**

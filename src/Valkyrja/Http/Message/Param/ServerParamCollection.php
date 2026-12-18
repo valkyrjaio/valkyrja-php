@@ -25,9 +25,9 @@ class ServerParamCollection extends ParamCollection implements ServerParamCollec
      * @inheritDoc
      */
     #[Override]
-    public function get(string|int $key): ServerParamCollectionContract|float|bool|int|string
+    public function get(string|int $key): ServerParamCollectionContract|float|bool|int|string|null
     {
         return $this->params[$key]
-            ?? '';
+            ?? null;
     }
 }

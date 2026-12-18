@@ -69,11 +69,11 @@ final class ServerParamCollectionTest extends TestCase
         self::assertSame($nested, $paramData->get('nested'));
     }
 
-    public function testGetParamReturnsEmptyStringForMissing(): void
+    public function testGetParamReturnsNullForMissing(): void
     {
         $key = 'nonexistent';
 
-        self::assertSame('', $this->paramData->get($key));
+        self::assertNull($this->paramData->get($key));
     }
 
     public function testHasParam(): void

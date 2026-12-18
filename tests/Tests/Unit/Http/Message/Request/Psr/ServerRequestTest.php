@@ -49,7 +49,7 @@ final class ServerRequestTest extends TestCase
         $psrRequest2 = $psrRequest->withCookieParams($cookies2);
 
         self::assertNotSame($psrRequest, $psrRequest2);
-        self::assertSame($request->getCookieParams()->getAll(), $psrRequest->getCookieParams());
+        self::assertSame(['test' => ['value']], $request->getCookieParams()->getAll());
         self::assertSame($cookies, $psrRequest->getCookieParams());
         self::assertSame($cookies2, $psrRequest2->getCookieParams());
     }
@@ -65,7 +65,7 @@ final class ServerRequestTest extends TestCase
         $psrRequest2 = $psrRequest->withQueryParams($query2);
 
         self::assertNotSame($psrRequest, $psrRequest2);
-        self::assertSame($request->getQueryParams()->getAll(), $psrRequest->getQueryParams());
+        self::assertSame(['test' => ['value']], $request->getQueryParams()->getAll());
         self::assertSame($query, $psrRequest->getQueryParams());
         self::assertSame($query2, $psrRequest2->getQueryParams());
     }
@@ -104,7 +104,7 @@ final class ServerRequestTest extends TestCase
         $psrRequest2 = $psrRequest->withParsedBody($parsedBody2);
 
         self::assertNotSame($psrRequest, $psrRequest2);
-        self::assertSame($request->getParsedBody()->getAll(), $psrRequest->getParsedBody());
+        self::assertSame(['test' => ['value']], $request->getParsedBody()->getAll());
         self::assertSame($parsedBody, $psrRequest->getParsedBody());
         self::assertSame($parsedBody2, $psrRequest2->getParsedBody());
     }
