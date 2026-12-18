@@ -93,6 +93,11 @@ expects. A key has no safe default value, so `CryptSodiumConfig` has none. When
 the application config does not implement the contract, the service provider
 gives `CryptSodiumConfig` the application key from `Config::$key`.
 
+An operation that runs with no key throws `CryptMissingKeyException`. An empty
+key and an unset key are both no key, so supply the key from the deployment's
+own secret store. The adapter does not fall back to another value. A `$key`
+argument to an operation replaces the configured key for that operation.
+
 ## Service Registration
 
 The Crypt service provider registers the following singletons:
