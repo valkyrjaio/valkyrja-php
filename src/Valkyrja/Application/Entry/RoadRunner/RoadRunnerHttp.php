@@ -20,6 +20,7 @@ use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -113,12 +114,21 @@ class RoadRunnerHttp extends WorkerHttp
         $stream->write($roadRunnerRequest->body);
         $stream->rewind();
 
-        return RequestFactory::fromGlobals(
+        $parsedBody = $roadRunnerRequest->getParsedBody();
+
+        $request = RequestFactory::fromGlobals(
             server: $server,
-            body: $roadRunnerRequest->getParsedBody(),
+            body: $parsedBody,
             files: $roadRunnerRequest->uploads,
             stream: $stream,
         );
+
+        // RoadRunner sends a form it parsed as JSON in place of the raw body. http.raw_body keeps a urlencoded body raw.
+        if ($parsedBody !== null) {
+            return $request->withParsedBody(ParsedBodyParamCollection::fromArray($parsedBody));
+        }
+
+        return $request;
     }
 
     /**
