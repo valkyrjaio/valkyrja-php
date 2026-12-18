@@ -12,15 +12,54 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Struct\Request\Trait;
 
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
+use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
 use Valkyrja\Http\Struct\Throwable\Exception\HttpStructJsonServerRequestExpectedException;
 use Valkyrja\Tests\Fixtures\Http\Struct\JsonRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function basename;
 
 final class JsonRequestStructTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDetermineIfRequestContainsExtraDataVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.struct.request.json-request-struct.determine-if-request-contains-extra-data');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetDataFromRequestVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.struct.request.json-request-struct.get-data-from-request');
+    }
+
+    /**
+     * Map the struct fixture of a vector to the enum that declares the same fields.
+     *
+     * @return class-string<RequestStructContract>
+     */
+    private static function vectorStruct(string $fixture): string
+    {
+        return match (basename($fixture)) {
+            'request-struct.json' => JsonRequestStructEnum::class,
+            default               => throw new LogicException("Unknown vector struct fixture $fixture"),
+        };
+    }
+
     public function testGetDataFromRequestReturnsOnlyDefinedJsonParams(): void
     {
         $request = $this->request([
@@ -58,6 +97,38 @@ final class JsonRequestStructTest extends TestCase
         $this->expectException(HttpStructJsonServerRequestExpectedException::class);
 
         JsonRequestStructEnum::getDataFromRequest(new ServerRequest());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDetermineIfRequestContainsExtraDataVectors')]
+    public function testDetermineIfRequestContainsExtraDataVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{struct: string, parsedJson?: array<string, mixed>, query?: array<string, non-empty-list<string>>} $input */
+            $request = isset($input['parsedJson'])
+                ? new JsonServerRequest(parsedJson: ParsedJsonParamCollection::fromArray($input['parsedJson']))
+                : new ServerRequest(query: new QueryParamCollection($input['query'] ?? []));
+
+            return self::vectorStruct($input['struct'])::determineIfRequestContainsExtraData($request);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetDataFromRequestVectors')]
+    public function testGetDataFromRequestVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{struct: string, parsedJson?: array<string, mixed>, query?: array<string, non-empty-list<string>>} $input */
+            $request = isset($input['parsedJson'])
+                ? new JsonServerRequest(parsedJson: ParsedJsonParamCollection::fromArray($input['parsedJson']))
+                : new ServerRequest(query: new QueryParamCollection($input['query'] ?? []));
+
+            return self::vectorStruct($input['struct'])::getDataFromRequest($request);
+        });
     }
 
     private function request(array $json): JsonServerRequest
