@@ -22,18 +22,26 @@ use function array_values;
 
 class Input implements InputContract
 {
+    /** @var list<ArgumentContract> */
+    protected array $arguments;
+
+    /** @var list<OptionContract> */
+    protected array $options;
+
     /**
-     * @param non-empty-string       $caller      The caller (application name)
-     * @param non-empty-string       $commandName The command name
-     * @param list<ArgumentContract> $arguments   The arguments
-     * @param list<OptionContract>   $options     The options
+     * @param non-empty-string   $caller      The caller (application name)
+     * @param non-empty-string   $commandName The command name
+     * @param ArgumentContract[] $arguments   The arguments
+     * @param OptionContract[]   $options     The options
      */
     public function __construct(
         protected string $caller = 'valkyrja',
         protected string $commandName = 'list',
-        protected array $arguments = [],
-        protected array $options = []
+        array $arguments = [],
+        array $options = []
     ) {
+        $this->arguments = array_values($arguments);
+        $this->options   = array_values($options);
     }
 
     /**
@@ -83,7 +91,7 @@ class Input implements InputContract
     /**
      * @inheritDoc
      *
-     * @return ArgumentContract[]
+     * @return list<ArgumentContract>
      */
     #[Override]
     public function getArguments(): array
@@ -149,7 +157,7 @@ class Input implements InputContract
     /**
      * @inheritDoc
      *
-     * @return OptionContract[]
+     * @return list<OptionContract>
      */
     #[Override]
     public function getOptions(): array

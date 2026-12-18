@@ -170,6 +170,16 @@ final class InputTest extends TestCase
         self::assertSame([$option2], $input->withoutOption('verbose')->getOptions());
     }
 
+    public function testConstructorKeepsAListForKeyedArrays(): void
+    {
+        $argument = new Argument(value: 'a');
+        $option   = new Option(name: 'verbose');
+        $input    = new Input(arguments: ['first' => $argument], options: ['first' => $option]);
+
+        self::assertSame([$argument], $input->getArguments());
+        self::assertSame([$option], $input->getOptions());
+    }
+
     public function testWithArgumentsKeepsAListForNamedArguments(): void
     {
         $argument = new Argument(value: 'a');
