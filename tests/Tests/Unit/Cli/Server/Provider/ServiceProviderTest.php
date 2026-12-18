@@ -16,6 +16,7 @@ use PHPUnit\Framework\MockObject\Exception;
 use ReflectionProperty;
 use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\CliHttpConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
@@ -28,6 +29,7 @@ use Valkyrja\Cli\Routing\Constant\OptionName;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Server\Command\HelpCommand;
+use Valkyrja\Cli\Server\Command\HttpListCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
 use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
@@ -53,6 +55,7 @@ use Valkyrja\Cli\Server\Middleware\ThrowableCaught\OutputThrowableCaughtMiddlewa
 use Valkyrja\Cli\Server\Provider\CliServerServiceProvider;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
+use Valkyrja\Tests\Fixtures\Application\Data\CliProtocolsConfigFixture;
 use Valkyrja\Tests\Fixtures\Cli\Server\Data\CliCommandCommandConfigFixture;
 
 /**
@@ -72,6 +75,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(CliSilentInteractionConfigContract::class, new CliServerServiceProvider()->publishers());
         self::assertArrayHasKey(InputHandlerContract::class, new CliServerServiceProvider()->publishers());
         self::assertArrayHasKey(HelpCommand::class, new CliServerServiceProvider()->publishers());
+        self::assertArrayHasKey(HttpListCommand::class, new CliServerServiceProvider()->publishers());
         self::assertArrayHasKey(ListBashCommand::class, new CliServerServiceProvider()->publishers());
         self::assertArrayHasKey(ListCommand::class, new CliServerServiceProvider()->publishers());
         self::assertArrayHasKey(VersionCommand::class, new CliServerServiceProvider()->publishers());
@@ -245,6 +249,36 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(ListCommand::class, $this->container->getSingleton(ListCommand::class));
+    }
+
+    public function testPublishHttpListCommandWithoutACliHttpConfig(): void
+    {
+        $this->container->setSingleton(OutputFactoryContract::class, self::createStub(OutputFactoryContract::class));
+        $this->container->setSingleton(VersionCommand::class, self::createStub(VersionCommand::class));
+
+        $callback = new CliServerServiceProvider()->publishers()[HttpListCommand::class];
+        $callback($this->container);
+
+        $command = $this->container->getSingleton(HttpListCommand::class);
+
+        self::assertInstanceOf(HttpListCommand::class, $command);
+        self::assertNull(new ReflectionProperty(HttpListCommand::class, 'config')->getValue($command));
+    }
+
+    public function testPublishHttpListCommandWithACliHttpConfig(): void
+    {
+        $config = new CliProtocolsConfigFixture();
+
+        $this->container->setSingleton(OutputFactoryContract::class, self::createStub(OutputFactoryContract::class));
+        $this->container->setSingleton(VersionCommand::class, self::createStub(VersionCommand::class));
+        $this->container->setSingleton(CliHttpConfigContract::class, $config);
+
+        $callback = new CliServerServiceProvider()->publishers()[HttpListCommand::class];
+        $callback($this->container);
+
+        $command = $this->container->getSingleton(HttpListCommand::class);
+
+        self::assertSame($config, new ReflectionProperty(HttpListCommand::class, 'config')->getValue($command));
     }
 
     /**

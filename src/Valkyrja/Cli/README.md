@@ -279,7 +279,7 @@ under [Pre-Built Routes](#pre-built-routes) shows both methods on one provider.
 The CLI routing component registers the built-in commands through the same
 contract. `CliRoutingComponentProvider::getCliProviders()` returns
 `Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider`, which lists the
-four built-in command classes and carries the four static handlers that their
+five built-in command classes and carries the five static handlers that their
 `#[Handler]` attributes name.
 
 A component provider that implements
@@ -1528,6 +1528,7 @@ public function run(): OutputContract
 | `list:bash` | Outputs a bash-completion-compatible command list     |
 | `help`      | Displays help text for a given command                |
 | `version`   | Displays the application version                      |
+| `http:list` | Lists all registered HTTP routes                      |
 
 ```
 php myapp list                      # every command
@@ -1537,6 +1538,30 @@ php myapp list --help               # the same help page
 php myapp version                   # the version number
 php myapp list:bash myapp           # command names for bash completion
 ```
+
+`http:list` reads the routes of an HTTP application. The command boots a new
+HTTP application from the `httpConfig` property of the CLI config, with its own
+container, and lists the routes of that container. The command reads only the
+CLI config that implements
+`Valkyrja\Application\Data\Contract\CliHttpConfigContract`:
+
+```php
+use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Application\Data\Contract\CliHttpConfigContract;
+use Valkyrja\Application\Data\Contract\HttpConfigContract;
+
+final class AppCliConfig extends CliConfig implements CliHttpConfigContract
+{
+    public function __construct(
+        public readonly HttpConfigContract $httpConfig,
+    ) {
+        parent::__construct();
+    }
+}
+```
+
+When the CLI config does not implement the contract, `http:list` writes an
+error and ends with the error exit code.
 
 The global options work on every command. The `InputReceived` defaults handle
 the first two; the interaction options set the output flags:

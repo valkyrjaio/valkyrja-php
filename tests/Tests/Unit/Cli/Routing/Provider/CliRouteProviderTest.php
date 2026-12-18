@@ -17,6 +17,7 @@ use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Command\HelpCommand;
+use Valkyrja\Cli\Server\Command\HttpListCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
 use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
@@ -38,6 +39,7 @@ final class CliRouteProviderTest extends TestCase
         $controllers = new CliRoutingCliRouteProvider()->getControllerClasses();
 
         self::assertContains(HelpCommand::class, $controllers);
+        self::assertContains(HttpListCommand::class, $controllers);
         self::assertContains(ListBashCommand::class, $controllers);
         self::assertContains(ListCommand::class, $controllers);
         self::assertContains(VersionCommand::class, $controllers);
@@ -101,5 +103,20 @@ final class CliRouteProviderTest extends TestCase
         $container->setSingleton(VersionCommand::class, $command);
 
         self::assertSame($output, CliRoutingCliRouteProvider::versionHandler($container, self::createStub(RouteContract::class)));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testHttpListHandler(): void
+    {
+        $output  = self::createStub(OutputContract::class);
+        $command = $this->createMock(HttpListCommand::class);
+        $command->expects($this->once())->method('run')->willReturn($output);
+
+        $container = new Container();
+        $container->setSingleton(HttpListCommand::class, $command);
+
+        self::assertSame($output, CliRoutingCliRouteProvider::httpListHandler($container, self::createStub(RouteContract::class)));
     }
 }

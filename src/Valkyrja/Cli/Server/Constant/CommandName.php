@@ -17,6 +17,8 @@ final class CommandName
     /** @var non-empty-string */
     public const string HELP = 'help';
     /** @var non-empty-string */
+    public const string HTTP_LIST = 'http:list';
+    /** @var non-empty-string */
     public const string LIST = 'list';
     /** @var non-empty-string */
     public const string LIST_BASH = 'list:bash';

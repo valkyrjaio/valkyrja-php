@@ -17,6 +17,7 @@ use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Cli\Server\Command\HelpCommand;
+use Valkyrja\Cli\Server\Command\HttpListCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
 use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
@@ -49,6 +50,14 @@ class CliRoutingCliRouteProvider implements CliRouteProviderContract
     }
 
     /**
+     * The http list command handler.
+     */
+    public static function httpListHandler(ContainerContract $container, RouteContract $route): OutputContract
+    {
+        return $container->getSingleton(HttpListCommand::class)->run();
+    }
+
+    /**
      * The version command handler.
      */
     public static function versionHandler(ContainerContract $container, RouteContract $route): OutputContract
@@ -64,6 +73,7 @@ class CliRoutingCliRouteProvider implements CliRouteProviderContract
     {
         return [
             HelpCommand::class,
+            HttpListCommand::class,
             ListBashCommand::class,
             ListCommand::class,
             VersionCommand::class,

@@ -14,6 +14,7 @@ namespace Valkyrja\Cli\Server\Provider;
 
 use Override;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\CliHttpConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
@@ -24,6 +25,7 @@ use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Server\Command\HelpCommand;
+use Valkyrja\Cli\Server\Command\HttpListCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
 use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
@@ -199,6 +201,23 @@ class CliServerServiceProvider implements ServiceProviderContract
     }
 
     /**
+     * Publish the HttpListCommand service.
+     */
+    public static function publishHttpListCommand(ContainerContract $container): void
+    {
+        $container->setSingleton(
+            HttpListCommand::class,
+            new HttpListCommand(
+                outputFactory: $container->getSingleton(OutputFactoryContract::class),
+                version: $container->getSingleton(VersionCommand::class),
+                config: $container->isSingleton(CliHttpConfigContract::class)
+                    ? $container->getSingleton(CliHttpConfigContract::class)
+                    : null,
+            )
+        );
+    }
+
+    /**
      * Publish the VersionCommand service.
      */
     public static function publishVersionCommand(ContainerContract $container): void
@@ -322,6 +341,7 @@ class CliServerServiceProvider implements ServiceProviderContract
             CliSilentInteractionConfigContract::class      => [self::class, 'publishSilentInteractionConfig'],
             InputHandlerContract::class                    => [self::class, 'publishInputHandler'],
             HelpCommand::class                             => [self::class, 'publishHelpCommand'],
+            HttpListCommand::class                         => [self::class, 'publishHttpListCommand'],
             ListBashCommand::class                         => [self::class, 'publishListBashCommand'],
             ListCommand::class                             => [self::class, 'publishListCommand'],
             VersionCommand::class                          => [self::class, 'publishVersionCommand'],

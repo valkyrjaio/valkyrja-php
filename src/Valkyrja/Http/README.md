@@ -629,6 +629,9 @@ the collection loads from the `HttpRoutingData` singleton. A generated data
 class under `dataPath` provides that singleton in production; without one, the
 default publisher builds the data from the route providers at boot.
 
+The `http:list` CLI command prints every registered route. The CLI component
+owns the command, and the CLI README describes it.
+
 ### URL generation
 
 The `UrlContract` service builds a URL from a route name. The `data` argument is
