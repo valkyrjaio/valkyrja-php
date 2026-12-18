@@ -67,7 +67,7 @@ final class CliServiceProviderTest extends ServiceProviderTestCase
     #[DataProvider('providePublishersVectors')]
     public function testPublishersVectors(array $case): void
     {
-        self::assertVector($case, static fn (): array => array_map(
+        self::assertVectorSet($case, static fn (): array => array_map(
             static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
             array_keys(new HttpRoutingCliServiceProvider()->publishers())
         ));
