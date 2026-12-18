@@ -35,9 +35,9 @@ public function decryptObject(string $encrypted, string|null $key = null): objec
 All `$key` parameters accept `#[SensitiveParameter]` values. When a `$key` is
 `null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`.
 
-A failure that Crypt detects, such as a missing key or a message that does not
-decode, throws a `Valkyrja\Crypt\Throwable\Contract\CryptThrowable`. A method
-can also let through a throwable from PHP or from another component, so catching
+A failure that Crypt detects, such as a missing key or a truncated message,
+throws a `Valkyrja\Crypt\Throwable\Contract\CryptThrowable`. A method can also
+let through a throwable from PHP or from another component, so catching
 `CryptThrowable` does not catch every failure.
 
 `isValidEncryptedMessage()` returns `false` rather than throwing when the
