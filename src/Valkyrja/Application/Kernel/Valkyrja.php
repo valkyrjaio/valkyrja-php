@@ -12,11 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Kernel;
 
+use DateTimeZone;
 use Override;
 use Throwable;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Application\Throwable\Exception\ApplicationProviderCycleException;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -29,6 +31,7 @@ use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 use function array_keys;
 use function array_merge;
 use function date_default_timezone_set;
+use function in_array;
 
 class Valkyrja implements ApplicationContract
 {
@@ -297,9 +300,18 @@ class Valkyrja implements ApplicationContract
 
     /**
      * Bootstrap the timezone.
+     *
+     * @throws ApplicationInvalidTimezoneIdException When the config names a timezone id that does not exist
      */
     protected function bootstrapTimezone(): void
     {
-        date_default_timezone_set($this->config->timezone);
+        $timezone = $this->config->timezone;
+
+        // date_default_timezone_set() only raises a notice for an unknown id, and leaves the previous default in place.
+        if (! in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+            throw new ApplicationInvalidTimezoneIdException($timezone);
+        }
+
+        date_default_timezone_set($timezone);
     }
 }
