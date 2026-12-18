@@ -1204,12 +1204,10 @@ The global options `--no-interaction`/`-N`, `--quiet`/`-q`, and
 
 ### Exit Codes
 
-`ExitCode` mirrors most of the BSD sysexits codes. Two cases deviate:
-`sysexits.h` assigns 66 to a missing input and 67 to an unknown user, while
-`ExitCode` assigns 67 and 68. `InputHandler::run()` passes the code's integer
-value to `Exiter::exit()` after the `ProcessExiting` middleware runs. It
-passes `ERROR` instead when reading the code from the output raises, and it
-reports that raise:
+`ExitCode` uses the BSD `sysexits.h` values. `InputHandler::run()` passes the
+code's integer value to `Exiter::exit()` after the `ProcessExiting` middleware
+runs. It passes `ERROR` instead when reading the code from the output raises,
+and it reports that raise:
 
 | Case             | Value | Meaning                           |
 | ---------------- | ----- | --------------------------------- |
@@ -1217,8 +1215,8 @@ reports that raise:
 | `ERROR`          | 1     | Generic error                     |
 | `USAGE_ERROR`    | 64    | Command used incorrectly          |
 | `DATA_ERROR`     | 65    | Bad input data                    |
-| `NO_INPUT`       | 67    | Input not found                   |
-| `NO_USER`        | 68    | User does not exist               |
+| `NO_INPUT`       | 66    | Input not found                   |
+| `NO_USER`        | 67    | User does not exist               |
 | `UNAVAILABLE`    | 69    | Service unavailable               |
 | `SOFTWARE_ERROR` | 70    | Internal software error           |
 | `OS_ERROR`       | 71    | Operating system error            |
