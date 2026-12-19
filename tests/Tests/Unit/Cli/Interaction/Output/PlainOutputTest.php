@@ -44,4 +44,19 @@ final class PlainOutputTest extends TestCase
         self::assertNotEmpty($contents);
         self::assertSame($text, $contents);
     }
+
+    public function testOutputMessageKeepsAngleBrackets(): void
+    {
+        $text    = 'Usage: run <name> [--force]';
+        $message = new SuccessMessage($text);
+
+        $output = new PlainOutput()
+            ->withAddedMessage($message);
+
+        ob_start();
+        $output->writeMessages();
+        $contents = ob_get_clean();
+
+        self::assertSame($text, $contents);
+    }
 }
