@@ -7,7 +7,7 @@ run-name: "Rebase ${{ github.ref_name }} from master"
 
 jobs:
   rebase:
-    uses: valkyrjaio/.github/.github/workflows/_rebase-from-master.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_rebase-from-master.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
     permissions:
       contents: write
     secrets:
