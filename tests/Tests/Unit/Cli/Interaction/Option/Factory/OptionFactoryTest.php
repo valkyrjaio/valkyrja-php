@@ -45,6 +45,42 @@ final class OptionFactoryTest extends TestCase
         self::assertFalse($options[0]->hasValue());
     }
 
+    public function testFromArgLongOptionKeepsTrailingDash(): void
+    {
+        $arg = '--dry-run-';
+
+        $options = OptionFactory::fromArg(arg: $arg);
+
+        self::assertCount(1, $options);
+        self::assertSame('dry-run-', $options[0]->getName());
+        self::assertSame(OptionType::LONG, $options[0]->getType());
+        self::assertFalse($options[0]->hasValue());
+    }
+
+    public function testFromArgShortOptionDropsTrailingDash(): void
+    {
+        $single  = OptionFactory::fromArg(arg: '-v-');
+        $grouped = OptionFactory::fromArg(arg: '-ab-');
+
+        self::assertCount(1, $single);
+        self::assertSame('v', $single[0]->getName());
+        self::assertSame(OptionType::SHORT, $single[0]->getType());
+        self::assertCount(2, $grouped);
+        self::assertSame('a', $grouped[0]->getName());
+        self::assertSame('b', $grouped[1]->getName());
+    }
+
+    public function testFromArgLongOptionStripsEveryLeadingDash(): void
+    {
+        $arg = '---triple';
+
+        $options = OptionFactory::fromArg(arg: $arg);
+
+        self::assertCount(1, $options);
+        self::assertSame('triple', $options[0]->getName());
+        self::assertSame(OptionType::LONG, $options[0]->getType());
+    }
+
     public function testFromArgLongOptionWithValue(): void
     {
         $arg = '--value2=something';
