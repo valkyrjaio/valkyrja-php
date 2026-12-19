@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Kernel;
 
+use Closure;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -32,6 +34,7 @@ use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Log\Provider\LogComponentProvider;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliContainerDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteComponentProviderFixture;
@@ -48,17 +51,140 @@ use Valkyrja\Tests\Fixtures\Application\Provider\HttpRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteProviderFixture;
+use Valkyrja\Tests\Fixtures\Application\Provider\Tree\ProviderTreeFixture;
 use Valkyrja\Tests\Fixtures\Event\Provider\ListenerProviderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
+use function array_filter;
+use function count;
 use function date_default_timezone_get;
+use function date_default_timezone_set;
 
 /**
  * Test the Application service.
  */
 final class ApplicationTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetCliProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-cli-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetContainerProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-container-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetContainerVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-container');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetDebugModeVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-debug-mode');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetEnvironmentVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-environment');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetEventProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-event-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetGrpcProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-grpc-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetHttpProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-http-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetQueueProvidersVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-queue-providers');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetVersionVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-version');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishProviderCallbacksVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.kernel.valkyrja.publish-provider-callbacks');
+    }
+
+    /**
+     * Construct an application from the config arguments of a vector input.
+     *
+     * @param array<string, mixed> $input    The vector input
+     * @param Closure|null         $callback The callback to list once for each callback the input counts
+     */
+    private static function makeVectorApplication(array $input, Closure|null $callback = null, Container|null $container = null): Valkyrja
+    {
+        return new Valkyrja($container ?? new Container(), new Config(...ConfigVectorFixture::arguments($input, $callback)));
+    }
+
     /**
      * Test the application with defaults.
      */
@@ -429,5 +555,199 @@ final class ApplicationTest extends TestCase
         $application->publishProviderCallbacks();
 
         self::assertTrue(true);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        $timezone = date_default_timezone_get();
+
+        try {
+            self::assertVector($case, static function (mixed $input): array {
+                /** @var array<string, mixed> $input */
+                self::makeVectorApplication($input);
+
+                return ['defaultTimezone' => date_default_timezone_get()];
+            });
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetContainerProvidersVectors')]
+    public function testGetContainerProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getContainerProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetEventProvidersVectors')]
+    public function testGetEventProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getEventProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetCliProvidersVectors')]
+    public function testGetCliProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getCliProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetHttpProvidersVectors')]
+    public function testGetHttpProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getHttpProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetQueueProvidersVectors')]
+    public function testGetQueueProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getQueueProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetGrpcProvidersVectors')]
+    public function testGetGrpcProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getGrpcProviders());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetProvidersVectors')]
+    public function testGetProvidersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $steps = $input['steps'] ?? null;
+
+            unset($input['steps']);
+
+            $application = self::makeVectorApplication($input);
+
+            if ($steps === null) {
+                return ProviderTreeFixture::idsOf($application->getProviders());
+            }
+
+            /** @var list<array{call: string, args?: list<mixed>}> $steps */
+            return self::runVectorSteps(
+                $application,
+                $steps,
+                static fn (string $call, mixed $result): array => ProviderTreeFixture::idsOf((array) $result)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetContainerVectors')]
+    public function testGetContainerVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $container = new Container();
+
+            return ['isGivenContainer' => self::makeVectorApplication($input, container: $container)->getContainer() === $container];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetDebugModeVectors')]
+    public function testGetDebugModeVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool|string {
+            /** @var array<string, mixed> $input */
+            return self::makeVectorApplication($input)->getDebugMode();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetEnvironmentVectors')]
+    public function testGetEnvironmentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool|string {
+            /** @var array<string, mixed> $input */
+            return self::makeVectorApplication($input)->getEnvironment();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetVersionVectors')]
+    public function testGetVersionVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool|string {
+            /** @var array<string, mixed> $input */
+            return self::makeVectorApplication($input)->getVersion();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishProviderCallbacksVectors')]
+    public function testPublishProviderCallbacksVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $received = [];
+            $callback = static function (ApplicationContract $app) use (&$received): void {
+                $received[] = $app;
+            };
+
+            $application = self::makeVectorApplication($input, $callback);
+            $application->publishProviderCallbacks();
+
+            $everyCallReceivedTheApplication = array_filter($received, static fn (ApplicationContract $app): bool => $app !== $application) === [];
+
+            return [
+                'calls'    => count($received),
+                'received' => $everyCallReceivedTheApplication ? 'application' : 'other',
+            ];
+        });
     }
 }

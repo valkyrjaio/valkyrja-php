@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Middleware\Provider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
 use ReflectionProperty;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\HttpConfig;
@@ -31,14 +33,29 @@ use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+
+use function array_keys;
+use function array_map;
 
 /**
  * Test the ServiceProvider.
  */
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
+    use VectorTrait;
+
     /** @inheritDoc */
     protected static string $provider = HttpMiddlewareServiceProvider::class;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.middleware.provider.http-middleware-service-provider.publishers');
+    }
 
     public function testExpectedPublishers(): void
     {
@@ -266,5 +283,17 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $middleware = $reflection->getValue($handler);
 
         self::assertSame($config->responseSentMiddleware, $middleware);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishersVectors')]
+    public function testPublishersVectors(array $case): void
+    {
+        self::assertVectorSet($case, static fn (): array => array_map(
+            static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+            array_keys(new HttpMiddlewareServiceProvider()->publishers())
+        ));
     }
 }

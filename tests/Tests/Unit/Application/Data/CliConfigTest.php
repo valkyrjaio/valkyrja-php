@@ -12,13 +12,27 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Server\Constant\CommandName;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class CliConfigTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.data.cli-config.construct');
+    }
+
     public function testImplementsContract(): void
     {
         self::assertInstanceOf(CliConfigContract::class, new CliConfig());
@@ -57,5 +71,29 @@ final class CliConfigTest extends TestCase
         self::assertTrue($config->debugMode);
         self::assertSame('testing', $config->environment);
         self::assertSame('mycli', $config->applicationName);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $config = new CliConfig(...ConfigVectorFixture::arguments($input));
+
+            return [
+                ...ConfigVectorFixture::project($config),
+                'applicationName'           => $config->applicationName,
+                'defaultCommandName'        => $config->defaultCommandName,
+                'inputReceivedMiddleware'   => ConfigVectorFixture::middlewareIds($config->inputReceivedMiddleware),
+                'routeMatchedMiddleware'    => ConfigVectorFixture::middlewareIds($config->routeMatchedMiddleware),
+                'routeNotMatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeNotMatchedMiddleware),
+                'routeDispatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeDispatchedMiddleware),
+                'throwableCaughtMiddleware' => ConfigVectorFixture::middlewareIds($config->throwableCaughtMiddleware),
+                'processExitingMiddleware'  => ConfigVectorFixture::middlewareIds($config->processExitingMiddleware),
+            ];
+        });
     }
 }

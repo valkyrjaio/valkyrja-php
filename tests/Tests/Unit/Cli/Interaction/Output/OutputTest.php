@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Output;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Message\Answer;
 use Valkyrja\Cli\Interaction\Message\Message;
@@ -19,9 +20,13 @@ use Valkyrja\Cli\Interaction\Message\Question;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\EmptyOutput;
 use Valkyrja\Cli\Interaction\Output\Output;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Message\QuestionAskManipulationFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function count;
 use function ob_get_clean;
 use function ob_start;
 
@@ -30,6 +35,24 @@ use function ob_start;
  */
 final class OutputTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.output.output.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteMessagesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.output.output.write-messages');
+    }
+
     public function testDefaults(): void
     {
         $output = new Output();
@@ -269,5 +292,50 @@ final class OutputTest extends TestCase
         self::assertNotEmpty($outputWritten->getWrittenMessages());
         self::assertTrue($outputWritten->hasWrittenMessage());
         self::assertFalse($outputWritten->hasUnwrittenMessage());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            /** @var list<string|array<string, mixed>> $messages */
+            $messages = $input['messages'] ?? [];
+            $output   = new Output(...InteractionVectorFixture::outputFlags($input), ...InteractionVectorFixture::messages($messages));
+            $exitCode = $output->getExitCode();
+
+            return [
+                'isInteractive' => $output->isInteractive(),
+                'isQuiet'       => $output->isQuiet(),
+                'isSilent'      => $output->isSilent(),
+                'exitCode'      => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode,
+                'written'       => count($output->getWrittenMessages()),
+                'unwritten'     => count($output->getUnwrittenMessages()),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteMessagesVectors')]
+    public function testWriteMessagesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            /** @var list<string|array<string, mixed>> $messages */
+            $messages = $input['messages'] ?? [];
+            $output   = new Output(...InteractionVectorFixture::outputFlags($input), ...InteractionVectorFixture::messages($messages));
+            $result   = InteractionVectorFixture::writeMessages($output, (int) ($input['times'] ?? 1));
+
+            return [
+                'stdout'    => $result['stdout'],
+                'written'   => InteractionVectorFixture::writtenText($result['output']),
+                'unwritten' => count($result['output']->getUnwrittenMessages()),
+            ];
+        });
     }
 }

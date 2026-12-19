@@ -17,8 +17,10 @@ use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\AllMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\FirstLabelMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\InputReceivedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\InputReceivedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareChangedFixture;
@@ -27,6 +29,8 @@ use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteNotMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\SecondLabelMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\StopLabelMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -43,6 +47,22 @@ abstract class HandlerTestCase extends TestCase
     protected Output $output;
 
     protected Route $command;
+
+    /**
+     * Create a container that binds each label middleware fixture, and clear the recorded labels.
+     */
+    protected static function makeLabelMiddlewareContainer(): Container
+    {
+        LabelMiddlewareLogFixture::reset();
+
+        $container = new Container();
+
+        $container->bind(FirstLabelMiddlewareFixture::class, static fn (): FirstLabelMiddlewareFixture => new FirstLabelMiddlewareFixture());
+        $container->bind(SecondLabelMiddlewareFixture::class, static fn (): SecondLabelMiddlewareFixture => new SecondLabelMiddlewareFixture());
+        $container->bind(StopLabelMiddlewareFixture::class, static fn (): StopLabelMiddlewareFixture => new StopLabelMiddlewareFixture());
+
+        return $container;
+    }
 
     /**
      * @inheritDoc

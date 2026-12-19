@@ -28,6 +28,9 @@ use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRoutePathException;
 use Valkyrja\Tests\Fixtures\Http\Routing\Provider\RouteProviderFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Enum\CastType;
@@ -39,6 +42,8 @@ use Valkyrja\Type\Provider\TypeServiceProvider;
  */
 final class MatcherTest extends TestCase
 {
+    use VectorTrait;
+
     protected const string STATIC_PATH = '/';
     protected const string STATIC_NAME = 'static';
 
@@ -85,6 +90,30 @@ final class MatcherTest extends TestCase
             'ulid'                 => [Regex::ULID, '01KYGBV64MKWPK63CC1QH0VGF7', 'notaulid'],
             'vlid v4'              => [Regex::VLID_V4, '04YHJMN6F5XHM497ZW', 'notavlid'],
         ];
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMatchVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.matcher.matcher.match');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMatchStaticVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.matcher.matcher.match-static');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMatchDynamicVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.matcher.matcher.match-dynamic');
     }
 
     /**
@@ -489,6 +518,57 @@ final class MatcherTest extends TestCase
 
         self::assertInstanceOf(DynamicRouteContract::class, $matched);
         self::assertNull($matched->getParameter('nc')->getValue());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMatchVectors')]
+    public function testMatchVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input   = RouteVectorFixture::map($input);
+            $matcher = new Matcher(
+                collection: RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes'])),
+                container: RouteVectorFixture::container((bool) ($input['castTypesBound'] ?? true))
+            );
+
+            return RouteVectorFixture::projectMatch($matcher->match((string) $input['path'], RequestMethod::from((string) $input['method'])));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMatchStaticVectors')]
+    public function testMatchStaticVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input   = RouteVectorFixture::map($input);
+            $matcher = new Matcher(
+                collection: RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes'])),
+                container: RouteVectorFixture::container((bool) ($input['castTypesBound'] ?? true))
+            );
+
+            return RouteVectorFixture::projectMatch($matcher->matchStatic((string) $input['path'], RequestMethod::from((string) $input['method'])));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMatchDynamicVectors')]
+    public function testMatchDynamicVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input   = RouteVectorFixture::map($input);
+            $matcher = new Matcher(
+                collection: RouteVectorFixture::collection(RouteVectorFixture::maps($input['routes'])),
+                container: RouteVectorFixture::container((bool) ($input['castTypesBound'] ?? true))
+            );
+
+            return RouteVectorFixture::projectMatch($matcher->matchDynamic((string) $input['path'], RequestMethod::from((string) $input['method'])));
+        });
     }
 
     /**

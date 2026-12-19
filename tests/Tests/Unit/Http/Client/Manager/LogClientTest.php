@@ -13,11 +13,17 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Client\Manager;
 
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Http\Client\Manager\LogClient;
+use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Request\Request;
 use Valkyrja\Http\Message\Response\EmptyResponse;
+use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
+use Valkyrja\Tests\Fixtures\Http\Client\Manager\InfoCountingLoggerFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -25,6 +31,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class LogClientTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendRequestVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.client.manager.log-client.send-request');
+    }
+
     /**
      * @throws Exception
      * @throws JsonException
@@ -41,5 +57,23 @@ final class LogClientTest extends TestCase
         $response = $client->sendRequest($request);
 
         self::assertInstanceOf(EmptyResponse::class, $response);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendRequestVectors')]
+    public function testSendRequestVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{method: string, uri: string} $input */
+            $logger   = new InfoCountingLoggerFixture();
+            $response = new LogClient($logger)->sendRequest(new Request(UriFactory::fromString($input['uri']), RequestMethod::from($input['method'])));
+
+            return [
+                'status' => $response->getStatusCode()->value,
+                'logged' => $logger->infoCount,
+            ];
+        });
     }
 }

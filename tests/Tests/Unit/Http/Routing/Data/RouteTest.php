@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareChangedFixture;
@@ -24,10 +25,13 @@ use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixt
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedJsonRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedParsedBodyRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedResponseStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -35,6 +39,168 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class RouteTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetRequestStructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.get-request-struct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetResponseStructVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.get-response-struct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasRequestMethodVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.has-request-method');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedPathVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedRequestMethodsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-request-methods');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPathVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-path');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithRequestMethodsVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-request-methods');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedRouteMatchedMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-route-matched-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithRouteMatchedMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-route-matched-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedRouteDispatchedMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-route-dispatched-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithRouteDispatchedMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-route-dispatched-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedThrowableCaughtMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-throwable-caught-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithThrowableCaughtMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-throwable-caught-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedSendingResponseMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-sending-response-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithSendingResponseMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-sending-response-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedResponseSentMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-added-response-sent-middleware');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithResponseSentMiddlewareVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.data.route.with-response-sent-middleware');
+    }
+
     public function testDefaultValues(): void
     {
         $path = '/';
@@ -386,5 +552,320 @@ final class RouteTest extends TestCase
         self::assertNotSame($route, $route2);
         self::assertSame($responseStruct, $route->getResponseStruct());
         self::assertSame($responseStruct2, $route2->getResponseStruct());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route($input);
+
+            return [
+                'path'                      => $route->getPath(),
+                'name'                      => $route->getName(),
+                'methods'                   => RouteVectorFixture::methodNames($route->getRequestMethods()),
+                'routeMatchedMiddleware'    => RouteVectorFixture::middlewareIds($route->getRouteMatchedMiddleware()),
+                'routeDispatchedMiddleware' => RouteVectorFixture::middlewareIds($route->getRouteDispatchedMiddleware()),
+                'throwableCaughtMiddleware' => RouteVectorFixture::middlewareIds($route->getThrowableCaughtMiddleware()),
+                'sendingResponseMiddleware' => RouteVectorFixture::middlewareIds($route->getSendingResponseMiddleware()),
+                'responseSentMiddleware'    => RouteVectorFixture::middlewareIds($route->getResponseSentMiddleware()),
+                'hasRequestStruct'          => $route->hasRequestStruct(),
+                'hasResponseStruct'         => $route->hasResponseStruct(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetRequestStructVectors')]
+    public function testGetRequestStructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::structId($route->getRequestStruct());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetResponseStructVectors')]
+    public function testGetResponseStructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::structId($route->getResponseStruct());
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasRequestMethodVectors')]
+    public function testHasRequestMethodVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return $route->hasRequestMethod(RequestMethod::from((string) $input['method']));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedNameVectors')]
+    public function testWithAddedNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return $route->withAddedName((string) $input['name'])->getName();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedPathVectors')]
+    public function testWithAddedPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return $route->withAddedPath((string) $input['path'])->getPath();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedRequestMethodsVectors')]
+    public function testWithAddedRequestMethodsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::methodNames(
+                $route->withAddedRequestMethods(...RouteVectorFixture::methods($input['methods']))->getRequestMethods()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithNameVectors')]
+    public function testWithNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return $route->withName((string) $input['name'])->getName();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithPathVectors')]
+    public function testWithPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return $route->withPath((string) $input['path'])->getPath();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithRequestMethodsVectors')]
+    public function testWithRequestMethodsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::methodNames(
+                $route->withRequestMethods(...RouteVectorFixture::methods($input['methods']))->getRequestMethods()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedRouteMatchedMiddlewareVectors')]
+    public function testWithAddedRouteMatchedMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withAddedRouteMatchedMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getRouteMatchedMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithRouteMatchedMiddlewareVectors')]
+    public function testWithRouteMatchedMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withRouteMatchedMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getRouteMatchedMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedRouteDispatchedMiddlewareVectors')]
+    public function testWithAddedRouteDispatchedMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withAddedRouteDispatchedMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getRouteDispatchedMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithRouteDispatchedMiddlewareVectors')]
+    public function testWithRouteDispatchedMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withRouteDispatchedMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getRouteDispatchedMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedThrowableCaughtMiddlewareVectors')]
+    public function testWithAddedThrowableCaughtMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withAddedThrowableCaughtMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getThrowableCaughtMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithThrowableCaughtMiddlewareVectors')]
+    public function testWithThrowableCaughtMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withThrowableCaughtMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getThrowableCaughtMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedSendingResponseMiddlewareVectors')]
+    public function testWithAddedSendingResponseMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withAddedSendingResponseMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getSendingResponseMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithSendingResponseMiddlewareVectors')]
+    public function testWithSendingResponseMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withSendingResponseMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getSendingResponseMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedResponseSentMiddlewareVectors')]
+    public function testWithAddedResponseSentMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withAddedResponseSentMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getResponseSentMiddleware()
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithResponseSentMiddlewareVectors')]
+    public function testWithResponseSentMiddlewareVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            /** @var array<string, mixed> $input */
+            $route = RouteVectorFixture::route(RouteVectorFixture::map($input['route']));
+
+            return RouteVectorFixture::middlewareIds(
+                $route->withResponseSentMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getResponseSentMiddleware()
+            );
+        });
     }
 }

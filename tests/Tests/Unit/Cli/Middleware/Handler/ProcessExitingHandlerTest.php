@@ -12,15 +12,32 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Input\Input;
+use Valkyrja\Cli\Interaction\Output\Output;
+use Valkyrja\Cli\Middleware\Handler\ProcessExitingHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\ProcessExitingHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the process exiting handler.
  */
 final class ProcessExitingHandlerTest extends HandlerTestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideProcessExitingVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.middleware.handler.process-exiting-handler.process-exiting');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -93,5 +110,25 @@ final class ProcessExitingHandlerTest extends HandlerTestCase
         self::assertSame(3, $handler->getCount());
         self::assertSame(0, ProcessExitingMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, ProcessExitingMiddlewareFixture::getAndResetCounter());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideProcessExitingVectors')]
+    public function testProcessExitingVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $handler = new ProcessExitingHandler(
+                self::makeLabelMiddlewareContainer(),
+                ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
+            );
+
+            $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
+            $handler->processExiting(new Input(), new Output());
+
+            return LabelMiddlewareLogFixture::getLabels();
+        });
     }
 }
