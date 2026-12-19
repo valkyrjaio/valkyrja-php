@@ -21,7 +21,7 @@
     "pda/pheanstalk"             : "^8.0.2",
     "php-amqplib/php-amqplib"    : "^3.8.0",
     "phpmailer/phpmailer"        : "^7.5.0",
-    "predis/predis"              : "^3.8.1",
+    "predis/predis"              : "^3.8.2",
     "pusher/pusher-php-server"   : "^7.3.0",
     "spiral/roadrunner-http"     : "^4.2.3",
     "twig/twig"                  : "^3.31.1",
