@@ -82,6 +82,7 @@ final class MatcherTest extends TestCase
             'any'                  => [Regex::ANY, 'anything-1.x', null],
             'uuid'                 => [Regex::UUID, '66a39476-b630-4b95-8bfb-355f3d4843c5', 'not-a-uuid'],
             'uuid v4'              => [Regex::UUID_V4, '78cbd961-d07b-4ef9-89a7-b4ec9d1a70f0', '11111111-1111-1111-1111-111111111111'],
+            'uuid v4 variant'      => [Regex::UUID_V4, '78cbd961-d07b-4ef9-89a7-b4ec9d1a70f0', '78cbd961-d07b-4ef9-09a7-b4ec9d1a70f0'],
             'ulid'                 => [Regex::ULID, '01KYGBV64MKWPK63CC1QH0VGF7', 'notaulid'],
             'vlid v4'              => [Regex::VLID_V4, '04YHJMN6F5XHM497ZW', 'notavlid'],
         ];
