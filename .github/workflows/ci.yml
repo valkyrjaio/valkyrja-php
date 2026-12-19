@@ -28,7 +28,7 @@ jobs:
   trailing-newline-check:
     name: Trailing Newline Check
     if: github.event_name == 'pull_request'
-    uses: valkyrjaio/.github/.github/workflows/_trailing-newline-check.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_trailing-newline-check.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
     permissions:
       pull-requests: write
       contents: read
@@ -39,7 +39,7 @@ jobs:
   markdown-check:
     name: Markdown Check
     if: github.event_name == 'pull_request'
-    uses: valkyrjaio/.github/.github/workflows/_markdown-check.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_markdown-check.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
     permissions:
       pull-requests: write
       contents: read
@@ -56,7 +56,7 @@ jobs:
   copyright-header-check:
     name: Copyright Header Check
     if: github.event_name == 'pull_request'
-    uses: valkyrjaio/.github/.github/workflows/_copyright-header-check.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_copyright-header-check.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
     permissions:
       pull-requests: write
       contents: read
@@ -68,7 +68,7 @@ jobs:
   # as `CI / Tools / <Tool> / …`.
   tools:
     name: Tools
-    uses: valkyrjaio/.github/.github/workflows/_php-ci-tools.yml@6f7ac9edc5fece74c422a03796fbfbbc2c7a502e
+    uses: valkyrjaio/.github/.github/workflows/_php-ci-tools.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
     with:
       php-version: '8.4'
       additional-directory: '.github/ci/root-and-suggested'
