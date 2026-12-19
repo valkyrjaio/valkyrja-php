@@ -19,8 +19,8 @@ enum ExitCode: int
 
     case USAGE_ERROR    = 64;
     case DATA_ERROR     = 65;
-    case NO_INPUT       = 67;
-    case NO_USER        = 68;
+    case NO_INPUT       = 66;
+    case NO_USER        = 67;
     case UNAVAILABLE    = 69;
     case SOFTWARE_ERROR = 70;
     case OS_ERROR       = 71;
