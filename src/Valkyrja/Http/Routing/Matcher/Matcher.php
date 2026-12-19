@@ -29,6 +29,8 @@ use function array_shift;
 use function preg_match;
 use function trim;
 
+use const PREG_UNMATCHED_AS_NULL;
+
 class Matcher implements MatcherContract
 {
     public function __construct(
@@ -80,8 +82,9 @@ class Matcher implements MatcherContract
         // Attempt to find a match using dynamic routes that are set
         foreach ($regexes as $regex => $name) {
             // If the preg match is successful, we've found our route!
-            if ($regex !== '' && preg_match($regex, $path, $matches)) {
-                /** @var array<int|non-empty-string, string> $matches */
+            // An unmatched group reports null, so an optional parameter takes its default wherever it sits.
+            if ($regex !== '' && preg_match($regex, $path, $matches, PREG_UNMATCHED_AS_NULL)) {
+                /** @var array<int|non-empty-string, string|null> $matches */
                 return $this->processArguments(
                     $this->collection->getByRegex($regex, $requestMethod),
                     $matches
@@ -95,7 +98,7 @@ class Matcher implements MatcherContract
     /**
      * Process matches for a dynamic route.
      *
-     * @param array<int|non-empty-string, string> $matches The regex matches
+     * @param array<int|non-empty-string, string|null> $matches The regex matches
      *
      * @throws HttpRoutingInvalidRoutePathException
      */
