@@ -14,7 +14,7 @@ namespace Valkyrja\Crypt\Data\Contract;
 
 interface CryptSodiumConfigContract
 {
-    /** @var non-empty-string */
+    /** @var string The key, or an empty string when no key is set */
     public string $sodiumKey {
         get;
     }

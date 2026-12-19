@@ -33,8 +33,12 @@ public function decryptObject(string $encrypted, string|null $key = null): objec
 ```
 
 All `$key` parameters accept `#[SensitiveParameter]` values. When a `$key` is
-`null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`. All methods
-throw `CryptException` on failure.
+`null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`.
+
+A failure that Crypt detects, such as a missing key or a truncated message,
+throws a `Valkyrja\Crypt\Throwable\Contract\CryptThrowable`. A method can also
+let through a throwable from PHP or from another component, so catching
+`CryptThrowable` does not catch every failure.
 
 `isValidEncryptedMessage()` returns `false` rather than throwing when the
 message is invalid.
@@ -92,6 +96,11 @@ The key must be a hex-encoded string of the raw key bytes that libsodium
 expects. A key has no safe default value, so `CryptSodiumConfig` has none. When
 the application config does not implement the contract, the service provider
 gives `CryptSodiumConfig` the application key from `Config::$key`.
+
+An operation that runs with no key throws `CryptMissingKeyException`. An empty
+key and an unset key are both no key, so supply the key from the deployment's
+own secret store. The adapter does not fall back to another value. A `$key`
+argument to an operation replaces the configured key for that operation.
 
 ## Service Registration
 
