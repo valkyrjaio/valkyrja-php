@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6ca758daa9f6f4d1a574e82d491c565d",
+    "content-hash": "1aec56ded78ecff157776751e8a956d0",
     "packages": [],
     "packages-dev": [
         {
@@ -74,16 +74,16 @@
         },
         {
             "name": "valkyrja/ci-phpstan",
-            "version": "v26.3.110",
+            "version": "v26.3.111",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpstan-php.git",
-                "reference": "74c6d48edf8a9f1f671407cb516963154250c586"
+                "reference": "be7b6badadedb9e7134d7dd8b31f75cb633ea110"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpstan-php/zipball/74c6d48edf8a9f1f671407cb516963154250c586",
-                "reference": "74c6d48edf8a9f1f671407cb516963154250c586",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpstan-php/zipball/be7b6badadedb9e7134d7dd8b31f75cb633ea110",
+                "reference": "be7b6badadedb9e7134d7dd8b31f75cb633ea110",
                 "shasum": ""
             },
             "require": {
@@ -115,10 +115,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpstan-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpstan-php/tree/v26.3.110"
+                "source": "https://github.com/valkyrjaio/ci-phpstan-php/tree/v26.3.111"
             },
-            "time": "2026-12-18T16:49:34+00:00",
-            "published-time": "2026-12-18T16:49:45+00:00"
+            "time": "2026-12-19T16:06:50+00:00",
+            "published-time": "2026-12-19T16:08:07+00:00"
         }
     ],
     "aliases": [],

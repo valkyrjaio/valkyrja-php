@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "629bfdd55412fca85a4f463c0732670b",
+    "content-hash": "581b978b9a026393863338b2152abffe",
     "packages": [],
     "packages-dev": [
         {
@@ -4051,16 +4051,16 @@
         },
         {
             "name": "valkyrja/ci-phpunit",
-            "version": "v26.6.106",
+            "version": "v26.6.107",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpunit-php.git",
-                "reference": "257f0be1a5df93eb9dc814e520cdf9f732313700"
+                "reference": "608db969de3f6858af77c58a0198a6e7d0be886f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/257f0be1a5df93eb9dc814e520cdf9f732313700",
-                "reference": "257f0be1a5df93eb9dc814e520cdf9f732313700",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/608db969de3f6858af77c58a0198a6e7d0be886f",
+                "reference": "608db969de3f6858af77c58a0198a6e7d0be886f",
                 "shasum": ""
             },
             "require": {
@@ -4096,10 +4096,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpunit-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.106"
+                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.107"
             },
-            "time": "2026-12-18T16:54:18+00:00",
-            "published-time": "2026-12-18T16:54:29+00:00"
+            "time": "2026-12-19T16:07:20+00:00",
+            "published-time": "2026-12-19T16:08:11+00:00"
         }
     ],
     "aliases": [],
