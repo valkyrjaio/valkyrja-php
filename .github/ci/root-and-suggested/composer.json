@@ -24,7 +24,7 @@
     "predis/predis"              : "^3.8.2",
     "pusher/pusher-php-server"   : "^7.3.0",
     "spiral/roadrunner-http"     : "^4.2.3",
-    "twig/twig"                  : "^3.32.0",
+    "twig/twig"                  : "^3.32.1",
     "vonage/client-core"         : "^4.15.0"
   },
   "minimum-stability" : "dev",
