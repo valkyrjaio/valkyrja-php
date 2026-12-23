@@ -4038,16 +4038,16 @@
         },
         {
             "name": "roadrunner/roadrunner",
-            "version": "v3.5.0",
+            "version": "v3.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roadrunner-server/roadrunner.git",
-                "reference": "97d9ef2d66ad6367116fabdfd9789d781c7f5fa7"
+                "reference": "f98d2a4d4174ab90076cca8179f6ca85ebe845af"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/97d9ef2d66ad6367116fabdfd9789d781c7f5fa7",
-                "reference": "97d9ef2d66ad6367116fabdfd9789d781c7f5fa7",
+                "url": "https://api.github.com/repos/roadrunner-server/roadrunner/zipball/f98d2a4d4174ab90076cca8179f6ca85ebe845af",
+                "reference": "f98d2a4d4174ab90076cca8179f6ca85ebe845af",
                 "shasum": ""
             },
             "type": "metapackage",
@@ -4075,7 +4075,7 @@
                 "chat": "https://discord.gg/V6EK4he",
                 "docs": "https://docs.roadrunner.dev/",
                 "issues": "https://github.com/roadrunner-server/roadrunner/issues",
-                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.5.0"
+                "source": "https://github.com/roadrunner-server/roadrunner/tree/v3.5.1"
             },
             "funding": [
                 {
@@ -4083,8 +4083,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T16:40:28+00:00",
-            "published-time": "2026-12-15T16:40:51+00:00"
+            "time": "2026-12-23T13:23:33+00:00",
+            "published-time": "2026-12-23T13:23:54+00:00"
         },
         {
             "name": "roadrunner/worker",
