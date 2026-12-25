@@ -3305,16 +3305,16 @@
         },
         {
             "name": "valkyrja/ci-psalm",
-            "version": "v26.3.116",
+            "version": "v26.3.117",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-psalm-php.git",
-                "reference": "d9ef339b6eba68deeb4eba25d2ec56f562632c72"
+                "reference": "25a2006bf88707185f6487353a78217036930e55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-psalm-php/zipball/d9ef339b6eba68deeb4eba25d2ec56f562632c72",
-                "reference": "d9ef339b6eba68deeb4eba25d2ec56f562632c72",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-psalm-php/zipball/25a2006bf88707185f6487353a78217036930e55",
+                "reference": "25a2006bf88707185f6487353a78217036930e55",
                 "shasum": ""
             },
             "require": {
@@ -3346,10 +3346,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-psalm-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-psalm-php/tree/v26.3.116"
+                "source": "https://github.com/valkyrjaio/ci-psalm-php/tree/v26.3.117"
             },
-            "time": "2026-12-24T17:33:51+00:00",
-            "published-time": "2026-12-24T17:34:01+00:00"
+            "time": "2026-12-25T17:31:25+00:00",
+            "published-time": "2026-12-25T17:32:40+00:00"
         },
         {
             "name": "vimeo/psalm",
