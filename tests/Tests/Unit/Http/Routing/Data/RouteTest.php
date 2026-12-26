@@ -127,6 +127,20 @@ final class RouteTest extends TestCase
         self::assertSame($path2, $route5->getPath());
     }
 
+    public function testPathOfZeroIsKept(): void
+    {
+        $route = new Route(
+            path: '/0',
+            name: 'route',
+            handler: static fn (): null => null,
+        );
+
+        self::assertSame('/0', $route->withPath('0')->getPath());
+        self::assertSame('/0/0', $route->withAddedPath('/0/')->getPath());
+        self::assertSame('/api/0', $route->withPath('/api')->withAddedPath('0')->getPath());
+        self::assertSame('/0', $route->withPath('/')->withAddedPath('0')->getPath());
+    }
+
     public function testName(): void
     {
         $path  = '/';
