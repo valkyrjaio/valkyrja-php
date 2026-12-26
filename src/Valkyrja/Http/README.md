@@ -1230,8 +1230,9 @@ class AuthMiddleware implements RouteMatchedMiddlewareContract
 
 `RouteNotMatchedMiddlewareContract` runs when no route matches. The router
 passes a default 404 response. The router passes a 405 response when the path
-matches a route under a different request method. Replace the response to
-serve a custom error body:
+matches a route under a different request method. The 405 response carries an
+`Allow` header that lists each request method the path matches. Replace the
+response to serve a custom error body, and keep the `Allow` header on a 405:
 
 ```php
 use Override;

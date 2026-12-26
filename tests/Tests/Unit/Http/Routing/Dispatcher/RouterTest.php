@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Routing\Dispatcher;
 
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\ServerRequest;
@@ -22,9 +23,13 @@ use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
+use Valkyrja\Http\Routing\Constant\Regex;
+use Valkyrja\Http\Routing\Data\DynamicRoute;
+use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
+use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteNotMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -68,6 +73,7 @@ final class RouterTest extends TestCase
         $response = $router->dispatch(request: $request);
 
         self::assertSame(StatusCode::NOT_FOUND, $response->getStatusCode());
+        self::assertFalse($response->getHeaders()->has(HeaderName::ALLOW));
     }
 
     public function testNotFoundWithRouteNotMatchedMiddleware(): void
@@ -108,6 +114,38 @@ final class RouterTest extends TestCase
         $response = $router->dispatch(request: $request);
 
         self::assertSame(StatusCode::METHOD_NOT_ALLOWED, $response->getStatusCode());
+        self::assertSame('GET, HEAD', $response->getHeaders()->getHeaderLine(HeaderName::ALLOW));
+    }
+
+    public function testMethodNotAllowedAllowHeaderListsEveryMatchingMethod(): void
+    {
+        $collection = new RouteCollection();
+        $matcher    = new Matcher(collection: $collection, container: new Container());
+        $router     = new Router(matcher: $matcher);
+        $request    = new ServerRequest(
+            uri: UriFactory::fromString('/users/5'),
+            method: RequestMethod::POST
+        );
+
+        $collection->add(new Route(
+            path: '/users/5',
+            name: 'static',
+            handler: static fn (): null => null,
+            requestMethods: [RequestMethod::PATCH],
+        ));
+        $collection->add(new Processor()->route(new DynamicRoute(
+            path: '/users/{id}',
+            name: 'dynamic',
+            regex: '',
+            parameters: [new Parameter(name: 'id', regex: Regex::NUM)],
+            handler: static fn (): null => null,
+            requestMethods: [RequestMethod::DELETE, RequestMethod::GET],
+        )));
+
+        $response = $router->dispatch(request: $request);
+
+        self::assertSame(StatusCode::METHOD_NOT_ALLOWED, $response->getStatusCode());
+        self::assertSame('GET, DELETE, PATCH', $response->getHeaders()->getHeaderLine(HeaderName::ALLOW));
     }
 
     public function testMethodNotAllowedRouteNotMatchedMiddleware(): void
