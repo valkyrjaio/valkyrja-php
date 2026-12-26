@@ -473,6 +473,58 @@ final class MatcherTest extends TestCase
     }
 
     /**
+     * An unmatched optional parameter before a bound one stays null, as it does at the end of the path.
+     */
+    public function testUnmatchedOptionalParameterBeforeBoundOneStaysNull(): void
+    {
+        $matcher = $this->matcherFor(
+            $this->processedDynamicRoute(
+                '/x/{a?}/{b}',
+                'gap',
+                [
+                    new Parameter(name: 'a', regex: Regex::ALPHA, isOptional: true),
+                    new Parameter(name: 'b', regex: Regex::NUM),
+                ]
+            )
+        );
+
+        $matched = $matcher->match('/x/5', RequestMethod::ANY);
+
+        self::assertInstanceOf(DynamicRouteContract::class, $matched);
+        self::assertNull($matched->getParameter('a')->getValue());
+        self::assertSame('5', $matched->getParameter('b')->getValue());
+    }
+
+    /**
+     * An unmatched optional parameter before a bound one takes its default.
+     */
+    public function testUnmatchedOptionalParameterBeforeBoundOneTakesItsDefault(): void
+    {
+        $matcher = $this->matcherFor(
+            $this->processedDynamicRoute(
+                '/x/{a?}/{b}',
+                'gap',
+                [
+                    new Parameter(name: 'a', regex: Regex::ALPHA, isOptional: true, default: 'dflt'),
+                    new Parameter(name: 'b', regex: Regex::NUM),
+                ]
+            )
+        );
+
+        $matched = $matcher->match('/x/5', RequestMethod::ANY);
+
+        self::assertInstanceOf(DynamicRouteContract::class, $matched);
+        self::assertSame('dflt', $matched->getParameter('a')->getValue());
+        self::assertSame('5', $matched->getParameter('b')->getValue());
+
+        $matched = $matcher->match('/x/abc/5', RequestMethod::ANY);
+
+        self::assertInstanceOf(DynamicRouteContract::class, $matched);
+        self::assertSame('abc', $matched->getParameter('a')->getValue());
+        self::assertSame('5', $matched->getParameter('b')->getValue());
+    }
+
+    /**
      * A non-capturing parameter still matches but is not bound to a value.
      */
     public function testNonCaptureParameterIsNotBound(): void
