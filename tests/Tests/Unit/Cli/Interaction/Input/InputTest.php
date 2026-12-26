@@ -140,4 +140,59 @@ final class InputTest extends TestCase
         self::assertTrue($input->hasOption('verbose'));
         self::assertFalse($input->hasOption('missing'));
     }
+
+    public function testGetOptionReturnsAList(): void
+    {
+        $tag    = new Option(name: 'tag', value: 'a');
+        $other  = new Option(name: 'other');
+        $tag2   = new Option(name: 'tag', value: 'b');
+        $input  = new Input(options: [$tag, $other, $tag2]);
+
+        self::assertSame([$tag, $tag2], $input->getOption('tag'));
+        self::assertSame([$other], $input->getOption('other'));
+    }
+
+    public function testWithoutArgumentLeavesAList(): void
+    {
+        $argument  = new Argument(value: 'a');
+        $argument2 = new Argument(value: 'b');
+        $input     = new Input(arguments: [$argument, $argument2, $argument]);
+
+        self::assertSame([$argument2], $input->withoutArgument('a')->getArguments());
+    }
+
+    public function testWithoutOptionLeavesAList(): void
+    {
+        $option  = new Option(name: 'verbose');
+        $option2 = new Option(name: 'quiet');
+        $input   = new Input(options: [$option, $option, $option2]);
+
+        self::assertSame([$option2], $input->withoutOption('verbose')->getOptions());
+    }
+
+    public function testConstructorKeepsAListForKeyedArrays(): void
+    {
+        $argument = new Argument(value: 'a');
+        $option   = new Option(name: 'verbose');
+        $input    = new Input(arguments: ['first' => $argument], options: ['first' => $option]);
+
+        self::assertSame([$argument], $input->getArguments());
+        self::assertSame([$option], $input->getOptions());
+    }
+
+    public function testWithArgumentsKeepsAListForNamedArguments(): void
+    {
+        $argument = new Argument(value: 'a');
+        $input    = new Input()->withArguments(...['first' => $argument]);
+
+        self::assertSame([$argument], $input->getArguments());
+    }
+
+    public function testWithOptionsKeepsAListForNamedArguments(): void
+    {
+        $option = new Option(name: 'verbose');
+        $input  = new Input()->withOptions(...['first' => $option]);
+
+        self::assertSame([$option], $input->getOptions());
+    }
 }

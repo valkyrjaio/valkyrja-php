@@ -925,8 +925,8 @@ into a `help` invocation for that command.
 ### Input
 
 `InputContract` is the parsed invocation. `getArguments()` returns
-`ArgumentContract[]` in positional order. `getOption()` returns
-`OptionContract[]`, because a flag can repeat:
+`ArgumentContract[]` in positional order. `getOption()` returns a list of
+every `OptionContract` with the name, in input order, because a flag can repeat:
 
 ```php
 $name    = $input->getCaller();           // 'myapp'
