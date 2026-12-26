@@ -24,7 +24,7 @@ interface ProvidersAwareContract
     public function register(ServiceProviderContract $provider): void;
 
     /**
-     * Determine whether a publish callback is registered for a given service.
+     * Determine whether a provider registered a given service, and the service is not yet published.
      *
      * @param class-string $id The provided service id
      */

@@ -813,4 +813,23 @@ final class NativeChildContainerTest extends TestCase
         // The parent's marker is the child's too, so the child's own binding answers
         self::assertInstanceOf(SingletonFixture::class, $this->child->getAliased('parentAlias'));
     }
+
+    public function testIsDeferredIsFalseOnceTheChildPublishesTheId(): void
+    {
+        $this->parent->register(new PublishingProviderFixture());
+
+        $this->child->get(ProvidedFixture::class);
+
+        self::assertFalse($this->child->isDeferred(ProvidedFixture::class));
+        self::assertTrue($this->parent->isDeferred(ProvidedFixture::class));
+    }
+
+    public function testIsDeferredIsFalseOnceTheParentPublishesTheId(): void
+    {
+        $this->parent->register(new PublishingProviderFixture());
+
+        $this->parent->get(ProvidedFixture::class);
+
+        self::assertFalse($this->child->isDeferred(ProvidedFixture::class));
+    }
 }
