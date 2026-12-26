@@ -12,12 +12,26 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class HttpConfigTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.data.http-config.construct');
+    }
+
     public function testImplementsContract(): void
     {
         self::assertInstanceOf(HttpConfigContract::class, new HttpConfig());
@@ -58,5 +72,28 @@ final class HttpConfigTest extends TestCase
         self::assertTrue($config->debugMode);
         self::assertSame('testing', $config->environment);
         self::assertSame('my-app', $config->applicationName);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $config = new HttpConfig(...ConfigVectorFixture::arguments($input));
+
+            return [
+                ...ConfigVectorFixture::project($config),
+                'requestReceivedMiddleware' => ConfigVectorFixture::middlewareIds($config->requestReceivedMiddleware),
+                'routeMatchedMiddleware'    => ConfigVectorFixture::middlewareIds($config->routeMatchedMiddleware),
+                'routeNotMatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeNotMatchedMiddleware),
+                'routeDispatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeDispatchedMiddleware),
+                'throwableCaughtMiddleware' => ConfigVectorFixture::middlewareIds($config->throwableCaughtMiddleware),
+                'sendingResponseMiddleware' => ConfigVectorFixture::middlewareIds($config->sendingResponseMiddleware),
+                'responseSentMiddleware'    => ConfigVectorFixture::middlewareIds($config->responseSentMiddleware),
+            ];
+        });
     }
 }

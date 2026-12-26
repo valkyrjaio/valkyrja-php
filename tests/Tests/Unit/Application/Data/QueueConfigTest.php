@@ -12,15 +12,29 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\RetryPolicyThrowableCaughtMiddleware;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class QueueConfigTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.data.queue-config.construct');
+    }
+
     public function testDefaults(): void
     {
         $config = new QueueConfig();
@@ -82,5 +96,28 @@ final class QueueConfigTest extends TestCase
         self::assertSame('Data', $config->dataNamespace);
         self::assertSame('worker', $config->applicationName);
         self::assertEmpty($config->providers);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $config = new QueueConfig(...ConfigVectorFixture::arguments($input));
+
+            return [
+                ...ConfigVectorFixture::project($config),
+                'jobReceivedMiddleware'     => ConfigVectorFixture::middlewareIds($config->jobReceivedMiddleware),
+                'routeMatchedMiddleware'    => ConfigVectorFixture::middlewareIds($config->routeMatchedMiddleware),
+                'routeNotMatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeNotMatchedMiddleware),
+                'routeDispatchedMiddleware' => ConfigVectorFixture::middlewareIds($config->routeDispatchedMiddleware),
+                'throwableCaughtMiddleware' => ConfigVectorFixture::middlewareIds($config->throwableCaughtMiddleware),
+                'settlingResultMiddleware'  => ConfigVectorFixture::middlewareIds($config->settlingResultMiddleware),
+                'resultSettledMiddleware'   => ConfigVectorFixture::middlewareIds($config->resultSettledMiddleware),
+            ];
+        });
     }
 }

@@ -12,20 +12,39 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\RequestMethod;
+use Valkyrja\Http\Routing\Data\Contract\DynamicRouteContract;
+use Valkyrja\Http\Routing\Data\Contract\ParameterContract;
 use Valkyrja\Http\Routing\Data\DynamicRoute;
 use Valkyrja\Http\Routing\Data\Parameter;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Factory\RouteFactory;
+use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedJsonRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
 
 /**
  * Test the RouteFactory service.
  */
 final class RouteFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromRouteVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.factory.route-factory.from-route');
+    }
+
     public function testFromRouteReturnsRouteForStaticPath(): void
     {
         $handler = static fn (): null => null;
@@ -166,5 +185,27 @@ final class RouteFactoryTest extends TestCase
         );
 
         self::assertSame($responseStruct, RouteFactory::getResponseStructFromRoute($route));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideFromRouteVectors')]
+    public function testFromRouteVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): mixed {
+            $input = RouteVectorFixture::map($input);
+            $route = RouteFactory::fromRoute(RouteVectorFixture::route($input));
+
+            return [
+                'dynamic'    => $route instanceof DynamicRouteContract,
+                'path'       => $route->getPath(),
+                'name'       => $route->getName(),
+                'methods'    => RouteVectorFixture::methodNames($route->getRequestMethods()),
+                'parameters' => $route instanceof DynamicRouteContract
+                    ? array_values(array_map(static fn (ParameterContract $parameter): string => $parameter->getName(), $route->getParameters()))
+                    : [],
+            ];
+        });
     }
 }

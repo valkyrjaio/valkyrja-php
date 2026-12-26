@@ -12,15 +12,29 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Server\Middleware\RequestReceived;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\RedirectResponseContract;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Server\Middleware\RequestReceived\RedirectTrailingSlashMiddleware;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class RedirectTrailingSlashMiddlewareTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRequestReceivedVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.middleware.request-received.redirect-trailing-slash-middleware.request-received');
+    }
+
     public function testBeforeHandling(): void
     {
         $request    = new ServerRequest();
@@ -54,5 +68,26 @@ final class RedirectTrailingSlashMiddlewareTest extends TestCase
         self::assertSame('/test?test=foo', $result2->getUri()->__toString());
         self::assertSame('/test#test', $result3->getUri()->__toString());
         self::assertSame('/test?test=foo#test', $result4->getUri()->__toString());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRequestReceivedVectors')]
+    public function testRequestReceivedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{path: string, query?: string, fragment?: string} $input */
+            $request = new ServerRequest(uri: new Uri(path: $input['path'], query: $input['query'] ?? '', fragment: $input['fragment'] ?? ''));
+            $result  = new RedirectTrailingSlashMiddleware()->requestReceived($request, new RequestReceivedHandler());
+
+            $redirected = $result instanceof ResponseContract;
+
+            return [
+                'redirected' => $redirected,
+                'status'     => $redirected ? $result->getStatusCode()->value : null,
+                'location'   => $redirected ? $result->getHeaders()->getHeaderLine('Location') : null,
+            ];
+        });
     }
 }

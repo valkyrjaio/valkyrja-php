@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -22,6 +26,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class ConfigTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.data.config.construct');
+    }
+
     public function testDefault(): void
     {
         $data = new Config();
@@ -33,5 +47,19 @@ final class ConfigTest extends TestCase
         self::assertInstanceOf(ApplicationComponentProvider::class, $data->providers[0]);
         self::assertSame('UTC', $data->timezone);
         self::assertSame('valkyrja', $data->applicationName);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            $config = new Config(...ConfigVectorFixture::arguments($input));
+
+            return ConfigVectorFixture::project($config);
+        });
     }
 }

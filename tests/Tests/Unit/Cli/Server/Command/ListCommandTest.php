@@ -12,16 +12,23 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
+use Valkyrja\Cli\Interaction\Output\Factory\OutputFactory;
 use Valkyrja\Cli\Interaction\Output\PlainOutput;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\OptionParameter;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Server\Command\ListCommand;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
@@ -29,6 +36,16 @@ use function ob_start;
 
 final class ListCommandTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRunVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.command.list-command.run');
+    }
+
     public function testRunWithNoRoutes(): void
     {
         $outputFactory = $this->makeOutputFactory();
@@ -233,6 +250,37 @@ final class ListCommandTest extends TestCase
 
         self::assertSame($text, ListCommand::help()->getText());
         self::assertSame($text, ListCommand::help()->getFormattedText());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRunVectors')]
+    public function testRunVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input      = (array) $input;
+            $collection = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $collection->add(RouteVectorFixture::route($route));
+            }
+
+            $namespace = $input['namespace'] === null ? [] : [(string) $input['namespace']];
+            $output    = new ListCommand(
+                config: new CliConfig(),
+                route: RouteVectorFixture::route([
+                    'name'    => 'list',
+                    'options' => [['name' => 'namespace', 'shortNames' => ['n'], 'options' => $namespace]],
+                ]),
+                collection: $collection,
+                outputFactory: new OutputFactory(),
+            )->run();
+
+            $exitCode = $output->getExitCode();
+
+            return ['exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode];
+        });
     }
 
     /**

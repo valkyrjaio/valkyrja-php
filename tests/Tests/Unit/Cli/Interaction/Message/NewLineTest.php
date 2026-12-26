@@ -12,9 +12,12 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Message;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Formatter\HighlightedTextFormatter;
 use Valkyrja\Cli\Interaction\Message\NewLine;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionNoFormatterException;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -22,6 +25,16 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
  */
 final class NewLineTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetTextVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.message.new-line.get-text');
+    }
+
     public function testDefaults(): void
     {
         $message = new NewLine();
@@ -50,5 +63,14 @@ final class NewLineTest extends TestCase
         $message = new NewLine();
 
         $message->getFormatter();
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetTextVectors')]
+    public function testGetTextVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): string => new NewLine()->getText());
     }
 }

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
@@ -19,8 +20,10 @@ use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
+use Valkyrja\Cli\Interaction\Output\Factory\OutputFactory;
 use Valkyrja\Cli\Interaction\Output\PlainOutput;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\ArgumentParameter;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\OptionParameter;
@@ -29,6 +32,9 @@ use Valkyrja\Cli\Routing\Enum\ArgumentValueMode;
 use Valkyrja\Cli\Routing\Enum\OptionMode;
 use Valkyrja\Cli\Routing\Enum\OptionValueMode;
 use Valkyrja\Cli\Server\Command\HelpCommand;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
@@ -36,6 +42,16 @@ use function ob_start;
 
 final class HelpCommandTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRunVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.command.help-command.run');
+    }
+
     public function testRunWithNonExistentCommandName(): void
     {
         $commandName = 'foo';
@@ -248,6 +264,36 @@ final class HelpCommandTest extends TestCase
         $output = $command->run();
 
         self::assertSame(ExitCode::ERROR, $output->getExitCode());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRunVectors')]
+    public function testRunVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input      = (array) $input;
+            $collection = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $collection->add(RouteVectorFixture::route($route));
+            }
+
+            $output = new HelpCommand(
+                config: new CliConfig(),
+                route: RouteVectorFixture::route([
+                    'name'    => 'help',
+                    'options' => [['name' => 'command', 'mode' => 'REQUIRED', 'options' => [(string) $input['command']]]],
+                ]),
+                collection: $collection,
+                outputFactory: new OutputFactory(),
+            )->run();
+
+            $exitCode = $output->getExitCode();
+
+            return ['exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode];
+        });
     }
 
     private function makeOutputFactory(): OutputFactoryContract
