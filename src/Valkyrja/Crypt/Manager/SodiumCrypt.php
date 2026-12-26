@@ -21,6 +21,7 @@ use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Crypt\Throwable\Contract\CryptThrowable;
 use Valkyrja\Crypt\Throwable\Exception\CryptDecodeFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptKeyToBytesException;
+use Valkyrja\Crypt\Throwable\Exception\CryptMissingKeyException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTamperedMessageException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTruncatedMessageException;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
@@ -42,7 +43,7 @@ use const SODIUM_CRYPTO_SECRETBOX_NONCEBYTES;
 class SodiumCrypt implements CryptContract
 {
     /**
-     * @param non-empty-string $key The key
+     * @param string $key The key, or an empty string when no key is set
      */
     public function __construct(
         #[SensitiveParameter]
@@ -289,13 +290,19 @@ class SodiumCrypt implements CryptContract
     /**
      * Get a key as bytes.
      *
-     * @param non-empty-string|null $key [optional] The key
+     * @param string|null $key [optional] The key
+     *
+     * @throws CryptMissingKeyException When no key is set
      *
      * @return non-empty-string
      */
     protected function getKeyAsBytes(#[SensitiveParameter] string|null $key = null): string
     {
         $key ??= $this->key;
+
+        if ($key === '') {
+            throw new CryptMissingKeyException();
+        }
 
         $keyAsBytes = $this->hex2bin($key);
 

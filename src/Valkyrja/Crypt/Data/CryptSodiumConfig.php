@@ -18,7 +18,7 @@ use Valkyrja\Crypt\Data\Contract\CryptSodiumConfigContract;
 class CryptSodiumConfig implements CryptSodiumConfigContract
 {
     /**
-     * @param non-empty-string $sodiumKey The key that encrypts and decrypts a message
+     * @param string $sodiumKey The key that encrypts and decrypts a message, or an empty string when no key is set
      */
     public function __construct(
         #[SensitiveParameter]
