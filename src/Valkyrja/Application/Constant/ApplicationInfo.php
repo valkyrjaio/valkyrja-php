@@ -19,14 +19,14 @@ final class ApplicationInfo
      *
      * @var non-empty-string
      */
-    public const string VERSION = '26.25.8';
+    public const string VERSION = '26.25.9';
 
     /**
      * The Application framework version build datetime.
      *
      * @var non-empty-string
      */
-    public const string VERSION_BUILD_DATE_TIME = 'December 26 2026 10:34:41 MST';
+    public const string VERSION_BUILD_DATE_TIME = 'December 27 2026 10:56:31 MST';
 
     /**
      * The valkyrja framework ascii art.
