@@ -2884,20 +2884,20 @@
         },
         {
             "name": "php-http/multipart-stream-builder",
-            "version": "1.4.2",
+            "version": "1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/multipart-stream-builder.git",
-                "reference": "10086e6de6f53489cca5ecc45b6f468604d3460e"
+                "reference": "d6561408bd1f4d76b25c7af882a07bd8ed13b38d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/multipart-stream-builder/zipball/10086e6de6f53489cca5ecc45b6f468604d3460e",
-                "reference": "10086e6de6f53489cca5ecc45b6f468604d3460e",
+                "url": "https://api.github.com/repos/php-http/multipart-stream-builder/zipball/d6561408bd1f4d76b25c7af882a07bd8ed13b38d",
+                "reference": "d6561408bd1f4d76b25c7af882a07bd8ed13b38d",
                 "shasum": ""
             },
             "require": {
-                "php": "^7.1 || ^8.0",
+                "php": "^7.4 || ^8.0",
                 "php-http/discovery": "^1.15",
                 "psr/http-factory-implementation": "^1.0"
             },
@@ -2905,7 +2905,7 @@
                 "nyholm/psr7": "^1.0",
                 "php-http/message": "^1.5",
                 "php-http/message-factory": "^1.0.2",
-                "phpunit/phpunit": "^7.5.15 || ^8.5 || ^9.3"
+                "phpunit/phpunit": "^8.5.50 || ^9.3 || ^10.0 || ^11.0 || ^12.0"
             },
             "type": "library",
             "autoload": {
@@ -2934,10 +2934,10 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/multipart-stream-builder/issues",
-                "source": "https://github.com/php-http/multipart-stream-builder/tree/1.4.2"
+                "source": "https://github.com/php-http/multipart-stream-builder/tree/1.5.0"
             },
-            "time": "2024-09-04T13:22:54+00:00",
-            "published-time": "2024-09-04T13:23:14+00:00"
+            "time": "2026-12-27T17:00:06+00:00",
+            "published-time": "2026-12-27T17:00:53+00:00"
         },
         {
             "name": "php-http/promise",
