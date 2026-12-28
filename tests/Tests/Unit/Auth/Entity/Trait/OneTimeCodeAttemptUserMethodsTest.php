@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Auth\Entity\Trait;
 
+use Override;
 use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Entity\OneTimeCodeAttemptUser;
+use Valkyrja\Auth\Throwable\Exception\AuthUnexpectedCodeAttemptsValueException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class OneTimeCodeAttemptUserMethodsTest extends TestCase
@@ -31,5 +33,22 @@ final class OneTimeCodeAttemptUserMethodsTest extends TestCase
             2,
             OneTimeCodeAttemptUser::fromArray([UserField::CODE_ATTEMPTS => 2])->getCodeAttemptsValue()
         );
+    }
+
+    public function testAnAttemptsValueThatIsNotAnIntegerThrows(): void
+    {
+        $user = new class extends OneTimeCodeAttemptUser {
+            #[Override]
+            public static function getCodeAttemptsField(): string
+            {
+                return UserField::USERNAME;
+            }
+        };
+        $user->updateProperties([UserField::USERNAME => 'alice']);
+
+        $this->expectException(AuthUnexpectedCodeAttemptsValueException::class);
+        $this->expectExceptionMessage('Code attempts field value should be an integer');
+
+        $user->getCodeAttemptsValue();
     }
 }

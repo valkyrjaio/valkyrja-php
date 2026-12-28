@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Entity\Trait;
 
 use Valkyrja\Auth\Constant\UserField;
+use Valkyrja\Auth\Throwable\Exception\AuthUnexpectedCodeAttemptsValueException;
 
 use function is_int;
 
@@ -44,6 +45,10 @@ trait OneTimeCodeAttemptUserMethods
         /** @var scalar|object|array<array-key, mixed>|resource|null $value */
         $value = $this->__get(static::getCodeAttemptsField());
 
-        return is_int($value) ? $value : 0;
+        if (is_int($value)) {
+            return $value;
+        }
+
+        throw new AuthUnexpectedCodeAttemptsValueException('Code attempts field value should be an integer');
     }
 }
