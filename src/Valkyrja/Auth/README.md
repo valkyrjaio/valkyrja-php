@@ -120,6 +120,10 @@ The table of the user needs three columns:
 | `one_time_code_expiration` | A 64-bit integer, nullable                    |
 | `code_attempts`            | An integer that is not null, with a default 0 |
 
+Name your user class in `defaultUserEntity` of
+[`AuthConfigContract`](#authconfigcontract), because the default `User` does not
+support one-time codes.
+
 Generate a code, and send it to the user:
 
 ```php
