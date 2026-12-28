@@ -57,8 +57,10 @@ class InMemoryStore implements StoreContract
     {
         $retrievalFields = $retrieval->getRetrievalFields($user);
 
-        // A copy, so a conditional write does not compare the stored user with itself
-        return clone $this->getStoredUser($retrievalFields);
+        $storedUser = $this->getStoredUser($retrievalFields);
+
+        // A new entity, because a clone reports each value that the store wrote before as a change of its own
+        return $storedUser::fromArray($storedUser->asStorableArray());
     }
 
     /**

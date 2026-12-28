@@ -57,7 +57,8 @@ the number of attempts that the user has. `consumeOneTimeCode()` clears a user's
 one-time code only when the store still holds the code that the user has. Each one
 returns `true` only for the call that made the change. A store of your own must
 decide the condition and the write in one step, and it must not return its own
-object from `retrieve()`.
+object from `retrieve()`. A later `update()` of a user must write only the values
+that changed after the read, so it does not restore a consumed code.
 
 ### PasswordHasherContract
 

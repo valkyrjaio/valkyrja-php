@@ -182,6 +182,41 @@ final class InMemoryStoreTest extends TestCase
         );
     }
 
+    public function testAnUpdateOfAnEarlierReadDoesNotRestoreAConsumedCode(): void
+    {
+        $retrieval = new RetrievalById('test');
+        $store     = new InMemoryStore([$this->oneTimeCodeUser(null)]);
+        $store->storeOneTimeCode($this->oneTimeCodeUser(null), 'stored', 2000);
+
+        $earlier = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertTrue($store->consumeOneTimeCode($store->retrieve($retrieval, OneTimeCodeAttemptUser::class)));
+
+        $earlier->updateProperties([UserField::RESET_TOKEN => 'token']);
+        $store->update($earlier);
+
+        $stored = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertSame('', $stored->getOneTimeCodeValue());
+        self::assertSame('token', $stored->asStorableArray()[UserField::RESET_TOKEN]);
+    }
+
+    public function testAnUpdateStoresAValueThatChangesBack(): void
+    {
+        $retrieval = new RetrievalById('test');
+        $store     = new InMemoryStore([$this->oneTimeCodeUser(null)]);
+
+        foreach (['token', null] as $token) {
+            $user = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+            $user->updateProperties([UserField::RESET_TOKEN => $token]);
+            $store->update($user);
+        }
+
+        self::assertNull(
+            $store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->asStorableArray()[UserField::RESET_TOKEN]
+        );
+    }
+
     public function testStoreOneTimeCodeWritesEveryValue(): void
     {
         $user  = $this->oneTimeCodeUser(null);
