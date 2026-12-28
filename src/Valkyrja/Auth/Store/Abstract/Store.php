@@ -99,9 +99,14 @@ abstract class Store implements StoreContract
     /**
      * Update the one-time code fields if the store holds the user and the expected values.
      *
+     * The comparison and the write are one atomic step, and every value is written.
+     * The user object does not change.
+     *
      * @param OneTimeCodeAttemptUserContract                $user       The user
      * @param array<non-empty-string, int|non-empty-string> $expected   The values the store must hold, by field
      * @param array<non-empty-string, string|int|null>      $properties The values to write, by field
+     *
+     * @return bool True only when this call wrote the values
      */
     abstract protected function updateOneTimeCode(
         OneTimeCodeAttemptUserContract $user,

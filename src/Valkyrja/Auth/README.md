@@ -59,8 +59,10 @@ public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
   that the user has. It returns `true` only for the call that cleared the code.
 
 `OrmStore` and `InMemoryStore` extend `Valkyrja\Auth\Store\Abstract\Store`, which
-has the three operations. A store of your own can extend it too, and then writes
-only `updateOneTimeCode()`, the conditional write.
+implements these three operations. A store of your own can extend it too. The
+store then implements `updateOneTimeCode()`, the conditional write, in place of
+the three operations. It still implements `hasRetrievable()`, `retrieve()`,
+`create()`, and `update()`.
 
 A store of your own must also follow these rules:
 
