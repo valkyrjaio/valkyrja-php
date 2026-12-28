@@ -157,10 +157,11 @@ message. An attempt that
 fills the code also fails for a user that does not implement
 `OneTimeCodeAttemptUserContract`.
 
-A successful login clears the stored code before it records the user, so the
-code does not work again. When two requests use one code at the same time, at
-most one of them authenticates. A transaction that rolls back after the login
-also restores the code, so commit before the application acts on the login.
+A successful login that uses the code clears the stored code before it records
+the user, so the code does not work again. A login with only a password keeps
+the code. When two requests use one code at the same time, at most one of them
+authenticates. A transaction that rolls back after the login also restores the
+code, so commit before the application acts on the login.
 
 The comparison is exact, and a code holds uppercase letters and digits. Change
 the input to uppercase before you build the attempt when the form accepts
