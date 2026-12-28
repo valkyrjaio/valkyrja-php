@@ -256,6 +256,51 @@ final class OrmStoreTest extends TestCase
         self::assertSame(2, $user->getCodeAttemptsValue());
     }
 
+    public function testStoreOneTimeCodeWritesEveryValue(): void
+    {
+        $user = $this->oneTimeCodeUser(null);
+
+        $statement = $this->createMock(StatementContract::class);
+        $bound     = [];
+
+        $statement->expects($this->exactly(4))
+            ->method('bindValue')
+            ->willReturnCallback(static function (Value $value) use (&$bound): bool {
+                $bound[] = [(string) $value, $value->value];
+
+                return true;
+            });
+        $statement->expects($this->once())->method('execute')->willReturn(true);
+        $statement->expects($this->once())->method('getRowCount')->willReturn(1);
+
+        $this->repository->expects($this->never())->method(self::anything());
+        $this->orm->expects($this->once())
+            ->method('createQueryBuilder')
+            ->willReturn(new SqlQueryBuilderFactory());
+        $this->orm->expects($this->once())
+            ->method('prepare')
+            ->with(
+                'UPDATE users SET one_time_code = :one_time_code, one_time_code_expiration = :one_time_code_expiration,'
+                . ' code_attempts = :code_attempts WHERE id = :id'
+            )
+            ->willReturn($statement);
+
+        $this->store->storeOneTimeCode($user, 'stored', 2000);
+
+        self::assertSame(
+            [
+                [':id', self::USER_ID],
+                [':one_time_code', 'stored'],
+                [':one_time_code_expiration', 2000],
+                [':code_attempts', 0],
+            ],
+            $bound
+        );
+        self::assertSame('stored', $user->getOneTimeCodeValue());
+        self::assertSame(2000, $user->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $user->getCodeAttemptsValue());
+    }
+
     public function testStoreOneTimeCodeThrowsWhenNoRowHoldsTheUser(): void
     {
         $statement = self::createStub(StatementContract::class);
