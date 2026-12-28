@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Hasher;
 
 use Override;
+use SensitiveParameter;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 
 use function password_hash;
@@ -30,7 +31,7 @@ class PhpPasswordHasher implements PasswordHasherContract
      * @return non-empty-string
      */
     #[Override]
-    public function hashPassword(string $password): string
+    public function hashPassword(#[SensitiveParameter] string $password): string
     {
         /** @var non-empty-string $hashedPassword */
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
@@ -45,7 +46,7 @@ class PhpPasswordHasher implements PasswordHasherContract
      * @param string $hashedPassword The hashed password
      */
     #[Override]
-    public function confirmPassword(string $password, string $hashedPassword): bool
+    public function confirmPassword(#[SensitiveParameter] string $password, string $hashedPassword): bool
     {
         return password_verify($password, $hashedPassword);
     }

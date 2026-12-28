@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Auth\Store;
 
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
+use Valkyrja\Auth\Entity\OneTimeCodeAttemptUser;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Store\NullStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
@@ -69,5 +70,21 @@ final class NullStoreTest extends TestCase
         $user->username = 'testuser';
 
         $this->store->update($user);
+    }
+
+    public function testConsumeOneTimeCodeThrows(): void
+    {
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->consumeOneTimeCode(new OneTimeCodeAttemptUser());
+    }
+
+    public function testAddCodeAttemptThrows(): void
+    {
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->addCodeAttempt(new OneTimeCodeAttemptUser());
     }
 }

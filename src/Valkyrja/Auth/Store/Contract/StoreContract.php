@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Store\Contract;
 
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
+use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 
 /**
@@ -51,4 +52,26 @@ interface StoreContract
      * @param U $user The user
      */
     public function update(UserContract $user): void;
+
+    /**
+     * Add one attempt to a user's one-time code if the store still holds the code and the attempts that the user has.
+     *
+     * The comparison and the write are one atomic step.
+     *
+     * @param OneTimeCodeAttemptUserContract $user The user
+     *
+     * @return bool True only when this call added the attempt
+     */
+    public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool;
+
+    /**
+     * Clear a user's one-time code if the store still holds the code that the user has.
+     *
+     * The comparison and the write are one atomic step.
+     *
+     * @param OneTimeCodeAttemptUserContract $user The user
+     *
+     * @return bool True only when this call cleared the one-time code
+     */
+    public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
 }

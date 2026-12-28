@@ -14,13 +14,19 @@ namespace Valkyrja\Auth\Store;
 
 use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
+use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Data\Where\AndWhere;
+use Valkyrja\Orm\Enum\Comparison;
 use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Repository\Contract\RepositoryContract;
+use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
+
+use function array_map;
 
 /**
  * @template U of UserContract
@@ -73,6 +79,104 @@ class OrmStore implements StoreContract
         $repository = $this->orm->createRepository($user::class);
 
         $repository->update($user);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool
+    {
+        $attempts = $user->getCodeAttemptsValue();
+
+        return $this->updateOneTimeCode(
+            $user,
+            [$user::getCodeAttemptsField() => $attempts],
+            [$user::getCodeAttemptsField() => $attempts + 1]
+        );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool
+    {
+        return $this->updateOneTimeCode(
+            $user,
+            [],
+            [
+                $user::getOneTimeCodeField()           => null,
+                $user::getOneTimeCodeExpirationField() => null,
+                $user::getCodeAttemptsField()          => 0,
+            ]
+        );
+    }
+
+    /**
+     * Update the one-time code fields if the store still holds the user's one-time code and the expected values.
+     *
+     * @param OneTimeCodeAttemptUserContract    $user       The user
+     * @param array<non-empty-string, int>      $expected   The values the store must hold, by field
+     * @param array<non-empty-string, int|null> $properties The values to write, by field
+     */
+    protected function updateOneTimeCode(
+        OneTimeCodeAttemptUserContract $user,
+        array $expected,
+        array $properties
+    ): bool {
+        $code = $user->getOneTimeCodeValue();
+
+        if ($code === '') {
+            return false;
+        }
+
+        $id    = new Value(name: $user::getIdField(), value: $user->getIdValue());
+        $where = [];
+        $set   = [];
+
+        // A list value binds as `:field0`, so it does not collide with the `:field` of the SET clause.
+        foreach ([$user::getOneTimeCodeField() => $code, ...$expected] as $field => $value) {
+            $where[] = new Value(name: $field, value: [$value]);
+        }
+
+        foreach ($properties as $field => $value) {
+            $set[] = new Value(name: $field, value: $value);
+        }
+
+        $update = $this->orm
+            ->createQueryBuilder()
+            ->update($user::getTableName())
+            ->withWhere(
+                new Where(value: $id),
+                ...array_map(
+                    static fn (Value $value): AndWhere => new AndWhere(value: $value, comparison: Comparison::IN),
+                    $where
+                ),
+            )
+            ->withSet(...$set);
+
+        $statement = $this->orm->prepare((string) $update);
+
+        foreach ([$id, ...$where, ...$set] as $value) {
+            $statement->bindValue($value);
+        }
+
+        if (! $statement->execute()) {
+            throw new OrmExecuteException(
+                $statement->hasError()
+                    ? $statement->getErrorMessage()
+                    : 'Statement execution has failed'
+            );
+        }
+
+        if ($statement->getRowCount() !== 1) {
+            return false;
+        }
+
+        $user->updateProperties($properties);
+
+        return true;
     }
 
     /**

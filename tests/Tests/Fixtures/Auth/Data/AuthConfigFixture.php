@@ -18,6 +18,7 @@ use Valkyrja\Auth\Authenticator\SessionAuthenticator;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
 use Valkyrja\Auth\Data\Contract\AuthConfigContract;
 use Valkyrja\Auth\Data\Contract\AuthenticatedUsersContract;
+use Valkyrja\Auth\Data\Contract\AuthOneTimeCodeConfigContract;
 use Valkyrja\Auth\Data\Contract\AuthSessionConfigContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Entity\User;
@@ -27,7 +28,7 @@ use Valkyrja\Auth\Store\NullStore;
 /**
  * An application config that implements every auth contract at once.
  */
-final class AuthConfigFixture extends Config implements AuthConfigContract, AuthSessionConfigContract
+final class AuthConfigFixture extends Config implements AuthConfigContract, AuthSessionConfigContract, AuthOneTimeCodeConfigContract
 {
     /**
      * @param class-string<AuthenticatorContract>        $defaultAuthenticator
@@ -42,6 +43,8 @@ final class AuthConfigFixture extends Config implements AuthConfigContract, Auth
         public string $defaultUserEntity = User::class,
         public string $sessionItemId = 'auth.fixture',
         public array $sessionAllowedClasses = [AuthenticatedUsers::class],
+        public int $oneTimeCodeLength = 10,
+        public int $oneTimeCodeSecondsToLive = 300,
     ) {
         parent::__construct();
     }

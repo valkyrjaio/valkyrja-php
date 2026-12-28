@@ -15,6 +15,7 @@ namespace Valkyrja\Auth\Store;
 use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
 use Valkyrja\Auth\Data\Retrieval\RetrievalById;
+use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
@@ -79,6 +80,68 @@ class InMemoryStore implements StoreContract
         $existingUser = $this->retrieve(new RetrievalById($user->getIdValue()), $user::class);
 
         $existingUser->updateProperties($user->asStorableChangedArray());
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool
+    {
+        $attempts = $user->getCodeAttemptsValue();
+
+        return $this->updateOneTimeCode(
+            $user,
+            [$user::getCodeAttemptsField() => $attempts],
+            [$user::getCodeAttemptsField() => $attempts + 1]
+        );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool
+    {
+        return $this->updateOneTimeCode(
+            $user,
+            [],
+            [
+                $user::getOneTimeCodeField()           => null,
+                $user::getOneTimeCodeExpirationField() => null,
+                $user::getCodeAttemptsField()          => 0,
+            ]
+        );
+    }
+
+    /**
+     * Update the one-time code fields if the store still holds the user's one-time code and the expected values.
+     *
+     * @param OneTimeCodeAttemptUserContract    $user       The user
+     * @param array<non-empty-string, int>      $expected   The values the store must hold, by field
+     * @param array<non-empty-string, int|null> $properties The values to write, by field
+     */
+    protected function updateOneTimeCode(
+        OneTimeCodeAttemptUserContract $user,
+        array $expected,
+        array $properties
+    ): bool {
+        $code = $user->getOneTimeCodeValue();
+
+        $existingUser = $this->getUserViaRetrievalFields([$user::getIdField() => $user->getIdValue()]);
+
+        if (
+            $code === ''
+            || $existingUser === null
+            || ! $this->filterUsers([$user::getOneTimeCodeField() => $code, ...$expected], $existingUser)
+        ) {
+            return false;
+        }
+
+        $existingUser->updateProperties($properties);
+        $user->updateProperties($properties);
+
+        return true;
     }
 
     /**

@@ -13,14 +13,20 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Auth\Store;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByIdAndUsername;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
+use Valkyrja\Auth\Entity\OneTimeCodeAttemptUser;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Store\OrmStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
+use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Manager\Contract\ManagerContract;
+use Valkyrja\Orm\QueryBuilder\Factory\SqlQueryBuilderFactory;
 use Valkyrja\Orm\Repository\Contract\RepositoryContract;
+use Valkyrja\Orm\Statement\Contract\StatementContract;
+use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function password_hash;
@@ -161,5 +167,182 @@ final class OrmStoreTest extends TestCase
             ->with($this->user);
 
         $this->store->update($this->user);
+    }
+
+    public function testConsumeOneTimeCodeUpdatesTheRowThatStillHoldsTheCode(): void
+    {
+        $user = $this->oneTimeCodeUser('stored');
+
+        $statement = $this->createMock(StatementContract::class);
+        $bound     = [];
+
+        $statement->expects($this->exactly(5))
+            ->method('bindValue')
+            ->willReturnCallback(static function (Value $value) use (&$bound): bool {
+                $bound[] = [(string) $value, $value->value];
+
+                return true;
+            });
+        $statement->expects($this->once())->method('execute')->willReturn(true);
+        $statement->expects($this->once())->method('getRowCount')->willReturn(1);
+
+        $this->repository->expects($this->never())->method(self::anything());
+        $this->orm->expects($this->once())
+            ->method('createQueryBuilder')
+            ->willReturn(new SqlQueryBuilderFactory());
+        $this->orm->expects($this->once())
+            ->method('prepare')
+            ->with(
+                'UPDATE users SET one_time_code = :one_time_code, one_time_code_expiration = :one_time_code_expiration, code_attempts = :code_attempts'
+                . ' WHERE id = :id AND one_time_code IN (:one_time_code0)'
+            )
+            ->willReturn($statement);
+
+        self::assertTrue($this->store->consumeOneTimeCode($user));
+        self::assertSame(
+            [
+                [':id', self::USER_ID],
+                ['(:one_time_code0)', ['stored']],
+                [':one_time_code', null],
+                [':one_time_code_expiration', null],
+                [':code_attempts', 0],
+            ],
+            $bound
+        );
+        self::assertSame('', $user->getOneTimeCodeValue());
+        self::assertSame(0, $user->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $user->getCodeAttemptsValue());
+    }
+
+    public function testAddCodeAttemptUpdatesTheRowThatStillHoldsTheCodeAndTheAttempts(): void
+    {
+        $user = $this->oneTimeCodeUser('stored');
+
+        $statement = $this->createMock(StatementContract::class);
+        $bound     = [];
+
+        $statement->expects($this->exactly(4))
+            ->method('bindValue')
+            ->willReturnCallback(static function (Value $value) use (&$bound): bool {
+                $bound[] = [(string) $value, $value->value];
+
+                return true;
+            });
+        $statement->expects($this->once())->method('execute')->willReturn(true);
+        $statement->expects($this->once())->method('getRowCount')->willReturn(1);
+
+        $this->repository->expects($this->never())->method(self::anything());
+        $this->orm->expects($this->once())
+            ->method('createQueryBuilder')
+            ->willReturn(new SqlQueryBuilderFactory());
+        $this->orm->expects($this->once())
+            ->method('prepare')
+            ->with(
+                'UPDATE users SET code_attempts = :code_attempts'
+                . ' WHERE id = :id AND one_time_code IN (:one_time_code0) AND code_attempts IN (:code_attempts0)'
+            )
+            ->willReturn($statement);
+
+        self::assertTrue($this->store->addCodeAttempt($user));
+        self::assertSame(
+            [
+                [':id', self::USER_ID],
+                ['(:one_time_code0)', ['stored']],
+                ['(:code_attempts0)', [1]],
+                [':code_attempts', 2],
+            ],
+            $bound
+        );
+        self::assertSame(2, $user->getCodeAttemptsValue());
+    }
+
+    public function testAddCodeAttemptFailsWhenNoRowMatches(): void
+    {
+        $user = $this->oneTimeCodeUser('stored');
+
+        $statement = self::createStub(StatementContract::class);
+        $statement->method('execute')->willReturn(true);
+        $statement->method('getRowCount')->willReturn(0);
+
+        $this->expectStatement($statement);
+
+        self::assertFalse($this->store->addCodeAttempt($user));
+        self::assertSame(1, $user->getCodeAttemptsValue());
+    }
+
+    public function testConsumeOneTimeCodeFailsWhenNoRowHoldsTheCode(): void
+    {
+        $user = $this->oneTimeCodeUser('stored');
+
+        $statement = self::createStub(StatementContract::class);
+        $statement->method('execute')->willReturn(true);
+        $statement->method('getRowCount')->willReturn(0);
+
+        $this->expectStatement($statement);
+
+        self::assertFalse($this->store->consumeOneTimeCode($user));
+        self::assertSame('stored', $user->getOneTimeCodeValue());
+    }
+
+    public function testConsumeOneTimeCodeFailsWithNoStoredCode(): void
+    {
+        $this->repository->expects($this->never())->method(self::anything());
+        $this->orm->expects($this->never())->method(self::anything());
+
+        self::assertFalse($this->store->consumeOneTimeCode($this->oneTimeCodeUser(null)));
+    }
+
+    public function testConsumeOneTimeCodeThrowsTheStatementError(): void
+    {
+        $statement = self::createStub(StatementContract::class);
+        $statement->method('execute')->willReturn(false);
+        $statement->method('hasError')->willReturn(true);
+        $statement->method('getErrorMessage')->willReturn('The row is locked');
+
+        $this->expectStatement($statement);
+
+        $this->expectException(OrmExecuteException::class);
+        $this->expectExceptionMessage('The row is locked');
+
+        $this->store->consumeOneTimeCode($this->oneTimeCodeUser('stored'));
+    }
+
+    public function testConsumeOneTimeCodeThrowsWhenTheStatementHasNoError(): void
+    {
+        $statement = self::createStub(StatementContract::class);
+        $statement->method('execute')->willReturn(false);
+        $statement->method('hasError')->willReturn(false);
+
+        $this->expectStatement($statement);
+
+        $this->expectException(OrmExecuteException::class);
+        $this->expectExceptionMessage('Statement execution has failed');
+
+        $this->store->consumeOneTimeCode($this->oneTimeCodeUser('stored'));
+    }
+
+    protected function expectStatement(StatementContract $statement): void
+    {
+        $this->repository->expects($this->never())->method(self::anything());
+        $this->orm->expects($this->once())
+            ->method('createQueryBuilder')
+            ->willReturn(new SqlQueryBuilderFactory());
+        $this->orm->expects($this->once())
+            ->method('prepare')
+            ->willReturn($statement);
+    }
+
+    /**
+     * @param non-empty-string|null $code The stored one-time code
+     */
+    protected function oneTimeCodeUser(string|null $code): OneTimeCodeAttemptUser
+    {
+        return OneTimeCodeAttemptUser::fromArray([
+            'id'                                => self::USER_ID,
+            UserField::USERNAME                 => self::USERNAME,
+            UserField::ONE_TIME_CODE            => $code,
+            UserField::ONE_TIME_CODE_EXPIRATION => $code === null ? null : 1000,
+            UserField::CODE_ATTEMPTS            => 1,
+        ]);
     }
 }
