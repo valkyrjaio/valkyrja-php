@@ -58,6 +58,10 @@ public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
 - `consumeOneTimeCode()` clears the code only when the store still holds the code
   that the user has. It returns `true` only for the call that cleared the code.
 
+`OrmStore` and `InMemoryStore` extend `Valkyrja\Auth\Store\Abstract\Store`, which
+has the three operations. A store of your own can extend it too, and then writes
+only `updateOneTimeCode()`, the conditional write.
+
 A store of your own must also follow these rules:
 
 - Decide the condition and the write in one step.

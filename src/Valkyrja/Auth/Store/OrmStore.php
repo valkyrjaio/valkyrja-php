@@ -16,7 +16,7 @@ use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
 use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
-use Valkyrja\Auth\Store\Contract\StoreContract;
+use Valkyrja\Auth\Store\Abstract\Store;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
@@ -31,9 +31,9 @@ use function array_map;
 /**
  * @template U of UserContract
  *
- * @implements StoreContract<U>
+ * @extends Store<U>
  */
-class OrmStore implements StoreContract
+class OrmStore extends Store
 {
     public function __construct(
         protected ManagerContract $orm,
@@ -85,80 +85,6 @@ class OrmStore implements StoreContract
      * @inheritDoc
      */
     #[Override]
-    public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void
-    {
-        $isStored = $this->updateOneTimeCode(
-            $user,
-            [],
-            [
-                $user::getOneTimeCodeField()           => $hashedCode,
-                $user::getOneTimeCodeExpirationField() => $expiration,
-                $user::getCodeAttemptsField()          => 0,
-            ]
-        );
-
-        if (! $isStored) {
-            throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
-        }
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool
-    {
-        $attempts = $user->getCodeAttemptsValue();
-
-        return $this->updateCurrentOneTimeCode(
-            $user,
-            [$user::getCodeAttemptsField() => $attempts],
-            [$user::getCodeAttemptsField() => $attempts + 1]
-        );
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool
-    {
-        return $this->updateCurrentOneTimeCode(
-            $user,
-            [],
-            [
-                $user::getOneTimeCodeField()           => null,
-                $user::getOneTimeCodeExpirationField() => null,
-                $user::getCodeAttemptsField()          => 0,
-            ]
-        );
-    }
-
-    /**
-     * Update the one-time code fields if the store still holds the user's one-time code and the expected values.
-     *
-     * @param OneTimeCodeAttemptUserContract           $user       The user
-     * @param array<non-empty-string, int>             $expected   The values the store must hold, by field
-     * @param array<non-empty-string, string|int|null> $properties The values to write, by field
-     */
-    protected function updateCurrentOneTimeCode(
-        OneTimeCodeAttemptUserContract $user,
-        array $expected,
-        array $properties
-    ): bool {
-        $code = $user->getOneTimeCodeValue();
-
-        return $code !== ''
-            && $this->updateOneTimeCode($user, [$user::getOneTimeCodeField() => $code, ...$expected], $properties);
-    }
-
-    /**
-     * Update the one-time code fields if the store holds the user and the expected values.
-     *
-     * @param OneTimeCodeAttemptUserContract                $user       The user
-     * @param array<non-empty-string, int|non-empty-string> $expected   The values the store must hold, by field
-     * @param array<non-empty-string, string|int|null>      $properties The values to write, by field
-     */
     protected function updateOneTimeCode(
         OneTimeCodeAttemptUserContract $user,
         array $expected,
