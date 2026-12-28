@@ -178,7 +178,7 @@ Override `getCodeAttemptsLimit()` to change the limit. Return `0` for no
 limit. A number below `0` allows no attempt:
 
 ```php
-class User extends OneTimeCodeAttemptUser
+class AppUser extends OneTimeCodeAttemptUser
 {
     public static function getCodeAttemptsLimit(): int
     {
