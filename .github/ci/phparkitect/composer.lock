@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cd85ebe9dbc2d7d9f91601e9d756dafd",
+    "content-hash": "9a2daa642cd217574139eeb15050159e",
     "packages": [],
     "packages-dev": [
         {
@@ -1479,16 +1479,16 @@
         },
         {
             "name": "valkyrja/ci-phparkitect",
-            "version": "v26.7.118",
+            "version": "v26.7.119",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phparkitect-php.git",
-                "reference": "54fd0220f2369753ce7f2133e04de62b836cc45b"
+                "reference": "d9f28371bc35cc2809981b135646d28f931051d2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phparkitect-php/zipball/54fd0220f2369753ce7f2133e04de62b836cc45b",
-                "reference": "54fd0220f2369753ce7f2133e04de62b836cc45b",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phparkitect-php/zipball/d9f28371bc35cc2809981b135646d28f931051d2",
+                "reference": "d9f28371bc35cc2809981b135646d28f931051d2",
                 "shasum": ""
             },
             "require": {
@@ -1520,10 +1520,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phparkitect-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phparkitect-php/tree/v26.7.118"
+                "source": "https://github.com/valkyrjaio/ci-phparkitect-php/tree/v26.7.119"
             },
-            "time": "2026-12-26T16:52:26+00:00",
-            "published-time": "2026-12-26T16:52:36+00:00"
+            "time": "2026-12-27T17:17:43+00:00",
+            "published-time": "2026-12-27T17:17:51+00:00"
         },
         {
             "name": "webmozart/assert",
