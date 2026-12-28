@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Functional\Auth;
 use Override;
 use PDO;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
+use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Data\Attempt\AuthenticationAttempt;
 use Valkyrja\Auth\Data\Attempt\GenerateOneTimeCodeAttempt;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
@@ -93,6 +94,17 @@ final class OneTimeCodeTest extends TestCase
         self::assertFalse($this->store->consumeOneTimeCode($second));
     }
 
+    public function testAnUpdateOfTheAuthenticatedUserKeepsANewerCode(): void
+    {
+        $user = $this->authenticate('alice', $this->generate('alice'));
+        $code = $this->generate('alice');
+
+        $user->updateProperties([UserField::RESET_TOKEN => 'token']);
+        $this->store->update($user);
+
+        self::assertSame('user-1', $this->authenticate('alice', $code)->getIdValue());
+    }
+
     public function testAReaderOfThePreviousCodeDoesNotConsumeTheNewCode(): void
     {
         $this->generate('alice');
@@ -114,10 +126,8 @@ final class OneTimeCodeTest extends TestCase
 
         self::assertTrue($this->store->addCodeAttempt($first));
         self::assertFalse($this->store->addCodeAttempt($second));
-        self::assertTrue($this->store->addCodeAttempt($first));
-        self::assertSame(2, $first->getCodeAttemptsValue());
         self::assertSame(
-            2,
+            1,
             $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->getCodeAttemptsValue()
         );
     }

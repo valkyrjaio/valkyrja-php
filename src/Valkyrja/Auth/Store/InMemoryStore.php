@@ -173,7 +173,6 @@ class InMemoryStore implements StoreContract
         }
 
         $existingUser->updateProperties($properties);
-        $user->updateProperties($properties);
 
         return true;
     }

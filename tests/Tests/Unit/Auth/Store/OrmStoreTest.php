@@ -209,9 +209,7 @@ final class OrmStoreTest extends TestCase
             ],
             $bound
         );
-        self::assertSame('', $user->getOneTimeCodeValue());
-        self::assertSame(0, $user->getOneTimeCodeExpirationValue());
-        self::assertSame(0, $user->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
     }
 
     public function testAddCodeAttemptUpdatesTheRowThatStillHoldsTheCodeAndTheAttempts(): void
@@ -253,7 +251,7 @@ final class OrmStoreTest extends TestCase
             ],
             $bound
         );
-        self::assertSame(2, $user->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
     }
 
     public function testStoreOneTimeCodeWritesEveryValue(): void
@@ -296,9 +294,7 @@ final class OrmStoreTest extends TestCase
             ],
             $bound
         );
-        self::assertSame('stored', $user->getOneTimeCodeValue());
-        self::assertSame(2000, $user->getOneTimeCodeExpirationValue());
-        self::assertSame(0, $user->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
     }
 
     public function testStoreOneTimeCodeThrowsWhenNoRowHoldsTheUser(): void

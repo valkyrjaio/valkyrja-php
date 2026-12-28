@@ -207,8 +207,6 @@ class OrmStore implements StoreContract
             return false;
         }
 
-        $user->updateProperties($properties);
-
         return true;
     }
 

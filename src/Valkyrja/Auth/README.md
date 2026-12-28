@@ -51,14 +51,20 @@ public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool;
 public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
 ```
 
-`storeOneTimeCode()` always writes the code, the expiration, and zero attempts.
-`addCodeAttempt()` adds one attempt only when the store still holds the code and
-the number of attempts that the user has. `consumeOneTimeCode()` clears a user's
-one-time code only when the store still holds the code that the user has. Each one
-returns `true` only for the call that made the change. A store of your own must
-decide the condition and the write in one step, and it must not return its own
-object from `retrieve()`. A later `update()` of a user must write only the values
-that changed after the read, so it does not restore a consumed code.
+- `storeOneTimeCode()` always writes the code, the expiration, and zero attempts.
+- `addCodeAttempt()` adds one attempt only when the store still holds the code and
+  the number of attempts that the user has. It returns `true` only for the call
+  that added the attempt.
+- `consumeOneTimeCode()` clears the code only when the store still holds the code
+  that the user has. It returns `true` only for the call that cleared the code.
+
+A store of your own must also follow these rules:
+
+- Decide the condition and the write in one step.
+- Do not change the user object that a code operation takes.
+- Do not return the stored object from `retrieve()`.
+- Write only the values that changed after the read in `update()`. A store that
+  writes more restores a consumed code.
 
 ### PasswordHasherContract
 

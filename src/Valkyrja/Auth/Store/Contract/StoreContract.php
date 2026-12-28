@@ -57,6 +57,7 @@ interface StoreContract
      * Replace a user's one-time code and its expiration, and set its attempts to zero.
      *
      * Every value is written, also a value that is equal to the one that the user has.
+     * The user object does not change, so a later update of it does not write the one-time code.
      *
      * @param OneTimeCodeAttemptUserContract $user       The user
      * @param non-empty-string               $hashedCode The hash of the one-time code
@@ -68,6 +69,7 @@ interface StoreContract
      * Add one attempt to a user's one-time code if the store still holds the code and the attempts that the user has.
      *
      * The comparison and the write are one atomic step.
+     * The user object does not change, so a later update of it does not write the one-time code.
      *
      * @param OneTimeCodeAttemptUserContract $user The user
      *
@@ -79,6 +81,7 @@ interface StoreContract
      * Clear a user's one-time code if the store still holds the code that the user has.
      *
      * The comparison and the write are one atomic step.
+     * The user object does not change, so a later update of it does not write the one-time code.
      *
      * @param OneTimeCodeAttemptUserContract $user The user
      *

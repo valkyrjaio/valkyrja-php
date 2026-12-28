@@ -224,11 +224,12 @@ final class InMemoryStoreTest extends TestCase
 
         $store->storeOneTimeCode($user, 'stored', 2000);
 
-        foreach ([$user, $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)] as $written) {
-            self::assertSame('stored', $written->getOneTimeCodeValue());
-            self::assertSame(2000, $written->getOneTimeCodeExpirationValue());
-            self::assertSame(0, $written->getCodeAttemptsValue());
-        }
+        $stored = $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class);
+
+        self::assertSame('stored', $stored->getOneTimeCodeValue());
+        self::assertSame(2000, $stored->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $stored->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
     }
 
     public function testStoreOneTimeCodeThrowsForAUserThatIsNotStored(): void
@@ -248,8 +249,7 @@ final class InMemoryStoreTest extends TestCase
         self::assertTrue($store->addCodeAttempt($first));
         self::assertFalse($store->addCodeAttempt($second));
 
-        self::assertSame(2, $first->getCodeAttemptsValue());
-        self::assertSame(1, $second->getCodeAttemptsValue());
+        self::assertSame([], $first->asStorableChangedArray());
         self::assertSame(
             2,
             $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)->getCodeAttemptsValue()
@@ -272,12 +272,10 @@ final class InMemoryStoreTest extends TestCase
 
         $stored = $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class);
 
-        self::assertSame('', $user->getOneTimeCodeValue());
-        self::assertSame(0, $user->getOneTimeCodeExpirationValue());
         self::assertSame('', $stored->getOneTimeCodeValue());
         self::assertSame(0, $stored->getOneTimeCodeExpirationValue());
-        self::assertSame(0, $user->getCodeAttemptsValue());
         self::assertSame(0, $stored->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
     }
 
     public function testConsumeOneTimeCodeSucceedsForOneOfTwoReaders(): void
