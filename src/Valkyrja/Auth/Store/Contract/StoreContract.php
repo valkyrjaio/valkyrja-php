@@ -54,6 +54,17 @@ interface StoreContract
     public function update(UserContract $user): void;
 
     /**
+     * Replace a user's one-time code and its expiration, and set its attempts to zero.
+     *
+     * Every value is written, also a value that is equal to the one that the user has.
+     *
+     * @param OneTimeCodeAttemptUserContract $user       The user
+     * @param non-empty-string               $hashedCode The hash of the one-time code
+     * @param int                            $expiration The Unix timestamp at which the one-time code expires
+     */
+    public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void;
+
+    /**
      * Add one attempt to a user's one-time code if the store still holds the code and the attempts that the user has.
      *
      * The comparison and the write are one atomic step.

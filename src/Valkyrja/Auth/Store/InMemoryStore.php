@@ -14,7 +14,6 @@ namespace Valkyrja\Auth\Store;
 
 use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
-use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
@@ -58,8 +57,8 @@ class InMemoryStore implements StoreContract
     {
         $retrievalFields = $retrieval->getRetrievalFields($user);
 
-        return $this->getUserViaRetrievalFields($retrievalFields)
-            ?? throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+        // A copy, so a conditional write does not compare the stored user with itself
+        return clone $this->getStoredUser($retrievalFields);
     }
 
     /**
@@ -77,9 +76,30 @@ class InMemoryStore implements StoreContract
     #[Override]
     public function update(UserContract $user): void
     {
-        $existingUser = $this->retrieve(new RetrievalById($user->getIdValue()), $user::class);
+        $existingUser = $this->getStoredUser([$user::getIdField() => $user->getIdValue()]);
 
         $existingUser->updateProperties($user->asStorableChangedArray());
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void
+    {
+        $isStored = $this->updateOneTimeCode(
+            $user,
+            [],
+            [
+                $user::getOneTimeCodeField()           => $hashedCode,
+                $user::getOneTimeCodeExpirationField() => $expiration,
+                $user::getCodeAttemptsField()          => 0,
+            ]
+        );
+
+        if (! $isStored) {
+            throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+        }
     }
 
     /**
@@ -90,7 +110,7 @@ class InMemoryStore implements StoreContract
     {
         $attempts = $user->getCodeAttemptsValue();
 
-        return $this->updateOneTimeCode(
+        return $this->updateCurrentOneTimeCode(
             $user,
             [$user::getCodeAttemptsField() => $attempts],
             [$user::getCodeAttemptsField() => $attempts + 1]
@@ -103,7 +123,7 @@ class InMemoryStore implements StoreContract
     #[Override]
     public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool
     {
-        return $this->updateOneTimeCode(
+        return $this->updateCurrentOneTimeCode(
             $user,
             [],
             [
@@ -117,24 +137,36 @@ class InMemoryStore implements StoreContract
     /**
      * Update the one-time code fields if the store still holds the user's one-time code and the expected values.
      *
-     * @param OneTimeCodeAttemptUserContract    $user       The user
-     * @param array<non-empty-string, int>      $expected   The values the store must hold, by field
-     * @param array<non-empty-string, int|null> $properties The values to write, by field
+     * @param OneTimeCodeAttemptUserContract           $user       The user
+     * @param array<non-empty-string, int>             $expected   The values the store must hold, by field
+     * @param array<non-empty-string, string|int|null> $properties The values to write, by field
      */
-    protected function updateOneTimeCode(
+    protected function updateCurrentOneTimeCode(
         OneTimeCodeAttemptUserContract $user,
         array $expected,
         array $properties
     ): bool {
         $code = $user->getOneTimeCodeValue();
 
-        $existingUser = $this->getUserViaRetrievalFields([$user::getIdField() => $user->getIdValue()]);
+        return $code !== ''
+            && $this->updateOneTimeCode($user, [$user::getOneTimeCodeField() => $code, ...$expected], $properties);
+    }
 
-        if (
-            $code === ''
-            || $existingUser === null
-            || ! $this->filterUsers([$user::getOneTimeCodeField() => $code, ...$expected], $existingUser)
-        ) {
+    /**
+     * Update the one-time code fields if the store holds the user and the expected values.
+     *
+     * @param OneTimeCodeAttemptUserContract                $user       The user
+     * @param array<non-empty-string, int|non-empty-string> $expected   The values the store must hold, by field
+     * @param array<non-empty-string, string|int|null>      $properties The values to write, by field
+     */
+    protected function updateOneTimeCode(
+        OneTimeCodeAttemptUserContract $user,
+        array $expected,
+        array $properties
+    ): bool {
+        $existingUser = $this->getUserViaRetrievalFields([$user::getIdField() => $user->getIdValue(), ...$expected]);
+
+        if ($existingUser === null) {
             return false;
         }
 
@@ -166,6 +198,19 @@ class InMemoryStore implements StoreContract
         }
 
         return $match ?? false;
+    }
+
+    /**
+     * Get the stored user via retrieval fields.
+     *
+     * @param array<non-empty-string, int|non-empty-string|bool|null> $retrievalFields
+     *
+     * @return U
+     */
+    protected function getStoredUser(array $retrievalFields): UserContract
+    {
+        return $this->getUserViaRetrievalFields($retrievalFields)
+            ?? throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
     }
 
     /**

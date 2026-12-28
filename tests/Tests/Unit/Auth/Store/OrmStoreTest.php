@@ -256,6 +256,20 @@ final class OrmStoreTest extends TestCase
         self::assertSame(2, $user->getCodeAttemptsValue());
     }
 
+    public function testStoreOneTimeCodeThrowsWhenNoRowHoldsTheUser(): void
+    {
+        $statement = self::createStub(StatementContract::class);
+        $statement->method('execute')->willReturn(true);
+        $statement->method('getRowCount')->willReturn(0);
+
+        $this->expectStatement($statement);
+
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->storeOneTimeCode($this->oneTimeCodeUser(null), 'stored', 1000);
+    }
+
     public function testAddCodeAttemptFailsWhenNoRowMatches(): void
     {
         $user = $this->oneTimeCodeUser('stored');

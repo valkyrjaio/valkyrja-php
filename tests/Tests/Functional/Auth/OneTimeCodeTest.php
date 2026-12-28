@@ -122,6 +122,47 @@ final class OneTimeCodeTest extends TestCase
         );
     }
 
+    public function testANewCodeResetsTheAttemptsThatAStaleReadDoesNotShow(): void
+    {
+        $this->generate('alice');
+
+        $retrieval = new RetrievalByUsername('alice');
+        $stale     = $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+        $other     = $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertTrue($this->store->addCodeAttempt($other));
+        self::assertSame(0, $stale->getCodeAttemptsValue());
+
+        // The stale user already has this expiration and no attempts, and the store must write both
+        $this->store->consumeOneTimeCode($other);
+        $this->store->storeOneTimeCode($stale, 'stored', $stale->getOneTimeCodeExpirationValue());
+
+        $stored = $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertSame('stored', $stored->getOneTimeCodeValue());
+        self::assertSame($stale->getOneTimeCodeExpirationValue(), $stored->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $stored->getCodeAttemptsValue());
+    }
+
+    public function testANewCodeRemovesTheAttemptsOnThePreviousCode(): void
+    {
+        $this->generate('alice');
+
+        $retrieval = new RetrievalByUsername('alice');
+        $stale     = $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertTrue($this->store->addCodeAttempt(
+            $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class)
+        ));
+
+        $this->store->storeOneTimeCode($stale, 'stored', 1000);
+
+        self::assertSame(
+            0,
+            $this->store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->getCodeAttemptsValue()
+        );
+    }
+
     public function testWrongCodesReachTheLimitUntilANewCode(): void
     {
         $code = $this->generate('alice');

@@ -66,6 +66,15 @@ class NullStore implements StoreContract
      * @inheritDoc
      */
     #[Override]
+    public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void
+    {
+        throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
     public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool
     {
         throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');

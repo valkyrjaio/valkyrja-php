@@ -16,6 +16,8 @@ interface OneTimeCodeAttemptUserContract extends OneTimeCodeUserContract
 {
     /**
      * Get the number of attempts that one code allows, or zero for no limit.
+     *
+     * A number below zero allows no attempt.
      */
     public static function getCodeAttemptsLimit(): int;
 

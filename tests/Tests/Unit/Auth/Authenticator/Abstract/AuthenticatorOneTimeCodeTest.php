@@ -18,6 +18,7 @@ use Valkyrja\Auth\Data\Attempt\AuthenticationAttempt;
 use Valkyrja\Auth\Data\Attempt\GenerateOneTimeCodeAttempt;
 use Valkyrja\Auth\Data\AuthOneTimeCodeConfig;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
+use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Entity\OneTimeCodeAttemptUser;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Store\Contract\StoreContract;
@@ -28,6 +29,7 @@ use Valkyrja\Auth\Throwable\Exception\AuthMissingPasswordOrCodeException;
 use Valkyrja\Auth\Throwable\Exception\AuthUnsupportedOneTimeCodeUserException;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Auth\Authenticator\Abstract\AuthenticatorFixture;
+use Valkyrja\Tests\Fixtures\Auth\Entity\OneTimeCodeNegativeLimitUserFixture;
 use Valkyrja\Tests\Fixtures\Auth\Entity\OneTimeCodeUnlimitedUserFixture;
 use Valkyrja\Tests\Fixtures\Auth\Entity\OneTimeCodeUserFixture;
 use Valkyrja\Tests\Fixtures\Auth\Hasher\PasswordHasherFixture;
@@ -55,8 +57,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         Time::freeze(self::NOW);
 
         $this->hasher = new PasswordHasherFixture();
-        // The in-memory store returns this object, so a test reads the stored values from it
-        $this->user = OneTimeCodeAttemptUser::fromArray([
+        $this->user   = OneTimeCodeAttemptUser::fromArray([
             'id'                => 'user-123',
             UserField::USERNAME => self::USERNAME,
             UserField::PASSWORD => $this->hasher->hashPassword(self::PASSWORD),
@@ -74,13 +75,25 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
     public function testGenerateStoresAHashAndTheExpiration(): void
     {
         $code   = $this->generate();
-        $stored = $this->user->getOneTimeCodeValue();
+        $stored = $this->storedUser()->getOneTimeCodeValue();
 
         self::assertSame(8, strlen($code));
         self::assertStringNotContainsString($code, $stored);
         self::assertTrue($this->hasher->confirmPassword($code, $stored));
-        self::assertSame(self::NOW + 600, $this->user->getOneTimeCodeExpirationValue());
+        self::assertSame(self::NOW + 600, $this->storedUser()->getOneTimeCodeExpirationValue());
         self::assertFalse($this->authenticator->isAuthenticated());
+    }
+
+    public function testGenerateWritesTheCodeWithNoUpdateOfTheUser(): void
+    {
+        $store = $this->createMock(StoreContract::class);
+        $store->expects($this->once())->method('retrieve')->willReturn($this->user);
+        $store->expects($this->never())->method('update');
+        $store->expects($this->once())
+            ->method('storeOneTimeCode')
+            ->with($this->user, self::isString(), self::NOW + 600);
+
+        $this->authenticator($store)->generateOneTimeCode(new GenerateOneTimeCodeAttempt($this->retrieval()));
     }
 
     public function testGenerateReadsTheConfig(): void
@@ -93,7 +106,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $code = $authenticator->generateOneTimeCode(new GenerateOneTimeCodeAttempt($this->retrieval()));
 
         self::assertSame(12, strlen($code));
-        self::assertSame(self::NOW + 30, $this->user->getOneTimeCodeExpirationValue());
+        self::assertSame(self::NOW + 30, $this->storedUser()->getOneTimeCodeExpirationValue());
     }
 
     public function testGenerateThrowsForAnUnknownUser(): void
@@ -116,10 +129,10 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
     {
         $code = $this->generate();
 
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
         self::assertTrue($this->authenticator->isAuthenticated());
-        self::assertSame('', $this->user->getOneTimeCodeValue());
-        self::assertSame(0, $this->user->getOneTimeCodeExpirationValue());
+        self::assertSame('', $this->storedUser()->getOneTimeCodeValue());
+        self::assertSame(0, $this->storedUser()->getOneTimeCodeExpirationValue());
 
         $this->assertFailsWith('Incorrect one-time code', code: $code);
     }
@@ -131,15 +144,15 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $this->authenticate(password: self::PASSWORD);
 
         self::assertTrue($this->authenticator->isAuthenticated());
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testPasswordAndCodeAuthenticateTogether(): void
     {
         $code = $this->generate();
 
-        self::assertSame($this->user, $this->authenticate(self::PASSWORD, $code));
-        self::assertSame('', $this->user->getOneTimeCodeValue());
+        self::assertSame('user-123', $this->authenticate(self::PASSWORD, $code)->getIdValue());
+        self::assertSame('', $this->storedUser()->getOneTimeCodeValue());
     }
 
     public function testWrongPasswordWithACorrectCodeKeepsTheCode(): void
@@ -149,7 +162,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $this->assertFailsWith('Incorrect password', 'wrong', $code);
 
         self::assertFalse($this->authenticator->isAuthenticated());
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testCorrectPasswordWithAWrongCodeFails(): void
@@ -159,7 +172,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $this->assertFailsWith('Incorrect one-time code', self::PASSWORD, 'wrong');
 
         self::assertFalse($this->authenticator->isAuthenticated());
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testNoPasswordAndNoCodeThrowsBeforeTheStoreIsRead(): void
@@ -184,7 +197,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
 
         Time::freeze(self::NOW + 599);
 
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testCodeFailsAtTheExpiration(): void
@@ -203,7 +216,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $code     = $this->generate();
 
         $this->assertFailsWith('Incorrect one-time code', code: $previous);
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testCodeFailsForAUserThatDoesNotSupportOneTimeCodes(): void
@@ -217,12 +230,13 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
     public function testCodeFailsWhenAnotherLoginConsumedIt(): void
     {
         $code = $this->generate();
+        $user = $this->storedUser();
 
         $store = $this->createMock(StoreContract::class);
         $store->expects($this->once())->method('hasRetrievable')->willReturn(true);
-        $store->expects($this->once())->method('retrieve')->willReturn($this->user);
+        $store->expects($this->once())->method('retrieve')->willReturn($user);
         $store->expects($this->once())->method('addCodeAttempt')->willReturn(true);
-        $store->expects($this->once())->method('consumeOneTimeCode')->with($this->user)->willReturn(false);
+        $store->expects($this->once())->method('consumeOneTimeCode')->with($user)->willReturn(false);
 
         $this->authenticator = $this->authenticator($store);
 
@@ -236,11 +250,11 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
 
         foreach ([1, 2, 3] as $attempts) {
             $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
-            self::assertSame($attempts, $this->user->getCodeAttemptsValue());
+            self::assertSame($attempts, $this->storedUser()->getCodeAttemptsValue());
         }
 
         $this->assertFailsWith('Incorrect one-time code', code: $code);
-        self::assertSame(3, $this->user->getCodeAttemptsValue());
+        self::assertSame(3, $this->storedUser()->getCodeAttemptsValue());
         self::assertFalse($this->authenticator->isAuthenticated());
     }
 
@@ -251,8 +265,8 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
         $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
 
-        self::assertSame($this->user, $this->authenticate(code: $code));
-        self::assertSame(0, $this->user->getCodeAttemptsValue());
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
+        self::assertSame(0, $this->storedUser()->getCodeAttemptsValue());
     }
 
     public function testNewCodeResetsTheAttempts(): void
@@ -264,8 +278,8 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
 
         $code = $this->generate();
 
-        self::assertSame(0, $this->user->getCodeAttemptsValue());
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame(0, $this->storedUser()->getCodeAttemptsValue());
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
     }
 
     public function testTheLimitDoesNotStopAPasswordLogin(): void
@@ -275,8 +289,8 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
         $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
 
-        self::assertSame($this->user, $this->authenticate(password: self::PASSWORD));
-        self::assertSame(3, $this->user->getCodeAttemptsValue());
+        self::assertSame('user-123', $this->authenticate(password: self::PASSWORD)->getIdValue());
+        self::assertSame(3, $this->storedUser()->getCodeAttemptsValue());
     }
 
     public function testAnAttemptThatDoesNotCompareTheCodeIsNotCounted(): void
@@ -289,17 +303,18 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         Time::freeze(self::NOW + 600);
         $this->assertFailsWith('Incorrect one-time code', code: $code);
 
-        self::assertSame(0, $this->user->getCodeAttemptsValue());
+        self::assertSame(0, $this->storedUser()->getCodeAttemptsValue());
     }
 
     public function testCodeFailsWhenTheAttemptIsNotAdded(): void
     {
         $code = $this->generate();
+        $user = $this->storedUser();
 
         $store = $this->createMock(StoreContract::class);
         $store->expects($this->once())->method('hasRetrievable')->willReturn(true);
-        $store->expects($this->once())->method('retrieve')->willReturn($this->user);
-        $store->expects($this->once())->method('addCodeAttempt')->with($this->user)->willReturn(false);
+        $store->expects($this->once())->method('retrieve')->willReturn($user);
+        $store->expects($this->once())->method('addCodeAttempt')->with($user)->willReturn(false);
         $store->expects($this->never())->method('consumeOneTimeCode');
 
         $this->authenticator = $this->authenticator($store);
@@ -311,7 +326,8 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
     public function testALimitOfZeroCountsNothing(): void
     {
         $this->user          = OneTimeCodeUnlimitedUserFixture::fromArray($this->user->asStorableArray());
-        $this->authenticator = $this->authenticator(new InMemoryStore([$this->user]));
+        $this->store         = new InMemoryStore([$this->user]);
+        $this->authenticator = $this->authenticator($this->store);
 
         $code = $this->generate();
 
@@ -319,8 +335,18 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
             $this->assertFailsWith('Incorrect one-time code', code: 'wrong');
         }
 
-        self::assertSame(0, $this->user->getCodeAttemptsValue());
-        self::assertSame($this->user, $this->authenticate(code: $code));
+        self::assertSame(0, $this->storedUser()->getCodeAttemptsValue());
+        self::assertSame('user-123', $this->authenticate(code: $code)->getIdValue());
+    }
+
+    public function testALimitBelowZeroAllowsNoAttempt(): void
+    {
+        $this->store         = new InMemoryStore([
+            OneTimeCodeNegativeLimitUserFixture::fromArray($this->user->asStorableArray()),
+        ]);
+        $this->authenticator = $this->authenticator($this->store);
+
+        $this->assertFailsWith('Incorrect one-time code', code: $this->generate());
     }
 
     public function testGenerateThrowsForAUserWithNoAttemptsContract(): void
@@ -341,7 +367,7 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
         return $this->authenticator->generateOneTimeCode(new GenerateOneTimeCodeAttempt($this->retrieval()));
     }
 
-    protected function authenticate(string $password = '', string $code = ''): object
+    protected function authenticate(string $password = '', string $code = ''): UserContract
     {
         return $this->authenticator->authenticate(new AuthenticationAttempt($this->retrieval(), $password, $code));
     }
@@ -362,6 +388,15 @@ final class AuthenticatorOneTimeCodeTest extends TestCase
     protected function retrieval(): RetrievalByUsername
     {
         return new RetrievalByUsername(self::USERNAME);
+    }
+
+    protected function storedUser(): OneTimeCodeAttemptUser
+    {
+        $user = $this->store->retrieve($this->retrieval(), OneTimeCodeAttemptUser::class);
+
+        self::assertInstanceOf(OneTimeCodeAttemptUser::class, $user);
+
+        return $user;
     }
 
     protected function passwordUser(): User

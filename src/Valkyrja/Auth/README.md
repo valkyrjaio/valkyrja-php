@@ -46,15 +46,18 @@ public function hasRetrievable(RetrievalContract $retrieval, string $user): bool
 public function retrieve(RetrievalContract $retrieval, string $user): UserContract;
 public function create(UserContract $user): void;
 public function update(UserContract $user): void;
+public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void;
 public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool;
 public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
 ```
 
+`storeOneTimeCode()` always writes the code, the expiration, and zero attempts.
 `addCodeAttempt()` adds one attempt only when the store still holds the code and
 the number of attempts that the user has. `consumeOneTimeCode()` clears a user's
 one-time code only when the store still holds the code that the user has. Each one
 returns `true` only for the call that made the change. A store of your own must
-decide the condition and the write in one step.
+decide the condition and the write in one step, and it must not return its own
+object from `retrieve()`.
 
 ### PasswordHasherContract
 
@@ -123,7 +126,8 @@ of the code, from the same hasher as the password. Do not log the raw code, and
 do not store it. A new code replaces the previous one.
 
 Warning: `generateOneTimeCode()` throws for a user that does not exist. Catch the
-exception, and give the same answer for a known name and an unknown name.
+exception, and give the same answer for a known name and an unknown name. Queue
+the step, because it takes longer for a known name.
 
 Pass the code in the attempt:
 
@@ -162,7 +166,8 @@ longer authenticates, and the user needs a new one. The limit does not lock the
 account, and it does not stop a login with a password. An attempt with a wrong
 password does not count, because the component does not check its code.
 
-Override `getCodeAttemptsLimit()` to change the limit. Return `0` for no limit:
+Override `getCodeAttemptsLimit()` to change the limit. Return `0` for no
+limit. A number below `0` allows no attempt:
 
 ```php
 class User extends OneTimeCodeAttemptUser
@@ -182,6 +187,9 @@ login fails. The rollback removes the attempt, and the limit then stops nothing.
 
 Warning: the limit counts the attempts on one code. Limit how often a user can
 request a code before you make the code shorter.
+
+Warning: a caller that knows a username can use up the attempts on each new code.
+Limit the login requests of each caller in the application.
 
 ## User Retrieval
 

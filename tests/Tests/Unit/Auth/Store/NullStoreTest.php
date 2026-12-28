@@ -87,4 +87,12 @@ final class NullStoreTest extends TestCase
 
         $this->store->addCodeAttempt(new OneTimeCodeAttemptUser());
     }
+
+    public function testStoreOneTimeCodeThrows(): void
+    {
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->storeOneTimeCode(new OneTimeCodeAttemptUser(), 'stored', 1000);
+    }
 }

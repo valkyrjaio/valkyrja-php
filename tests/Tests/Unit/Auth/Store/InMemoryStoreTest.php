@@ -169,6 +169,41 @@ final class InMemoryStoreTest extends TestCase
         self::assertFalse($this->store->hasRetrievable($retrieval, User::class));
     }
 
+    public function testRetrieveReturnsACopy(): void
+    {
+        $store = new InMemoryStore([$this->oneTimeCodeUser('stored')]);
+
+        $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)
+            ->updateProperties([UserField::ONE_TIME_CODE => 'changed']);
+
+        self::assertSame(
+            'stored',
+            $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)->getOneTimeCodeValue()
+        );
+    }
+
+    public function testStoreOneTimeCodeWritesEveryValue(): void
+    {
+        $user  = $this->oneTimeCodeUser(null);
+        $store = new InMemoryStore([$this->oneTimeCodeUser('previous')]);
+
+        $store->storeOneTimeCode($user, 'stored', 2000);
+
+        foreach ([$user, $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)] as $written) {
+            self::assertSame('stored', $written->getOneTimeCodeValue());
+            self::assertSame(2000, $written->getOneTimeCodeExpirationValue());
+            self::assertSame(0, $written->getCodeAttemptsValue());
+        }
+    }
+
+    public function testStoreOneTimeCodeThrowsForAUserThatIsNotStored(): void
+    {
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->storeOneTimeCode($this->oneTimeCodeUser(null), 'stored', 2000);
+    }
+
     public function testAddCodeAttemptSucceedsForOneOfTwoReaders(): void
     {
         $first  = $this->oneTimeCodeUser('stored');

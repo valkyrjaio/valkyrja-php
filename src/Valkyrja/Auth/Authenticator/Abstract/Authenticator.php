@@ -166,8 +166,11 @@ abstract class Authenticator implements AuthenticatorContract
 
         $code = OneTimeCodeFactory::generate($this->oneTimeCodeConfig->oneTimeCodeLength);
 
-        $this->setOneTimeCode($user, $code);
-        $this->store->update($user);
+        $this->store->storeOneTimeCode(
+            $user,
+            $this->hasher->hashPassword($code),
+            Time::get() + $this->oneTimeCodeConfig->oneTimeCodeSecondsToLive
+        );
 
         return $code;
     }
@@ -189,21 +192,6 @@ abstract class Authenticator implements AuthenticatorContract
         }
 
         return $this;
-    }
-
-    /**
-     * Set the hash of a new one-time code, its expiration, and no attempts on a user.
-     *
-     * @param OneTimeCodeAttemptUserContract $user The user
-     * @param non-empty-string               $code The raw one-time code
-     */
-    protected function setOneTimeCode(OneTimeCodeAttemptUserContract $user, #[SensitiveParameter] string $code): void
-    {
-        $user->updateProperties([
-            $user::getOneTimeCodeField()           => $this->hasher->hashPassword($code),
-            $user::getOneTimeCodeExpirationField() => Time::get() + $this->oneTimeCodeConfig->oneTimeCodeSecondsToLive,
-            $user::getCodeAttemptsField()          => 0,
-        ]);
     }
 
     /**
