@@ -468,16 +468,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.415.6",
+            "version": "3.416.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "ab74d191e79ed3cd940025e3d79f16786dfd03be"
+                "reference": "b5508fd8bc78b0536051f09838b49eb376869bbe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/ab74d191e79ed3cd940025e3d79f16786dfd03be",
-                "reference": "ab74d191e79ed3cd940025e3d79f16786dfd03be",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/b5508fd8bc78b0536051f09838b49eb376869bbe",
+                "reference": "b5508fd8bc78b0536051f09838b49eb376869bbe",
                 "shasum": ""
             },
             "require": {
@@ -559,10 +559,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.415.6"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.416.0"
             },
-            "time": "2026-12-23T19:03:15+00:00",
-            "published-time": "2026-12-23T19:10:53+00:00"
+            "time": "2026-12-28T19:07:49+00:00",
+            "published-time": "2026-12-28T19:14:50+00:00"
         },
         {
             "name": "brick/math",
@@ -2994,16 +2994,16 @@
         },
         {
             "name": "phpmailer/phpmailer",
-            "version": "v7.5.0",
+            "version": "v7.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPMailer/PHPMailer.git",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741"
+                "reference": "c8ee071bde55287b3b2984331a55224597a15bde"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
+                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/c8ee071bde55287b3b2984331a55224597a15bde",
+                "reference": "c8ee071bde55287b3b2984331a55224597a15bde",
                 "shasum": ""
             },
             "require": {
@@ -3064,7 +3064,7 @@
             "description": "PHPMailer is a full-featured email creation and transfer class for PHP",
             "support": {
                 "issues": "https://github.com/PHPMailer/PHPMailer/issues",
-                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.0"
+                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.2"
             },
             "funding": [
                 {
@@ -3072,8 +3072,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T09:11:57+00:00",
-            "published-time": "2026-12-07T09:13:15+00:00"
+            "time": "2026-12-28T23:28:49+00:00",
+            "published-time": "2026-12-28T23:29:46+00:00"
         },
         {
             "name": "phpseclib/phpseclib",
@@ -3195,16 +3195,16 @@
         },
         {
             "name": "predis/predis",
-            "version": "v3.8.2",
+            "version": "v3.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/predis/predis.git",
-                "reference": "8ff5e849413ea5891fe64582dcb070467adfb748"
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/predis/predis/zipball/8ff5e849413ea5891fe64582dcb070467adfb748",
-                "reference": "8ff5e849413ea5891fe64582dcb070467adfb748",
+                "url": "https://api.github.com/repos/predis/predis/zipball/96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
                 "shasum": ""
             },
             "require": {
@@ -3218,7 +3218,8 @@
                 "phpunit/phpunit": "^8.0 || ^9.6"
             },
             "suggest": {
-                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)"
+                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)",
+                "open-telemetry/api": "Export client metrics using OpenTelemetry (>=1.1, requires PHP >=8.1)"
             },
             "type": "library",
             "autoload": {
@@ -3246,7 +3247,7 @@
             ],
             "support": {
                 "issues": "https://github.com/predis/predis/issues",
-                "source": "https://github.com/predis/predis/tree/v3.8.2"
+                "source": "https://github.com/predis/predis/tree/v3.9.0"
             },
             "funding": [
                 {
@@ -3254,8 +3255,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T20:46:59+00:00",
-            "published-time": "2026-12-18T20:52:01+00:00"
+            "time": "2026-12-28T18:40:13+00:00",
+            "published-time": "2026-12-28T18:41:27+00:00"
         },
         {
             "name": "psr/cache",
