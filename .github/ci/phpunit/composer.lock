@@ -4042,16 +4042,16 @@
         },
         {
             "name": "valkyrja/ci-phpunit",
-            "version": "v26.6.113",
+            "version": "v26.6.114",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpunit-php.git",
-                "reference": "142da7de708315b182dff515d356d0a571ede8fb"
+                "reference": "df466a12db3550614b13631bd4943bffd6aa51aa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/142da7de708315b182dff515d356d0a571ede8fb",
-                "reference": "142da7de708315b182dff515d356d0a571ede8fb",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/df466a12db3550614b13631bd4943bffd6aa51aa",
+                "reference": "df466a12db3550614b13631bd4943bffd6aa51aa",
                 "shasum": ""
             },
             "require": {
@@ -4060,7 +4060,7 @@
                 "php": ">=8.4.27",
                 "php-coveralls/php-coveralls": "^2.9.1",
                 "phpunit/phpcov": "^13.3.2",
-                "phpunit/phpunit": "^13.5.6"
+                "phpunit/phpunit": "^13.5.7"
             },
             "type": "project",
             "autoload": {
@@ -4087,10 +4087,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpunit-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.113"
+                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.114"
             },
-            "time": "2026-12-27T17:17:24+00:00",
-            "published-time": "2026-12-27T17:19:12+00:00"
+            "time": "2026-12-29T18:30:28+00:00",
+            "published-time": "2026-12-29T18:30:39+00:00"
         }
     ],
     "aliases": [],
