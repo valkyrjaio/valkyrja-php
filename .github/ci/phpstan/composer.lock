@@ -74,16 +74,16 @@
         },
         {
             "name": "valkyrja/ci-phpstan",
-            "version": "v26.3.117",
+            "version": "v26.3.118",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpstan-php.git",
-                "reference": "85103208cd42254781b1f34e3453bbe55af5703d"
+                "reference": "3de4d1bdb1268741db288500fbefdcf834dc04db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpstan-php/zipball/85103208cd42254781b1f34e3453bbe55af5703d",
-                "reference": "85103208cd42254781b1f34e3453bbe55af5703d",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpstan-php/zipball/3de4d1bdb1268741db288500fbefdcf834dc04db",
+                "reference": "3de4d1bdb1268741db288500fbefdcf834dc04db",
                 "shasum": ""
             },
             "require": {
@@ -115,10 +115,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpstan-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpstan-php/tree/v26.3.117"
+                "source": "https://github.com/valkyrjaio/ci-phpstan-php/tree/v26.3.118"
             },
-            "time": "2026-12-27T17:20:04+00:00",
-            "published-time": "2026-12-27T17:20:13+00:00"
+            "time": "2026-12-29T18:30:50+00:00",
+            "published-time": "2026-12-29T18:31:00+00:00"
         }
     ],
     "aliases": [],
