@@ -161,6 +161,19 @@ $user = $authenticator->authenticate(
 | Both              | Both match; a wrong password leaves the code in place   |
 | Neither           | Nothing; it throws `AuthMissingPasswordOrCodeException` |
 
+Warning: a login form with a blank password and no code gives an attempt that
+fills neither field. `AuthMissingPasswordOrCodeException` does not extend
+`AuthInvalidAuthenticationException`. Catch both exceptions, or check the input
+before you build the attempt:
+
+```php
+try {
+    $user = $authenticator->authenticate($attempt);
+} catch (AuthInvalidAuthenticationException|AuthMissingPasswordOrCodeException) {
+    // Show the same login error for both.
+}
+```
+
 A wrong code, an expired code, a consumed code, a missing code, and a code with
 no attempts left each throw `AuthInvalidAuthenticationException` with the same
 message. An attempt that

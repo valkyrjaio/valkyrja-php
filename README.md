@@ -96,6 +96,9 @@ date of release.
 For more information see our
 [Versioning and Release Process documentation][Versioning and Release Process url].
 
+To move an application to the next major version, follow
+[`UPGRADE.md`](./UPGRADE.md).
+
 ### Supported Versions
 
 Bug fixes are provided until 3 months after the next major release. Security
