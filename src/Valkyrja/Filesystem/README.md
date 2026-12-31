@@ -118,6 +118,10 @@ A part of the change can remain, so check the path before you call again. On S3,
 A stream that is not open for reading throws, and nothing changes. In the Flysystem
 implementations, a path that leaves the root, such as `../report.txt`, also throws.
 
+Give each path one spelling. `InMemoryFilesystem` ignores only a slash at the end, so
+`/report.txt` and `report.txt` are two files there. The Flysystem implementations take
+both for the same file.
+
 `read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds no file, or when the storage refuses the request. `visibility` also
 takes a directory, except on S3. `metadata` returns the `mimetype`, the `size`, and the

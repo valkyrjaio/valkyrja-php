@@ -51,7 +51,7 @@ class InMemoryFilesystem implements FilesystemContract
         InMemoryFile ...$files
     ) {
         foreach ($files as $file) {
-            $this->addFile($this->getRenamedFile($file, $this->normalizePath($file->name)));
+            $this->addFile($this->getRenamedFile($file, $this->getNormalizedPath($file->name)));
         }
     }
 
@@ -61,7 +61,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function exists(string $path): bool
     {
-        return isset($this->files[$this->normalizePath($path)]);
+        return isset($this->files[$this->getNormalizedPath($path)]);
     }
 
     /**
@@ -70,7 +70,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function read(string $path): string
     {
-        $normalized = $this->normalizePath($path);
+        $normalized = $this->getNormalizedPath($path);
 
         return $this->files[$normalized]->contents
             ?? throw new FilesystemUnableToReadContentsException("Error reading file contents for $path");
@@ -162,8 +162,8 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        $from = $this->normalizePath($path);
-        $to   = $this->normalizePath($newPath);
+        $from = $this->getNormalizedPath($path);
+        $to   = $this->getNormalizedPath($newPath);
 
         if ($from === $to || ! $this->canHoldFile($to)) {
             return false;
@@ -187,8 +187,8 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
-        $from = $this->normalizePath($path);
-        $to   = $this->normalizePath($newPath);
+        $from = $this->getNormalizedPath($path);
+        $to   = $this->getNormalizedPath($newPath);
 
         if ($from === $to || ! $this->exists($from) || ! $this->canHoldFile($to)) {
             return false;
@@ -211,7 +211,7 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        unset($this->files[$this->normalizePath($path)]);
+        unset($this->files[$this->getNormalizedPath($path)]);
 
         return true;
     }
@@ -249,7 +249,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function timestamp(string $path): int
     {
-        $normalized = $this->normalizePath($path);
+        $normalized = $this->getNormalizedPath($path);
 
         return $this->files[$normalized]->timestamp
             ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the timestamp for $path");
@@ -261,7 +261,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function visibility(string $path): Visibility
     {
-        $directory = $this->directories[$this->normalizePath($path)] ?? null;
+        $directory = $this->directories[$this->getNormalizedPath($path)] ?? null;
 
         return ($directory->metadata ?? $this->getMetadataInternal($path))->visibility;
     }
@@ -272,7 +272,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function setVisibility(string $path, Visibility $visibility): bool
     {
-        $path  = $this->normalizePath($path);
+        $path  = $this->getNormalizedPath($path);
         $entry = $this->files[$path] ?? $this->directories[$path] ?? null;
 
         if ($entry === null) {
@@ -308,7 +308,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function createDir(string $path): bool
     {
-        $path = $this->normalizePath($path);
+        $path = $this->getNormalizedPath($path);
 
         if ($this->exists($path) || $this->isUnderFile($path)) {
             return false;
@@ -328,7 +328,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function deleteDir(string $path): bool
     {
-        $directory = $this->normalizePath($path);
+        $directory = $this->getNormalizedPath($path);
 
         if (! isset($this->directories[$directory])) {
             return false;
@@ -348,7 +348,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function listContents(string|null $directory = null, bool $recursive = false): array
     {
-        $directory = $this->normalizePath($directory ?? '');
+        $directory = $this->getNormalizedPath($directory ?? '');
 
         $contents = [];
 
@@ -375,7 +375,7 @@ class InMemoryFilesystem implements FilesystemContract
      */
     protected function store(string $path, string $contents): bool
     {
-        $this->addFile(new InMemoryFile($this->normalizePath($path), $contents, new InMemoryMetadata(size: strlen($contents)), time()));
+        $this->addFile(new InMemoryFile($this->getNormalizedPath($path), $contents, new InMemoryMetadata(size: strlen($contents)), time()));
 
         return true;
     }
@@ -411,7 +411,7 @@ class InMemoryFilesystem implements FilesystemContract
      */
     protected function canHoldFile(string $path): bool
     {
-        $path = $this->normalizePath($path);
+        $path = $this->getNormalizedPath($path);
 
         return $path !== ''
             && ! isset($this->directories[$path])
@@ -488,7 +488,7 @@ class InMemoryFilesystem implements FilesystemContract
      *
      * @param string $path The path
      */
-    protected function normalizePath(string $path): string
+    protected function getNormalizedPath(string $path): string
     {
         return rtrim($path, '/');
     }
@@ -550,7 +550,7 @@ class InMemoryFilesystem implements FilesystemContract
 
     protected function getMetadataInternal(string $path): InMemoryMetadata
     {
-        $normalized = $this->normalizePath($path);
+        $normalized = $this->getNormalizedPath($path);
 
         return $this->files[$normalized]->metadata
             ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the metadata for $path");

@@ -50,7 +50,7 @@ class FlysystemFilesystem implements FilesystemContract
     public function exists(string $path): bool
     {
         // An adapter can refuse a question about an empty path, and the root is no file
-        return $this->normalizePath($path) !== '' && $this->flysystem->fileExists($path);
+        return $this->getNormalizedPath($path) !== '' && $this->flysystem->fileExists($path);
     }
 
     /**
@@ -193,8 +193,8 @@ class FlysystemFilesystem implements FilesystemContract
     public function rename(string $path, string $newPath): bool
     {
         return $this->attempt(function () use ($path, $newPath): bool {
-            $from = $this->normalizePath($path);
-            $to   = $this->normalizePath($newPath);
+            $from = $this->getNormalizedPath($path);
+            $to   = $this->getNormalizedPath($newPath);
 
             if ($from === '' || $from === $to || ! $this->canHoldFile($to)) {
                 return false;
@@ -231,7 +231,7 @@ class FlysystemFilesystem implements FilesystemContract
         return $this->attempt(function () use ($path, $newPath): bool {
             if (
                 ! $this->exists($path)
-                || $this->normalizePath($path) === $this->normalizePath($newPath)
+                || $this->getNormalizedPath($path) === $this->getNormalizedPath($newPath)
                 || ! $this->canHoldFile($newPath)
             ) {
                 return false;
@@ -374,7 +374,7 @@ class FlysystemFilesystem implements FilesystemContract
     public function createDir(string $path): bool
     {
         return $this->attempt(function () use ($path): bool {
-            $directory = $this->normalizePath($path);
+            $directory = $this->getNormalizedPath($path);
 
             if ($this->exists($directory) || $this->isUnderFile($directory)) {
                 return false;
@@ -399,7 +399,7 @@ class FlysystemFilesystem implements FilesystemContract
     {
         return $this->attempt(function () use ($path): bool {
             // The root is a directory too, and it always stays
-            if ($this->normalizePath($path) === '' || ! $this->flysystem->directoryExists($path)) {
+            if ($this->getNormalizedPath($path) === '' || ! $this->flysystem->directoryExists($path)) {
                 return false;
             }
 
@@ -550,7 +550,7 @@ class FlysystemFilesystem implements FilesystemContract
      */
     protected function canHoldFile(string $path): bool
     {
-        $normalized = $this->normalizePath($path);
+        $normalized = $this->getNormalizedPath($path);
 
         return $normalized !== ''
             && ! $this->flysystem->directoryExists($normalized)
@@ -597,7 +597,7 @@ class FlysystemFilesystem implements FilesystemContract
      *
      * @throws FilesystemException
      */
-    protected function normalizePath(string $path): string
+    protected function getNormalizedPath(string $path): string
     {
         return new WhitespacePathNormalizer()->normalizePath($path);
     }
