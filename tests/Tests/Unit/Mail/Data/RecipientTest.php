@@ -12,12 +12,45 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Mail\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Mail\Data\Contract\RecipientContract;
 use Valkyrja\Mail\Data\Recipient;
+use Valkyrja\Tests\Fixtures\Mail\MailVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+/**
+ * @phpstan-import-type RecipientInput from MailVectorFixture
+ */
 final class RecipientTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.recipient.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithEmailVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.recipient.with-email');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.recipient.with-name');
+    }
+
     public function testInstanceOfContract(): void
     {
         $recipient = new Recipient('test@example.com');
@@ -111,5 +144,49 @@ final class RecipientTest extends TestCase
         self::assertSame('new@example.com', $withEmail->getEmail());
         self::assertTrue($withName->hasName());
         self::assertSame('New Name', $withName->getName());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var RecipientInput $input */
+            return MailVectorFixture::recipientData(MailVectorFixture::recipient($input));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithEmailVectors')]
+    public function testWithEmailVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{recipient: RecipientInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::recipient($input['recipient']),
+                static fn (RecipientContract $recipient): RecipientContract => $recipient->withEmail(...$input['args']),
+                MailVectorFixture::recipientData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithNameVectors')]
+    public function testWithNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{recipient: RecipientInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::recipient($input['recipient']),
+                static fn (RecipientContract $recipient): RecipientContract => $recipient->withName(...$input['args']),
+                MailVectorFixture::recipientData(...)
+            );
+        });
     }
 }

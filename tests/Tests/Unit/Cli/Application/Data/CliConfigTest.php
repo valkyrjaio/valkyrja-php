@@ -31,7 +31,7 @@ final class CliConfigTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoaderFixture::provide('application.data.cli-config.construct');
+        return VectorLoaderFixture::provide('cli.application.data.cli-config.construct');
     }
 
     public function testImplementsContract(): void

@@ -12,12 +12,45 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Mail\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Mail\Data\Attachment;
 use Valkyrja\Mail\Data\Contract\AttachmentContract;
+use Valkyrja\Tests\Fixtures\Mail\MailVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+/**
+ * @phpstan-import-type AttachmentInput from MailVectorFixture
+ */
 final class AttachmentTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.attachment.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.attachment.with-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPathVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.attachment.with-path');
+    }
+
     public function testInstanceOfContract(): void
     {
         $attachment = new Attachment('/path/to/file.pdf');
@@ -111,5 +144,49 @@ final class AttachmentTest extends TestCase
         self::assertSame('/new/path.pdf', $withPath->getPath());
         self::assertTrue($withName->hasName());
         self::assertSame('new.pdf', $withName->getName());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var AttachmentInput $input */
+            return MailVectorFixture::attachmentData(MailVectorFixture::attachment($input));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithNameVectors')]
+    public function testWithNameVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{attachment: AttachmentInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::attachment($input['attachment']),
+                static fn (AttachmentContract $attachment): AttachmentContract => $attachment->withName(...$input['args']),
+                MailVectorFixture::attachmentData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithPathVectors')]
+    public function testWithPathVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{attachment: AttachmentInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::attachment($input['attachment']),
+                static fn (AttachmentContract $attachment): AttachmentContract => $attachment->withPath(...$input['args']),
+                MailVectorFixture::attachmentData(...)
+            );
+        });
     }
 }

@@ -12,14 +12,25 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Mail\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Mail\Data\Attachment;
 use Valkyrja\Mail\Data\Contract\MessageContract;
 use Valkyrja\Mail\Data\Message;
 use Valkyrja\Mail\Data\Recipient;
+use Valkyrja\Tests\Fixtures\Mail\MailVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+/**
+ * @phpstan-import-type RecipientInput from MailVectorFixture
+ * @phpstan-import-type AttachmentInput from MailVectorFixture
+ * @phpstan-import-type MessageInput from MailVectorFixture
+ */
 final class MessageTest extends TestCase
 {
+    use VectorTrait;
+
     /** @var non-empty-string */
     protected const string FROM_EMAIL = 'sender@example.com';
     /** @var non-empty-string */
@@ -28,6 +39,94 @@ final class MessageTest extends TestCase
     protected const string SUBJECT = 'Test Subject';
     /** @var non-empty-string */
     protected const string BODY = 'Test body content';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedAttachmentVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-added-attachment');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedBlindCopyRecipientVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-added-blind-copy-recipient');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedCopyRecipientVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-added-copy-recipient');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedRecipientVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-added-recipient');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedReplyToRecipientVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-added-reply-to-recipient');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithFromVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-from');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithBodyVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-body');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithIsHtmlVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-is-html');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithPlainBodyVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-plain-body');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithSubjectVectors(): array
+    {
+        return VectorLoaderFixture::provide('mail.data.message.with-subject');
+    }
 
     public function testDefaults(): void
     {
@@ -380,5 +479,177 @@ final class MessageTest extends TestCase
         self::assertCount(1, $message2->getCopyRecipients());
         self::assertCount(1, $message2->getBlindCopyRecipients());
         self::assertCount(1, $message2->getAttachments());
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var MessageInput $input */
+            return MailVectorFixture::messageData(MailVectorFixture::message($input));
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedAttachmentVectors')]
+    public function testWithAddedAttachmentVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{AttachmentInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withAddedAttachment(MailVectorFixture::attachment($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedBlindCopyRecipientVectors')]
+    public function testWithAddedBlindCopyRecipientVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{RecipientInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withAddedBlindCopyRecipient(MailVectorFixture::recipient($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedCopyRecipientVectors')]
+    public function testWithAddedCopyRecipientVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{RecipientInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withAddedCopyRecipient(MailVectorFixture::recipient($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedRecipientVectors')]
+    public function testWithAddedRecipientVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{RecipientInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withAddedRecipient(MailVectorFixture::recipient($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithAddedReplyToRecipientVectors')]
+    public function testWithAddedReplyToRecipientVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{RecipientInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withAddedReplyToRecipient(MailVectorFixture::recipient($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithFromVectors')]
+    public function testWithFromVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{RecipientInput}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withFrom(MailVectorFixture::recipient($input['args'][0])),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithBodyVectors')]
+    public function testWithBodyVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withBody(...$input['args']),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithIsHtmlVectors')]
+    public function testWithIsHtmlVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{0?: bool}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withIsHtml(...$input['args']),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithPlainBodyVectors')]
+    public function testWithPlainBodyVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withPlainBody(...$input['args']),
+                MailVectorFixture::messageData(...)
+            );
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithSubjectVectors')]
+    public function testWithSubjectVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: MessageInput, args: array{non-empty-string}} $input */
+            return MailVectorFixture::withData(
+                MailVectorFixture::message($input['message']),
+                static fn (MessageContract $message): MessageContract => $message->withSubject(...$input['args']),
+                MailVectorFixture::messageData(...)
+            );
+        });
     }
 }

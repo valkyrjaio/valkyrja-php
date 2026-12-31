@@ -32,7 +32,7 @@ final class QueueConfigTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoaderFixture::provide('application.data.queue-config.construct');
+        return VectorLoaderFixture::provide('queue.application.data.queue-config.construct');
     }
 
     public function testDefaults(): void

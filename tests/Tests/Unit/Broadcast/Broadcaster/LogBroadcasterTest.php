@@ -13,26 +13,35 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Broadcast\Broadcaster;
 
 use JsonException;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract;
 use Valkyrja\Broadcast\Broadcaster\LogBroadcaster;
 use Valkyrja\Broadcast\Data\Message;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
+use Valkyrja\Log\Logger\PsrLogger;
+use Valkyrja\Tests\Fixtures\Broadcast\BroadcastVectorFixture;
+use Valkyrja\Tests\Fixtures\Log\Logger\RecordingPsrLoggerFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class LogBroadcasterTest extends TestCase
 {
-    protected MockObject&LoggerContract $logger;
+    use VectorTrait;
 
-    protected function setUp(): void
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendVectors(): array
     {
-        $this->logger = $this->createMock(LoggerContract::class);
+        return VectorLoaderFixture::provide('broadcast.broadcaster.log-broadcaster.send');
     }
 
     public function testInstanceOfContract(): void
     {
-        $this->logger->expects($this->never())->method('info');
-        $broadcaster = new LogBroadcaster($this->logger);
+        $logger = self::createStub(LoggerContract::class);
+
+        $broadcaster = new LogBroadcaster($logger);
 
         self::assertInstanceOf(BroadcasterContract::class, $broadcaster);
     }
@@ -42,6 +51,8 @@ final class LogBroadcasterTest extends TestCase
      */
     public function testSendLogsMessage(): void
     {
+        $logger = $this->createMock(LoggerContract::class);
+
         $channel = 'test-channel';
         $event   = 'test-event';
         $message = 'Test message';
@@ -55,11 +66,11 @@ final class LogBroadcasterTest extends TestCase
         );
 
         // Expect 9 info log calls
-        $this->logger
+        $logger
             ->expects($this->exactly(9))
             ->method('info');
 
-        $broadcaster = new LogBroadcaster($this->logger);
+        $broadcaster = new LogBroadcaster($logger);
         $broadcaster->send($broadcastMessage);
     }
 
@@ -68,6 +79,8 @@ final class LogBroadcasterTest extends TestCase
      */
     public function testSendLogsMessageWithNullData(): void
     {
+        $logger = $this->createMock(LoggerContract::class);
+
         $channel = 'test-channel';
         $event   = 'test-event';
         $message = 'Test message';
@@ -79,11 +92,27 @@ final class LogBroadcasterTest extends TestCase
         );
 
         // Expect 9 info log calls even with null data
-        $this->logger
+        $logger
             ->expects($this->exactly(9))
             ->method('info');
 
-        $broadcaster = new LogBroadcaster($this->logger);
+        $broadcaster = new LogBroadcaster($logger);
         $broadcaster->send($broadcastMessage);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendVectors')]
+    public function testSendVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: array{channel: non-empty-string, event: non-empty-string, message: non-empty-string, data: array<array-key, mixed>}, probes: list<string>} $input */
+            $logger = new RecordingPsrLoggerFixture();
+
+            new LogBroadcaster(new PsrLogger($logger))->send(BroadcastVectorFixture::message($input['message']));
+
+            return $logger->probe($input['probes']);
+        });
     }
 }

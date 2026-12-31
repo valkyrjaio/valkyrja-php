@@ -12,11 +12,16 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Application\Entry;
 
+use LogicException;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use TypeError;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
+use Valkyrja\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
@@ -27,7 +32,10 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Tests\Fixtures\Cli\Application\Entry\AppFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -36,6 +44,26 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 #[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideStartVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.application.entry.app.start');
+    }
+
+    /**
+     * Report whether a container binds a contract to the given object.
+     *
+     * @param class-string $id The binding id
+     */
+    private static function bindsVectorObject(ContainerContract $container, string $id, object $object): bool
+    {
+        return $container->has($id) && $container->getSingleton($id) === $object;
+    }
+
     public function testRunThrowsWhenBaseConfigPassed(): void
     {
         $this->expectException(TypeError::class);
@@ -217,5 +245,36 @@ final class AppTest extends TestCase
 
         self::assertSame($application, $container->getSingleton(ApplicationContract::class));
         self::assertFalse($container->has(CliApplicationContract::class));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideStartVectors')]
+    public function testStartVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{config: string} $input */
+            $config = match ($input['config']) {
+                'cli-config' => new CliConfig(dir: Directory::$basePath),
+                default      => throw new LogicException("No App vector config `{$input['config']}`"),
+            };
+
+            $entry       = new class extends App {};
+            $application = $entry::start($config);
+            $container   = $application->getContainer();
+
+            return [
+                'configContract'         => self::bindsVectorObject($container, ConfigContract::class, $config),
+                'configClass'            => self::bindsVectorObject($container, $config::class, $config),
+                'containerContract'      => self::bindsVectorObject($container, ContainerContract::class, $container),
+                'applicationContract'    => self::bindsVectorObject($container, ApplicationContract::class, $application),
+                'httpConfigContract'     => self::bindsVectorObject($container, HttpConfigContract::class, $config),
+                'cliConfigContract'      => self::bindsVectorObject($container, CliConfigContract::class, $config),
+                'grpcConfigContract'     => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
+                'queueConfigContract'    => self::bindsVectorObject($container, QueueConfigContract::class, $config),
+                'cliApplicationContract' => self::bindsVectorObject($container, CliApplicationContract::class, $application),
+            ];
+        });
     }
 }

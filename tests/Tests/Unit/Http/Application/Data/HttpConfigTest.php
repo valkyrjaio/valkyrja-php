@@ -29,7 +29,7 @@ final class HttpConfigTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoaderFixture::provide('application.data.http-config.construct');
+        return VectorLoaderFixture::provide('http.application.data.http-config.construct');
     }
 
     public function testImplementsContract(): void
