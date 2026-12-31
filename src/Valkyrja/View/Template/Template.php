@@ -15,11 +15,11 @@ namespace Valkyrja\View\Template;
 use Override;
 use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
+use Valkyrja\View\Throwable\Exception\ViewBlockNotStartedException;
 use Valkyrja\View\Throwable\Exception\ViewEscapeEncodingFailureException;
 
 use function array_merge;
 use function array_pop;
-use function end;
 use function htmlentities;
 use function is_string;
 use function mb_convert_encoding;
@@ -220,12 +220,10 @@ class Template implements TemplateContract
     #[Override]
     public function endBlock(): void
     {
-        /** @var non-empty-string $block */
-        // Get the last item in the array (newest block to close)
-        $block = end($this->blockStatus);
-        // Remove the last item in the array (as we are now closing it out)
-        array_pop($this->blockStatus);
-        // Render the block and set the value in the blocks array
+        // Without an open block, endRender would end a render that this template did not start
+        $block = array_pop($this->blockStatus)
+            ?? throw new ViewBlockNotStartedException('Cannot end a block, because no block is open');
+
         $this->blocks[$block] = $this->renderer->endRender();
     }
 

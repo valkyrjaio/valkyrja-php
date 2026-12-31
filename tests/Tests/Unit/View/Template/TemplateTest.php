@@ -17,6 +17,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
 use Valkyrja\View\Template\Template;
+use Valkyrja\View\Throwable\Exception\ViewBlockNotStartedException;
 use Valkyrja\View\Throwable\Exception\ViewEscapeEncodingFailureException;
 
 /**
@@ -329,6 +330,30 @@ final class TemplateTest extends TestCase
         self::assertTrue($template->hasBlock('inner'));
         self::assertSame($outerContent, $template->getBlock('outer'));
         self::assertSame($innerContent, $template->getBlock('inner'));
+    }
+
+    public function testEndBlockWithNoOpenBlockThrowsAndEndsNoRender(): void
+    {
+        $renderer = $this->createMock(RendererContract::class);
+        $renderer->expects($this->never())->method('endRender');
+
+        $this->expectException(ViewBlockNotStartedException::class);
+
+        new Template($renderer, 'test')->endBlock();
+    }
+
+    public function testEndBlockThrowsAfterEachOpenBlockHasEnded(): void
+    {
+        $renderer = $this->createMock(RendererContract::class);
+        $renderer->expects($this->once())->method('endRender')->willReturn('Block');
+
+        $template = new Template($renderer, 'test');
+        $template->startBlock('content');
+        $template->endBlock();
+
+        $this->expectException(ViewBlockNotStartedException::class);
+
+        $template->endBlock();
     }
 
     /**
