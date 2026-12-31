@@ -4042,16 +4042,16 @@
         },
         {
             "name": "valkyrja/ci-phpunit",
-            "version": "v26.6.115",
+            "version": "v26.6.116",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpunit-php.git",
-                "reference": "30a374ebe739ca93e055a27bb7818dc521ce8815"
+                "reference": "94baef868a44fa6a2ade12e3b3c0eea2ff183a04"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/30a374ebe739ca93e055a27bb7818dc521ce8815",
-                "reference": "30a374ebe739ca93e055a27bb7818dc521ce8815",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpunit-php/zipball/94baef868a44fa6a2ade12e3b3c0eea2ff183a04",
+                "reference": "94baef868a44fa6a2ade12e3b3c0eea2ff183a04",
                 "shasum": ""
             },
             "require": {
@@ -4087,10 +4087,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpunit-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.115"
+                "source": "https://github.com/valkyrjaio/ci-phpunit-php/tree/v26.6.116"
             },
-            "time": "2026-12-30T18:17:39+00:00",
-            "published-time": "2026-12-30T18:17:49+00:00"
+            "time": "2026-12-31T18:41:29+00:00",
+            "published-time": "2026-12-31T18:41:38+00:00"
         }
     ],
     "aliases": [],

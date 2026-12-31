@@ -1479,16 +1479,16 @@
         },
         {
             "name": "valkyrja/ci-phparkitect",
-            "version": "v26.7.121",
+            "version": "v26.7.122",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phparkitect-php.git",
-                "reference": "5c78ebd27971779638e08274141961b846bf47b2"
+                "reference": "b9bc01f4fd628cd242bd828d60bc5807ef41abfe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phparkitect-php/zipball/5c78ebd27971779638e08274141961b846bf47b2",
-                "reference": "5c78ebd27971779638e08274141961b846bf47b2",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phparkitect-php/zipball/b9bc01f4fd628cd242bd828d60bc5807ef41abfe",
+                "reference": "b9bc01f4fd628cd242bd828d60bc5807ef41abfe",
                 "shasum": ""
             },
             "require": {
@@ -1520,10 +1520,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phparkitect-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phparkitect-php/tree/v26.7.121"
+                "source": "https://github.com/valkyrjaio/ci-phparkitect-php/tree/v26.7.122"
             },
-            "time": "2026-12-30T18:17:10+00:00",
-            "published-time": "2026-12-30T18:17:19+00:00"
+            "time": "2026-12-31T18:40:56+00:00",
+            "published-time": "2026-12-31T18:41:05+00:00"
         },
         {
             "name": "webmozart/assert",
