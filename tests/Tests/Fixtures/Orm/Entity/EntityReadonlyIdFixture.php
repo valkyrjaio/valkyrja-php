@@ -23,7 +23,7 @@ final class EntityReadonlyIdFixture extends Entity
     public readonly string $id;
     public string $name;
 
-    public static function withId(string $id): self
+    public static function fromId(string $id): self
     {
         $entity     = new self();
         $entity->id = $id;

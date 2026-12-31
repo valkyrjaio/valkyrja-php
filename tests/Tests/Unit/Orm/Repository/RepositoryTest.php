@@ -493,7 +493,7 @@ final class RepositoryTest extends TestCase
     {
         $this->expectInsertStatementWithNoLastInsertId();
 
-        $entity       = EntityReadonlyIdFixture::withId('intro');
+        $entity       = EntityReadonlyIdFixture::fromId('intro');
         $entity->name = 'New Entity';
 
         $this->repository->create($entity);

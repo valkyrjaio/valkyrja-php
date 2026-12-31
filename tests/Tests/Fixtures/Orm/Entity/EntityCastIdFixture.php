@@ -18,7 +18,7 @@ use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Vlid\Vlid;
 
 /**
- * Entity class with an id that holds a type, and a getter that returns its text, for testing.
+ * Holds a type as its id and reads it as text, so a write of the text back to the property fails.
  */
 final class EntityCastIdFixture extends Entity
 {
