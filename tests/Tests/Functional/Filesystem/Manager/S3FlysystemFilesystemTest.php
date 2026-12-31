@@ -66,6 +66,21 @@ final class S3FlysystemFilesystemTest extends TestCase
     }
 
     /**
+     * @return array<string, array{Closure(S3FlysystemFilesystem): mixed}>
+     */
+    public static function provideReadsOfTheRoot(): array
+    {
+        return [
+            'read'       => [static fn (S3FlysystemFilesystem $s3): string => $s3->read('')],
+            'metadata'   => [static fn (S3FlysystemFilesystem $s3): array => $s3->metadata('')],
+            'mimetype'   => [static fn (S3FlysystemFilesystem $s3): string => $s3->mimetype('')],
+            'size'       => [static fn (S3FlysystemFilesystem $s3): int => $s3->size('')],
+            'timestamp'  => [static fn (S3FlysystemFilesystem $s3): int => $s3->timestamp('')],
+            'visibility' => [static fn (S3FlysystemFilesystem $s3): Visibility => $s3->visibility('')],
+        ];
+    }
+
+    /**
      * @return resource
      */
     private static function stream()
@@ -375,6 +390,19 @@ final class S3FlysystemFilesystemTest extends TestCase
         $this->expectException(FilesystemOperationFailed::class);
 
         $this->filesystem->exists('file.txt');
+    }
+
+    /**
+     * @param Closure(S3FlysystemFilesystem): mixed $read Reads an empty path
+     */
+    #[DataProvider('provideReadsOfTheRoot')]
+    public function testAReadOfAnEmptyPathThrowsForTheObjectOfThePrefix(Closure $read): void
+    {
+        $this->put('prefix/');
+
+        $this->expectException(FilesystemOperationFailed::class);
+
+        $read($this->filesystem('prefix'));
     }
 
     /**

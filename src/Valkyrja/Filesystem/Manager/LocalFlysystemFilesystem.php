@@ -16,7 +16,6 @@ use League\Flysystem\FilesystemException;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Override;
-use Valkyrja\Filesystem\Enum\Visibility;
 
 class LocalFlysystemFilesystem extends FlysystemFilesystem
 {
@@ -49,20 +48,5 @@ class LocalFlysystemFilesystem extends FlysystemFilesystem
         }
 
         return parent::timestamp($path);
-    }
-
-    /**
-     * @inheritDoc
-     *
-     * @throws FilesystemException
-     */
-    #[Override]
-    public function visibility(string $path): Visibility
-    {
-        if ($this->getNormalizedPath($path) === '') {
-            throw UnableToRetrieveMetadata::visibility($path, 'The path is empty');
-        }
-
-        return parent::visibility($path);
     }
 }
