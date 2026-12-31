@@ -77,7 +77,8 @@ Two writers can both find that the path holds no file, so `write` is not a lock.
 `exists` is `true` for a file only, and never for a directory. `copy` and `delete`
 return `false` when the path holds no file, and `deleteDir` returns `false` when it
 holds no directory. `rename` and the three visibility setters return `false` when the
-path holds nothing. `deleteDir` never removes the root.
+path holds nothing. `deleteDir` never removes the root, and the visibility setters never
+change it.
 
 The new path decides whether `rename` and `copy` go:
 

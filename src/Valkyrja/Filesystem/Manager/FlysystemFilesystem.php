@@ -611,6 +611,7 @@ class FlysystemFilesystem implements FilesystemContract
      */
     protected function isChangeable(string $path): bool
     {
-        return $this->flysystem->has($path);
+        // An adapter can refuse to change its root, so none of them does
+        return $this->getNormalizedPath($path) !== '' && $this->flysystem->has($path);
     }
 }

@@ -826,6 +826,7 @@ gives the result of the matching shell command:
 | `delete()` of a missing path or a directory             | `true`, or an exception                 | `false`                      |
 | `deleteDir()` of a missing path or a file               | `true`                                  | `false`                      |
 | `deleteDir()` of the root                               | Removed everything                      | `false`, and nothing changes |
+| A visibility change of the root, on local disk          | Changed the root folder                 | `false`, and nothing changes |
 | `rename()` or `copy()` of a file onto itself            | `true` on the Flysystem implementations | `false`                      |
 | `rename()` or `copy()` onto a file, in memory           | `false`                                 | Replaces the file            |
 | `rename()` of a directory onto a file, on local disk    | An exception                            | `false`                      |

@@ -162,6 +162,21 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['/'])]
+    public function testAVisibilityChangeOfTheRootReturnsFalse(string $root): void
+    {
+        $visibility = $this->filesystem->visibility('');
+
+        self::assertFalse($this->filesystem->setVisibilityPublic($root));
+        self::assertFalse($this->filesystem->setVisibilityPrivate($root));
+        self::assertSame($visibility, $this->filesystem->visibility(''));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAChangeToAMissingPathReturnsFalse(): void
     {
         self::assertFalse($this->filesystem->update('missing.txt', 'new'));
