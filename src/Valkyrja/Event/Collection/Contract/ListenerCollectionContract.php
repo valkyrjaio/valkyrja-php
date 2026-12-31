@@ -84,12 +84,12 @@ interface ListenerCollectionContract extends ListenerProviderInterface
     public function getListenersForEventById(string $eventId): array;
 
     /**
-     * Set listeners for a given event.
+     * Replace every listener for a given event with the given listeners.
      */
     public function setListenersForEvent(object $event, ListenerContract ...$listeners): void;
 
     /**
-     * Set listeners for a given event id.
+     * Replace every listener for a given event id with the given listeners.
      *
      * @param class-string $eventId The event class name
      */

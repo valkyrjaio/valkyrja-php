@@ -181,6 +181,8 @@ class ListenerCollection implements ListenerCollectionContract
     #[Override]
     public function setListenersForEventById(string $eventId, ListenerContract ...$listeners): void
     {
+        $this->removeListenersForEventById($eventId);
+
         foreach ($listeners as $listener) {
             $this->addListener(
                 $listener->withEventId($eventId)

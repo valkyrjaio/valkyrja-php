@@ -867,13 +867,13 @@ $collection->removeListenerById('audit.user_registered');
 $collection->removeListenersForEventById(UserRegistered::class);
 ```
 
-`setListenersForEventById()` re-keys each given listener to the event id, and
-adds the listener. The re-key goes through `withEventId()`. Warning: the
-method does not remove the listeners already registered for that event. To
-replace them, remove first:
+`setListenersForEventById()` replaces every listener of the event. The method
+removes the listeners already registered for the event, re-keys each given
+listener to the event id, and adds the listener. The re-key goes through
+`withEventId()`.
 
 ```php
-$collection->removeListenersForEventById(UserRegistered::class);
+// The event now holds $listenerOne and $listenerTwo, and no other listener.
 $collection->setListenersForEventById(UserRegistered::class, $listenerOne, $listenerTwo);
 ```
 
