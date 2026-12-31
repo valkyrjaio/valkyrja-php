@@ -26,5 +26,5 @@ trait LockableUserFields
      *
      * @var bool
      */
-    public bool $locked = false;
+    public bool $is_locked = false;
 }
