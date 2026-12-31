@@ -83,7 +83,7 @@ interface EntityContract extends CastableModelContract, ExposableModelContract
     public function asStorableArray(string ...$properties): array;
 
     /**
-     * Get the entity as an array for saving to the data store including only changed properties.
+     * Get the entity as an array for saving to the data store including only the properties to update.
      *
      * @return array<non-empty-string, StorableValue>
      */

@@ -16,6 +16,7 @@ use Override;
 use Valkyrja\Orm\Data\DatedMetadata;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Entity\Abstract\Entity;
 use Valkyrja\Orm\Entity\Contract\DatedEntityContract;
 use Valkyrja\Orm\Entity\Contract\EntityContract;
 use Valkyrja\Orm\Entity\Contract\SoftDeleteEntityContract;
@@ -28,9 +29,13 @@ use Valkyrja\Orm\Statement\Contract\StatementContract;
 use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 
+use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_slice;
 use function in_array;
+
+use const ARRAY_FILTER_USE_BOTH;
 
 /**
  * @template T of EntityContract
@@ -167,13 +172,21 @@ class Repository implements RepositoryContract
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
+        // Not asStorableChangedArray(): an entity can override it to throw, and the row is stored already.
+        $original = $entity->asOriginalArray();
+        $changed  = array_filter(
+            $storable,
+            static fn (mixed $value, string $name): bool => ($original[$name] ?? null) !== $value,
+            ARRAY_FILTER_USE_BOTH
+        );
+
         $idField = $entity::getIdField();
 
-        if ($this->isStoredId($storable[$idField] ?? null)) {
-            return;
+        if (! $this->isStoredId($storable[$idField] ?? null)) {
+            $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
         }
 
-        $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
+        $this->markStored($entity, ...array_keys($changed));
     }
 
     /**
@@ -281,6 +294,11 @@ class Repository implements RepositoryContract
 
         $dated = $this->getDatedMetadata($entity);
 
+        // An entity with no change keeps recording, so the stamp does not turn its failing update into a success.
+        if ($entity->asStorableChangedArray() !== []) {
+            $this->markStored($entity);
+        }
+
         $entity->__set($dated->dateModifiedField, DateFactory::getFormattedDate($dated->format));
     }
 
@@ -299,7 +317,23 @@ class Repository implements RepositoryContract
                 . ' and the registered metadata holds no soft delete metadata.'
             );
 
+        // The stamp must count as a change, also on an entity that still records original values.
+        $this->markStored($entity);
+
         $entity->__set($softDelete->dateDeletedField, DateFactory::getFormattedDate($softDelete->format));
+    }
+
+    /**
+     * Mark properties of an entity as stored, so a later write to the entity counts as a change.
+     *
+     * @param EntityContract $entity        The entity
+     * @param string         ...$properties [optional] The properties that the store wrote
+     */
+    protected function markStored(EntityContract $entity, string ...$properties): void
+    {
+        if ($entity instanceof Entity) {
+            $entity->internalMarkStored(...$properties);
+        }
     }
 
     /**
@@ -335,7 +369,9 @@ class Repository implements RepositoryContract
             ),
         ];
 
-        foreach ($entity->asStorableChangedArray() as $key => $value) {
+        $changed = $entity->asStorableChangedArray();
+
+        foreach ($changed as $key => $value) {
             $values[] = new Value(
                 name: $key,
                 value: $value
@@ -356,6 +392,8 @@ class Repository implements RepositoryContract
         $statement = $this->manager->prepare($query);
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$values));
+
+        $this->markStored($entity, ...array_keys($changed));
     }
 
     /**

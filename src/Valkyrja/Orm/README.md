@@ -74,10 +74,10 @@ public static function getUnStorableFields(): array;        // Fields never writ
 // Values
 public function getIdValue(): string|int;
 public function asStorableArray(string ...$properties): array;
-public function asStorableChangedArray(): array;             // Only changed properties
+public function asStorableChangedArray(): array;             // Changed properties, and properties a repository wrote
 ```
 
-`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns only the properties that changed since hydration, so an update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
+`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns the properties that changed since hydration, and the changed properties that a repository already wrote. An update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
 
 ### Defining an Entity
 
@@ -435,9 +435,10 @@ For a `DatedEntityContract` entity the repository stamps the created date and th
 
 ### Updating an Entity
 
-`update()` writes only the properties that changed since hydration, as an `UPDATE` filtered on the id field:
+On a fetched entity, the first `update()` writes only the properties that changed since hydration, as an `UPDATE` filtered on the id field:
 
 ```php
+// The title of this post is 'The first title'.
 $post = $repository->find(1);
 $post->title = 'A better title';
 
@@ -445,9 +446,71 @@ $repository->update($post);
 // UPDATE posts SET title = :title WHERE id = :id
 ```
 
-For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never writes the deleted date here, so an update does not delete an entity, and an update does not restore a deleted entity.
+After a repository writes a changed property, each later update of the same entity writes that property again. A value that returns to its first value is therefore stored:
 
-Warning: `update()` on an entity with no changed property renders an empty `SET` list, and no driver accepts the statement:
+```php
+$post->title = 'The first title';
+
+$repository->update($post);
+// UPDATE posts SET title = :title WHERE id = :id
+```
+
+A later `update()` can overwrite a value that another process wrote in between. Fetch the entity again when another process can change it.
+
+The abstract `Entity` keeps track of the changed properties that a repository wrote. Extend it unless the entity needs another base class.
+
+Warning: the repository does not report the written properties to an entity that implements the contract alone. Such an entity can lose a change, such as a value that returns to its first value. To prevent the loss, the entity remembers the fetched values and the changed properties itself. The entity in this example extends the abstract `Model`:
+
+```php
+/** @var array<string, mixed> */
+private array $fetched = [];
+
+#[Override]
+public static function fromArray(array $properties): static
+{
+    $entity = parent::fromArray($properties);
+
+    $entity->fetched = $entity->asStorableArray();
+
+    return $entity;
+}
+```
+
+The repository calls `asStorableChangedArray()` for each update and each soft delete, so that method can remember what it returned:
+
+```php
+/** @var array<string, true> */
+private array $updated = [];
+
+#[Override]
+public function asStorableChangedArray(): array
+{
+    $storable = $this->asStorableArray();
+
+    foreach ($storable as $name => $value) {
+        // A new entity has no fetched value, so each of its properties counts as changed.
+        if (! array_key_exists($name, $this->fetched) || $this->fetched[$name] !== $value) {
+            $this->updated[$name] = true;
+        }
+    }
+
+    return array_intersect_key($storable, $this->updated);
+}
+```
+
+An entity built with `new` therefore writes every property on each update.
+
+For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null`. Then update the entity:
+
+```php
+$post = $repository->find(1);
+$post->deleted_at = null;
+
+$repository->update($post);
+// UPDATE posts SET deleted_at = :deleted_at WHERE id = :id
+```
+
+Warning: `update()` on a fetched entity with no changed property renders an empty `SET` list, and no driver accepts the statement:
 
 ```php
 $post = $repository->find(1);
@@ -456,7 +519,7 @@ $repository->update($post);
 // UPDATE posts SET  WHERE id = :id
 ```
 
-The modified-date stamp counts as a change only when the new stamp differs from the stored value. `DateFormat::DEFAULT` holds second precision, so a `DatedEntityContract` entity fetched and updated inside the same second, with no other changed property, also reaches the failure. Call `update()` only after a property changed.
+On a fetched entity, the first modified-date stamp counts as a change only when the new stamp differs from the stored value. `DateFormat::DEFAULT` holds second precision, so a `DatedEntityContract` entity fetched and updated inside the same second, with no other changed property, also reaches the failure. Call `update()` only after a property changed.
 
 ### Deleting an Entity
 
