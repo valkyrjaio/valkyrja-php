@@ -13,22 +13,30 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Orm\Entity;
 
 use Override;
-use Valkyrja\Orm\Entity\Contract\EntityContract;
+use Valkyrja\Orm\Entity\Contract\SoftDeleteEntityContract;
 use Valkyrja\Orm\Repository\Repository;
 use Valkyrja\Type\Model\Abstract\Model;
 use Valkyrja\Type\Model\Trait\Castable;
 use Valkyrja\Type\Model\Trait\ProtectedExposable;
 
+use function array_fill_keys;
+use function array_intersect_key;
+use function array_keys;
+
 /**
- * Implements the entity contract without the abstract entity.
+ * Implements the entity contract without the abstract entity, and remembers the properties that it returned as changed.
  */
-final class EntityContractOnlyFixture extends Model implements EntityContract
+final class EntityContractOnlyFixture extends Model implements SoftDeleteEntityContract
 {
     use Castable;
     use ProtectedExposable;
 
     public string $id;
     public string $name;
+    public string|null $deleted_at = null;
+
+    /** @var array<string, true> */
+    private array $updated = [];
 
     /**
      * @inheritDoc
@@ -100,7 +108,7 @@ final class EntityContractOnlyFixture extends Model implements EntityContract
     #[Override]
     public function asStorableArray(string ...$properties): array
     {
-        return ['id' => $this->id, 'name' => $this->name];
+        return ['id' => $this->id, 'name' => $this->name, 'deleted_at' => $this->deleted_at];
     }
 
     /**
@@ -109,6 +117,15 @@ final class EntityContractOnlyFixture extends Model implements EntityContract
     #[Override]
     public function asStorableChangedArray(): array
     {
-        return ['name' => $this->name];
+        $storable = $this->asStorableArray();
+
+        // No mass assignment ran on a new entity, so every property counts as changed.
+        $changed = $this->internalHaveOriginalPropertiesSet
+            ? $this->internalGetChangedProperties($storable)
+            : $storable;
+
+        $this->updated += array_fill_keys(array_keys($changed), true);
+
+        return array_intersect_key($storable, $this->updated);
     }
 }

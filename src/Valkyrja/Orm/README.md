@@ -457,7 +457,29 @@ $repository->update($post);
 
 A later `update()` can overwrite a value that another process wrote in between. Fetch the entity again when another process can change it.
 
-The abstract `Entity` keeps track of the changed properties that a repository wrote. An entity that implements the contract alone must also return those properties from its own `asStorableChangedArray()`.
+The abstract `Entity` keeps track of the changed properties that a repository wrote. Extend it unless the entity needs another base class.
+
+Warning: the repository does not report the written properties to an entity that implements the contract alone. Such an entity loses a value that returns to its first value, unless the entity remembers the properties itself. The repository calls `asStorableChangedArray()` for each update, so that method can remember what it returned. This example extends the abstract `Model`:
+
+```php
+/** @var array<string, true> */
+private array $updated = [];
+
+#[Override]
+public function asStorableChangedArray(): array
+{
+    $storable = $this->asStorableArray();
+
+    // No mass assignment ran on a new entity, so every property counts as changed.
+    $changed = $this->internalHaveOriginalPropertiesSet
+        ? $this->internalGetChangedProperties($storable)
+        : $storable;
+
+    $this->updated += array_fill_keys(array_keys($changed), true);
+
+    return array_intersect_key($storable, $this->updated);
+}
+```
 
 For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null`. Then update the entity:
 

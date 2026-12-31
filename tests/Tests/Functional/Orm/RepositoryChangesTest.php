@@ -268,9 +268,9 @@ final class RepositoryChangesTest extends TestCase
         self::assertSame(['id' => 'intro', 'name' => 'Second', 'note' => 'Changed'], $this->row());
     }
 
-    public function testCreateAndUpdateStoreAnEntityThatDoesNotExtendTheAbstractEntity(): void
+    public function testDeleteAfterACreateStoresTheDateOfAnEntityThatDoesNotExtendTheAbstractEntity(): void
     {
-        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT)');
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT, deleted_at TEXT)');
 
         $repository = $this->repository(EntityContractOnlyFixture::class);
 
@@ -280,12 +280,41 @@ final class RepositoryChangesTest extends TestCase
 
         $repository->create($entity);
 
-        self::assertSame(['id' => 'intro', 'name' => 'First'], $this->row());
+        self::assertSame(['id' => 'intro', 'name' => 'First', 'deleted_at' => null], $this->row());
+
+        $repository->delete($entity);
+
+        self::assertNotNull($this->row()['deleted_at']);
+    }
+
+    public function testUpdateStoresTheReturnedValuesOfAnEntityThatDoesNotExtendTheAbstractEntity(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT, deleted_at TEXT)');
+        $this->pdo->exec("INSERT INTO test (id, name) VALUES ('intro', 'First')");
+
+        $repository = $this->repository(EntityContractOnlyFixture::class);
+
+        $entity = $repository->find('intro');
+
+        self::assertNotNull($entity);
 
         $entity->name = 'Second';
+
+        self::assertSame(['name' => 'Second'], $entity->asStorableChangedArray());
+
         $repository->update($entity);
 
-        self::assertSame(['id' => 'intro', 'name' => 'Second'], $this->row());
+        self::assertSame('Second', $this->row()['name']);
+
+        $repository->delete($entity);
+
+        self::assertNotNull($this->row()['deleted_at']);
+
+        $entity->name       = 'First';
+        $entity->deleted_at = null;
+        $repository->update($entity);
+
+        self::assertSame(['id' => 'intro', 'name' => 'First', 'deleted_at' => null], $this->row());
     }
 
     public function testAFailedUpdateKeepsTheChange(): void
@@ -397,6 +426,7 @@ final class RepositoryChangesTest extends TestCase
     {
         $registry = new EntityMetadataRegistry()
             ->withEntity(DatedEntityFixture::class, new EntityMetadata(dated: new DatedMetadata()))
+            ->withEntity(EntityContractOnlyFixture::class, new EntityMetadata(softDelete: new SoftDeleteMetadata()))
             ->withEntity(SoftDeleteEntityFixture::class, new EntityMetadata(softDelete: new SoftDeleteMetadata()))
             ->withEntity(SoftDeleteEntityWriteCountFixture::class, new EntityMetadata(softDelete: new SoftDeleteMetadata()));
 
