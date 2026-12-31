@@ -18,9 +18,16 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Option\Contract\OptionContract;
 
 use function array_filter;
+use function array_values;
 
 class Input implements InputContract
 {
+    /** @var list<ArgumentContract> */
+    protected array $arguments;
+
+    /** @var list<OptionContract> */
+    protected array $options;
+
     /**
      * @param non-empty-string   $caller      The caller (application name)
      * @param non-empty-string   $commandName The command name
@@ -30,9 +37,11 @@ class Input implements InputContract
     public function __construct(
         protected string $caller = 'valkyrja',
         protected string $commandName = 'list',
-        protected array $arguments = [],
-        protected array $options = []
+        array $arguments = [],
+        array $options = []
     ) {
+        $this->arguments = array_values($arguments);
+        $this->options   = array_values($options);
     }
 
     /**
@@ -82,7 +91,7 @@ class Input implements InputContract
     /**
      * @inheritDoc
      *
-     * @return ArgumentContract[]
+     * @return list<ArgumentContract>
      */
     #[Override]
     public function getArguments(): array
@@ -98,7 +107,7 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->arguments = $arguments;
+        $new->arguments = array_values($arguments);
 
         return $new;
     }
@@ -124,10 +133,10 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->arguments = array_filter(
+        $new->arguments = array_values(array_filter(
             $this->arguments,
             static fn (ArgumentContract $argument): bool => $argument->getValue() !== $value,
-        );
+        ));
 
         return $new;
     }
@@ -148,7 +157,7 @@ class Input implements InputContract
     /**
      * @inheritDoc
      *
-     * @return OptionContract[]
+     * @return list<OptionContract>
      */
     #[Override]
     public function getOptions(): array
@@ -162,10 +171,10 @@ class Input implements InputContract
     #[Override]
     public function getOption(string $name): array
     {
-        return array_filter(
+        return array_values(array_filter(
             $this->options,
             static fn (OptionContract $option): bool => $option->getName() === $name,
-        );
+        ));
     }
 
     /**
@@ -185,7 +194,7 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->options = $options;
+        $new->options = array_values($options);
 
         return $new;
     }
@@ -211,10 +220,10 @@ class Input implements InputContract
     {
         $new = clone $this;
 
-        $new->options = array_filter(
+        $new->options = array_values(array_filter(
             $this->options,
             static fn (OptionContract $option): bool => $option->getName() !== $name,
-        );
+        ));
 
         return $new;
     }

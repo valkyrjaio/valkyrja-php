@@ -48,7 +48,7 @@ interface InputContract
     /**
      * Get all the arguments.
      *
-     * @return ArgumentContract[]
+     * @return list<ArgumentContract>
      */
     public function getArguments(): array;
 
@@ -81,7 +81,7 @@ interface InputContract
     /**
      * Get all the options.
      *
-     * @return OptionContract[]
+     * @return list<OptionContract>
      */
     public function getOptions(): array;
 
@@ -90,7 +90,7 @@ interface InputContract
      *
      * @param string $name The option name
      *
-     * @return OptionContract[]
+     * @return list<OptionContract>
      */
     public function getOption(string $name): array;
 
