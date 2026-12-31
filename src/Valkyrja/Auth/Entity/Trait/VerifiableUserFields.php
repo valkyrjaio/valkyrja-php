@@ -19,5 +19,5 @@ trait VerifiableUserFields
      *
      * @var bool
      */
-    public bool $verified = false;
+    public bool $is_verified = false;
 }
