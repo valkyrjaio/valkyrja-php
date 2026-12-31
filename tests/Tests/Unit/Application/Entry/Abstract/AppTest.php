@@ -59,6 +59,7 @@ use Valkyrja\Event\Collector\Contract\ListenerCollectorContract;
 use Valkyrja\Event\Data\EventData;
 use Valkyrja\Event\Dispatcher\Contract\EventDispatcherContract;
 use Valkyrja\Event\Provider\EventComponentProvider;
+use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract as GrpcApplicationContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
@@ -90,6 +91,7 @@ use Valkyrja\Http\Server\Middleware\RouteNotMatched\ViewRouteNotMatchedMiddlewar
 use Valkyrja\Http\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Http\Server\Middleware\ThrowableCaught\ViewThrowableCaughtMiddleware;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
+use Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract as QueueApplicationContract;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Support\Time\Microtime;
 use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
@@ -214,6 +216,8 @@ final class AppTest extends TestCase
                     'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
                     'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
                     'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
+                    'grpcApplicationContract'       => self::bindsVectorObject($container, GrpcApplicationContract::class, $application),
+                    'queueApplicationContract'      => self::bindsVectorObject($container, QueueApplicationContract::class, $application),
                     'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
                     'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
                     'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),

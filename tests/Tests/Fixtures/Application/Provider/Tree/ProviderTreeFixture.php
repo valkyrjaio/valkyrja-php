@@ -40,26 +40,27 @@ final class ProviderTreeFixture
     /**
      * The fixture class of each component provider id, one distinct class per id.
      *
-     * @var array<non-empty-string, class-string<TreeComponentProviderFixture>>
+     * @var array<non-empty-string, class-string<TreeComponentProviderFixture|TreeSharedContractProviderFixture>>
      */
     public const array COMPONENT_CLASSES = [
-        'root'                  => TreeRootProviderFixture::class,
-        'cli-component'         => TreeCliComponentProviderFixture::class,
-        'http-component'        => TreeHttpComponentProviderFixture::class,
-        'event-component'       => TreeEventComponentProviderFixture::class,
-        'cli-route-component'   => TreeCliRouteComponentProviderFixture::class,
-        'http-route-component'  => TreeHttpRouteComponentProviderFixture::class,
-        'queue-route-component' => TreeQueueRouteComponentProviderFixture::class,
-        'grpc-route-component'  => TreeGrpcRouteComponentProviderFixture::class,
-        'deep'                  => TreeDeepProviderFixture::class,
-        'shared-a'              => TreeSharedAProviderFixture::class,
-        'shared-b'              => TreeSharedBProviderFixture::class,
-        'shared-leaf'           => TreeSharedLeafProviderFixture::class,
-        'cycle-a'               => TreeCycleAProviderFixture::class,
-        'cycle-b'               => TreeCycleBProviderFixture::class,
-        'self-cycle'            => TreeSelfCycleProviderFixture::class,
-        'duplicate-leaf-a'      => TreeDuplicateLeafAProviderFixture::class,
-        'duplicate-leaf-b'      => TreeDuplicateLeafBProviderFixture::class,
+        'root'                      => TreeRootProviderFixture::class,
+        'cli-component'             => TreeCliComponentProviderFixture::class,
+        'http-component'            => TreeHttpComponentProviderFixture::class,
+        'event-component'           => TreeEventComponentProviderFixture::class,
+        'cli-route-component'       => TreeCliRouteComponentProviderFixture::class,
+        'http-route-component'      => TreeHttpRouteComponentProviderFixture::class,
+        'queue-route-component'     => TreeQueueRouteComponentProviderFixture::class,
+        'grpc-route-component'      => TreeGrpcRouteComponentProviderFixture::class,
+        'deep'                      => TreeDeepProviderFixture::class,
+        'shared-a'                  => TreeSharedAProviderFixture::class,
+        'shared-b'                  => TreeSharedBProviderFixture::class,
+        'shared-leaf'               => TreeSharedLeafProviderFixture::class,
+        'cycle-a'                   => TreeCycleAProviderFixture::class,
+        'cycle-b'                   => TreeCycleBProviderFixture::class,
+        'self-cycle'                => TreeSelfCycleProviderFixture::class,
+        'duplicate-leaf-a'          => TreeDuplicateLeafAProviderFixture::class,
+        'duplicate-leaf-b'          => TreeDuplicateLeafBProviderFixture::class,
+        'shared-contract-component' => TreeSharedContractProviderFixture::class,
     ];
 
     /**
@@ -110,7 +111,7 @@ final class ProviderTreeFixture
      */
     public static function idOf(object $provider): string
     {
-        if ($provider instanceof TreeComponentProviderFixture) {
+        if ($provider instanceof TreeComponentProviderFixture || $provider instanceof TreeSharedContractProviderFixture) {
             return $provider->getTreeId();
         }
 

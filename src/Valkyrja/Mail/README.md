@@ -25,13 +25,12 @@ use Valkyrja\Mail\Data\Message;
 use Valkyrja\Mail\Data\Recipient;
 use Valkyrja\Mail\Data\Attachment;
 
-$message = new Message(
-    from: new Recipient('sender@example.com', 'Sender Name'),
-    subject: 'Welcome!',
-    body: '<h1>Hello</h1>',
-)
+$message = (new Message())
+    ->withFrom(new Recipient('sender@example.com', 'Sender Name'))
     ->withAddedRecipient(new Recipient('user@example.com', 'User Name'))
     ->withAddedCopyRecipient(new Recipient('manager@example.com'))
+    ->withSubject('Welcome!')
+    ->withBody('<h1>Hello</h1>')
     ->withIsHtml()
     ->withPlainBody('Hello')
     ->withAddedAttachment(new Attachment('/path/to/file.pdf', 'Document'));
