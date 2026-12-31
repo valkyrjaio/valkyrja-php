@@ -618,10 +618,10 @@ the new path holds files already. There is no other sign of it.
 
 `rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and
 `setVisibilityPrivate()` threw a Flysystem exception for a missing path. They now
-return `false`, and on S3 `rename()` and the setters also return it for a
-directory. `metadata()` returned an empty array for every path. It now returns the
-`mimetype`, the `size`, and the `visibility`, and it throws a Flysystem exception
-for a path that holds no file, or for a request that fails.
+return `false`, and on S3 the setters also return it for a directory. `metadata()`
+returned an empty array for every path. It now returns the `mimetype`, the `size`,
+and the `visibility`, and it throws a Flysystem exception for a path that holds no
+file, or for a request that fails.
 
 This change affects an application that uses `LocalFlysystemFilesystem` or
 `S3FlysystemFilesystem`, and that calls one of these methods.
@@ -648,4 +648,45 @@ try {
 } catch (UnableToMoveFile) {
     // Handle another failure.
 }
+```
+
+#### `rename()` and `copy()` return `false` for a new path that is a directory
+
+The results differed. `LocalFlysystemFilesystem` threw, or replaced an empty directory
+with the renamed one. `S3FlysystemFilesystem` made a file with the path of the
+directory, and so did `copy()` of `InMemoryFilesystem` for a directory that
+`createDir()` did not make. Each filesystem now returns `false` and changes nothing.
+
+This change affects an application that renames or copies to a path that can be a
+directory. Give the full new path, with the name of the file:
+
+```php
+// Before
+$filesystem->copy('report.txt', 'archive');
+
+// After
+$filesystem->copy('report.txt', 'archive/report.txt');
+```
+
+`rename()` and `copy()` send S3 one more request, which lists the bucket.
+
+#### `S3FlysystemFilesystem` renames a directory
+
+`rename()` of a directory threw a Flysystem exception on S3. It now moves every object
+under the directory. It sends several requests for each object, and it is not atomic.
+The Filesystem `README.md` states what a failed rename leaves behind.
+
+The credentials must allow a list of the bucket, and a read, a write, and a delete of
+the objects and a read and a write of their access control lists.
+
+The constructor of `S3FlysystemFilesystem` takes the Flysystem adapter as its second
+argument. This change affects an application that constructs the class, or a class that
+extends it. The service provider of the framework passes the adapter already:
+
+```php
+// Before
+new S3FlysystemFilesystem(new Filesystem($adapter));
+
+// After
+new S3FlysystemFilesystem(new Filesystem($adapter), $adapter);
 ```
