@@ -179,4 +179,30 @@ final class LogMailerTest extends TestCase
             array_slice($loggedMessages, 5, 10)
         );
     }
+
+    public function testSendLogsTheWholeMessageWhenANameIsNotValidUtf8(): void
+    {
+        $message = new Message(
+            from: new Recipient('sender@example.com'),
+            subject: 'Subject',
+            body: 'Body'
+        )
+            ->withAddedRecipient(new Recipient('to@example.com', "Zo\xEB"))
+            ->withAddedAttachment(new Attachment("/var/Zo\xEB.pdf"));
+
+        $loggedMessages = [];
+
+        $this->logger
+            ->expects($this->exactly(23))
+            ->method('info')
+            ->willReturnCallback(static function (string $logMessage) use (&$loggedMessages): void {
+                $loggedMessages[] = $logMessage;
+            });
+
+        new LogMailer($this->logger)->send($message);
+
+        self::assertSame("[{\"email\":\"to@example.com\",\"name\":\"Zo\u{FFFD}\"}]", $loggedMessages[6]);
+        self::assertSame("[{\"path\":\"/var/Zo\u{FFFD}.pdf\",\"name\":\"\"}]", $loggedMessages[14]);
+        self::assertSame('Body', $loggedMessages[18]);
+    }
 }
