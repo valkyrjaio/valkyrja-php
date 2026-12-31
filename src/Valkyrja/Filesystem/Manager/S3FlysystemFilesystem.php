@@ -121,7 +121,7 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
     }
 
     /**
-     * Copy each object of a directory, or none of them.
+     * Copy each object of a directory, and delete the copies when one of them fails.
      *
      * @param string       $from     The directory
      * @param string       $to       The new directory
@@ -141,10 +141,34 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
                 $this->adapter->copy($from . $suffix, $to . $suffix, new Config());
             }
         } catch (FilesystemException $exception) {
-            $this->deleteCopies($copies);
+            // Another rename of the directory can have deleted an original, and its copy is then the only one
+            if ($this->hasEveryObject($from, $suffixes)) {
+                $this->deleteCopies($copies);
+            }
 
             throw $exception;
         }
+    }
+
+    /**
+     * Determine whether each object of a directory still exists.
+     *
+     * @param string       $directory The directory
+     * @param list<string> $suffixes  What follows the directory in the key of each object
+     */
+    protected function hasEveryObject(string $directory, array $suffixes): bool
+    {
+        try {
+            foreach ($suffixes as $suffix) {
+                if (! $this->adapter->fileExists($directory . $suffix)) {
+                    return false;
+                }
+            }
+        } catch (FilesystemException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

@@ -18,6 +18,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\UnableToCopyFile;
 use League\Flysystem\UnableToDeleteFile;
+use League\Flysystem\UnableToListContents;
 use League\Flysystem\UnableToMoveFile;
 use Override;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -215,6 +216,30 @@ final class S3FlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    public function testAFailedCopyKeepsTheCopiesWhenAnotherRenameDeletedAnOriginal(): void
+    {
+        $this->put('dir/a.txt', 'dir/b.txt', 'dir/c.txt');
+        $this->bucket->deletedBefore = ['CopyObject new/b.txt' => ['dir/a.txt', 'dir/b.txt']];
+
+        self::assertInstanceOf(UnableToCopyFile::class, $this->renameFailure()->getPrevious());
+        self::assertSame(['dir/c.txt', 'new/a.txt'], $this->bucket->keys());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAFailedCopyKeepsTheCopiesWhenTheOriginalsCannotBeChecked(): void
+    {
+        $this->put('dir/a.txt', 'dir/b.txt');
+        $this->bucket->refused = ['CopyObject new/b.txt', 'HeadObject dir/b.txt'];
+
+        self::assertInstanceOf(UnableToCopyFile::class, $this->renameFailure()->getPrevious());
+        self::assertSame(['dir/a.txt', 'dir/b.txt', 'new/a.txt'], $this->bucket->keys());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAFailedDeleteKeepsEveryCopy(): void
     {
         $this->put('dir/a.txt', 'dir/b.txt', 'dir/c.txt');
@@ -235,7 +260,7 @@ final class S3FlysystemFilesystemTest extends TestCase
         try {
             $this->filesystem->rename('dir', 'new');
             self::fail('The rename did not report the failure');
-        } catch (FilesystemException) {
+        } catch (UnableToListContents) {
             self::assertSame([], $this->changes());
         }
     }

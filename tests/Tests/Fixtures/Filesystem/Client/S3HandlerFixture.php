@@ -28,7 +28,6 @@ use function array_values;
 use function count;
 use function in_array;
 use function rawurldecode;
-use function rawurlencode;
 use function sort;
 use function str_starts_with;
 use function strlen;
@@ -64,6 +63,13 @@ final class S3HandlerFixture
     public array $lostResponses = [];
 
     /**
+     * The keys that another writer deletes just before a request, by the request.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $deletedBefore = [];
+
+    /**
      * @param array<string, array{acl: string, metadata: array<string, string>}> $objects The objects by key
      */
     public function __construct(
@@ -78,6 +84,10 @@ final class S3HandlerFixture
         $request = "$name $key";
 
         $this->requests[] = $request;
+
+        foreach ($this->deletedBefore[$request] ?? [] as $deleted) {
+            unset($this->objects[$deleted]);
+        }
 
         if (in_array($request, $this->refused, true)) {
             return $this->fail($command, 403);
@@ -137,7 +147,7 @@ final class S3HandlerFixture
 
         if ($page !== []) {
             $result['Contents'] = array_map(
-                static fn (string $key): array => ['Key' => $command['EncodingType'] === 'url' ? rawurlencode($key) : $key, 'Size' => 1],
+                static fn (string $key): array => ['Key' => $key, 'Size' => 1],
                 $page
             );
         }
