@@ -833,6 +833,10 @@ gives the result of the matching shell command:
 | `put()` or `write()` onto a directory                   | An exception, or a file                 | `false`                      |
 | A write, a rename, a copy or `createDir()` under a file | An exception, or a file                 | `false`                      |
 | `createDir()` of a file, in memory                      | Emptied the file                        | `false`                      |
+| `createDir()` of the root                               | `true`                                  | `false`                      |
+| `read()` of a directory, on local disk                  | An empty string                         | An exception                 |
+| `timestamp()` of a directory, on local disk             | The time of the directory               | An exception                 |
+| `visibility()` of the root, on local disk               | The visibility of the root folder       | An exception                 |
 | `timestamp()` of a copy, in memory                      | The time of the original                | The time of the copy         |
 
 This change affects an application that calls one of these methods for such a path.
@@ -859,6 +863,24 @@ $files = array_filter(
     static fn (array $entry): bool => $entry['type'] === 'file'
 );
 $paths = array_column($files, 'path');
+```
+
+#### `InMemoryFilesystem` ignores a slash at the start of a path
+
+`/report.txt` and `report.txt` were two files. They now name the same file, as in the other
+filesystems, and `listContents()` gives the path without the slash.
+
+This change affects an application, or its tests, that uses `InMemoryFilesystem` and
+compares a path of `listContents()` with one that starts with a slash:
+
+```php
+// Before
+$filesystem->put('/report.txt', $contents);
+$found = array_column($filesystem->listContents(), 'path') === ['/report.txt'];
+
+// After
+$filesystem->put('/report.txt', $contents);
+$found = array_column($filesystem->listContents(), 'path') === ['report.txt'];
 ```
 
 #### `rename()` and `copy()` return `false` for a new path that is a directory

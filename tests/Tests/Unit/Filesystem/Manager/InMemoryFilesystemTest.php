@@ -1119,9 +1119,21 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame([], $this->filesystem->listContents('', true));
     }
 
-    public function testTheRootIsADirectoryThatExistsAlready(): void
+    public function testAPathWithASlashAtItsStartIsThePathWithoutIt(): void
     {
-        self::assertTrue($this->filesystem->createDir('/'));
+        $filesystem = new InMemoryFilesystem(new InMemoryFile('/dir/a.txt', 'a'));
+
+        self::assertSame('a', $filesystem->read('dir/a.txt'));
+        self::assertFalse($filesystem->write('/dir/a.txt', 'b'));
+        self::assertTrue($filesystem->write('/dir/b.txt', 'b'));
+        self::assertSame(['dir/a.txt', 'dir/b.txt'], array_column($filesystem->listContents('/dir'), 'path'));
+        self::assertFalse($filesystem->rename('dir/a.txt', '/dir/a.txt'));
+    }
+
+    public function testTheRootIsNoDirectoryThatCanChange(): void
+    {
+        self::assertFalse($this->filesystem->createDir(''));
+        self::assertFalse($this->filesystem->createDir('/'));
         self::assertSame([], $this->filesystem->listContents('', true));
         self::assertFalse($this->filesystem->rename('', 'new'));
     }

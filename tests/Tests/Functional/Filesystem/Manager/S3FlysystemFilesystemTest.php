@@ -411,7 +411,7 @@ final class S3FlysystemFilesystemTest extends TestCase
         self::assertFalse($this->filesystem->createDir('file.txt/new'));
         self::assertFalse($this->filesystem->delete('dir'));
         self::assertFalse($this->filesystem->deleteDir('missing'));
-        self::assertTrue($this->filesystem->createDir(''));
+        self::assertFalse($this->filesystem->createDir(''));
         self::assertSame([], $this->changes());
     }
 

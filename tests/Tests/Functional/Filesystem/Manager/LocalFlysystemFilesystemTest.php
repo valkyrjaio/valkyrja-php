@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Functional\Filesystem\Manager;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Override;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -163,9 +164,45 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    #[TestWith([''])]
+    #[TestWith(['dir'])]
+    public function testAReadOfADirectoryThrows(string $path): void
+    {
+        $this->expectException(UnableToReadFile::class);
+
+        $this->filesystem->read($path);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith([''])]
+    #[TestWith(['dir'])]
+    public function testTheTimestampOfADirectoryThrows(string $path): void
+    {
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        $this->filesystem->timestamp($path);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testTheVisibilityOfTheRootThrows(): void
+    {
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
+
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        $this->filesystem->visibility('');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testTheRootIsADirectoryThatAlwaysStays(): void
     {
-        self::assertTrue($this->filesystem->createDir(''));
+        self::assertFalse($this->filesystem->createDir(''));
         self::assertFalse($this->filesystem->deleteDir('/'));
         self::assertFalse($this->filesystem->rename('', 'new'));
         self::assertFalse($this->filesystem->exists(''));
@@ -180,11 +217,11 @@ final class LocalFlysystemFilesystemTest extends TestCase
     #[TestWith(['/'])]
     public function testAVisibilityChangeOfTheRootReturnsFalse(string $root): void
     {
-        $visibility = $this->filesystem->visibility('');
+        $visibility = $this->filesystem->getFlysystem()->visibility('');
 
         self::assertFalse($this->filesystem->setVisibilityPublic($root));
         self::assertFalse($this->filesystem->setVisibilityPrivate($root));
-        self::assertSame($visibility, $this->filesystem->visibility(''));
+        self::assertSame($visibility, $this->filesystem->getFlysystem()->visibility(''));
     }
 
     /**

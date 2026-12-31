@@ -376,14 +376,11 @@ class FlysystemFilesystem implements FilesystemContract
         return $this->attempt(function () use ($path): bool {
             $directory = $this->getNormalizedPath($path);
 
-            if ($this->exists($directory) || $this->isUnderFile($directory)) {
+            if ($directory === '' || $this->exists($directory) || $this->isUnderFile($directory)) {
                 return false;
             }
 
-            // The root is there already
-            if ($directory !== '') {
-                $this->makeDirectory($directory);
-            }
+            $this->makeDirectory($directory);
 
             return true;
         });
