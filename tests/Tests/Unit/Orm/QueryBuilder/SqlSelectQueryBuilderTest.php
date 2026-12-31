@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Orm\QueryBuilder;
 
+use PDO;
 use Stringable;
 use Valkyrja\Orm\Data\Join;
+use Valkyrja\Orm\Data\Join\LeftJoin;
 use Valkyrja\Orm\Data\OrderBy;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
@@ -94,8 +96,35 @@ final class SqlSelectQueryBuilderTest extends TestCase
     {
         $newBuilder = $this->builder->withAlias('u');
 
-        // Note: Alias appears after the FROM clause based on implementation
-        self::assertStringContainsString('users', (string) $newBuilder);
+        self::assertSame('SELECT * FROM users u', (string) $newBuilder);
+    }
+
+    public function testWithAliasRendersBeforeEveryClause(): void
+    {
+        self::assertSame(
+            'SELECT u.role, COUNT(p.id) AS posts FROM users u'
+            . ' LEFT JOIN posts p ON u.id = p.user_id'
+            . ' WHERE status = :status'
+            . ' GROUP BY u.role'
+            . ' ORDER BY u.role DESC'
+            . ' LIMIT 1'
+            . ' OFFSET 1',
+            (string) $this->getAliasedBuilderWithEveryClause()
+        );
+    }
+
+    public function testDatabaseAcceptsAliasWithEveryClause(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE users (id INTEGER, role TEXT, status TEXT)');
+        $pdo->exec('CREATE TABLE posts (id INTEGER, user_id INTEGER)');
+        $pdo->exec("INSERT INTO users VALUES (1, 'admin', 'active'), (2, 'editor', 'active'), (3, 'owner', 'blocked')");
+        $pdo->exec('INSERT INTO posts VALUES (1, 1), (2, 1), (3, 2)');
+
+        $statement = $pdo->prepare((string) $this->getAliasedBuilderWithEveryClause());
+        $statement->execute(['status' => 'active']);
+
+        self::assertSame([['role' => 'admin', 'posts' => 2]], $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
     public function testWithWhereAddsWhereClause(): void
@@ -348,5 +377,18 @@ final class SqlSelectQueryBuilderTest extends TestCase
         self::assertNotSame($queryBuilder, $queryBuilder2);
         self::assertNotSame($queryBuilder, $queryBuilder3);
         self::assertNotSame($queryBuilder2, $queryBuilder3);
+    }
+
+    private function getAliasedBuilderWithEveryClause(): SelectQueryBuilderContract
+    {
+        return $this->builder
+            ->withAlias('u')
+            ->withColumns('u.role', 'COUNT(p.id) AS posts')
+            ->withJoin(new LeftJoin('posts p', 'u.id', 'p.user_id', Comparison::EQUALS, JoinOperator::ON))
+            ->withWhere(new Where(new Value('status', 'active')))
+            ->withGroupBy('u.role')
+            ->withOrderBy(new OrderBy('u.role', SortOrder::DESC))
+            ->withLimit(1)
+            ->withOffset(1);
     }
 }

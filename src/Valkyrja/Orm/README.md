@@ -520,7 +520,17 @@ All four builders share the methods of `QueryBuilderContract`:
 
 Each `with*` method replaces the current list, and each `withAdded*` method appends to it.
 
-`withAlias()` renders the alias after the table name in the insert, update, and delete builders. The select builder stores the alias and does not render it.
+`withAlias()` renders the alias after the table name. In a select, the alias replaces the table name, so a qualified column uses the alias:
+
+```php
+$select = $orm->createQueryBuilder()
+    ->select('posts')
+    ->withAlias('p')
+    ->withColumns('p.title');
+
+// (string) $select renders:
+// SELECT p.title FROM posts p
+```
 
 ### Select
 

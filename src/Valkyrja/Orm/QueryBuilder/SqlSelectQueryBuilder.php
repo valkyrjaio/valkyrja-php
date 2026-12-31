@@ -148,6 +148,7 @@ class SqlSelectQueryBuilder extends SqlQueryBuilder implements SelectQueryBuilde
             . ' ' . implode(', ', $this->columns)
             . ' ' . Statement::FROM
             . " $this->from"
+            . $this->getAliasQuery()
             . $this->getJoinQuery()
             . $this->getWhereQuery()
             . $this->getGroupByQuery()
