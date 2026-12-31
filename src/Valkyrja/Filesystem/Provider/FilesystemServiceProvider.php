@@ -175,13 +175,11 @@ class FilesystemServiceProvider implements ServiceProviderContract
      */
     public static function publishS3FlysystemFilesystem(ContainerContract $container): void
     {
+        $adapter = $container->getSingleton(AwsS3V3Adapter::class);
+
         $container->setSingleton(
             S3FlysystemFilesystem::class,
-            new S3FlysystemFilesystem(
-                new Filesystem(
-                    $container->getSingleton(AwsS3V3Adapter::class),
-                )
-            ),
+            new S3FlysystemFilesystem(new Filesystem($adapter), $adapter),
         );
     }
 

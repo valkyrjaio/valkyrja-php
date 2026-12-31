@@ -89,7 +89,7 @@ interface FilesystemContract
     public function putStream(string $path, $resource): bool;
 
     /**
-     * Rename a file.
+     * Rename a file or a directory.
      *
      * @param string $path    The existing path
      * @param string $newPath The new path

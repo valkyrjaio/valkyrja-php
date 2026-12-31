@@ -650,4 +650,22 @@ final class FlysystemFilesystemTest extends TestCase
 
         fclose($resource);
     }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAMoveOntoADirectoryReturnsFalse(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem->method('has')->willReturn(true);
+        $flysystem->method('fileExists')->willReturn(true);
+        $flysystem->expects($this->exactly(2))->method('directoryExists')->with('dir')->willReturn(true);
+        $flysystem->expects($this->never())->method('move');
+        $flysystem->expects($this->never())->method('copy');
+
+        self::assertFalse($filesystem->rename('test.txt', 'dir'));
+        self::assertFalse($filesystem->copy('test.txt', 'dir'));
+    }
 }

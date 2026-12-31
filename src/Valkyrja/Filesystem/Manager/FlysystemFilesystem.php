@@ -153,7 +153,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        if (! $this->isChangeable($path)) {
+        if (! $this->isChangeable($path) || $this->flysystem->directoryExists($newPath)) {
             return false;
         }
 
@@ -170,7 +170,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
-        if (! $this->flysystem->fileExists($path)) {
+        if (! $this->flysystem->fileExists($path) || $this->flysystem->directoryExists($newPath)) {
             return false;
         }
 

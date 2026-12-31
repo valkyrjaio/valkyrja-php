@@ -77,6 +77,9 @@ Two writers can both find that the path holds no file, so `write` is not a lock.
 `copy` returns `false` when the path holds no file. `rename` and the three
 visibility setters return `false` when the path holds nothing.
 
+`rename` and `copy` also return `false` when the new path is a directory. They never
+move a file or a directory into it, as the `mv` and `cp` commands do.
+
 `rename` of a directory moves everything under it. A visibility change of a
 directory changes the directory itself, and each file in it keeps its own. Two
 filesystems differ:
@@ -84,8 +87,9 @@ filesystems differ:
 - `InMemoryFilesystem` returns `false` from `rename` when the new path is empty,
   holds something already, or is inside the old path. Its visibility setters return
   `false` for a directory that `createDir` did not make.
-- `S3FlysystemFilesystem` returns `false` from both for a directory, because no file
-  exists at its path.
+- `S3FlysystemFilesystem` returns `false` from the visibility setters for a
+  directory, because S3 has no visibility for one. See
+  [Renaming a Directory on S3](#renaming-a-directory-on-s3) for `rename`.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
@@ -99,6 +103,62 @@ an empty string from both for a file that it wrote.
 `exists`, `read`, `copy`, and the write operations treat it as a file there.
 
 These rules do not cover `NullFilesystem`, which holds no file.
+
+### Renaming a Directory on S3
+
+S3 has no directories. A directory is the start of the key of each object under it,
+so `rename` copies every object to its new key, and then deletes every original. Each
+object keeps its metadata. It also keeps its visibility, unless `flysystemS3Options`
+holds an `ACL`. S3 gives each copy the default storage class, unless the options hold
+a `StorageClass`. The settings of a `Filesystem` that your application constructs itself
+do not apply to these copies.
+
+A rename of a directory returns `false` when either path is empty, when nothing exists
+under the old path, and when the new path holds a file or a directory or is inside the
+old path. A rename of a file replaces a file at the new path. When a file and
+a directory have the same path, `rename` moves only the file.
+
+The time and the cost grow with the number of objects, because S3 receives several
+requests for each one. The credentials must allow a list of the bucket, and a read, a
+write, and a delete of the objects. They must also allow a read and a write of the
+access control list and of the tags of each object.
+
+Warning: the rename is not atomic, and it can lose data when another process writes to
+either directory or renames it at the same time. A change to a file after its copy is
+lost, and the rename still returns `true`. Hold a lock for the whole rename, in each
+process that writes to the directories.
+
+A failed copy or delete throws `UnableToMoveFile`. The previous exception tells what
+to do:
+
+- **`UnableToCopyFile`** — no original is deleted. The rename deletes the copies that
+  it made, unless an original is gone or cannot be checked, or S3 refuses the delete.
+- **`UnableToDeleteFile`** — the new path holds every object, and the old path still
+  holds some of them. Under the same lock, delete the old directory. Do this only when
+  no file has the same path as the directory:
+
+```php
+use League\Flysystem\UnableToDeleteFile;
+use League\Flysystem\UnableToMoveFile;
+
+try {
+    $filesystem->rename('reports', 'archive');
+} catch (UnableToMoveFile $exception) {
+    if (! $exception->getPrevious() instanceof UnableToDeleteFile) {
+        throw $exception;
+    }
+
+    $filesystem->deleteDir('reports');
+}
+```
+
+A request that fails before the first copy throws another `FilesystemException`, and
+nothing changes. When the key of an object under the directory ends with two slashes,
+the rename throws `UnableToMoveFile` with no previous exception, and nothing changes.
+
+A process that stops during the copies leaves its copies at the new path. While copies
+are there, the next rename returns `false`. Delete them only when the old path still
+holds every object.
 
 ## Visibility
 

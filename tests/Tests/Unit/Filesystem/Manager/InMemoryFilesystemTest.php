@@ -654,4 +654,19 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir/a.txt'));
     }
+
+    #[TestWith(['made'])]
+    #[TestWith(['made/'])]
+    #[TestWith(['other'])]
+    #[TestWith([''])]
+    #[TestWith(['/'])]
+    public function testCopyOntoADirectoryReturnsFalse(string $newPath): void
+    {
+        $this->filesystem->put('file.txt', 'a');
+        $this->filesystem->put('other/b.txt', 'b');
+        $this->filesystem->createDir('made');
+
+        self::assertFalse($this->filesystem->copy('file.txt', $newPath));
+        self::assertCount(3, $this->filesystem->listContents('', true));
+    }
 }
