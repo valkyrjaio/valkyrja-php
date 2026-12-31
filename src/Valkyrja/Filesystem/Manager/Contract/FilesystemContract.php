@@ -201,7 +201,7 @@ interface FilesystemContract
      *
      * @param string $path The path
      *
-     * @return bool Whether the directory exists now
+     * @return bool Whether the create went
      */
     public function createDir(string $path): bool;
 

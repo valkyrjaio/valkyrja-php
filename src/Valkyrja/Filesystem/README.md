@@ -123,8 +123,10 @@ Give each path one spelling. `InMemoryFilesystem` ignores only a slash at the en
 both for the same file.
 
 The Flysystem implementations compare paths as the default path normalizer of Flysystem
-spells them. When you give your `Filesystem` another path normalizer, extend the
-implementation and override `getNormalizedPath()` to use the same one.
+spells them. When you give your `Filesystem` another path normalizer, or turn off its
+`allow_relative_path_traversal` option, extend the implementation and override
+`getNormalizedPath()` to normalize a path the same way. The normalizer must not change a
+path that it normalized already. To add a prefix, use the prefix of the adapter.
 
 `read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds no file, or when the storage refuses the request. `visibility` also

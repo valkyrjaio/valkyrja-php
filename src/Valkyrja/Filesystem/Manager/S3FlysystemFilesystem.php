@@ -156,7 +156,7 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
             try {
                 $this->adapter->delete($copy);
             } catch (FilesystemException) {
-                // The caller reports the copy that failed, which is the cause
+                // The rename fails already, and the other copies must still go
                 continue;
             }
         }
