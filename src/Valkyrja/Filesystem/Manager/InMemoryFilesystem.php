@@ -22,6 +22,7 @@ use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsExcept
 
 use function fread;
 use function str_starts_with;
+use function strlen;
 use function time;
 
 class InMemoryFilesystem implements FilesystemContract
@@ -64,7 +65,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function write(string $path, string $contents): bool
     {
-        $this->files[$path] = new InMemoryFile($path, $contents, timestamp: time());
+        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
 
         return true;
     }
@@ -83,7 +84,7 @@ class InMemoryFilesystem implements FilesystemContract
             throw new FilesystemResourceReadException('Failed to read provided resource');
         }
 
-        $this->files[$path] = new InMemoryFile($path, $pathContents, timestamp: time());
+        $this->files[$path] = new InMemoryFile($path, $pathContents, new InMemoryMetadata(size: strlen($pathContents)), time());
 
         return true;
     }

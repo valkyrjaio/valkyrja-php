@@ -399,4 +399,15 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertCount(2, $contents);
     }
+
+    public function testAWrittenFileReportsItsLengthInBytes(): void
+    {
+        $this->filesystem->write('test.txt', "caf\u{e9}");
+
+        self::assertSame(5, $this->filesystem->size('test.txt'));
+
+        $this->filesystem->update('test.txt', 'longer text');
+
+        self::assertSame(11, $this->filesystem->size('test.txt'));
+    }
 }
