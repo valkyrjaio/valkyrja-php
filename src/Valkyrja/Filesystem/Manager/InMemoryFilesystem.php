@@ -20,6 +20,7 @@ use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
 
+use function feof;
 use function fread;
 use function str_starts_with;
 use function strlen;
@@ -78,15 +79,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function writeStream(string $path, $resource): bool
     {
-        $pathContents = $this->readFromResource($resource, 4096);
-
-        if ($pathContents === false) {
-            throw new FilesystemResourceReadException('Failed to read provided resource');
-        }
-
-        $this->files[$path] = new InMemoryFile($path, $pathContents, new InMemoryMetadata(size: strlen($pathContents)), time());
-
-        return true;
+        return $this->write($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -290,6 +283,33 @@ class InMemoryFilesystem implements FilesystemContract
                     'contents' => $file->contents,
                 ];
             }
+        }
+
+        return $contents;
+    }
+
+    /**
+     * Read a resource to its end.
+     *
+     * @param resource $resource The resource
+     */
+    protected function readWholeResource($resource): string
+    {
+        $contents = '';
+
+        do {
+            $chunk = $this->readFromResource($resource, 4096);
+
+            if ($chunk === false) {
+                throw new FilesystemResourceReadException('Failed to read provided resource');
+            }
+
+            $contents .= $chunk;
+        } while ($chunk !== '');
+
+        // A resource that does not block gives an empty read while it waits for more data
+        if (! feof($resource)) {
+            throw new FilesystemResourceReadException('Failed to read provided resource to its end');
         }
 
         return $contents;

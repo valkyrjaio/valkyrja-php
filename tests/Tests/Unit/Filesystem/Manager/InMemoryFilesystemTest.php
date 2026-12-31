@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Data\InMemoryFile;
 use Valkyrja\Filesystem\Data\InMemoryMetadata;
 use Valkyrja\Filesystem\Enum\Visibility;
@@ -25,6 +26,12 @@ use function fclose;
 use function fopen;
 use function fwrite;
 use function rewind;
+use function str_repeat;
+use function stream_set_blocking;
+use function stream_socket_pair;
+
+use const STREAM_PF_UNIX;
+use const STREAM_SOCK_STREAM;
 
 final class InMemoryFilesystemTest extends TestCase
 {
@@ -409,5 +416,66 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->update('test.txt', 'longer text');
 
         self::assertSame(11, $this->filesystem->size('test.txt'));
+    }
+
+    #[TestWith(['writeStream'])]
+    #[TestWith(['updateStream'])]
+    #[TestWith(['putStream'])]
+    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method): void
+    {
+        $contents = str_repeat('0123456789', 1000);
+        $resource = fopen('php://memory', 'r+');
+        fwrite($resource, $contents);
+        rewind($resource);
+
+        $this->filesystem->{$method}('test.txt', $resource);
+
+        self::assertSame($contents, $this->filesystem->read('test.txt'));
+        self::assertSame(10000, $this->filesystem->size('test.txt'));
+
+        fclose($resource);
+    }
+
+    public function testWriteStreamThrowsWhenALaterReadFails(): void
+    {
+        $filesystem = new class extends InMemoryFilesystem {
+            private int $reads = 0;
+
+            protected function readFromResource($resource, int $length): string|false
+            {
+                return $this->reads++ === 0 ? 'first' : false;
+            }
+        };
+
+        $resource = fopen('php://memory', 'r+');
+
+        try {
+            $filesystem->writeStream('test.txt', $resource);
+
+            self::fail('The write did not fail');
+        } catch (FilesystemResourceReadException) {
+            self::assertFalse($filesystem->exists('test.txt'));
+        } finally {
+            fclose($resource);
+        }
+    }
+
+    public function testWriteStreamThrowsWhenTheStreamHasMoreToCome(): void
+    {
+        [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+
+        stream_set_blocking($reader, false);
+        fwrite($writer, 'first');
+
+        try {
+            $this->filesystem->writeStream('test.txt', $reader);
+
+            self::fail('The write did not fail');
+        } catch (FilesystemResourceReadException) {
+            self::assertFalse($this->filesystem->exists('test.txt'));
+        } finally {
+            fclose($reader);
+            fclose($writer);
+        }
     }
 }
