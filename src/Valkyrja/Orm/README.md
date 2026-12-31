@@ -532,6 +532,8 @@ $select = $orm->createQueryBuilder()
 // SELECT p.title FROM posts p
 ```
 
+Warning: never qualify the name of a `Value`. The name is also the bind parameter, and a bind parameter cannot hold a dot, so the database rejects `p.status = :p.status`.
+
 ### Select
 
 `SelectQueryBuilderContract` adds columns, group by, order by, limit, and offset:
