@@ -290,8 +290,8 @@ This change affects an application that calls `write()` for a path that can hold
 file, or `update()` for a path that can hold none. It affects
 `InMemoryFilesystem`, `LocalFlysystemFilesystem`, and `S3FlysystemFilesystem`.
 
-Warning: neither method throws, so a call that ignores the result loses the new
-contents with no error.
+Warning: `false` is the only sign that nothing was written, so a call that ignores
+the result loses the new contents with no error.
 
 Call `put()` or `putStream()` to write a file whether or not it exists:
 
@@ -302,6 +302,18 @@ $filesystem->write('report.txt', $contents);
 // After
 $filesystem->put('report.txt', $contents);
 ```
+
+`write()` on S3 now sends a request that asks for the file first. S3 can refuse
+that request when the credentials allow only a write, and `write()` then throws.
+Call `put()`, which does not ask.
+
+This change also affects an application that has its own filesystem class:
+
+- `put()`, `putStream()`, `update()`, and `updateStream()` no longer call `write()`
+  or `writeStream()`. A class that extends a filesystem of the framework, and that
+  overrides `write()` to see each write, overrides the other methods too.
+- Your own `FilesystemContract` implementation follows the new rules for `write()`
+  and `update()`.
 
 #### `InMemoryFilesystem` throws for a question about a missing file
 
@@ -331,25 +343,33 @@ $size = $filesystem->exists('report.txt')
 `setVisibilityPrivate()` threw a Flysystem exception for a path that holds no file.
 They now return `false`. `metadata()` returned an empty array for every path. It
 now returns the `mimetype`, the `size`, and the `visibility`, and it throws a
-Flysystem exception for a path that holds no file.
+Flysystem exception for a path that holds no file, or for a request that fails. On
+S3 it sends one request for each value, and the credentials must allow a read of
+the file and of its access control list.
 
 This change affects an application that uses `LocalFlysystemFilesystem` or
-`S3FlysystemFilesystem`, and that catches the exception of one of the first five
-methods, or calls `metadata()`.
+`S3FlysystemFilesystem`, and that calls one of these methods.
 
-Check the result instead of the exception. Keep the `catch` for the other
-failures, such as a disk error:
+Warning: a missing file stopped the caller with an exception before. A caller that
+ignores the result now continues with no error.
+
+Check the result, and keep the `catch` for the other failures, such as a disk
+error:
 
 ```php
 // Before
 try {
     $filesystem->rename('report.txt', 'archive/report.txt');
 } catch (UnableToMoveFile) {
-    // Handle the missing file.
+    // Handle a missing file, or another failure.
 }
 
 // After
-if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
-    // Handle the missing file.
+try {
+    if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
+        // Handle a missing file.
+    }
+} catch (UnableToMoveFile) {
+    // Handle another failure.
 }
 ```

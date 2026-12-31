@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+namespace Valkyrja\Tests\Functional\Filesystem\Manager;
+
+use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToRetrieveMetadata;
+use Override;
+use Valkyrja\Filesystem\Enum\Visibility;
+use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
+use Valkyrja\Tests\Functional\Abstract\TestCase;
+
+use function rmdir;
+use function sys_get_temp_dir;
+use function uniqid;
+
+final class LocalFlysystemFilesystemTest extends TestCase
+{
+    protected string $root;
+
+    protected LocalFlysystemFilesystem $filesystem;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->root       = sys_get_temp_dir() . '/' . uniqid('valkyrja-filesystem-', true);
+        $this->filesystem = new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($this->root)));
+
+        $this->filesystem->createDir('dir');
+        $this->filesystem->put('dir/a.txt', 'original');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        foreach ($this->filesystem->listContents() as $item) {
+            $this->filesystem->deleteDir((string) $item['path']);
+        }
+
+        rmdir($this->root);
+
+        parent::tearDown();
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAWriteKeepsTheFileAndAnUpdateReplacesIt(): void
+    {
+        self::assertFalse($this->filesystem->write('dir/a.txt', 'new'));
+        self::assertSame('original', $this->filesystem->read('dir/a.txt'));
+
+        self::assertTrue($this->filesystem->update('dir/a.txt', 'new'));
+        self::assertSame('new', $this->filesystem->read('dir/a.txt'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testADirectoryIsNotAFileToUpdateOrCopy(): void
+    {
+        self::assertFalse($this->filesystem->update('dir', 'new'));
+        self::assertFalse($this->filesystem->copy('dir', 'copy'));
+        self::assertFalse($this->filesystem->exists('copy'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testADirectoryCanBeRenamed(): void
+    {
+        self::assertTrue($this->filesystem->rename('dir', 'moved'));
+        self::assertSame('original', $this->filesystem->read('moved/a.txt'));
+        self::assertFalse($this->filesystem->exists('dir'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAChangeToAMissingPathReturnsFalse(): void
+    {
+        self::assertFalse($this->filesystem->update('missing.txt', 'new'));
+        self::assertFalse($this->filesystem->rename('missing.txt', 'new.txt'));
+        self::assertFalse($this->filesystem->copy('missing.txt', 'new.txt'));
+        self::assertFalse($this->filesystem->setVisibility('missing.txt', Visibility::PRIVATE));
+        self::assertCount(1, $this->filesystem->listContents());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataHoldsNullForAMimetypeThatNothingTells(): void
+    {
+        $this->filesystem->write('dir/empty.zzz', '');
+
+        self::assertSame(
+            ['mimetype' => null, 'size' => 0, 'visibility' => 'public'],
+            $this->filesystem->metadata('dir/empty.zzz')
+        );
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataThrowsForAMissingFile(): void
+    {
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        $this->filesystem->metadata('missing.txt');
+    }
+}

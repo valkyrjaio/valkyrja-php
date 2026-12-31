@@ -74,7 +74,7 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->put($path, $contents);
+        return $this->store($path, $contents);
     }
 
     /**
@@ -89,7 +89,7 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->putStream($path, $resource);
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -102,7 +102,7 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->put($path, $contents);
+        return $this->store($path, $contents);
     }
 
     /**
@@ -115,7 +115,7 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->putStream($path, $resource);
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -124,9 +124,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function put(string $path, string $contents): bool
     {
-        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
-
-        return true;
+        return $this->store($path, $contents);
     }
 
     /**
@@ -135,7 +133,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function putStream(string $path, $resource): bool
     {
-        return $this->put($path, $this->readWholeResource($resource));
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -308,6 +306,19 @@ class InMemoryFilesystem implements FilesystemContract
         }
 
         return $contents;
+    }
+
+    /**
+     * Store the contents of a file.
+     *
+     * @param string $path     The path
+     * @param string $contents The contents
+     */
+    protected function store(string $path, string $contents): bool
+    {
+        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
+
+        return true;
     }
 
     /**

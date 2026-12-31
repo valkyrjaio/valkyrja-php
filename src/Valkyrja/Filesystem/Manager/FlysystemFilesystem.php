@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Filesystem\Manager;
 
-use Closure;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
@@ -64,7 +63,9 @@ class FlysystemFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->put($path, $contents);
+        $this->flysystem->write($path, $contents);
+
+        return true;
     }
 
     /**
@@ -79,7 +80,9 @@ class FlysystemFilesystem implements FilesystemContract
             return false;
         }
 
-        return $this->putStream($path, $resource);
+        $this->flysystem->writeStream($path, $resource);
+
+        return true;
     }
 
     /**
@@ -90,11 +93,13 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function update(string $path, string $contents): bool
     {
-        if (! $this->exists($path)) {
+        if (! $this->flysystem->fileExists($path)) {
             return false;
         }
 
-        return $this->put($path, $contents);
+        $this->flysystem->write($path, $contents);
+
+        return true;
     }
 
     /**
@@ -105,11 +110,13 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function updateStream(string $path, $resource): bool
     {
-        if (! $this->exists($path)) {
+        if (! $this->flysystem->fileExists($path)) {
             return false;
         }
 
-        return $this->putStream($path, $resource);
+        $this->flysystem->writeStream($path, $resource);
+
+        return true;
     }
 
     /**
@@ -163,7 +170,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
-        if (! $this->exists($path)) {
+        if (! $this->flysystem->fileExists($path)) {
             return false;
         }
 
@@ -193,13 +200,13 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function metadata(string $path): array
     {
-        // The size comes first, because it is the fact that every adapter knows, so a missing file fails here
+        // The size comes first, because a missing file fails here, and not as an unknown mime type
         $size = $this->size($path);
 
         return [
-            'mimetype'   => $this->getKnownFact(fn (): string => $this->mimetype($path)),
+            'mimetype'   => $this->getKnownMimetype($path),
             'size'       => $size,
-            'visibility' => $this->getKnownFact(fn (): string => $this->visibility($path)->value),
+            'visibility' => $this->visibility($path)->value,
         ];
     }
 
@@ -340,15 +347,22 @@ class FlysystemFilesystem implements FilesystemContract
     }
 
     /**
-     * Get a fact about a file, or null when the adapter does not know it.
+     * Get a file's mime type, or null when the adapter cannot tell it.
      *
-     * @param Closure(): string $fact The fact
+     * @param string $path The path
+     *
+     * @throws FilesystemException
      */
-    protected function getKnownFact(Closure $fact): string|null
+    protected function getKnownMimetype(string $path): string|null
     {
         try {
-            return $fact();
-        } catch (UnableToRetrieveMetadata) {
+            return $this->mimetype($path);
+        } catch (UnableToRetrieveMetadata $exception) {
+            // An adapter gives the cause of a failed request, and no cause for a type that it cannot tell
+            if ($exception->getPrevious() !== null) {
+                throw $exception;
+            }
+
             return null;
         }
     }

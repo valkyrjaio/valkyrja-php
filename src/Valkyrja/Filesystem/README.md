@@ -71,12 +71,18 @@ if (! $filesystem->write('report.txt', $contents)) {
 }
 ```
 
-`rename`, `copy`, and the three visibility setters return `false` when the path
-holds no file.
+Two writers can both find that the path holds no file, so `write` is not a lock.
+
+`copy` returns `false` when the path holds no file. `rename` and the three
+visibility setters return `false` when the path holds neither a file nor a
+directory.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds no file. `metadata` returns the `mimetype`, the `size`, and the
-`visibility`. A value is `null` when the adapter does not know it.
+`visibility`. The `mimetype` is `null` when the adapter cannot tell it from the
+file.
+
+These rules do not cover `NullFilesystem`, which holds no file.
 
 ## Visibility
 

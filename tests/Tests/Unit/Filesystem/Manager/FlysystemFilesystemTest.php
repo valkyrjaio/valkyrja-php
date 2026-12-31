@@ -19,6 +19,7 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\FlysystemFilesystem;
@@ -148,7 +149,7 @@ final class FlysystemFilesystemTest extends TestCase
     {
         $this->flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('test.txt')
             ->willReturn(true);
         $this->flysystem
@@ -168,7 +169,7 @@ final class FlysystemFilesystemTest extends TestCase
 
         $this->flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('test.txt')
             ->willReturn(true);
         $this->flysystem
@@ -236,7 +237,7 @@ final class FlysystemFilesystemTest extends TestCase
     {
         $this->flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('source.txt')
             ->willReturn(true);
         $this->flysystem
@@ -278,18 +279,48 @@ final class FlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
-    public function testMetadataHoldsNullForAFactTheAdapterDoesNotKnow(): void
+    public function testMetadataHoldsNullForAMimetypeTheAdapterCannotTell(): void
     {
-        $this->flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
+        $this->flysystem->expects($this->once())->method('fileSize')->willReturn(0);
+        $this->flysystem->expects($this->once())->method('visibility')->willReturn('public');
         $this->flysystem->expects($this->once())->method('mimeType')
-            ->willThrowException(UnableToRetrieveMetadata::mimeType('test.txt'));
-        $this->flysystem->expects($this->once())->method('visibility')
-            ->willThrowException(UnableToRetrieveMetadata::visibility('test.txt'));
+            ->willThrowException(UnableToRetrieveMetadata::mimeType('test.zzz'));
 
         self::assertSame(
-            ['mimetype' => null, 'size' => 1024, 'visibility' => null],
-            $this->filesystem->metadata('test.txt')
+            ['mimetype' => null, 'size' => 0, 'visibility' => 'public'],
+            $this->filesystem->metadata('test.zzz')
         );
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataThrowsWhenARequestForTheMimetypeFails(): void
+    {
+        $failure = UnableToRetrieveMetadata::mimeType('test.txt', 'denied', new RuntimeException('denied'));
+
+        $this->flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
+        $this->flysystem->expects($this->once())->method('mimeType')->willThrowException($failure);
+
+        $this->expectExceptionObject($failure);
+
+        $this->filesystem->metadata('test.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataThrowsWhenARequestForTheVisibilityFails(): void
+    {
+        $failure = UnableToRetrieveMetadata::visibility('test.txt', 'denied', new RuntimeException('denied'));
+
+        $this->flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
+        $this->flysystem->expects($this->once())->method('mimeType')->willReturn('text/plain');
+        $this->flysystem->expects($this->once())->method('visibility')->willThrowException($failure);
+
+        $this->expectExceptionObject($failure);
+
+        $this->filesystem->metadata('test.txt');
     }
 
     /**
@@ -310,7 +341,8 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testAChangeToAMissingFileReturnsFalse(): void
     {
-        $this->flysystem->expects($this->exactly(5))->method('has')->with('missing.txt')->willReturn(false);
+        $this->flysystem->expects($this->once())->method('fileExists')->with('missing.txt')->willReturn(false);
+        $this->flysystem->expects($this->exactly(4))->method('has')->with('missing.txt')->willReturn(false);
         $this->flysystem->expects($this->never())->method('move');
         $this->flysystem->expects($this->never())->method('copy');
         $this->flysystem->expects($this->never())->method('setVisibility');
@@ -519,7 +551,7 @@ final class FlysystemFilesystemTest extends TestCase
     {
         $resource = fopen('php://memory', 'r');
 
-        $this->flysystem->expects($this->exactly(2))->method('has')->with('test.txt')->willReturn(false);
+        $this->flysystem->expects($this->exactly(2))->method('fileExists')->with('test.txt')->willReturn(false);
         $this->flysystem->expects($this->never())->method('write');
         $this->flysystem->expects($this->never())->method('writeStream');
 
