@@ -142,7 +142,7 @@ abstract class App
     public static function loadContainerData(ContainerContract $container): void
     {
         if (! $container->isSingleton(ContainerData::class)) {
-            self::publishContainerData(container: $container);
+            static::publishContainerData(container: $container);
         }
 
         $containerData = $container->getSingleton(ContainerData::class);
