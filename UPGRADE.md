@@ -667,7 +667,7 @@ had data.
 
 `write()`, `update()`, their stream forms, `rename()`, `copy()`, and the three
 visibility setters now ask S3 for the path first. S3 refuses that request when the
-credentials allow only a write, and the method then throws.
+credentials allow only a write. The method then returns `false`, and nothing changes.
 
 Allow the credentials to read the files and to list the bucket. S3 needs the second
 permission to say that a file is missing.
@@ -767,8 +767,7 @@ This change affects an application that uses `LocalFlysystemFilesystem` or
 Warning: for the first five methods, a missing path stopped the caller with an
 exception before. A caller that ignores the result now continues with no error.
 
-Check the result, and keep the `catch` for the other failures, such as a disk
-error:
+Check the result in place of the `catch`:
 
 ```php
 // Before
@@ -779,14 +778,38 @@ try {
 }
 
 // After
-try {
-    if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
-        // Handle a missing file.
-    }
-} catch (UnableToMoveFile) {
-    // Handle another failure.
+if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
+    // Handle a missing file, or another failure.
 }
 ```
+
+#### A change that the storage refuses returns `false`
+
+`LocalFlysystemFilesystem` and `S3FlysystemFilesystem` threw a Flysystem exception when a
+write, a move, a removal, or a visibility change failed. Each method that changes a path
+now returns `false`, and it gives no reason.
+
+This change affects an application that catches a Flysystem exception from one of these
+methods. The `catch` never runs for such a failure, so check the result:
+
+```php
+// Before
+try {
+    $filesystem->put('report.txt', $contents);
+} catch (UnableToWriteFile $exception) {
+    // Handle the failure.
+}
+
+// After
+if (! $filesystem->put('report.txt', $contents)) {
+    // Handle the failure.
+}
+```
+
+Warning: a call that ignores the result now continues after a full disk or a refused
+request, with no error.
+
+A path that leaves the root still throws, and so does a failed read or `exists()`.
 
 #### Each operation gives the result of its shell command
 

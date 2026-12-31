@@ -110,9 +110,13 @@ of the path.
 `listContents` returns an empty list for a missing directory and for a file. Each entry
 has a `path` and a `type`, which is `file` or `dir`.
 
-`metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
-when the path holds no file. `visibility` also takes a directory, except on S3.
-`metadata` returns the `mimetype`, the `size`, and the
+An operation that changes a path also returns `false` when the storage refuses the change,
+such as for a full disk or for S3 credentials that do not allow it. It gives no reason.
+A path that leaves the root, such as `../report.txt`, throws an exception.
+
+`read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
+when the path holds no file, or when the storage refuses the request. `visibility` also
+takes a directory, except on S3. `metadata` returns the `mimetype`, the `size`, and the
 `visibility`.
 
 When the type of a file is unknown, the `mimetype` in `metadata` is `null` in the
@@ -146,33 +150,21 @@ either directory or renames it at the same time. A change to a file after its co
 lost, and the rename still returns `true`. Hold a lock for the whole rename, in each
 process that writes to the directories.
 
-A failed copy or delete throws `UnableToMoveFile`. The previous exception tells what
-to do:
+A rename that S3 refuses returns `false`, and what is left depends on the request:
 
-- **`UnableToCopyFile`** — no original is deleted. The rename deletes the copies that
-  it made, unless an original is gone or cannot be checked, or S3 refuses the delete.
-- **`UnableToDeleteFile`** — the new path holds every object, and the old path still
-  holds some of them. Under the same lock, delete the old directory. Do this only when
-  no file has the same path as the directory:
+- **A request before the first copy, or a copy** — no original is deleted. The rename
+  deletes the copies that it made, unless an original is gone or cannot be checked, or S3
+  refuses the delete.
+- **A delete of an original** — the new path holds every object, and the old path still
+  holds some of them.
 
-```php
-use League\Flysystem\UnableToDeleteFile;
-use League\Flysystem\UnableToMoveFile;
+The rename also returns `false`, and changes nothing, when the key of an object under the
+directory ends with two slashes.
 
-try {
-    $filesystem->rename('reports', 'archive');
-} catch (UnableToMoveFile $exception) {
-    if (! $exception->getPrevious() instanceof UnableToDeleteFile) {
-        throw $exception;
-    }
-
-    $filesystem->deleteDir('reports');
-}
-```
-
-A request that fails before the first copy throws another `FilesystemException`, and
-nothing changes. When the key of an object under the directory ends with two slashes,
-the rename throws `UnableToMoveFile` with no previous exception, and nothing changes.
+Before you call the rename again after `false`, list both paths. Files at the new path
+stop the next rename. When the new path held nothing before the rename and now holds every
+file of the old path, delete the old directory. Do this under the same lock, and only when
+no file has the same path as the directory.
 
 A process that stops during the copies leaves its copies at the new path. While copies
 are there, the next rename returns `false`. Delete them only when the old path still

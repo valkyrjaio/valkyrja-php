@@ -40,14 +40,10 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
     {
         $suffixes = $this->getObjectSuffixes($from, $to);
 
-        try {
-            $this->copyObjects($from, $to, $suffixes);
+        $this->copyObjects($from, $to, $suffixes);
 
-            foreach ($suffixes as $suffix) {
-                $this->adapter->delete($from . $suffix);
-            }
-        } catch (FilesystemException $exception) {
-            throw UnableToMoveFile::fromLocationTo($from, $to, $exception);
+        foreach ($suffixes as $suffix) {
+            $this->adapter->delete($from . $suffix);
         }
     }
 
