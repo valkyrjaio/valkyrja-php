@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Functional\Http\Application\Entry;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\App;

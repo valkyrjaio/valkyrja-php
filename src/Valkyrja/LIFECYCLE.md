@@ -34,10 +34,10 @@ App::run(new HttpConfig(
 file follows the same pattern:
 
 ```php
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 
-Cli::run(new CliConfig(
+App::run(new CliConfig(
     dir: __DIR__ . '/..', // This is the application or module root directory (./app in this case)
     applicationName: 'myapp',
 ));
@@ -90,14 +90,16 @@ from your configuration. An unknown timezone id throws
 
 **4. Application instantiation.** A new container is created. The container,
 along with your configuration object, is passed to a new application instance:
-`Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP, and
-`Valkyrja\Application\Kernel\Valkyrja` for the other protocols. This instance is
+`Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP,
+`Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI, and
+`Valkyrja\Application\Kernel\Valkyrja` for queue and gRPC. This instance is
 the application — it holds the container, exposes the configuration, and coordinates
 component loading.
 
 Several core singletons are immediately registered into the container:
 `Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. HTTP also registers the application under
+and `ApplicationContract` itself. HTTP and CLI each also register the application
+under the `ApplicationContract` of their own protocol, such as
 `Valkyrja\Http\Application\Kernel\Contract\ApplicationContract`. The config also
 resolves under the config contract of its protocol, such as `CliConfigContract`.
 
@@ -197,7 +199,7 @@ closed, FastCGI or Litespeed finish-request hooks are called if available.
 
 ## CLI: Handling the Command
 
-Once the container is ready, `Cli::run()` resolves the `InputHandlerContract`
+Once the container is ready, the CLI `App::run()` resolves the `InputHandlerContract`
 from the container, builds an `Input` object from `$_SERVER['argv']` via
 `InputFactory::fromGlobals()`, and calls `InputHandler::run($input)`.
 
@@ -351,7 +353,7 @@ See [The Application](Application/README.md) for a full reference.
 
 ```
 index.php / bin/cli
-  └── App::run(HttpConfig) / Cli::run(CliConfig)
+  └── App::run(HttpConfig) / App::run(CliConfig)
         └── App::start()
               ├── Define APP_START
               ├── Set base path (config->dir)
@@ -434,7 +436,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A([bin/cli]) --> B["Cli::run(CliConfig)"]
+    A([bin/cli]) --> B["App::run(CliConfig)"]
     B --> C["App::start - bootstrap container"]
     C --> D{Data cache?}
     D -->|yes| E[Load data cache]

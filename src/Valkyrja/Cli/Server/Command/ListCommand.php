@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Cli\Server\Command;
 
-use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Enum\TextColor;
 use Valkyrja\Cli\Interaction\Format\TextColorFormat;

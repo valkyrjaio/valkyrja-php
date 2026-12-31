@@ -22,10 +22,10 @@ config carries it. A CLI application reads it as the binary name shown in help
 and version output.
 
 ```php
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 
-Cli::run(new CliConfig(
+App::run(new CliConfig(
     namespace:          'App',
     dir:                __DIR__,
     environment:        'production',
@@ -46,29 +46,31 @@ constructor defaults are generic placeholders.
 
 Every constructor argument, with its default and what it does:
 
-| Property                 | Default                                           | What it does                                                                       |
-| ------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `namespace`              | `'App'`                                           | The application's root namespace                                                   |
-| `dir`                    | `__DIR__`                                         | The application's root directory — set it explicitly                               |
-| `version`                | framework version                                 | The application's version string                                                   |
-| `environment`            | `'production'`                                    | The environment name                                                               |
-| `debugMode`              | `false`                                           | Enables the Whoops throwable handler                                               |
-| `timezone`               | `'UTC'`                                           | PHP's default timezone, set at boot                                                |
-| `key`                    | `''`                                              | The application secret — no default, so set it                                     |
-| `dataPath`               | `'App/Provider/Data'`                             | Names the location of generated data classes; the framework does not read this     |
-| `dataNamespace`          | `'App\\Provider\\Data'`                           | Names the namespace of generated data classes; the framework does not read this    |
-| `applicationName`        | `'valkyrja'`                                      | The binary name shown in help and version output                                   |
-| `defaultCommandName`     | `'list'`                                          | The command that runs when the input names no command                              |
-| `providers`              | `[new CliWithHttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                  |
-| `callbacks`              | `[]`                                              | Callables the application runs at boot, each `callable(ApplicationContract): void` |
-| six `*Middleware` arrays | see [Global Middleware](#global-middleware)       | The global pipeline, one array per stage                                           |
+| Property                 | Default                                     | What it does                                                                       |
+| ------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `namespace`              | `'App'`                                     | The application's root namespace                                                   |
+| `dir`                    | `__DIR__`                                   | The application's root directory — set it explicitly                               |
+| `version`                | framework version                           | The application's version string                                                   |
+| `environment`            | `'production'`                              | The environment name                                                               |
+| `debugMode`              | `false`                                     | Enables the Whoops throwable handler                                               |
+| `timezone`               | `'UTC'`                                     | PHP's default timezone, set at boot                                                |
+| `key`                    | `''`                                        | The application secret — no default, so set it                                     |
+| `dataPath`               | `'App/Provider/Data'`                       | Names the location of generated data classes; the framework does not read this     |
+| `dataNamespace`          | `'App\\Provider\\Data'`                     | Names the namespace of generated data classes; the framework does not read this    |
+| `applicationName`        | `'valkyrja'`                                | The binary name shown in help and version output                                   |
+| `defaultCommandName`     | `'list'`                                    | The command that runs when the input names no command                              |
+| `providers`              | `[new CliApplicationComponentProvider()]`   | The `ComponentProviderContract` instances to boot                                  |
+| `callbacks`              | `[]`                                        | Callables the application runs at boot, each `callable(ApplicationContract): void` |
+| six `*Middleware` arrays | see [Global Middleware](#global-middleware) | The global pipeline, one array per stage                                           |
 
 Warning: the `providers` argument replaces the default list. When you pass
 your own list, include a component provider that wires the CLI services. The
+[Cli Application README](Application/README.md) covers the CLI application and its
+component provider, and the
 [Application README](../Application/README.md#configuration) covers the shared
 properties in depth.
 
-`CliConfig` is one way to start, not the only way. `Cli::run()` accepts any
+`CliConfig` is one way to start, not the only way. `App::run()` accepts any
 `CliConfigContract`, so your own subclass of `CliConfig` works too. The
 subclass can hold per-environment defaults.
 
@@ -93,7 +95,7 @@ Implement only the contracts you need. Each property holds a name without the
 leading dashes:
 
 ```php
-use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Server\Data\Contract\CliQuietInteractionConfigContract;
 
 final class AppCliConfig extends CliConfig implements CliQuietInteractionConfigContract
@@ -132,7 +134,7 @@ The other three arrays default to empty. A passed array replaces the default,
 so list the defaults you keep:
 
 ```php
-use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Server\Middleware\InputReceived\CheckForHelpOptionsMiddleware;
 use Valkyrja\Cli\Server\Middleware\InputReceived\CheckForVersionOptionsMiddleware;
 use Valkyrja\Cli\Server\Middleware\InputReceived\CheckGlobalInteractionOptionsMiddleware;
@@ -163,7 +165,7 @@ command honors those global options without any code of its own.
 
 ## Entry Point
 
-`Cli::run()` boots the application, parses `$_SERVER['argv']` into an `Input`
+`App::run()` boots the application, parses `$_SERVER['argv']` into an `Input`
 with `InputFactory::fromGlobals()`, resolves the `InputHandlerContract` from
 the container, and calls `InputHandler::run()`. The handler runs the
 middleware pipeline, writes the output messages, and calls `Exiter::exit()`
@@ -172,7 +174,7 @@ with the output's exit code.
 `CliServerServiceProvider` publishes `InputHandler` under
 `InputHandlerContract`, and that binding is the extension point. An
 application that wants a different handler binds its own class to the same
-contract in its own service provider. `Cli::run()` resolves the contract, so
+contract in its own service provider. `App::run()` resolves the contract, so
 it takes whatever the application bound.
 
 ```php
@@ -211,18 +213,18 @@ Every other contract this component publishes works the same way. The
 framework ships one default for each, and the application replaces the ones
 it needs.
 
-A binary is one executable file that calls `Cli::run()`:
+A binary is one executable file that calls `App::run()`:
 
 ```php
 #!/usr/bin/env php
 <?php
 
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 
 require __DIR__ . '/vendor/autoload.php';
 
-Cli::run(new CliConfig(
+App::run(new CliConfig(
     dir:             __DIR__,
     applicationName: 'myapp',
 ));
@@ -287,7 +289,7 @@ method, and `CliConfig`'s `providers` array lists the component providers:
 
 ```php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract;
 
 class AppComponentProvider implements ComponentProviderContract
 {
@@ -301,6 +303,10 @@ class AppComponentProvider implements ComponentProviderContract
     }
 }
 ```
+
+Warning: the CLI application reads `getCliProviders()` only from a component
+provider that implements Cli's `ComponentProviderContract`. A provider that
+implements only the shared contract adds no command, and no exception reports this.
 
 At boot, the framework passes each controller class to the
 `AttributeRouteCollector`, which reflects the class and converts its
@@ -1525,7 +1531,6 @@ public function run(): OutputContract
 | `list:bash` | Outputs a bash-completion-compatible command list     |
 | `help`      | Displays help text for a given command                |
 | `version`   | Displays the application version                      |
-| `http:list` | Lists all registered HTTP routes (HTTP component)     |
 
 ```
 php myapp list                      # every command
@@ -1536,8 +1541,9 @@ php myapp version                   # the version number
 php myapp list:bash myapp           # command names for bash completion
 ```
 
-The HTTP routing component registers `http:list` through its own provider,
-`Valkyrja\Http\Routing\Provider\HttpRoutingCliRouteProvider`.
+An application that lists `CliWithHttpApplicationComponentProvider` in its
+`providers` also has `http:list`, which lists every registered HTTP route. The
+[Cli Application README](Application/README.md#the-component-provider) shows it.
 
 The global options work on every command. The `InputReceived` defaults handle
 the first two; the interaction options set the output flags:
@@ -1552,7 +1558,7 @@ the first two; the interaction options set the output flags:
 
 ## Lifecycle
 
-1. `Cli::run()` boots the application, and the route providers fill the
+1. `App::run()` boots the application, and the route providers fill the
    `RouteCollection`.
 2. `InputFactory::fromGlobals()` parses `$_SERVER['argv']` into an
    `InputContract`, and `InputHandler::run()` receives it.
@@ -1577,7 +1583,7 @@ the first two; the interaction options set the output flags:
 
 ```mermaid
 flowchart TD
-    A([Cli::run]) --> B[Bootstrap - build Input from argv]
+    A([App::run]) --> B[Bootstrap - build Input from argv]
     B --> C[Stage 1 - InputReceived]
     C -->|"short-circuit"| H[Write output to its destination]
     C -->|throwable| J[Stage 5 - ThrowableCaught]

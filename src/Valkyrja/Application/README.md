@@ -5,18 +5,22 @@ carries the config, and collects the component providers. An entry class
 bootstraps it once at the entry point.
 
 `Valkyrja\Application\Kernel\Abstract\Valkyrja` is the base of every
-application. HTTP has an application of its own,
-`Valkyrja\Http\Application\Kernel\Valkyrja`, and the
-[Http Application README](../Http/Application/README.md) covers it with its
-config, its component provider, and its entry points. The other protocols use
-`Valkyrja\Application\Kernel\Valkyrja`.
+application. HTTP and CLI each have an application of their own, with its config,
+its component provider, and its entry points:
+
+- `Valkyrja\Http\Application\Kernel\Valkyrja` — see the
+  [Http Application README](../Http/Application/README.md)
+- `Valkyrja\Cli\Application\Kernel\Valkyrja` — see the
+  [Cli Application README](../Cli/Application/README.md)
+
+Queue and gRPC use `Valkyrja\Application\Kernel\Valkyrja`.
 
 This component also carries the entry classes, the config classes, the
 `Directory` path helper, and the built-in component providers that the
 protocols share. This document covers each in turn:
 
-- [Entry Points](#entry-points) — CLI, queue, gRPC, and the base that every
-  entry class extends
+- [Entry Points](#entry-points) — queue, gRPC, and the base that every entry
+  class extends
 - [Configuration](#configuration) — the config classes, environment
   sourcing, your own config class, and callbacks
 - [The Bootstrap Sequence](#the-bootstrap-sequence) — what `run()` does, step
@@ -42,7 +46,9 @@ Do not instantiate the application directly. Use an entry class:
 - `Valkyrja\Http\Application\Entry\App` — PHP-FPM / CGI web applications (see
   [Entry Points](../Http/Application/README.md#entry-points) of the HTTP
   application)
-- `Valkyrja\Application\Entry\Cli` — console applications
+- `Valkyrja\Cli\Application\Entry\App` — console applications (see
+  [Entry Point](../Cli/Application/README.md#entry-point) of the CLI
+  application)
 - `Valkyrja\Application\Entry\Queue` — one job, run once (see
   [Queue Entry Classes](#queue-entry-classes))
 - `Valkyrja\Application\Entry\Abstract\PullQueue` — the poll loop that a
@@ -61,49 +67,20 @@ Every entry class extends `Valkyrja\Application\Entry\Abstract\App`, which
 holds the shared bootstrap. Each bootstrap step on `App` is a public static
 method, so a subclass overrides one step without copying the rest.
 
-### CLI
-
-`Cli::run()` takes a `CliConfigContract`, bootstraps the application, and
-dispatches the input built from `$_SERVER['argv']` through the CLI input
-handler:
-
-```php
-// app/bin/cli
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Entry\Cli;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-Cli::run(new CliConfig(
-    namespace:          'App',
-    dir:                __DIR__ . '/..',
-    environment:        'production',
-    debugMode:          false,
-    timezone:           'UTC',
-    key:                'your-application-key',
-    applicationName:    'myapp',
-    defaultCommandName: 'list',
-));
-```
-
-The examples spell out the arguments that an application commonly sets, and
-some shown values equal the constructor defaults. Pass a named argument to set
-a value, and omit the arguments you do not change.
-
 ### Customizing an Entry Class
 
 Override a step in a subclass to change it, and the rest of the boot does not
-change. `Cli::getInput()` builds the input from `$_SERVER['argv']`, for example.
-Override it to change how the framework reads its input:
+change. The CLI `App::getInput()` builds the input from `$_SERVER['argv']`, for
+example. Override it to change how the framework reads its input:
 
 ```php
 use Override;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Entry\App;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Input\Factory\InputFactory;
 
-class AppCli extends Cli
+class AppCli extends App
 {
     #[Override]
     public static function getInput(CliConfigContract $config): InputContract
@@ -137,10 +114,10 @@ because the framework resolves the contracts that the parent binds:
 ```php
 use Override;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Entry\App;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 
-class AppCli extends Cli
+class AppCli extends App
 {
     #[Override]
     public static function bindConfig(ConfigContract $config, ContainerContract $container): void
@@ -243,8 +220,9 @@ array registry. One config class exists for each entry type. `HttpConfig`,
 implements its own contract (`HttpConfigContract`, `CliConfigContract`,
 `QueueConfigContract`, `GrpcConfigContract`) and repeats the base properties.
 Every contract extends `ConfigContract`, and the entry classes discriminate on
-the contract: the HTTP `App::run()` requires an `HttpConfigContract`,
-`Cli::run()` requires a `CliConfigContract`, a queue entry requires a `QueueConfigContract`,
+the contract: the HTTP `App::run()` requires an `HttpConfigContract`, the CLI
+`App::run()` requires a `CliConfigContract`, a queue entry requires a
+`QueueConfigContract`,
 and `Grpc::handle()` requires a `GrpcConfigContract`.
 
 Convention: hold your application's real values in the config object that the
@@ -291,20 +269,9 @@ properties.
 
 ### CLI Properties
 
-`Valkyrja\Application\Data\CliConfig` repeats the base properties, changes the
-`providers` default to `[CliWithHttpApplicationComponentProvider]`, and adds
-a command name and six middleware lists. The CLI shows `applicationName` as
-the binary name in version and help output.
-
-| Property                    | Default                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `defaultCommandName`        | `'list'` — the command run when no command argument is given                    |
-| `inputReceivedMiddleware`   | help, version, and global-interaction option checks                             |
-| `routeMatchedMiddleware`    | `[]`                                                                            |
-| `routeNotMatchedMiddleware` | `[CheckCommandForTypoMiddleware::class]`                                        |
-| `routeDispatchedMiddleware` | `[]`                                                                            |
-| `throwableCaughtMiddleware` | `[LogThrowableCaughtMiddleware::class, OutputThrowableCaughtMiddleware::class]` |
-| `processExitingMiddleware`  | `[]`                                                                            |
+`Valkyrja\Cli\Application\Data\CliConfig` belongs to the CLI application. The
+[Cli Application README](../Cli/Application/README.md#configuration) lists its
+properties.
 
 ### gRPC Properties
 
@@ -356,7 +323,7 @@ for a secret is a production incident.
 ### Your Own Config Class
 
 The built-in config classes are one way to start, not the only way. The HTTP
-`App::run()` requires an `HttpConfigContract`, and `Cli::run()` requires a
+`App::run()` requires an `HttpConfigContract`, and the CLI `App::run()` requires a
 `CliConfigContract`. Any class that fulfills the contract works with those two
 entry classes. The HTTP worker entry classes are stricter: each worker `run()`
 requires the concrete `HttpConfig` class, so a config for a worker runtime
@@ -397,8 +364,8 @@ parent. The contracts declare `get`-hooked properties, so any class that
 declares the properties fulfills them. Reach for this form when your config
 carries its own structure. That structure can hold computed values, your own
 value objects, or properties the built-in classes do not have. This form works
-with the HTTP `App::run()` and `Cli::run()` only; an HTTP worker `run()` rejects
-it, because the worker entry classes require the concrete `HttpConfig` class.
+with the HTTP and CLI `App::run()` only; an HTTP worker `run()` rejects it,
+because the worker entry classes require the concrete `HttpConfig` class.
 
 ### Config Callbacks
 
@@ -463,19 +430,19 @@ application leave PHP's default timezone alone and do not check
 `start()`:
 
 ```php
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 
 $config = new CliConfig(timezone: 'America/Denver');
 
-Cli::bootstrapTimezone($config->timezone);
+App::bootstrapTimezone($config->timezone);
 
-$app = Cli::app($config);
+$app = App::app($config);
 ```
 
 ```mermaid
 flowchart TD
-    A(["App::run / Cli::run"]) --> B{"debugMode?"}
+    A(["App::run"]) --> B{"debugMode?"}
     B -->|true| C["Enable the default Whoops handler"]
     B -->|false| D["Define the APP_START constant"]
     C --> D
@@ -495,11 +462,12 @@ flowchart TD
 The core singletons are the config, `ContainerContract`, and
 `ApplicationContract`. The bootstrap registers the config under
 `ConfigContract` and under its concrete class. When the config implements
-`CliConfigContract`, `QueueConfigContract` or `GrpcConfigContract`, the bootstrap
-registers the same config object as a singleton under that contract too. The HTTP
-entry classes register the config under `HttpConfigContract` and the HTTP
-application under Http's `ApplicationContract` (see
-[The Application](../Http/Application/README.md#the-application) of Http).
+`QueueConfigContract` or `GrpcConfigContract`, the bootstrap registers the same
+config object as a singleton under that contract too. The entry classes of HTTP and
+of CLI register the config and the application under the contracts of their own
+protocol (see The Application of
+[Http](../Http/Application/README.md#the-application) and of
+[Cli](../Cli/Application/README.md#the-application)).
 
 The `ContainerData` branch is the extension point for the callbacks. The
 callbacks run before the container data loads. A callback that sets a prebuilt
@@ -514,8 +482,8 @@ After `start()` returns, the entry class finishes the boot:
    `WhoopsThrowableHandler` as the `ThrowableHandlerContract` singleton and
    enables it (see [Debug Mode](#debug-mode)).
 2. The HTTP `App` resolves `RequestHandlerContract` and runs the request from
-   `getRequest()`. `Cli` resolves `InputHandlerContract` and runs the input
-   from `getInput()`. A worker enters its request loop.
+   `getRequest()`. The CLI `App` resolves `InputHandlerContract` and runs the
+   input from `getInput()`. A worker enters its request loop.
 
 ## Accessing the Application
 
@@ -542,7 +510,7 @@ The full `ApplicationContract` surface:
 | `getProviders()`             | `ComponentProviderContract[]`  | The expanded, flat component provider list             |
 | `getContainerProviders()`    | `ServiceProviderContract[]`    | Every component's service providers, merged            |
 | `getEventProviders()`        | `ListenerProviderContract[]`   | Every component's listener providers, merged           |
-| `getCliProviders()`          | `CliRouteProviderContract[]`   | Every component's CLI route providers, merged          |
+| `getCliProviders()`          | `CliRouteProviderContract[]`   | The CLI route providers of the components, merged      |
 | `getHttpProviders()`         | `HttpRouteProviderContract[]`  | The HTTP route providers of the components, merged     |
 | `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
 | `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | Every component's gRPC route providers, merged         |
@@ -550,11 +518,12 @@ The full `ApplicationContract` surface:
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
 
-Warning: the HTTP application reads `getHttpProviders()` only from a component
-provider that implements
-`Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract`. The
-[Http Application README](../Http/Application/README.md#the-component-provider)
-shows one.
+Warning: an application of HTTP or of CLI reads the route providers of its protocol
+only from a component provider that implements the `ComponentProviderContract` of
+that protocol. The READMEs of
+[Http Application](../Http/Application/README.md#the-component-provider) and of
+[Cli Application](../Cli/Application/README.md#the-component-provider) each show
+one.
 
 The config is a singleton too. Resolve it under `ConfigContract` for the
 shared properties, or under the entry-specific contract for the full set:
@@ -620,16 +589,18 @@ cost when a service is first requested.
 
 A typical application declares one component provider of its own, returns its
 child providers from each method, and lists the component provider in the
-config after a built-in aggregator. This one declares HTTP routes, so it
-implements Http's `ComponentProviderContract`, which extends the shared one:
+config after a built-in aggregator. This one declares HTTP routes and CLI commands,
+so it implements the `ComponentProviderContract` of each protocol. Both extend the
+shared one:
 
 ```php
 namespace App\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract as CliComponentProviderContract;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract as HttpComponentProviderContract;
 
-class AppComponentProvider implements ComponentProviderContract
+class AppComponentProvider implements CliComponentProviderContract, HttpComponentProviderContract
 {
     public function getComponentProviders(ApplicationContract $app): array
     {
@@ -711,15 +682,16 @@ because a provider list constructs new instances each time it runs.
 ## Built-in Component Providers
 
 The framework ships the following aggregators. `HttpApplicationComponentProvider`
-is in `Valkyrja\Http\Application\Provider`, and each other one is in
+is in `Valkyrja\Http\Application\Provider`, `CliApplicationComponentProvider` is in
+`Valkyrja\Cli\Application\Provider`, and each other one is in
 `Valkyrja\Application\Provider`. Each declares framework components through
 `getComponentProviders()` and returns `[]` from every other method.
 
 | Provider                                  | Composition                                                                               | Default for   |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------- |
 | `ApplicationComponentProvider`            | Container, Event                                                                          | `Config`      |
-| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log       | —             |
-| `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server | `CliConfig`   |
+| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log       | `CliConfig`   |
+| `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server | —             |
 | `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, Server + Log + View   | `HttpConfig`  |
 | `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Middleware, Routing + Log                 | `QueueConfig` |
 | `GrpcApplicationComponentProvider`        | `ApplicationComponentProvider` + gRPC Middleware, Routing, Server + Log                   | `GrpcConfig`  |
@@ -729,11 +701,10 @@ Choose by application shape:
 - `ApplicationComponentProvider` is the minimal core: the container and the
   event components only. Use it when you compose every other component
   yourself.
-- `CliApplicationComponentProvider` serves a pure console application with no
-  HTTP surface.
+- `CliApplicationComponentProvider` serves a console application; it has no HTTP
+  components.
 - `CliWithHttpApplicationComponentProvider` serves a console application whose
-  commands work with HTTP routing data. An application that has both a web and
-  a console entry is the common case.
+  commands work with HTTP routing data. It also adds the `http:list` command.
 - `HttpApplicationComponentProvider` serves a web application; it has no CLI
   components.
 - `QueueApplicationComponentProvider` serves a queue consumer, which runs jobs

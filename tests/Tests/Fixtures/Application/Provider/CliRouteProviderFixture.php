@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider;
 
 use Override;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
-use Valkyrja\Tests\Functional\Application\Entry\CliTest;
+use Valkyrja\Tests\Functional\Cli\Application\Entry\AppTest;
 
 final class CliRouteProviderFixture implements CliRouteProviderContract
 {
@@ -29,7 +29,7 @@ final class CliRouteProviderFixture implements CliRouteProviderContract
         self::$called = true;
 
         return [
-            CliTest::class,
+            AppTest::class,
         ];
     }
 

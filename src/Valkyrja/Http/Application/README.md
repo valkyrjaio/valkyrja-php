@@ -94,8 +94,9 @@ declares every property itself.
 `HttpApplicationComponentProvider` names `ApplicationComponentProvider` first,
 and then the HTTP, Log and View components. It registers no CLI command. A CLI
 application that lists the HTTP routes with `http:list` uses
-`Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider`, which is
-the default of `CliConfig`.
+`Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider` (see
+[The Component Provider](../../Cli/Application/README.md#the-component-provider) of
+the CLI application).
 
 A component provider that declares HTTP routes implements
 `Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract`, which

@@ -10,33 +10,37 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Entry;
+namespace Valkyrja\Tests\Unit\Cli\Application\Entry;
 
 use Override;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use TypeError;
-use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Entry\Cli;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Entry\App;
+use Valkyrja\Cli\Application\Kernel\Contract\ApplicationContract as CliApplicationContract;
+use Valkyrja\Cli\Application\Kernel\Valkyrja;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Tests\Fixtures\Application\Entry\CliFixture;
+use Valkyrja\Tests\Fixtures\Cli\Application\Entry\AppFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
- * Test the Cli service.
+ * Test the Cli entry point.
  */
 #[RunTestsInSeparateProcesses]
-final class CliTest extends TestCase
+final class AppTest extends TestCase
 {
     public function testRunThrowsWhenBaseConfigPassed(): void
     {
         $this->expectException(TypeError::class);
 
-        Cli::run(config: new Config());
+        App::run(config: new Config());
     }
 
     public function testRunBootstrapsAndDispatchesInputHandler(): void
@@ -58,7 +62,7 @@ final class CliTest extends TestCase
         $app->expects($this->once())->method('getContainer')->willReturn($container);
         $app->expects($this->once())->method('getDebugMode')->willReturn(false);
 
-        $entry = new class extends Cli {
+        $entry = new class extends App {
             public static ApplicationContract $appMock;
 
             #[Override]
@@ -84,7 +88,7 @@ final class CliTest extends TestCase
         $app = self::createStub(ApplicationContract::class);
         $app->method('getContainer')->willReturn($container);
 
-        $entry = new class extends Cli {
+        $entry = new class extends App {
             public static ApplicationContract $appMock;
 
             /** @var array{ApplicationContract, ContainerContract}[] */
@@ -113,7 +117,7 @@ final class CliTest extends TestCase
     {
         $_SERVER['argv'] = [];
 
-        $input = CliFixture::getInputExposed(new CliConfig());
+        $input = AppFixture::getInputExposed(new CliConfig());
 
         self::assertSame('valkyrja', $input->getCaller());
         self::assertSame('list', $input->getCommandName());
@@ -125,7 +129,7 @@ final class CliTest extends TestCase
     {
         $_SERVER['argv'] = [];
 
-        $input = CliFixture::getInputExposed(new CliConfig(applicationName: 'test'));
+        $input = AppFixture::getInputExposed(new CliConfig(applicationName: 'test'));
 
         self::assertSame('test', $input->getCaller());
         self::assertSame('list', $input->getCommandName());
@@ -137,7 +141,7 @@ final class CliTest extends TestCase
     {
         $_SERVER['argv'] = [];
 
-        $input = CliFixture::getInputExposed(new CliConfig(defaultCommandName: 'test'));
+        $input = AppFixture::getInputExposed(new CliConfig(defaultCommandName: 'test'));
 
         self::assertSame('valkyrja', $input->getCaller());
         self::assertSame('test', $input->getCommandName());
@@ -158,7 +162,7 @@ final class CliTest extends TestCase
             'argument2',
         ];
 
-        $input = CliFixture::getInputExposed(new CliConfig());
+        $input = AppFixture::getInputExposed(new CliConfig());
 
         self::assertSame('cli', $input->getCaller());
         self::assertSame('command', $input->getCommandName());
@@ -172,9 +176,46 @@ final class CliTest extends TestCase
         // reaches the fallback rather than reading a missing global
         unset($_SERVER['argv']);
 
-        $input = CliFixture::getInputExposed(new CliConfig());
+        $input = AppFixture::getInputExposed(new CliConfig());
 
         self::assertSame('valkyrja', $input->getCaller());
         self::assertSame([], $input->getArguments());
+    }
+
+    public function testAppBindsOneApplicationUnderBothContracts(): void
+    {
+        $application = App::app(new CliConfig());
+        $container   = $application->getContainer();
+
+        self::assertInstanceOf(Valkyrja::class, $application);
+        self::assertSame($application, $container->getSingleton(ApplicationContract::class));
+        self::assertSame($application, $container->getSingleton(CliApplicationContract::class));
+    }
+
+    public function testAppBindsTheConfigUnderTheCliContract(): void
+    {
+        $config    = new CliConfig();
+        $container = App::app($config)->getContainer();
+
+        self::assertSame($config, $container->getSingleton(ConfigContract::class));
+        self::assertSame($config, $container->getSingleton(CliConfigContract::class));
+    }
+
+    public function testAppLeavesTheCliConfigContractUnboundForAnotherConfig(): void
+    {
+        $container = App::app(new Config(providers: []))->getContainer();
+
+        self::assertFalse($container->has(CliConfigContract::class));
+    }
+
+    public function testBindApplicationLeavesTheCliContractUnboundForAnotherApplication(): void
+    {
+        $container   = new Container();
+        $application = self::createStub(ApplicationContract::class);
+
+        App::bindApplication($application, $container);
+
+        self::assertSame($application, $container->getSingleton(ApplicationContract::class));
+        self::assertFalse($container->has(CliApplicationContract::class));
     }
 }

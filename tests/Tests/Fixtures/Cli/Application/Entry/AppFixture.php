@@ -10,13 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Application\Entry;
+namespace Valkyrja\Tests\Fixtures\Cli\Application\Entry;
 
-use Valkyrja\Application\Data\Contract\CliConfigContract;
-use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Entry\App;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 
-final class CliFixture extends Cli
+final class AppFixture extends App
 {
     /**
      * Wrapper to test the getInput method directly.

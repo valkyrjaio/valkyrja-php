@@ -531,10 +531,15 @@ same four provider files (`ComponentProvider`, `RouteProvider`, `DataProvider`,
 `ServiceProvider`) exist under the `App\Cli` namespace — with the following
 differences.
 
+`App\Cli\Provider\ComponentProvider` implements
+`Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract`, and it
+returns its `RouteProvider` from `getCliProviders()`.
+
 ### `App\Cli\App.php`
 
-Identical in shape to `Http\App` but extends the framework's `Cli` entry class.
-Wires in the same `ThrowableHandler`.
+Identical in shape to `Http\App` but extends the framework's
+`Valkyrja\Cli\Application\Entry\App` entry class. Wires in the same
+`ThrowableHandler`.
 
 ### `App\Cli\Config`
 
@@ -544,7 +549,7 @@ routing data (for URL generation, etc.).
 
 ```php
 use App\Http\Config as AppHttpConfig;
-use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Server\Constant\CommandName;
 
 // Additional providers beyond the HTTP set:

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Cli\Server\Command;
 
 use Valkyrja\Application\Constant\ApplicationInfo;
-use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Interaction\Message\Header;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
