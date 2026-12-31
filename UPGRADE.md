@@ -269,3 +269,10 @@ decrypted text is now the JSON of the object above, so parse it for every messag
 This change also affects a class that extends one of the two broadcasters. Override
 `getPayload()`, which returns the JSON text to send, in place of `getMessageText()`
 and `prepareMessage()`, which no longer exist.
+
+Warning: PHP reports no error for an old override that has no `#[Override]`
+attribute. The override never runs, and the message goes out without its change.
+
+`send()` now throws a `JsonException` for a text or for data that is not valid UTF-8.
+Before, such a text reached `CryptPusherBroadcaster` with no error, and it caused a
+`PusherException` in `PusherBroadcaster`.

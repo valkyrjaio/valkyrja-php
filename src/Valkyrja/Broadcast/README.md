@@ -9,7 +9,7 @@ the default Pusher backend.
 
 ## The Broadcaster Contract
 
-`Valkyrja\Broadcast\Contract\BroadcasterContract` defines a single method:
+`Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract` defines a single method:
 
 ```php
 public function send(MessageContract $message): void;
