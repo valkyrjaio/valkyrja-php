@@ -52,8 +52,8 @@ message is invalid.
 4. `sodium_memzero()` is called on the plaintext message and key bytes
    immediately after use.
 
-Decryption reverses the process: `hex2bin` decodes the ciphertext, the nonce is
-extracted from the leading bytes, and `sodium_crypto_secretbox_open`
+Decryption reverses the process: `sodium_hex2bin` decodes the ciphertext, the
+nonce is extracted from the leading bytes, and `sodium_crypto_secretbox_open`
 authenticates and decrypts.
 
 Array and object variants serialize the value to JSON before encrypting and
