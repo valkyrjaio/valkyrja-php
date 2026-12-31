@@ -22,6 +22,7 @@ use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_column;
 use function fclose;
 use function fopen;
 use function fwrite;
@@ -405,6 +406,50 @@ final class InMemoryFilesystemTest extends TestCase
         $contents = $this->filesystem->listContents('dir');
 
         self::assertCount(2, $contents);
+    }
+
+    public function testListContentsLeavesOutTheFilesOfASubdirectoryUnlessRecursive(): void
+    {
+        $this->filesystem->write('dir/a.txt', 'a');
+        $this->filesystem->write('dir/sub/b.txt', 'b');
+        $this->filesystem->write('dirt/c.txt', 'c');
+        $this->filesystem->write('top.txt', 'top');
+
+        self::assertSame(['top.txt'], array_column($this->filesystem->listContents(), 'path'));
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir'), 'path'));
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir/'), 'path'));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], array_column($this->filesystem->listContents('dir', true), 'path'));
+        self::assertSame(
+            ['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+    }
+
+    public function testDeleteDirKeepsASiblingWhoseNameStartsWithTheSameText(): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->write('dir/sub/b.txt', 'b');
+        $this->filesystem->write('dirt/c.txt', 'c');
+
+        $this->filesystem->deleteDir('dir');
+
+        self::assertFalse($this->filesystem->exists('dir'));
+        self::assertFalse($this->filesystem->exists('dir/sub/b.txt'));
+        self::assertTrue($this->filesystem->exists('dirt/c.txt'));
+    }
+
+    #[TestWith(['dir', 'dir/'])]
+    #[TestWith(['dir/', 'dir'])]
+    public function testATrailingSlashDoesNotChangeTheDirectory(string $created, string $named): void
+    {
+        $this->filesystem->createDir($created);
+        $this->filesystem->write('dir/a.txt', 'a');
+
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents($named), 'path'));
+
+        $this->filesystem->deleteDir($named);
+
+        self::assertSame([], $this->filesystem->listContents('', true));
     }
 
     public function testAWrittenFileReportsItsLengthInBytes(): void

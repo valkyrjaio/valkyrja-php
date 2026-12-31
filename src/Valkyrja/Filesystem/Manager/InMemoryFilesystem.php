@@ -22,8 +22,11 @@ use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsExcept
 
 use function feof;
 use function fread;
+use function rtrim;
+use function str_contains;
 use function str_starts_with;
 use function strlen;
+use function substr;
 use function time;
 
 class InMemoryFilesystem implements FilesystemContract
@@ -258,7 +261,7 @@ class InMemoryFilesystem implements FilesystemContract
     public function deleteDir(string $path): bool
     {
         foreach ($this->files as $filePath => $file) {
-            if (str_starts_with($filePath, $path)) {
+            if (rtrim($filePath, '/') === rtrim($path, '/') || $this->isInDirectory($filePath, $path)) {
                 unset($this->files[$filePath]);
             }
         }
@@ -277,7 +280,7 @@ class InMemoryFilesystem implements FilesystemContract
         $contents = [];
 
         foreach ($this->files as $filePath => $file) {
-            if (str_starts_with($filePath, $directory)) {
+            if ($this->isInDirectory($filePath, $directory, $recursive)) {
                 $contents[] = [
                     'path'     => $filePath,
                     'contents' => $file->contents,
@@ -286,6 +289,24 @@ class InMemoryFilesystem implements FilesystemContract
         }
 
         return $contents;
+    }
+
+    /**
+     * Determine whether a directory holds a file, itself or in one of its directories.
+     *
+     * @param string $path      The file path
+     * @param string $directory The directory, or an empty string for the root
+     * @param bool   $recursive [optional] Whether to include the files of the directories in the directory
+     */
+    protected function isInDirectory(string $path, string $directory, bool $recursive = true): bool
+    {
+        $prefix = $directory === ''
+            ? ''
+            : rtrim($directory, '/') . '/';
+
+        return $path !== $prefix
+            && str_starts_with($path, $prefix)
+            && ($recursive || ! str_contains(substr($path, strlen($prefix)), '/'));
     }
 
     /**
