@@ -10,10 +10,10 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Cli\Http\Throwable\Contract;
+namespace Valkyrja\Bifrost\Cli\Http\Throwable\Contract;
 
-use Valkyrja\Cli\Throwable\Contract\CliThrowable;
+use Valkyrja\Throwable\Contract\ValkyrjaThrowable;
 
-interface CliHttpThrowable extends CliThrowable
+interface CliHttpThrowable extends ValkyrjaThrowable
 {
 }
