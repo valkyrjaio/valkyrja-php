@@ -4,16 +4,17 @@
 
 The View component renders templates and produces HTTP responses from them.
 The component supports three rendering backends: pure PHP, Orka (Valkyrja's
-own compiled template syntax), and Twig. The component exposes a uniform
-`RendererContract` interface across all three backends. Switching renderers
-requires only a configuration change; the template code that calls the
-renderer does not change.
+own compiled template syntax), and Twig. A null renderer turns rendering off.
+The component exposes a uniform `RendererContract` interface across all of them.
+Switching renderers requires only a configuration change; the template code that
+calls the renderer does not change.
 
 ## Renderers
 
 The active renderer is resolved from the container as
-`Valkyrja\View\Renderer\Contract\RendererContract`. The three concrete
-implementations are `PhpRenderer`, `OrkaRenderer`, and `TwigRenderer`.
+`Valkyrja\View\Renderer\Contract\RendererContract`. The four concrete
+implementations are `PhpRenderer`, `OrkaRenderer`, `TwigRenderer`, and
+`NullRenderer`.
 
 ```php
 public function render(string $name, array $variables = []): string;
@@ -226,6 +227,23 @@ Your application config class implements only the contracts for the renderers
 that it uses. Each renderer contract prefixes its properties with the renderer
 name, so one class can implement several of them at once.
 
+## Null Renderer
+
+The null renderer renders empty text for every template, and it reads no file.
+It has no config contract. Name it as the default renderer in the application
+config of a test, or of an environment that renders nothing:
+
+```php
+use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\View\Data\Contract\ViewConfigContract;
+use Valkyrja\View\Renderer\NullRenderer;
+
+class AppHttpConfig extends HttpConfig implements ViewConfigContract
+{
+    public string $defaultRenderer = NullRenderer::class;
+}
+```
+
 ## Producing HTTP Responses
 
 `Valkyrja\View\Factory\Contract\ViewResponseFactoryContract` creates PSR-7 HTTP
@@ -261,6 +279,7 @@ The View component registers the following singletons:
 | `PhpRenderer`                 | PHP renderer instance                        |
 | `OrkaRenderer`                | Orka renderer instance                       |
 | `TwigRenderer`                | Twig renderer instance                       |
+| `NullRenderer`                | Null renderer instance                       |
 | `Twig\Environment`            | Configured Twig environment                  |
 | `ViewResponseFactoryContract` | View response factory                        |
 

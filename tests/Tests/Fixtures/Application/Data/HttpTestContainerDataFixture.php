@@ -59,6 +59,7 @@ use Valkyrja\Tests\Fixtures\Application\Provider\HttpRoutingDataProviderFixture;
 use Valkyrja\View\Factory\Contract\ViewResponseFactoryContract;
 use Valkyrja\View\Provider\ViewServiceProvider;
 use Valkyrja\View\Renderer\Contract\RendererContract;
+use Valkyrja\View\Renderer\NullRenderer;
 use Valkyrja\View\Renderer\OrkaRenderer;
 use Valkyrja\View\Renderer\PhpRenderer;
 use Valkyrja\View\Renderer\TwigRenderer;
@@ -107,6 +108,7 @@ final readonly class HttpTestContainerDataFixture extends ContainerData
                 PhpRenderer::class                    => [ViewServiceProvider::class, 'publishPhpRenderer'],
                 OrkaRenderer::class                   => [ViewServiceProvider::class, 'publishOrkaRenderer'],
                 TwigRenderer::class                   => [ViewServiceProvider::class, 'publishTwigRenderer'],
+                NullRenderer::class                   => [ViewServiceProvider::class, 'publishNullRenderer'],
                 Environment::class                    => [ViewServiceProvider::class, 'publishTwigEnvironment'],
                 ViewResponseFactoryContract::class    => [ViewServiceProvider::class, 'publishResponseFactory'],
             ],

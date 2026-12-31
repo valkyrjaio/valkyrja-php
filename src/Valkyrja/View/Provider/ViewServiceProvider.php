@@ -34,6 +34,7 @@ use Valkyrja\View\Factory\Contract\ViewResponseFactoryContract;
 use Valkyrja\View\Factory\ViewResponseFactory;
 use Valkyrja\View\Orka\Replacement\Contract\ReplacementContract;
 use Valkyrja\View\Renderer\Contract\RendererContract;
+use Valkyrja\View\Renderer\NullRenderer;
 use Valkyrja\View\Renderer\OrkaRenderer;
 use Valkyrja\View\Renderer\PhpRenderer;
 use Valkyrja\View\Renderer\TwigRenderer;
@@ -181,6 +182,17 @@ class ViewServiceProvider implements ServiceProviderContract
     }
 
     /**
+     * Publish the null renderer service.
+     */
+    public static function publishNullRenderer(ContainerContract $container): void
+    {
+        $container->setSingleton(
+            NullRenderer::class,
+            new NullRenderer(),
+        );
+    }
+
+    /**
      * Publish the renderer service.
      *
      * @throws LoaderError
@@ -271,6 +283,7 @@ class ViewServiceProvider implements ServiceProviderContract
             PhpRenderer::class                 => [self::class, 'publishPhpRenderer'],
             OrkaRenderer::class                => [self::class, 'publishOrkaRenderer'],
             TwigRenderer::class                => [self::class, 'publishTwigRenderer'],
+            NullRenderer::class                => [self::class, 'publishNullRenderer'],
             Environment::class                 => [self::class, 'publishTwigEnvironment'],
             ViewResponseFactoryContract::class => [self::class, 'publishResponseFactory'],
         ];

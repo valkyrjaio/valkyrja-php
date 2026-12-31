@@ -17,6 +17,7 @@ use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Extension\DebugExtension;
 use Valkyrja\Application\Data\Contract\ConfigContract;
+use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Constant\TestPath;
@@ -35,6 +36,7 @@ use Valkyrja\View\Orka\Constant\OrkaReplacement;
 use Valkyrja\View\Provider\ViewOrkaServiceProvider;
 use Valkyrja\View\Provider\ViewServiceProvider;
 use Valkyrja\View\Renderer\Contract\RendererContract;
+use Valkyrja\View\Renderer\NullRenderer;
 use Valkyrja\View\Renderer\OrkaRenderer;
 use Valkyrja\View\Renderer\PhpRenderer;
 use Valkyrja\View\Renderer\TwigRenderer;
@@ -57,6 +59,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(PhpRenderer::class, new ViewServiceProvider()->publishers());
         self::assertArrayHasKey(OrkaRenderer::class, new ViewServiceProvider()->publishers());
         self::assertArrayHasKey(TwigRenderer::class, new ViewServiceProvider()->publishers());
+        self::assertArrayHasKey(NullRenderer::class, new ViewServiceProvider()->publishers());
         self::assertArrayHasKey(Environment::class, new ViewServiceProvider()->publishers());
         self::assertArrayHasKey(ViewResponseFactoryContract::class, new ViewServiceProvider()->publishers());
     }
@@ -262,5 +265,29 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(ViewResponseFactory::class, $this->container->getSingleton(ViewResponseFactoryContract::class));
+    }
+
+    public function testPublishNullRenderer(): void
+    {
+        $callback = new ViewServiceProvider()->publishers()[NullRenderer::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(NullRenderer::class, $this->container->getSingleton(NullRenderer::class));
+    }
+
+    public function testAnApplicationConfigSelectsTheNullRenderer(): void
+    {
+        $this->container->setSingleton(
+            ConfigContract::class,
+            new class extends HttpConfig implements ViewConfigContract {
+                public string $defaultRenderer = NullRenderer::class;
+            }
+        );
+
+        ViewServiceProvider::publishConfig($this->container);
+        ViewServiceProvider::publishNullRenderer($this->container);
+        ViewServiceProvider::publishRenderer($this->container);
+
+        self::assertInstanceOf(NullRenderer::class, $this->container->getSingleton(RendererContract::class));
     }
 }
