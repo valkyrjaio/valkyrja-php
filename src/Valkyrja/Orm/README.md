@@ -401,7 +401,7 @@ $repository->create($tag);
 $id = $tag->id; // 'intro'
 ```
 
-When the entity has no id, the repository reads `lastInsertId()` and writes the new id back onto the entity. An id that is unset, `null`, an empty string, `0`, or `'0'` counts as no id, because MySQL generates an id for a zero. An id field that `getUnStorableFields()` lists also counts as no id.
+When the entity has no id, the repository reads `lastInsertId()` and writes the new id back onto the entity. An id that is unset, `null`, or an empty string counts as no id. An id of `0` or `'0'` also counts as no id on every database, because MySQL generates an id for a zero. Do not use a zero or an empty string as an id. An id field that `getUnStorableFields()` lists also counts as no id.
 
 Warning: PDO reports the last insert id as a string, and the repository writes that string onto the id property through `__set()`. A string assigned to a typed `int` property raises a `TypeError`. Declare a set callable when the property is an `int`, so the assignment converts the value:
 
