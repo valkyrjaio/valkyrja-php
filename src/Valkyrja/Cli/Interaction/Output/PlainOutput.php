@@ -16,8 +16,6 @@ use Override;
 use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Output\Contract\PlainOutputContract;
 
-use function strip_tags;
-
 class PlainOutput extends Output implements PlainOutputContract
 {
     /**
@@ -26,6 +24,6 @@ class PlainOutput extends Output implements PlainOutputContract
     #[Override]
     protected function outputMessage(MessageContract $message): void
     {
-        echo strip_tags($message->getText());
+        echo $message->getText();
     }
 }
