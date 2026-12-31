@@ -55,7 +55,8 @@ trait ProvidersAware
      */
     public function isDeferred(string $id): bool
     {
-        return isset($this->callbacks[$id]);
+        return isset($this->callbacks[$id])
+            && ! $this->isPublished($id);
     }
 
     /**
@@ -106,7 +107,7 @@ trait ProvidersAware
      */
     protected function publishUnpublishedProvided(string $id): void
     {
-        if ($this->isDeferred($id) && ! $this->isPublished($id)) {
+        if ($this->isDeferred($id)) {
             $this->publish($id);
         }
     }

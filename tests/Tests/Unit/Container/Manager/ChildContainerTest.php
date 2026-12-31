@@ -894,6 +894,27 @@ final class ChildContainerTest extends TestCase
         $child->getAliased('cyclicAlias');
     }
 
+    public function testIsDeferredIsFalseOnceTheChildPublishesTheId(): void
+    {
+        $this->parent->register(new PublishingProviderFixture());
+        $child = $this->createChild();
+
+        $child->get(ProvidedFixture::class);
+
+        self::assertFalse($child->isDeferred(ProvidedFixture::class));
+        self::assertTrue($this->parent->isDeferred(ProvidedFixture::class));
+    }
+
+    public function testIsDeferredIsFalseOnceTheParentPublishesTheId(): void
+    {
+        $this->parent->register(new PublishingProviderFixture());
+        $child = $this->createChild();
+
+        $this->parent->get(ProvidedFixture::class);
+
+        self::assertFalse($child->isDeferred(ProvidedFixture::class));
+    }
+
     /**
      * Create a ChildContainer from the current parent state.
      * The ContainerData is built from the parent and passed explicitly.
