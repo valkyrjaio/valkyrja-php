@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Output;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Cli\Interaction\Message\Answer;
 use Valkyrja\Cli\Interaction\Message\Message;
@@ -20,18 +21,34 @@ use Valkyrja\Cli\Interaction\Message\SuccessMessage;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\FileOutput;
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionFileWriteException;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\FileOutputShortFilePutContentsFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function file_get_contents;
+use function is_string;
 use function ob_get_clean;
 use function ob_start;
+use function sys_get_temp_dir;
+use function uniqid;
 
 /**
  * Test the FileOutput class.
  */
 final class FileOutputTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteMessagesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.output.file-output.write-messages');
+    }
+
     public function testOutputMessage(): void
     {
         $text     = 'text';
@@ -165,6 +182,31 @@ final class FileOutputTest extends TestCase
         self::assertNotSame($output, $output2);
         self::assertSame($filepath, $output->getFilepath());
         self::assertSame($filepath2, $output2->getFilepath());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteMessagesVectors')]
+    public function testWriteMessagesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array<string, mixed> $input */
+            /** @var list<string|array<string, mixed>> $messages */
+            $messages = $input['messages'] ?? [];
+            // The loader gives a fixture as the path of a fresh copy; {"missingDirectory": true} names a file in a directory that does not exist.
+            $path = is_string($input['file'])
+                ? $input['file']
+                : sys_get_temp_dir() . '/valkyrja-vector-missing-' . uniqid('', true) . '/file.txt';
+
+            $output = new FileOutput($path, ...InteractionVectorFixture::outputFlags($input), ...InteractionVectorFixture::messages($messages));
+            $result = InteractionVectorFixture::writeMessages($output);
+
+            return [
+                'fileAfter' => file_get_contents($path),
+                'written'   => InteractionVectorFixture::writtenText($result['output']),
+            ];
+        });
     }
 
     /**

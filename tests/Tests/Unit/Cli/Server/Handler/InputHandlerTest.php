@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
@@ -28,14 +30,18 @@ use Valkyrja\Cli\Interaction\Output\StreamOutput;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
+use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
 use Valkyrja\Cli\Server\Handler\InputHandler;
 use Valkyrja\Cli\Server\Support\Exiter;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Input\InputRaisingCommandNameFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\OutputRaisingExitCodeFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Server\Handler\InputHandlerUnwritableReportFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function fopen;
@@ -44,6 +50,16 @@ use function ob_start;
 
 final class InputHandlerTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHandleVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.handler.input-handler.handle');
+    }
+
     public function testHandle(): void
     {
         $output = new Output();
@@ -1066,5 +1082,33 @@ final class InputHandlerTest extends TestCase
         self::assertInstanceOf(OutputContract::class, $exited);
         self::assertFalse($exited->hasUnwrittenMessage());
         self::assertTrue($exited->hasWrittenMessage());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideHandleVectors')]
+    public function testHandleVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input      = (array) $input;
+            $collection = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $route   = (array) $route;
+                $handler = ($route['handler'] ?? null) === 'throws'
+                    ? static fn (): OutputContract => throw new RuntimeException('The handler failed')
+                    : static fn (): OutputContract => new Output();
+
+                $collection->add(RouteVectorFixture::route($route, $handler));
+            }
+
+            $output = new InputHandler(router: new Router(collection: $collection))
+                ->handle(RouteVectorFixture::input((array) $input['input']));
+
+            $exitCode = $output->getExitCode();
+
+            return ['exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode];
+        });
     }
 }

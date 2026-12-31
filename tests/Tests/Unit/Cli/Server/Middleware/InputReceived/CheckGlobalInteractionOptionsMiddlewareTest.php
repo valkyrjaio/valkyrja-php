@@ -12,17 +12,32 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Middleware\InputReceived;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Middleware\Handler\Contract\InputReceivedHandlerContract;
+use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Routing\Constant\OptionName;
 use Valkyrja\Cli\Routing\Constant\OptionShortName;
 use Valkyrja\Cli\Server\Middleware\InputReceived\CheckGlobalInteractionOptionsMiddleware;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class CheckGlobalInteractionOptionsMiddlewareTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideInputReceivedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.middleware.input-received.check-global-interaction-options-middleware.input-received');
+    }
+
     public function testWithoutHelpOptions(): void
     {
         $config  = new CliInteractionConfig();
@@ -290,5 +305,32 @@ final class CheckGlobalInteractionOptionsMiddlewareTest extends TestCase
         self::assertFalse($config->isInteractive);
         self::assertTrue($config->isQuiet);
         self::assertTrue($config->isSilent);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideInputReceivedVectors')]
+    public function testInputReceivedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $config = new CliInteractionConfig();
+
+            new CheckGlobalInteractionOptionsMiddleware(
+                config: $config,
+                noInteractionOptionName: OptionName::NO_INTERACTION,
+                noInteractionOptionShortName: OptionShortName::NO_INTERACTION,
+                quietOptionName: OptionName::QUIET,
+                quietOptionShortName: OptionShortName::QUIET,
+                silentOptionName: OptionName::SILENT,
+                silentOptionShortName: OptionShortName::SILENT,
+            )->inputReceived(RouteVectorFixture::input((array) $input), new InputReceivedHandler());
+
+            return [
+                'isInteractive' => $config->isInteractive,
+                'isQuiet'       => $config->isQuiet,
+                'isSilent'      => $config->isSilent,
+            ];
+        });
     }
 }

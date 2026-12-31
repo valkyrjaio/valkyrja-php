@@ -12,17 +12,61 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Struct\Response;
 
+use JsonException;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Struct\Contract\StructContract;
 use Valkyrja\Http\Struct\Response\Contract\ResponseStructContract;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\RenamedResponseStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ResponseStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function basename;
 
 /**
  * Test the ResponseStruct.
  */
 final class ResponseStructTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetStructuredDataVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.struct.response.response-struct.get-structured-data');
+    }
+
+    /**
+     * Map the struct fixture of a vector to the enum that declares the same fields.
+     *
+     * @return class-string<ResponseStructContract>
+     */
+    private static function vectorStruct(string $fixture): string
+    {
+        return match (basename($fixture)) {
+            'response-struct.json'         => ResponseStructEnum::class,
+            'renamed-response-struct.json' => RenamedResponseStructEnum::class,
+            default                        => throw new LogicException("Unknown vector struct fixture $fixture"),
+        };
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public function testEnumsMatchTheVectorStructFixtures(): void
+    {
+        StructVectorFixture::checkResponseStruct(StructVectorFixture::fixturePath('response-struct.json'), ResponseStructEnum::class);
+        StructVectorFixture::checkResponseStruct(StructVectorFixture::fixturePath('renamed-response-struct.json'), RenamedResponseStructEnum::class);
+
+        $this->addToAssertionCount(2);
+    }
+
     public function testContract(): void
     {
         self::assertMethodExists(ResponseStructContract::class, 'getStructuredData');
@@ -116,5 +160,19 @@ final class ResponseStructTest extends TestCase
         );
         self::assertSame($dataEmptyStructured, IndexedResponseStructEnum::getStructuredData(data: []));
         self::assertEmpty(IndexedResponseStructEnum::getStructuredData(data: [], includeAll: false));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetStructuredDataVectors')]
+    public function testGetStructuredDataVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{struct: string, data: array<string, mixed>, includeAll?: bool} $input */
+            return isset($input['includeAll'])
+                ? self::vectorStruct($input['struct'])::getStructuredData($input['data'], $input['includeAll'])
+                : self::vectorStruct($input['struct'])::getStructuredData($input['data']);
+        });
     }
 }

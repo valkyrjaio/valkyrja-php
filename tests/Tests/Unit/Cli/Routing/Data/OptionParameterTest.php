@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Routing\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Routing\Data\OptionParameter;
 use Valkyrja\Cli\Routing\Enum\OptionMode;
@@ -19,19 +20,107 @@ use Valkyrja\Cli\Routing\Enum\OptionValueMode;
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingInvalidOptionWithValueException;
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingNoCastException;
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingOptionValuesValidationException;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Enum\CastType;
+
+use function array_map;
+use function strval;
 
 /**
  * Test the OptionParameter class.
  */
 final class OptionParameterTest extends TestCase
 {
+    use VectorTrait;
+
     /** @var non-empty-string */
     protected const string NAME = 'name';
     /** @var non-empty-string */
     protected const string DESCRIPTION = 'Test description';
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideAreValuesValidVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.are-values-valid');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetCastVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.get-cast');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetFirstValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.get-first-value');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValidateValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.validate-values');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedOptionsVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.with-added-options');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedShortNamesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.with-added-short-names');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithAddedValidValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.with-added-valid-values');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithOptionsVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.with-options');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithShortNamesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.data.option-parameter.with-short-names');
+    }
 
     public function testDefaults(): void
     {
@@ -985,5 +1074,161 @@ final class OptionParameterTest extends TestCase
 
         self::assertTrue($withValue->isProvided());
         self::assertTrue($withValue->hasFirstValue());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideAreValuesValidVectors')]
+    public function testAreValuesValidVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): bool => RouteVectorFixture::optionParameter((array) $input)->areValuesValid());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input     = (array) $input;
+            $parameter = new OptionParameter(
+                name: (string) $input['name'],
+                description: (string) $input['description'],
+            );
+
+            return [
+                'name'                => $parameter->getName(),
+                'description'         => $parameter->getDescription(),
+                'mode'                => $parameter->getMode()->name,
+                'valueMode'           => $parameter->getValueMode()->name,
+                'shortNames'          => $parameter->getShortNames(),
+                'validValues'         => $parameter->getValidValues(),
+                'defaultValue'        => $parameter->getDefaultValue(),
+                'hasDefaultValue'     => $parameter->hasDefaultValue(),
+                'valueDisplayName'    => $parameter->getValueDisplayName(),
+                'hasValueDisplayName' => $parameter->hasValueDisplayName(),
+                'hasCast'             => $parameter->hasCast(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetCastVectors')]
+    public function testGetCastVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): Cast {
+            $input = (array) $input;
+
+            return new OptionParameter(
+                name: (string) $input['name'],
+                description: (string) $input['description'],
+            )->getCast();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetFirstValueVectors')]
+    public function testGetFirstValueVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $parameter = RouteVectorFixture::optionParameter((array) $input);
+
+            return [
+                'isProvided'    => $parameter->isProvided(),
+                'hasFirstValue' => $parameter->hasFirstValue(),
+                'firstValue'    => $parameter->getFirstValue(),
+                'values'        => $parameter->getValues(),
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValidateValuesVectors')]
+    public function testValidateValuesVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => RouteVectorFixture::optionParameter((array) $input)->validateValues()->getValues());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedOptionsVectors')]
+    public function testWithAddedOptionsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input = (array) $input;
+
+            return RouteVectorFixture::optionParameter(['valueMode' => $input['valueMode'], 'options' => $input['existing'] ?? []])
+                ->withAddedOptions(...RouteVectorFixture::options($input['options']))
+                ->getValues();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedShortNamesVectors')]
+    public function testWithAddedShortNamesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input = (array) $input;
+
+            return RouteVectorFixture::optionParameter(['shortNames' => $input['shortNames']])
+                ->withAddedShortNames(...array_map(strval(...), (array) $input['added']))
+                ->getShortNames();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithAddedValidValuesVectors')]
+    public function testWithAddedValidValuesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input = (array) $input;
+
+            return RouteVectorFixture::optionParameter(['validValues' => $input['validValues']])
+                ->withAddedValidValues(...array_map(strval(...), (array) $input['added']))
+                ->getValidValues();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithOptionsVectors')]
+    public function testWithOptionsVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input = (array) $input;
+
+            return RouteVectorFixture::optionParameter(['valueMode' => $input['valueMode'], 'options' => $input['existing'] ?? []])
+                ->withOptions(...RouteVectorFixture::options($input['options']))
+                ->getValues();
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWithShortNamesVectors')]
+    public function testWithShortNamesVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input = (array) $input;
+
+            return RouteVectorFixture::optionParameter(['shortNames' => $input['shortNames']])
+                ->withShortNames(...array_map(strval(...), (array) $input['replacement']))
+                ->getShortNames();
+        });
     }
 }

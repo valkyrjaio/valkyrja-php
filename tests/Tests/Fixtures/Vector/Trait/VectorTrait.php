@@ -26,10 +26,12 @@ use function count;
 use function dirname;
 use function is_array;
 use function ksort;
+use function sort;
 use function str_starts_with;
 use function var_export;
 
 use const DIRECTORY_SEPARATOR;
+use const SORT_STRING;
 
 trait VectorTrait
 {
@@ -91,6 +93,27 @@ trait VectorTrait
         }
 
         return $results;
+    }
+
+    /**
+     * Assert a vector case whose list of strings the vector compares as a set, so the order does not count.
+     *
+     * @param array<string, mixed>          $case The vector case
+     * @param callable(mixed): list<string> $run  Runs the operation on the case input
+     */
+    protected static function assertVectorSet(array $case, callable $run): void
+    {
+        if (is_array($case['expect'] ?? null)) {
+            sort($case['expect'], SORT_STRING);
+        }
+
+        self::assertVector($case, static function (mixed $input) use ($run): array {
+            $actual = $run($input);
+
+            sort($actual, SORT_STRING);
+
+            return $actual;
+        });
     }
 
     /**

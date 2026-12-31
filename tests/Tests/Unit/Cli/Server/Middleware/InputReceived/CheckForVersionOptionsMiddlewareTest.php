@@ -12,17 +12,38 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Middleware\InputReceived;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Argument\Contract\ArgumentContract;
+use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Input\Input;
+use Valkyrja\Cli\Interaction\Option\Contract\OptionContract;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Middleware\Handler\Contract\InputReceivedHandlerContract;
+use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Routing\Constant\OptionName;
 use Valkyrja\Cli\Routing\Constant\OptionShortName;
 use Valkyrja\Cli\Server\Constant\CommandName;
 use Valkyrja\Cli\Server\Middleware\InputReceived\CheckForVersionOptionsMiddleware;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function array_values;
 
 final class CheckForVersionOptionsMiddlewareTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideInputReceivedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.middleware.input-received.check-for-version-options-middleware.input-received');
+    }
+
     public function testWithoutVersionOptions(): void
     {
         $input   = new Input();
@@ -86,5 +107,35 @@ final class CheckForVersionOptionsMiddlewareTest extends TestCase
         self::assertNotSame($input, $inputAfterMiddleware);
         self::assertSame(CommandName::VERSION, $inputAfterMiddleware->getCommandName());
         self::assertEmpty($inputAfterMiddleware->getOptions());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideInputReceivedVectors')]
+    public function testInputReceivedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $result = new CheckForVersionOptionsMiddleware(
+                commandName: CommandName::VERSION,
+                optionName: OptionName::VERSION,
+                optionShortName: OptionShortName::VERSION,
+            )->inputReceived(RouteVectorFixture::input((array) $input), new InputReceivedHandler());
+
+            self::assertInstanceOf(InputContract::class, $result);
+
+            return [
+                'commandName' => $result->getCommandName(),
+                'arguments'   => array_values(array_map(static fn (ArgumentContract $argument): string => $argument->getValue(), $result->getArguments())),
+                'options'     => array_values(array_map(
+                    static fn (OptionContract $option): array => [
+                        'name'  => $option->getName(),
+                        'value' => $option->getValue(),
+                        'type'  => $option->getType()->name,
+                    ],
+                    $result->getOptions()
+                )),
+            ];
+        });
     }
 }

@@ -12,20 +12,41 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Middleware\RouteNotMatched;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Input;
+use Valkyrja\Cli\Interaction\Message\Banner;
+use Valkyrja\Cli\Interaction\Message\ErrorMessage;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
+use Valkyrja\Cli\Routing\Dispatcher\Router;
 use Valkyrja\Cli\Server\Middleware\RouteNotMatched\CheckCommandForTypoMiddleware;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Cli\Server\Middleware\RouteNotMatched\NoResponseQuestionWriterFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function ob_end_clean;
 use function ob_get_clean;
 use function ob_start;
 
 final class CheckCommandForTypoMiddlewareTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteNotMatchedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.middleware.route-not-matched.check-command-for-typo-middleware.route-not-matched');
+    }
+
     public function testRouteNotMatchedDefault(): void
     {
         $input   = new Input(commandName: 'comand');
@@ -200,5 +221,44 @@ final class CheckCommandForTypoMiddlewareTest extends TestCase
 
         self::assertSame($output, $outputFromMiddleware);
         self::assertEmpty($outputFromOutput);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRouteNotMatchedVectors')]
+    public function testRouteNotMatchedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input       = (array) $input;
+            $commandName = (string) $input['commandName'];
+            $collection  = new RouteCollection();
+
+            foreach ((array) $input['routes'] as $route) {
+                $collection->add(RouteVectorFixture::route($route));
+            }
+
+            $writer = new NoResponseQuestionWriterFixture();
+            // The output the router returns for a command it does not find.
+            $output = new Output(isInteractive: (bool) ($input['isInteractive'] ?? true), exitCode: ExitCode::ERROR)
+                ->withWriters($writer)
+                ->withMessages(new Banner(new ErrorMessage("Command `$commandName` was not found.")));
+
+            ob_start();
+
+            try {
+                $result = new CheckCommandForTypoMiddleware(router: new Router(collection: $collection), collection: $collection)
+                    ->routeNotMatched(new Input(commandName: $commandName), $output, new RouteNotMatchedHandler());
+            } finally {
+                ob_end_clean();
+            }
+
+            $exitCode = $result->getExitCode();
+
+            return [
+                'asked'    => $writer->wroteQuestion,
+                'exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode,
+            ];
+        });
     }
 }

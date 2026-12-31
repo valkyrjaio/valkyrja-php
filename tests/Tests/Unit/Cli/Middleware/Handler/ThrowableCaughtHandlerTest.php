@@ -14,17 +14,35 @@ namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
 
 use Exception;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
+use Valkyrja\Cli\Interaction\Output\Output;
+use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\ThrowableCaughtHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the throwable caught handler.
  */
 final class ThrowableCaughtHandlerTest extends HandlerTestCase
 {
+    use VectorTrait;
+
     protected Exception $exception;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideThrowableCaughtVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.middleware.handler.throwable-caught-handler.throwable-caught');
+    }
 
     /**
      * @inheritDoc
@@ -117,5 +135,25 @@ final class ThrowableCaughtHandlerTest extends HandlerTestCase
         self::assertSame(0, ThrowableCaughtMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, ThrowableCaughtMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->output, $before);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideThrowableCaughtVectors')]
+    public function testThrowableCaughtVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $handler = new ThrowableCaughtHandler(
+                self::makeLabelMiddlewareContainer(),
+                ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
+            );
+
+            $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
+            $handler->throwableCaught(new Input(), new Output(), new RuntimeException('caught'));
+
+            return LabelMiddlewareLogFixture::getLabels();
+        });
     }
 }

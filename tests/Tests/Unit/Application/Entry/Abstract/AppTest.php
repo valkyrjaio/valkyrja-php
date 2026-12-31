@@ -12,12 +12,15 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Entry\Abstract;
 
+use LogicException;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
@@ -27,6 +30,7 @@ use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
@@ -48,6 +52,7 @@ use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Cli\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware as CliLogThrowableCaughtMiddleware;
 use Valkyrja\Cli\Server\Provider\CliServerComponentProvider;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\ContainerComponentProvider;
 use Valkyrja\Event\Collection\Contract\ListenerCollectionContract;
@@ -86,7 +91,11 @@ use Valkyrja\Http\Server\Middleware\ThrowableCaught\ViewThrowableCaughtMiddlewar
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Support\Time\Microtime;
+use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
 use Valkyrja\Tests\Fixtures\Application\Entry\AppExceptionHandlerFixture;
+use Valkyrja\Tests\Fixtures\Application\Entry\VectorAppFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 use Valkyrja\View\Provider\ViewComponentProvider;
@@ -94,7 +103,10 @@ use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
 
 use function date_default_timezone_get;
+use function date_default_timezone_set;
 use function defined;
+use function restore_error_handler;
+use function restore_exception_handler;
 use function set_exception_handler;
 use function unlink;
 
@@ -104,6 +116,34 @@ use function unlink;
 #[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideStartVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.entry.abstract.app.start');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideBootstrapThrowableHandlerVectors(): array
+    {
+        return VectorLoaderFixture::provide('application.entry.abstract.app.bootstrap-throwable-handler');
+    }
+
+    /**
+     * Report whether a container binds a contract to the given object.
+     *
+     * @param class-string $id The binding id
+     */
+    private static function bindsVectorObject(ContainerContract $container, string $id, object $object): bool
+    {
+        return $container->has($id) && $container->getSingleton($id) === $object;
+    }
+
     #[Override]
     protected function tearDown(): void
     {
@@ -416,5 +456,104 @@ final class AppTest extends TestCase
         $container->expects($this->never())->method('setSingleton');
 
         App::bootstrapThrowableHandler($app, $container);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideStartVectors')]
+    public function testStartVectors(array $case): void
+    {
+        // The start sets the base path and the default timezone for the whole process.
+        $basePath = Directory::$basePath;
+        $timezone = date_default_timezone_get();
+
+        try {
+            self::assertVector($case, static function (mixed $input): array {
+                /** @var array{config: string, args?: array<string, mixed>, callbacks?: list<string>} $input */
+                $calls     = 0;
+                $published = null;
+                $callbacks = [];
+
+                // A loop, not an arrow function, so each callback writes to the counters of this closure.
+                foreach ($input['callbacks'] ?? [] as $name) {
+                    $callbacks[] = match ($name) {
+                        'record'                 => static function () use (&$calls): void {
+                            $calls++;
+                        },
+                        'publish-container-data' => static function (ApplicationContract $app) use (&$published): void {
+                            $published = new ContainerData();
+
+                            $app->getContainer()->setSingleton(ContainerData::class, $published);
+                        },
+                        default                  => throw new LogicException("No App vector callback `$name`"),
+                    };
+                }
+
+                $arguments = [...ConfigVectorFixture::arguments($input['args'] ?? []), 'callbacks' => $callbacks];
+                $config    = match ($input['config']) {
+                    'config'       => new Config(...$arguments),
+                    'http-config'  => new HttpConfig(...$arguments),
+                    'cli-config'   => new CliConfig(...$arguments),
+                    'grpc-config'  => new GrpcConfig(...$arguments),
+                    'queue-config' => new QueueConfig(...$arguments),
+                    default        => throw new LogicException("No App vector config `{$input['config']}`"),
+                };
+
+                VectorAppFixture::$defaultExceptionHandlerCalled = false;
+
+                $application = VectorAppFixture::start($config);
+                $container   = $application->getContainer();
+
+                return [
+                    'configContract'                => self::bindsVectorObject($container, ConfigContract::class, $config),
+                    'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
+                    'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
+                    'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
+                    'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
+                    'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
+                    'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
+                    'queueConfigContract'           => self::bindsVectorObject($container, QueueConfigContract::class, $config),
+                    'basePath'                      => Directory::$basePath,
+                    'defaultTimezone'               => date_default_timezone_get(),
+                    'defaultExceptionHandlerCalled' => VectorAppFixture::$defaultExceptionHandlerCalled,
+                    'callbackCalls'                 => $calls,
+                    'containerDataFromCallback'     => $published !== null && self::bindsVectorObject($container, ContainerData::class, $published),
+                ];
+            });
+        } finally {
+            Directory::$basePath = $basePath;
+            date_default_timezone_set($timezone);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideBootstrapThrowableHandlerVectors')]
+    public function testBootstrapThrowableHandlerVectors(array $case): void
+    {
+        try {
+            self::assertVector($case, static function (mixed $input): array {
+                /** @var array<string, mixed> $input */
+                $container   = new Container();
+                $application = new Valkyrja($container, new Config(...ConfigVectorFixture::arguments($input)));
+
+                VectorAppFixture::$throwableHandler = null;
+                VectorAppFixture::bootstrapThrowableHandler($application, $container);
+
+                $handler = VectorAppFixture::$throwableHandler;
+
+                return [
+                    'throwableHandlerBound' => $handler !== null && self::bindsVectorObject($container, ThrowableHandlerContract::class, $handler),
+                ];
+            });
+        } finally {
+            // An enabled handler replaces the process handlers, so give them back to PHPUnit.
+            if (VectorAppFixture::$throwableHandler !== null) {
+                restore_error_handler();
+                restore_exception_handler();
+            }
+        }
     }
 }

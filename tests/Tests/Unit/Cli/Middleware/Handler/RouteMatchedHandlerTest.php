@@ -12,16 +12,33 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
+use Valkyrja\Cli\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\RouteMatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the route matched handler.
  */
 final class RouteMatchedHandlerTest extends HandlerTestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRouteMatchedVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.middleware.handler.route-matched-handler.route-matched');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +119,25 @@ final class RouteMatchedHandlerTest extends HandlerTestCase
         self::assertSame(0, RouteMatchedMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, RouteMatchedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->command, $before);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideRouteMatchedVectors')]
+    public function testRouteMatchedVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input   = (array) $input;
+            $handler = new RouteMatchedHandler(
+                self::makeLabelMiddlewareContainer(),
+                ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
+            );
+
+            $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
+            $handler->routeMatched(new Input(), RouteVectorFixture::route('route'));
+
+            return LabelMiddlewareLogFixture::getLabels();
+        });
     }
 }

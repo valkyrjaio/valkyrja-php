@@ -14,10 +14,15 @@ namespace Valkyrja\Tests\Unit\Cli\Interaction\Enum;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\Style;
+use Valkyrja\Tests\Fixtures\Cli\Interaction\InteractionVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class StyleTest extends TestCase
 {
+    use VectorTrait;
+
     /**
      * @return array<string, array{Style, int}>
      */
@@ -30,6 +35,22 @@ final class StyleTest extends TestCase
             'inverse'    => [Style::INVERSE, 27],
             'conceal'    => [Style::CONCEAL, 28],
         ];
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetDefaultVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.enum.style.get-default');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideValueVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.interaction.enum.style.value');
     }
 
     public function testCaseValues(): void
@@ -50,5 +71,23 @@ final class StyleTest extends TestCase
     public function testGetDefaultMatchesEachCase(Style $style, int $expected): void
     {
         self::assertSame($expected, $style->getDefault());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetDefaultVectors')]
+    public function testGetDefaultVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): int => InteractionVectorFixture::caseNamed(Style::class, (string) $input)->getDefault());
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideValueVectors')]
+    public function testValueVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): int => InteractionVectorFixture::caseNamed(Style::class, (string) $input)->value);
     }
 }

@@ -12,16 +12,34 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Middleware\Handler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Handler\SendingResponseHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 /**
  * Test the sending response handler.
  */
 final class SendingResponseHandlerTest extends HandlerTestCase
 {
+    use MiddlewareHandlerVectorTrait;
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendingResponseVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.middleware.handler.sending-response-handler.sending-response');
+    }
+
     /**
      * Test with the default middleware (empty arrays).
      */
@@ -102,5 +120,30 @@ final class SendingResponseHandlerTest extends HandlerTestCase
         self::assertSame(0, SendingResponseMiddlewareChangedFixture::getAndResetCounter());
         self::assertSame(2, SendingResponseMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->response, $sending);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendingResponseVectors')]
+    public function testSendingResponseVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{middleware: list<string>, added: list<list<string>>} $input */
+            $recorder = new MiddlewareRunRecorderFixture();
+            $handler  = new SendingResponseHandler(self::createVectorMiddlewareContainer($recorder), ...self::vectorMiddlewareClasses($input['middleware']));
+
+            foreach ($input['added'] as $added) {
+                $handler->add(...self::vectorMiddlewareClasses($added));
+            }
+
+            $response = new Response();
+            $result   = $handler->sendingResponse(new ServerRequest(), $response);
+
+            return [
+                'ran'            => $recorder->ran,
+                'shortCircuited' => $result !== $response,
+            ];
+        });
     }
 }

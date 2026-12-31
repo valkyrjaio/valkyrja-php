@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Routing\Caster;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Argument\Argument;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Routing\Caster\Caster;
@@ -20,6 +21,9 @@ use Valkyrja\Cli\Routing\Data\OptionParameter;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Throwable\Exception\ContainerInvalidReferenceException;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Constant\CastArgument;
 use Valkyrja\Type\Data\Cast;
@@ -29,6 +33,16 @@ use Valkyrja\Type\Provider\TypeServiceProvider;
 
 final class CasterTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetCastValuesVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.routing.caster.caster.get-cast-values');
+    }
+
     public function testParameterWithNoCastGivesEachRawValue(): void
     {
         $parameter = new ArgumentParameter(name: 'target', description: 'The target')
@@ -103,6 +117,17 @@ final class CasterTest extends TestCase
         $this->expectException(ContainerInvalidReferenceException::class);
 
         new Caster(container: new Container())->getCastValues($parameter);
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetCastValuesVectors')]
+    public function testGetCastValuesVectors(array $case): void
+    {
+        self::assertVector($case, static fn (mixed $input): array => new Caster(new Container())->getCastValues(
+            RouteVectorFixture::argumentParameter((array) $input)
+        ));
     }
 
     /**
