@@ -71,8 +71,12 @@ if (! $filesystem->write('report.txt', $contents)) {
 }
 ```
 
+`rename`, `copy`, and the three visibility setters return `false` when the path
+holds no file.
+
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
-when the path holds no file.
+when the path holds no file. `metadata` returns the `mimetype`, the `size`, and the
+`visibility`. A value is `null` when the adapter does not know it.
 
 ## Visibility
 

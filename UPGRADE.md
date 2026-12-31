@@ -324,3 +324,32 @@ $size = $filesystem->exists('report.txt')
     ? $filesystem->size('report.txt')
     : 0;
 ```
+
+#### The Flysystem implementations report a missing file
+
+`rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and
+`setVisibilityPrivate()` threw a Flysystem exception for a path that holds no file.
+They now return `false`. `metadata()` returned an empty array for every path. It
+now returns the `mimetype`, the `size`, and the `visibility`, and it throws a
+Flysystem exception for a path that holds no file.
+
+This change affects an application that uses `LocalFlysystemFilesystem` or
+`S3FlysystemFilesystem`, and that catches the exception of one of the first five
+methods, or calls `metadata()`.
+
+Check the result instead of the exception. Keep the `catch` for the other
+failures, such as a disk error:
+
+```php
+// Before
+try {
+    $filesystem->rename('report.txt', 'archive/report.txt');
+} catch (UnableToMoveFile) {
+    // Handle the missing file.
+}
+
+// After
+if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
+    // Handle the missing file.
+}
+```

@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Filesystem\Manager;
 
+use Closure;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
+use League\Flysystem\UnableToRetrieveMetadata;
 use Override;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
@@ -144,6 +146,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
+        if (! $this->exists($path)) {
+            return false;
+        }
+
         $this->flysystem->move($path, $newPath);
 
         return true;
@@ -157,6 +163,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
+        if (! $this->exists($path)) {
+            return false;
+        }
+
         $this->flysystem->copy($path, $newPath);
 
         return true;
@@ -177,11 +187,20 @@ class FlysystemFilesystem implements FilesystemContract
 
     /**
      * @inheritDoc
+     *
+     * @throws FilesystemException
      */
     #[Override]
     public function metadata(string $path): array
     {
-        return [];
+        // The size comes first, because it is the fact that every adapter knows, so a missing file fails here
+        $size = $this->size($path);
+
+        return [
+            'mimetype'   => $this->getKnownFact(fn (): string => $this->mimetype($path)),
+            'size'       => $size,
+            'visibility' => $this->getKnownFact(fn (): string => $this->visibility($path)->value),
+        ];
     }
 
     /**
@@ -236,6 +255,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function setVisibility(string $path, Visibility $visibility): bool
     {
+        if (! $this->exists($path)) {
+            return false;
+        }
+
         $this->flysystem->setVisibility($path, $visibility->value);
 
         return true;
@@ -249,9 +272,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function setVisibilityPublic(string $path): bool
     {
-        $this->setVisibility($path, Visibility::PUBLIC);
-
-        return true;
+        return $this->setVisibility($path, Visibility::PUBLIC);
     }
 
     /**
@@ -262,9 +283,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function setVisibilityPrivate(string $path): bool
     {
-        $this->setVisibility($path, Visibility::PRIVATE);
-
-        return true;
+        return $this->setVisibility($path, Visibility::PRIVATE);
     }
 
     /**
@@ -318,5 +337,19 @@ class FlysystemFilesystem implements FilesystemContract
     public function getFlysystem(): FilesystemOperator
     {
         return $this->flysystem;
+    }
+
+    /**
+     * Get a fact about a file, or null when the adapter does not know it.
+     *
+     * @param Closure(): string $fact The fact
+     */
+    protected function getKnownFact(Closure $fact): string|null
+    {
+        try {
+            return $fact();
+        } catch (UnableToRetrieveMetadata) {
+            return null;
+        }
     }
 }
