@@ -30,12 +30,9 @@ use Valkyrja\Cli\Interaction\Output\StreamOutput;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
-<<<<<<< HEAD
 use Valkyrja\Cli\Routing\Collection\RouteCollection;
-=======
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\Route;
->>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
 use Valkyrja\Cli\Routing\Dispatcher\Router;
 use Valkyrja\Cli\Server\Handler\InputHandler;
 use Valkyrja\Cli\Server\Support\Exiter;
@@ -1090,7 +1087,6 @@ final class InputHandlerTest extends TestCase
         self::assertTrue($exited->hasWrittenMessage());
     }
 
-<<<<<<< HEAD
     /**
      * @param array<string, mixed> $case
      */
@@ -1117,7 +1113,8 @@ final class InputHandlerTest extends TestCase
 
             return ['exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode];
         });
-=======
+    }
+
     public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void
     {
         $container = new Container();
@@ -1140,6 +1137,5 @@ final class InputHandlerTest extends TestCase
 
         self::assertSame($output, $handler->dispatchRoute(new Input(), $route));
         self::assertSame($container, $received);
->>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
     }
 }

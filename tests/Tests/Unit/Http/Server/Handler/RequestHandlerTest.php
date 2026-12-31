@@ -18,12 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception as MockObjectException;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
-<<<<<<< HEAD
-use Valkyrja\Http\Message\Enum\StatusCode;
-=======
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
->>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
@@ -32,11 +29,8 @@ use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
-<<<<<<< HEAD
 use Valkyrja\Http\Routing\Collection\RouteCollection;
-=======
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
->>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
