@@ -277,3 +277,133 @@ attribute. The override never runs, and the message goes out without its change.
 already for such data. Before, `PusherBroadcaster` threw a `PusherException` for such
 a text, and `CryptPusherBroadcaster` sent it. Both ignored the text when the message
 had data.
+
+### Filesystem
+
+#### `S3FlysystemFilesystem` needs permission to read
+
+`write()`, `update()`, their stream forms, `rename()`, `copy()`, and the three
+visibility setters now ask S3 for the path first. S3 refuses that request when the
+credentials allow only a write, and the method then throws.
+
+Allow the credentials to read the files and to list the bucket. S3 needs the second
+permission to say that a file is missing. To write with no such permission, call
+`put()` or `putStream()`, which do not ask.
+
+`metadata()` now sends S3 one request for each value. The credentials must allow a
+read of the file and of its access control list.
+
+#### `write()` keeps an existing file, and `update()` does not create one
+
+`FilesystemContract::write()` and `writeStream()` replaced a file that existed.
+They now return `false` and keep the file. `update()` and `updateStream()` created
+a file that did not exist. They now return `false` and create nothing.
+
+This change affects an application that calls `write()` for a path that can hold a
+file, or `update()` for a path that can hold none. It affects
+`InMemoryFilesystem`, `LocalFlysystemFilesystem`, and `S3FlysystemFilesystem`.
+
+Warning: `false` is the only sign that nothing was written, so a call that ignores
+the result loses the new contents with no error.
+
+Call `put()` or `putStream()` to write a file whether or not it exists:
+
+```php
+// Before
+$filesystem->write('report.txt', $contents);
+
+// After
+$filesystem->put('report.txt', $contents);
+```
+
+This change also affects an application that has its own filesystem class:
+
+- `put()`, `putStream()`, `update()`, and `updateStream()` no longer call `write()`
+  or `writeStream()`. A class that extends a filesystem of the framework, and that
+  overrides `write()` to see each write, overrides the other methods too.
+- Your own `FilesystemContract` implementation follows the new rules for `write()`
+  and `update()`.
+
+#### `InMemoryFilesystem` throws for a question about a missing file
+
+`metadata()`, `mimetype()`, `size()`, `timestamp()`, and `visibility()` returned a
+default value, such as `0`, for a path that holds no file. They now throw
+`FilesystemUnableToRetrieveMetadataException`.
+
+This change affects an application, or its tests, that uses `InMemoryFilesystem`
+and reads one of these for a path that can hold no file. The Flysystem
+implementations threw already for each one except `metadata()`.
+
+Check the path first:
+
+```php
+// Before
+$size = $filesystem->size('report.txt');
+
+// After
+$size = $filesystem->exists('report.txt')
+    ? $filesystem->size('report.txt')
+    : 0;
+```
+
+#### `InMemoryFilesystem` moves the contents of a directory
+
+`rename()` of a directory moved only the entry that `createDir()` made, and it left
+the files at the old path. It now moves everything under the directory.
+
+`rename()` also returns `false` in three more cases, for a file and for a directory:
+
+- The new path is inside the old one, such as `a` to `a/b`.
+- Files exist under the new path, such as `a.txt` to `x` when `x/b.txt` exists.
+- The new path is empty or `/`.
+
+This change affects an application, or its tests, that uses `InMemoryFilesystem` and
+calls `rename()`. Remove the code that moves each file of a directory:
+
+```php
+// Before
+$filesystem->rename('reports', 'archive');
+$filesystem->rename('reports/may.txt', 'archive/may.txt');
+
+// After
+$filesystem->rename('reports', 'archive');
+```
+
+Warning: code that moves the files first now gets `false` for the directory, because
+the new path holds files already. There is no other sign of it.
+
+#### The Flysystem implementations report a missing file
+
+`rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and
+`setVisibilityPrivate()` threw a Flysystem exception for a missing path. They now
+return `false`, and on S3 `rename()` and the setters also return it for a
+directory. `metadata()` returned an empty array for every path. It now returns the
+`mimetype`, the `size`, and the `visibility`, and it throws a Flysystem exception
+for a path that holds no file, or for a request that fails.
+
+This change affects an application that uses `LocalFlysystemFilesystem` or
+`S3FlysystemFilesystem`, and that calls one of these methods.
+
+Warning: for the first five methods, a missing path stopped the caller with an
+exception before. A caller that ignores the result now continues with no error.
+
+Check the result, and keep the `catch` for the other failures, such as a disk
+error:
+
+```php
+// Before
+try {
+    $filesystem->rename('report.txt', 'archive/report.txt');
+} catch (UnableToMoveFile) {
+    // Handle a missing file, or another failure.
+}
+
+// After
+try {
+    if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
+        // Handle a missing file.
+    }
+} catch (UnableToMoveFile) {
+    // Handle another failure.
+}
+```

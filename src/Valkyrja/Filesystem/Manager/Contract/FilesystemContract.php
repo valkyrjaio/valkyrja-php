@@ -33,34 +33,42 @@ interface FilesystemContract
     public function read(string $path): string;
 
     /**
-     * Write a file.
+     * Write a file. The file must not already exist.
      *
      * @param string $path     The path
      * @param string $contents The contents
+     *
+     * @return bool Whether the write went
      */
     public function write(string $path, string $contents): bool;
 
     /**
-     * Write a file with a stream.
+     * Write a file with a stream. The file must not already exist.
      *
      * @param string   $path     The path
      * @param resource $resource The resource
+     *
+     * @return bool Whether the write went
      */
     public function writeStream(string $path, $resource): bool;
 
     /**
-     * Update an existing file.
+     * Update a file. The file must already exist.
      *
      * @param string $path     The path
      * @param string $contents The contents
+     *
+     * @return bool Whether the write went
      */
     public function update(string $path, string $contents): bool;
 
     /**
-     * Update an existing file with a stream.
+     * Update a file with a stream. The file must already exist.
      *
      * @param string   $path     The path
      * @param resource $resource The resource
+     *
+     * @return bool Whether the write went
      */
     public function updateStream(string $path, $resource): bool;
 

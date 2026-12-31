@@ -20,6 +20,7 @@ use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
@@ -261,14 +262,6 @@ final class InMemoryFilesystemTest extends TestCase
         );
     }
 
-    public function testMetadataReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(
-            ['mimetype' => '', 'size' => 0, 'visibility' => 'public'],
-            $this->filesystem->metadata('non-existent.txt')
-        );
-    }
-
     public function testMimetypeReturnsFileMimetype(): void
     {
         $metadata = new InMemoryMetadata('text/plain');
@@ -277,11 +270,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame('text/plain', $filesystem->mimetype('test.txt'));
-    }
-
-    public function testMimetypeReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame('', $this->filesystem->mimetype('non-existent.txt'));
     }
 
     public function testSizeReturnsFileSize(): void
@@ -294,11 +282,6 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(1024, $filesystem->size('test.txt'));
     }
 
-    public function testSizeReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(0, $this->filesystem->size('non-existent.txt'));
-    }
-
     public function testTimestampReturnsFileTimestamp(): void
     {
         $file = new InMemoryFile('test.txt', 'contents', timestamp: 1234567890);
@@ -306,11 +289,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame(1234567890, $filesystem->timestamp('test.txt'));
-    }
-
-    public function testTimestampReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(0, $this->filesystem->timestamp('non-existent.txt'));
     }
 
     public function testVisibilityReturnsFileVisibility(): void
@@ -321,11 +299,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame(Visibility::PUBLIC, $filesystem->visibility('test.txt'));
-    }
-
-    public function testVisibilityReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('non-existent.txt'));
     }
 
     public function testSetVisibilityChangesVisibility(): void
@@ -486,11 +459,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(11, $this->filesystem->size('test.txt'));
     }
 
-    #[TestWith(['writeStream'])]
-    #[TestWith(['updateStream'])]
-    #[TestWith(['putStream'])]
-    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method): void
+    #[TestWith(['writeStream', false])]
+    #[TestWith(['updateStream', true])]
+    #[TestWith(['putStream', false])]
+    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method, bool $exists): void
     {
+        if ($exists) {
+            $this->filesystem->write('test.txt', 'original');
+        }
+
         $contents = str_repeat('0123456789', 1000);
         $resource = fopen('php://memory', 'r+');
         fwrite($resource, $contents);
@@ -567,5 +544,114 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->createDir($created);
 
         self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
+    }
+
+    public function testAWriteKeepsAnExistingFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        $this->filesystem->write('test.txt', 'original');
+
+        self::assertFalse($this->filesystem->write('test.txt', 'new'));
+        self::assertFalse($this->filesystem->writeStream('test.txt', $resource));
+        self::assertSame('original', $this->filesystem->read('test.txt'));
+
+        fclose($resource);
+    }
+
+    public function testAnUpdateCreatesNoFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        self::assertFalse($this->filesystem->update('test.txt', 'new'));
+        self::assertFalse($this->filesystem->updateStream('test.txt', $resource));
+        self::assertFalse($this->filesystem->exists('test.txt'));
+
+        fclose($resource);
+    }
+
+    #[TestWith(['metadata'])]
+    #[TestWith(['mimetype'])]
+    #[TestWith(['size'])]
+    #[TestWith(['timestamp'])]
+    #[TestWith(['visibility'])]
+    public function testAQuestionAboutAMissingFileThrows(string $method): void
+    {
+        $this->expectException(FilesystemUnableToRetrieveMetadataException::class);
+
+        $this->filesystem->{$method}('missing.txt');
+    }
+
+    #[TestWith(['dir', 'new'])]
+    #[TestWith(['dir/', 'new/'])]
+    public function testRenameMovesEverythingInADirectory(string $path, string $newPath): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->createDir('dir/empty/');
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->put('dir/sub/deep/b.txt', 'b');
+        $this->filesystem->setVisibilityPrivate('dir/a.txt');
+        $this->filesystem->put('dirt/c.txt', 'c');
+
+        self::assertTrue($this->filesystem->rename($path, $newPath));
+        self::assertSame(
+            ['dirt/c.txt', 'new', 'new/empty/', 'new/a.txt', 'new/sub/deep/b.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+        self::assertSame('b', $this->filesystem->read('new/sub/deep/b.txt'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('new/a.txt'));
+    }
+
+    public function testRenameMovesADirectoryThatHoldsOnlyFiles(): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+
+        self::assertTrue($this->filesystem->rename('dir', 'new'));
+        self::assertFalse($this->filesystem->exists('dir/a.txt'));
+        self::assertSame('a', $this->filesystem->read('new/a.txt'));
+    }
+
+    #[TestWith(['other'])]
+    #[TestWith(['file.txt'])]
+    #[TestWith(['dir'])]
+    #[TestWith(['dir/inside'])]
+    #[TestWith([''])]
+    public function testRenameKeepsADirectoryThatCannotMoveToThePath(string $newPath): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->put('other/b.txt', 'b');
+        $this->filesystem->put('file.txt', 'c');
+
+        self::assertFalse($this->filesystem->rename('dir', $newPath));
+        self::assertSame(
+            ['dir/a.txt', 'other/b.txt', 'file.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+    }
+
+    #[TestWith(['file.txt/inside'])]
+    #[TestWith(['other'])]
+    #[TestWith([''])]
+    #[TestWith(['/'])]
+    public function testRenameKeepsAFileThatCannotMoveToThePath(string $newPath): void
+    {
+        $this->filesystem->put('file.txt', 'a');
+        $this->filesystem->put('other/b.txt', 'b');
+
+        self::assertFalse($this->filesystem->rename('file.txt', $newPath));
+        self::assertSame('a', $this->filesystem->read('file.txt'));
+        self::assertCount(2, $this->filesystem->listContents('', true));
+    }
+
+    public function testAVisibilityChangeOfADirectoryKeepsTheVisibilityOfItsFiles(): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->setVisibilityPrivate('dir/a.txt');
+        $this->filesystem->setVisibilityPrivate('dir');
+
+        self::assertTrue($this->filesystem->setVisibilityPublic('dir'));
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir/a.txt'));
     }
 }

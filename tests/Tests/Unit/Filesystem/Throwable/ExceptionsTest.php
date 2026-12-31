@@ -16,6 +16,7 @@ use Valkyrja\Filesystem\Throwable\Contract\FilesystemThrowable;
 use Valkyrja\Filesystem\Throwable\Exception\Abstract\FilesystemInvalidArgumentException;
 use Valkyrja\Filesystem\Throwable\Exception\Abstract\FilesystemRuntimeException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Contract\ValkyrjaThrowable;
 
@@ -57,5 +58,6 @@ final class ExceptionsTest extends TestCase
         self::assertTrue(is_a(FilesystemRuntimeException::class, FilesystemThrowable::class, true));
         self::assertTrue(is_a(FilesystemInvalidArgumentException::class, FilesystemThrowable::class, true));
         self::assertTrue(is_a(FilesystemUnableToReadContentsException::class, FilesystemRuntimeException::class, true));
+        self::assertTrue(is_a(FilesystemUnableToRetrieveMetadataException::class, FilesystemRuntimeException::class, true));
     }
 }

@@ -12,6 +12,17 @@ declare(strict_types=1);
 
 namespace Valkyrja\Filesystem\Manager;
 
+use Override;
+
 class S3FlysystemFilesystem extends FlysystemFilesystem
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function isChangeable(string $path): bool
+    {
+        // No S3 object exists at the path of a directory, so there is nothing to change
+        return $this->flysystem->fileExists($path);
+    }
 }

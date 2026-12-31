@@ -17,7 +17,9 @@ use League\Flysystem\FileAttributes;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
-use PHPUnit\Framework\MockObject\MockObject;
+use League\Flysystem\UnableToRetrieveMetadata;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\FlysystemFilesystem;
@@ -28,28 +30,20 @@ use function fopen;
 
 final class FlysystemFilesystemTest extends TestCase
 {
-    protected MockObject&FilesystemOperator $flysystem;
-
-    protected FlysystemFilesystem $filesystem;
-
-    protected function setUp(): void
-    {
-        $this->flysystem  = $this->createMock(FilesystemOperator::class);
-        $this->filesystem = new FlysystemFilesystem($this->flysystem);
-    }
-
     public function testInstanceOfContract(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = self::createStub(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
 
-        self::assertInstanceOf(FilesystemContract::class, $this->filesystem);
+        self::assertInstanceOf(FilesystemContract::class, $filesystem);
     }
 
     public function testGetFlysystemReturnsOperator(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = self::createStub(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
 
-        self::assertSame($this->flysystem, $this->filesystem->getFlysystem());
+        self::assertSame($flysystem, $filesystem->getFlysystem());
     }
 
     /**
@@ -57,13 +51,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testExistsReturnsTrueWhenFileExists(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('has')
             ->with('test.txt')
             ->willReturn(true);
 
-        self::assertTrue($this->filesystem->exists('test.txt'));
+        self::assertTrue($filesystem->exists('test.txt'));
     }
 
     /**
@@ -71,13 +68,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testExistsReturnsFalseWhenFileDoesNotExist(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('has')
             ->with('test.txt')
             ->willReturn(false);
 
-        self::assertFalse($this->filesystem->exists('test.txt'));
+        self::assertFalse($filesystem->exists('test.txt'));
     }
 
     /**
@@ -85,13 +85,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testReadReturnsFileContents(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('read')
             ->with('test.txt')
             ->willReturn('file contents');
 
-        self::assertSame('file contents', $this->filesystem->read('test.txt'));
+        self::assertSame('file contents', $filesystem->read('test.txt'));
     }
 
     /**
@@ -99,7 +102,10 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testReadThrowsExceptionOnFailure(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('read')
             ->with('test.txt')
@@ -107,7 +113,7 @@ final class FlysystemFilesystemTest extends TestCase
 
         $this->expectException(FilesystemException::class);
 
-        $this->filesystem->read('test.txt');
+        $filesystem->read('test.txt');
     }
 
     /**
@@ -115,12 +121,15 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testWriteWritesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('write')
             ->with('test.txt', 'contents');
 
-        self::assertTrue($this->filesystem->write('test.txt', 'contents'));
+        self::assertTrue($filesystem->write('test.txt', 'contents'));
     }
 
     /**
@@ -128,14 +137,17 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testWriteStreamWritesFile(): void
     {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
         $resource = fopen('php://memory', 'r');
 
-        $this->flysystem
+        $flysystem
             ->expects($this->once())
             ->method('writeStream')
             ->with('test.txt', $resource);
 
-        self::assertTrue($this->filesystem->writeStream('test.txt', $resource));
+        self::assertTrue($filesystem->writeStream('test.txt', $resource));
 
         fclose($resource);
     }
@@ -145,12 +157,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testUpdateWritesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('fileExists')
+            ->with('test.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('write')
             ->with('test.txt', 'updated contents');
 
-        self::assertTrue($this->filesystem->update('test.txt', 'updated contents'));
+        self::assertTrue($filesystem->update('test.txt', 'updated contents'));
     }
 
     /**
@@ -158,14 +178,22 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testUpdateStreamWritesFile(): void
     {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
         $resource = fopen('php://memory', 'r');
 
-        $this->flysystem
+        $flysystem
+            ->expects($this->once())
+            ->method('fileExists')
+            ->with('test.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('writeStream')
             ->with('test.txt', $resource);
 
-        self::assertTrue($this->filesystem->updateStream('test.txt', $resource));
+        self::assertTrue($filesystem->updateStream('test.txt', $resource));
 
         fclose($resource);
     }
@@ -175,12 +203,15 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testPutWritesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('write')
             ->with('test.txt', 'contents');
 
-        self::assertTrue($this->filesystem->put('test.txt', 'contents'));
+        self::assertTrue($filesystem->put('test.txt', 'contents'));
     }
 
     /**
@@ -188,14 +219,17 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testPutStreamWritesFile(): void
     {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
         $resource = fopen('php://memory', 'r');
 
-        $this->flysystem
+        $flysystem
             ->expects($this->once())
             ->method('writeStream')
             ->with('test.txt', $resource);
 
-        self::assertTrue($this->filesystem->putStream('test.txt', $resource));
+        self::assertTrue($filesystem->putStream('test.txt', $resource));
 
         fclose($resource);
     }
@@ -205,12 +239,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testRenameMovesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('has')
+            ->with('old.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('move')
             ->with('old.txt', 'new.txt');
 
-        self::assertTrue($this->filesystem->rename('old.txt', 'new.txt'));
+        self::assertTrue($filesystem->rename('old.txt', 'new.txt'));
     }
 
     /**
@@ -218,12 +260,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testCopyCopiesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('fileExists')
+            ->with('source.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('copy')
             ->with('source.txt', 'destination.txt');
 
-        self::assertTrue($this->filesystem->copy('source.txt', 'destination.txt'));
+        self::assertTrue($filesystem->copy('source.txt', 'destination.txt'));
     }
 
     /**
@@ -231,19 +281,128 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testDeleteDeletesFile(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('delete')
             ->with('test.txt');
 
-        self::assertTrue($this->filesystem->delete('test.txt'));
+        self::assertTrue($filesystem->delete('test.txt'));
     }
 
-    public function testMetadataReturnsNull(): void
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataReturnsWhatTheAdapterKnows(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
 
-        self::assertSame([], $this->filesystem->metadata('test.txt'));
+        $flysystem->expects($this->once())->method('fileSize')->with('test.txt')->willReturn(1024);
+        $flysystem->expects($this->once())->method('mimeType')->with('test.txt')->willReturn('text/plain');
+        $flysystem->expects($this->once())->method('visibility')->with('test.txt')->willReturn('private');
+
+        self::assertSame(
+            ['mimetype' => 'text/plain', 'size' => 1024, 'visibility' => 'private'],
+            $filesystem->metadata('test.txt')
+        );
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataHoldsNullForAMimetypeTheAdapterCannotTell(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem->expects($this->once())->method('fileSize')->willReturn(0);
+        $flysystem->expects($this->once())->method('visibility')->willReturn('public');
+        $flysystem->expects($this->once())->method('mimeType')
+            ->willThrowException(UnableToRetrieveMetadata::mimeType('test.zzz'));
+
+        self::assertSame(
+            ['mimetype' => null, 'size' => 0, 'visibility' => 'public'],
+            $filesystem->metadata('test.zzz')
+        );
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith(['denied', null])]
+    #[TestWith(['', new RuntimeException('denied')])]
+    public function testMetadataThrowsWhenARequestForTheMimetypeFails(string $reason, RuntimeException|null $cause): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $failure = UnableToRetrieveMetadata::mimeType('test.txt', $reason, $cause);
+
+        $flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
+        $flysystem->expects($this->once())->method('mimeType')->willThrowException($failure);
+
+        $this->expectExceptionObject($failure);
+
+        $filesystem->metadata('test.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataThrowsWhenARequestForTheVisibilityFails(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $failure = UnableToRetrieveMetadata::visibility('test.txt', 'denied', new RuntimeException('denied'));
+
+        $flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
+        $flysystem->expects($this->once())->method('mimeType')->willReturn('text/plain');
+        $flysystem->expects($this->once())->method('visibility')->willThrowException($failure);
+
+        $this->expectExceptionObject($failure);
+
+        $filesystem->metadata('test.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testMetadataThrowsForAMissingFile(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem->expects($this->once())->method('fileSize')
+            ->willThrowException(UnableToRetrieveMetadata::fileSize('missing.txt'));
+
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        $filesystem->metadata('missing.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAChangeToAMissingFileReturnsFalse(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem->expects($this->once())->method('fileExists')->with('missing.txt')->willReturn(false);
+        $flysystem->expects($this->exactly(4))->method('has')->with('missing.txt')->willReturn(false);
+        $flysystem->expects($this->never())->method('move');
+        $flysystem->expects($this->never())->method('copy');
+        $flysystem->expects($this->never())->method('setVisibility');
+
+        self::assertFalse($filesystem->rename('missing.txt', 'new.txt'));
+        self::assertFalse($filesystem->copy('missing.txt', 'new.txt'));
+        self::assertFalse($filesystem->setVisibility('missing.txt', Visibility::PRIVATE));
+        self::assertFalse($filesystem->setVisibilityPublic('missing.txt'));
+        self::assertFalse($filesystem->setVisibilityPrivate('missing.txt'));
     }
 
     /**
@@ -251,13 +410,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testMimetypeReturnsMimeType(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('mimeType')
             ->with('test.txt')
             ->willReturn('text/plain');
 
-        self::assertSame('text/plain', $this->filesystem->mimetype('test.txt'));
+        self::assertSame('text/plain', $filesystem->mimetype('test.txt'));
     }
 
     /**
@@ -265,13 +427,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testSizeReturnsFileSize(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('fileSize')
             ->with('test.txt')
             ->willReturn(1024);
 
-        self::assertSame(1024, $this->filesystem->size('test.txt'));
+        self::assertSame(1024, $filesystem->size('test.txt'));
     }
 
     /**
@@ -279,13 +444,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testTimestampReturnsLastModified(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('lastModified')
             ->with('test.txt')
             ->willReturn(1234567890);
 
-        self::assertSame(1234567890, $this->filesystem->timestamp('test.txt'));
+        self::assertSame(1234567890, $filesystem->timestamp('test.txt'));
     }
 
     /**
@@ -293,13 +461,16 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testVisibilityReturnsVisibility(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('visibility')
             ->with('test.txt')
             ->willReturn('public');
 
-        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('test.txt'));
+        self::assertSame(Visibility::PUBLIC, $filesystem->visibility('test.txt'));
     }
 
     /**
@@ -307,12 +478,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testSetVisibilitySetsVisibility(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('has')
+            ->with('test.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('setVisibility')
             ->with('test.txt', 'public');
 
-        self::assertTrue($this->filesystem->setVisibility('test.txt', Visibility::PUBLIC));
+        self::assertTrue($filesystem->setVisibility('test.txt', Visibility::PUBLIC));
     }
 
     /**
@@ -320,12 +499,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testSetVisibilityPublicSetsPublicVisibility(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('has')
+            ->with('test.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('setVisibility')
             ->with('test.txt', 'public');
 
-        self::assertTrue($this->filesystem->setVisibilityPublic('test.txt'));
+        self::assertTrue($filesystem->setVisibilityPublic('test.txt'));
     }
 
     /**
@@ -333,12 +520,20 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testSetVisibilityPrivateSetsPrivateVisibility(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
+            ->expects($this->once())
+            ->method('has')
+            ->with('test.txt')
+            ->willReturn(true);
+        $flysystem
             ->expects($this->once())
             ->method('setVisibility')
             ->with('test.txt', 'private');
 
-        self::assertTrue($this->filesystem->setVisibilityPrivate('test.txt'));
+        self::assertTrue($filesystem->setVisibilityPrivate('test.txt'));
     }
 
     /**
@@ -346,12 +541,15 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testCreateDirCreatesDirectory(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('createDirectory')
             ->with('my-directory');
 
-        self::assertTrue($this->filesystem->createDir('my-directory'));
+        self::assertTrue($filesystem->createDir('my-directory'));
     }
 
     /**
@@ -359,12 +557,15 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testDeleteDirDeletesDirectory(): void
     {
-        $this->flysystem
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $flysystem
             ->expects($this->once())
             ->method('deleteDirectory')
             ->with('my-directory');
 
-        self::assertTrue($this->filesystem->deleteDir('my-directory'));
+        self::assertTrue($filesystem->deleteDir('my-directory'));
     }
 
     /**
@@ -372,16 +573,19 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testListContentsReturnsDirectoryContents(): void
     {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
         $fileAttributes = new FileAttributes('test.txt');
         $listing        = new DirectoryListing([$fileAttributes]);
 
-        $this->flysystem
+        $flysystem
             ->expects($this->once())
             ->method('listContents')
             ->with('', false)
             ->willReturn($listing);
 
-        $contents = $this->filesystem->listContents();
+        $contents = $filesystem->listContents();
 
         self::assertCount(1, $contents);
     }
@@ -391,16 +595,59 @@ final class FlysystemFilesystemTest extends TestCase
      */
     public function testListContentsWithDirectoryAndRecursive(): void
     {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
         $listing = new DirectoryListing([]);
 
-        $this->flysystem
+        $flysystem
             ->expects($this->once())
             ->method('listContents')
             ->with('my-directory', true)
             ->willReturn($listing);
 
-        $contents = $this->filesystem->listContents('my-directory', true);
+        $contents = $filesystem->listContents('my-directory', true);
 
         self::assertSame([], $contents);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAWriteKeepsAnExistingFile(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $resource = fopen('php://memory', 'r');
+
+        $flysystem->expects($this->exactly(2))->method('fileExists')->with('test.txt')->willReturn(true);
+        $flysystem->expects($this->never())->method('write');
+        $flysystem->expects($this->never())->method('writeStream');
+
+        self::assertFalse($filesystem->write('test.txt', 'new'));
+        self::assertFalse($filesystem->writeStream('test.txt', $resource));
+
+        fclose($resource);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAnUpdateCreatesNoFile(): void
+    {
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new FlysystemFilesystem($flysystem);
+
+        $resource = fopen('php://memory', 'r');
+
+        $flysystem->expects($this->exactly(2))->method('fileExists')->with('test.txt')->willReturn(false);
+        $flysystem->expects($this->never())->method('write');
+        $flysystem->expects($this->never())->method('writeStream');
+
+        self::assertFalse($filesystem->update('test.txt', 'new'));
+        self::assertFalse($filesystem->updateStream('test.txt', $resource));
+
+        fclose($resource);
     }
 }

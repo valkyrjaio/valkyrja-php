@@ -19,6 +19,7 @@ use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
 
 use function feof;
 use function fread;
@@ -69,9 +70,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function write(string $path, string $contents): bool
     {
-        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
+        if ($this->exists($path)) {
+            return false;
+        }
 
-        return true;
+        return $this->store($path, $contents);
     }
 
     /**
@@ -82,7 +85,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function writeStream(string $path, $resource): bool
     {
-        return $this->write($path, $this->readWholeResource($resource));
+        if ($this->exists($path)) {
+            return false;
+        }
+
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -91,7 +98,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function update(string $path, string $contents): bool
     {
-        return $this->write($path, $contents);
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->store($path, $contents);
     }
 
     /**
@@ -100,7 +111,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function updateStream(string $path, $resource): bool
     {
-        return $this->writeStream($path, $resource);
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -109,7 +124,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function put(string $path, string $contents): bool
     {
-        return $this->write($path, $contents);
+        return $this->store($path, $contents);
     }
 
     /**
@@ -118,7 +133,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function putStream(string $path, $resource): bool
     {
-        return $this->writeStream($path, $resource);
+        return $this->store($path, $this->readWholeResource($resource));
     }
 
     /**
@@ -127,13 +142,20 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        if ($this->exists($newPath) || ! $this->exists($path)) {
+        $newName = rtrim($newPath, '/');
+        $files   = $this->getFilesAt($path);
+
+        if ($newName === '' || $files === [] || $this->getFilesAt($newPath) !== [] || $this->isInDirectory($newPath, $path)) {
             return false;
         }
 
-        $this->files[$newPath] = $this->files[$path];
+        foreach ($files as $file) {
+            $name = $newName . substr($file->name, strlen(rtrim($path, '/')));
 
-        $this->delete($path);
+            unset($this->files[$file->name]);
+
+            $this->files[$name] = new InMemoryFile($name, $file->contents, $file->metadata, $file->timestamp);
+        }
 
         return true;
     }
@@ -200,7 +222,7 @@ class InMemoryFilesystem implements FilesystemContract
     public function timestamp(string $path): int
     {
         return $this->files[$path]->timestamp
-            ?? 0;
+            ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the timestamp for $path");
     }
 
     /**
@@ -262,10 +284,8 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function deleteDir(string $path): bool
     {
-        foreach ($this->files as $filePath => $file) {
-            if (rtrim($filePath, '/') === rtrim($path, '/') || $this->isInDirectory($filePath, $path)) {
-                unset($this->files[$filePath]);
-            }
+        foreach ($this->getFilesAt($path) as $file) {
+            unset($this->files[$file->name]);
         }
 
         return true;
@@ -291,6 +311,39 @@ class InMemoryFilesystem implements FilesystemContract
         }
 
         return $contents;
+    }
+
+    /**
+     * Store the contents of a file.
+     *
+     * @param string $path     The path
+     * @param string $contents The contents
+     */
+    protected function store(string $path, string $contents): bool
+    {
+        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
+
+        return true;
+    }
+
+    /**
+     * Get the file or the directory at a path, and everything under it.
+     *
+     * @param string $path The path
+     *
+     * @return list<InMemoryFile>
+     */
+    protected function getFilesAt(string $path): array
+    {
+        $files = [];
+
+        foreach ($this->files as $file) {
+            if (rtrim($file->name, '/') === rtrim($path, '/') || $this->isInDirectory($file->name, $path)) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /**
@@ -354,6 +407,6 @@ class InMemoryFilesystem implements FilesystemContract
     protected function getMetadataInternal(string $path): InMemoryMetadata
     {
         return $this->files[$path]->metadata
-            ?? new InMemoryMetadata();
+            ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the metadata for $path");
     }
 }
