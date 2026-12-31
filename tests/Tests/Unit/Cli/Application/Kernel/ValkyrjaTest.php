@@ -36,7 +36,7 @@ final class ValkyrjaTest extends TestCase
      */
     public static function provideGetCliProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-cli-providers');
+        return VectorLoaderFixture::provide('cli.application.kernel.valkyrja.get-cli-providers');
     }
 
     public function testImplementsTheCliContract(): void

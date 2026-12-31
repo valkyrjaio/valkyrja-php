@@ -130,14 +130,6 @@ final class AppTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
-    public static function provideCliStartVectors(): array
-    {
-        return VectorLoaderFixture::provide('cli.application.entry.app.start');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
     public static function provideGrpcStartVectors(): array
     {
         return VectorLoaderFixture::provide('grpc.application.entry.app.start');
@@ -668,15 +660,6 @@ final class AppTest extends TestCase
      */
     #[DataProvider('provideStartVectors')]
     public function testStartVectors(array $case): void
-    {
-        self::assertStartVector($case);
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideCliStartVectors')]
-    public function testCliStartVectors(array $case): void
     {
         self::assertStartVector($case);
     }
