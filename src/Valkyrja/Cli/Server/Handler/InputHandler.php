@@ -42,15 +42,18 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 
 class InputHandler implements InputHandlerContract
 {
+    protected RouterContract $router;
+
     public function __construct(
         protected ContainerContract $container = new Container(),
-        protected RouterContract $router = new Router(),
+        RouterContract|null $router = null,
         protected InputReceivedHandlerContract $inputReceivedHandler = new InputReceivedHandler(),
         protected ThrowableCaughtHandlerContract $throwableCaughtHandler = new ThrowableCaughtHandler(),
         protected ProcessExitingHandlerContract $processExitingHandler = new ProcessExitingHandler(),
         protected CliInteractionConfigContract $interactionConfig = new CliInteractionConfig(),
         protected OutputFactoryContract $outputFactory = new OutputFactory(),
     ) {
+        $this->router = $router ?? new Router(container: $container);
     }
 
     /**

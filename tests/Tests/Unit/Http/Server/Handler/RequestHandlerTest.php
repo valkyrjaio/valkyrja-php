@@ -18,7 +18,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception as MockObjectException;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
+<<<<<<< HEAD
 use Valkyrja\Http\Message\Enum\StatusCode;
+=======
+use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+>>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
@@ -27,7 +32,11 @@ use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
+<<<<<<< HEAD
 use Valkyrja\Http\Routing\Collection\RouteCollection;
+=======
+use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+>>>>>>> d58ec9ae5 ([Server] fix(#1373): Give the default router the container of its handler (#1508))
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
@@ -611,5 +620,29 @@ final class RequestHandlerTest extends TestCase
         self::assertSame($response, $requestHandler->handle(new ServerRequest()));
         self::assertSame($response, $container->get(ResponseContract::class));
         self::assertSame(1, ThrowableCaughtMiddlewareThrowingFixture::getAndResetCounter());
+    }
+
+    public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void
+    {
+        $container = new Container();
+        $response  = new Response();
+        $received  = null;
+
+        $route = new Route('/', 'name', handler: static function (ContainerContract $container) use (&$received, $response): ResponseContract {
+            $received = $container;
+
+            return $response;
+        });
+
+        // The default router holds no route, so the handler dispatches one directly.
+        $handler = new class($container) extends RequestHandler {
+            public function dispatchRoute(ServerRequestContract $request, RouteContract $route): ResponseContract
+            {
+                return $this->router->dispatchRoute($request, $route);
+            }
+        };
+
+        self::assertSame($response, $handler->dispatchRoute(new ServerRequest(), $route));
+        self::assertSame($container, $received);
     }
 }

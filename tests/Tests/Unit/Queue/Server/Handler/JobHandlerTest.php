@@ -233,6 +233,30 @@ final class JobHandlerTest extends TestCase
         self::assertSame(0, ResultSettledMiddlewareFixture::getCounter());
     }
 
+    public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void
+    {
+        $container = new Container();
+        $result    = JobResult::ACK;
+        $received  = null;
+
+        $route = $this->route(static function (ContainerContract $container) use (&$received, $result): JobResult {
+            $received = $container;
+
+            return $result;
+        });
+
+        // The default router holds no route, so the handler dispatches one directly.
+        $handler = new class($container) extends JobHandler {
+            public function dispatchRoute(JobContract $job, RouteContract $route): JobResult
+            {
+                return $this->router->dispatchRoute($job, $route);
+            }
+        };
+
+        self::assertSame($result, $handler->dispatchRoute(new Job(name: self::NAME), $route));
+        self::assertSame($container, $received);
+    }
+
     /**
      * @param callable(ContainerContract, RouteContract):JobResult $handler
      */

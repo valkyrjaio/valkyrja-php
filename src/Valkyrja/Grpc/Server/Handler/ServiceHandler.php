@@ -36,15 +36,18 @@ use Valkyrja\Grpc\Throwable\Exception\GrpcCancelledException;
 
 class ServiceHandler implements ServiceHandlerContract
 {
+    protected RouterContract $router;
+
     public function __construct(
         protected ContainerContract $container = new Container(),
-        protected RouterContract $router = new Router(),
+        RouterContract|null $router = null,
         protected CallReceivedHandlerContract $callReceivedHandler = new CallReceivedHandler(),
         protected ThrowableCaughtHandlerContract $throwableCaughtHandler = new ThrowableCaughtHandler(),
         protected SendingResponseHandlerContract $sendingResponseHandler = new SendingResponseHandler(),
         protected ResponseSentHandlerContract $responseSentHandler = new ResponseSentHandler(),
         protected bool $debug = false,
     ) {
+        $this->router = $router ?? new Router(container: $container);
     }
 
     /**

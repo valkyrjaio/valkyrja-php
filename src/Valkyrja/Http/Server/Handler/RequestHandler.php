@@ -52,15 +52,18 @@ use const PHP_SAPI;
 
 class RequestHandler implements RequestHandlerContract
 {
+    protected RouterContract $router;
+
     public function __construct(
         protected ContainerContract $container = new Container(),
-        protected RouterContract $router = new Router(),
+        RouterContract|null $router = null,
         protected RequestReceivedHandlerContract $requestReceivedHandler = new RequestReceivedHandler(),
         protected ThrowableCaughtHandlerContract $throwableCaughtHandler = new ThrowableCaughtHandler(),
         protected SendingResponseHandlerContract $sendingResponseHandler = new SendingResponseHandler(),
         protected ResponseSentHandlerContract $responseSentHandler = new ResponseSentHandler(),
         protected bool $debug = false
     ) {
+        $this->router = $router ?? new Router(container: $container);
     }
 
     /**

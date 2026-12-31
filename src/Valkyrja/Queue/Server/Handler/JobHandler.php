@@ -32,15 +32,18 @@ use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 
 class JobHandler implements JobHandlerContract
 {
+    protected RouterContract $router;
+
     public function __construct(
         protected ContainerContract $container = new Container(),
-        protected RouterContract $router = new Router(),
+        RouterContract|null $router = null,
         protected JobReceivedHandlerContract $jobReceivedHandler = new JobReceivedHandler(),
         protected ThrowableCaughtHandlerContract $throwableCaughtHandler = new ThrowableCaughtHandler(),
         protected SettlingResultHandlerContract $settlingResultHandler = new SettlingResultHandler(),
         protected ResultSettledHandlerContract $resultSettledHandler = new ResultSettledHandler(),
         protected bool $debug = false,
     ) {
+        $this->router = $router ?? new Router(container: $container);
     }
 
     /**

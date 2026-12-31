@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Grpc\Server\Handler;
 
 use RuntimeException;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Call\ServiceCall;
 use Valkyrja\Grpc\Message\Cancellation\CancellationToken;
@@ -30,6 +31,7 @@ use Valkyrja\Grpc\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Grpc\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Grpc\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Grpc\Routing\Collection\RouteCollection;
+use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
 use Valkyrja\Grpc\Routing\Data\Route;
 use Valkyrja\Grpc\Routing\Dispatcher\Router;
 use Valkyrja\Grpc\Server\Handler\ServiceHandler;
@@ -353,6 +355,30 @@ final class ServiceHandlerTest extends TestCase
         // The caller's own call carries no route; the one the stages read does.
         self::assertFalse($call->hasRoute());
         self::assertTrue($this->container->getSingleton(ServiceCallContract::class)->hasRoute());
+    }
+
+    public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void
+    {
+        $container = new Container();
+        $response  = ServiceResponse::ok();
+        $received  = null;
+
+        $route = new Route(self::METHOD, static function (ContainerContract $container) use (&$received, $response): ServiceResponseContract {
+            $received = $container;
+
+            return $response;
+        });
+
+        // The default router holds no route, so the handler dispatches one directly.
+        $handler = new class($container) extends ServiceHandler {
+            public function dispatchRoute(ServiceCallContract $call, RouteContract $route): ServiceResponseContract
+            {
+                return $this->router->dispatchRoute($call, $route);
+            }
+        };
+
+        self::assertSame($response, $handler->dispatchRoute(new ServiceCall(self::METHOD), $route));
+        self::assertSame($container, $received);
     }
 
     private function handler(bool $debug = false, CallReceivedHandlerContract|null $callReceivedHandler = null): ServiceHandler
