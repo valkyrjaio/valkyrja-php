@@ -81,8 +81,8 @@ visibility setters return `false` when the path holds nothing.
 directory changes the directory itself, and each file in it keeps its own. Two
 filesystems differ:
 
-- `InMemoryFilesystem` returns `false` from `rename` when the new path holds
-  something already, or is inside the old path. Its visibility setters return
+- `InMemoryFilesystem` returns `false` from `rename` when the new path is empty,
+  holds something already, or is inside the old path. Its visibility setters return
   `false` for a directory that `createDir` did not make.
 - `S3FlysystemFilesystem` returns `false` from both for a directory, because no file
   exists at its path.
@@ -96,7 +96,7 @@ Flysystem implementations, and `mimetype` itself throws. `InMemoryFilesystem` re
 an empty string from both for a file that it wrote.
 
 `InMemoryFilesystem` stores a directory that `createDir` made as an empty file, so
-`exists`, `read`, and the write operations treat it as a file there.
+`exists`, `read`, `copy`, and the write operations treat it as a file there.
 
 These rules do not cover `NullFilesystem`, which holds no file.
 
