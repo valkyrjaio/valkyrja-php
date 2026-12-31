@@ -629,6 +629,20 @@ final class InMemoryFilesystemTest extends TestCase
         );
     }
 
+    #[TestWith(['file.txt/inside'])]
+    #[TestWith(['other'])]
+    #[TestWith([''])]
+    #[TestWith(['/'])]
+    public function testRenameKeepsAFileThatCannotMoveToThePath(string $newPath): void
+    {
+        $this->filesystem->put('file.txt', 'a');
+        $this->filesystem->put('other/b.txt', 'b');
+
+        self::assertFalse($this->filesystem->rename('file.txt', $newPath));
+        self::assertSame('a', $this->filesystem->read('file.txt'));
+        self::assertCount(2, $this->filesystem->listContents('', true));
+    }
+
     public function testAVisibilityChangeOfADirectoryKeepsTheVisibilityOfItsFiles(): void
     {
         $this->filesystem->createDir('dir');

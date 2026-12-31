@@ -142,14 +142,15 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        $files = $this->getFilesAt($path);
+        $newName = rtrim($newPath, '/');
+        $files   = $this->getFilesAt($path);
 
-        if ($files === [] || $this->getFilesAt($newPath) !== [] || $this->isInDirectory($newPath, $path)) {
+        if ($newName === '' || $files === [] || $this->getFilesAt($newPath) !== [] || $this->isInDirectory($newPath, $path)) {
             return false;
         }
 
         foreach ($files as $file) {
-            $name = rtrim($newPath, '/') . substr($file->name, strlen(rtrim($path, '/')));
+            $name = $newName . substr($file->name, strlen(rtrim($path, '/')));
 
             unset($this->files[$file->name]);
 
