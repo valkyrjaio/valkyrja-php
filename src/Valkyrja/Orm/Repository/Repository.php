@@ -30,6 +30,7 @@ use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 
 use function array_map;
 use function array_slice;
+use function in_array;
 
 /**
  * @template T of EntityContract
@@ -143,9 +144,10 @@ class Repository implements RepositoryContract
 
         $this->stampDatesBeforeCreate($entity);
 
-        $set = [];
+        $storable = $entity->asStorableArray();
+        $set      = [];
 
-        foreach ($entity->asStorableArray() as $key => $value) {
+        foreach ($storable as $key => $value) {
             $set[] = new Value(
                 name: $key,
                 value: $value
@@ -165,9 +167,13 @@ class Repository implements RepositoryContract
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
-        $id = $this->manager->lastInsertId($table, $entity::getIdField());
+        $idField = $entity::getIdField();
 
-        $entity->__set($entity::getIdField(), $id);
+        if ($this->isStoredId($storable[$idField] ?? null)) {
+            return;
+        }
+
+        $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
     }
 
     /**
@@ -227,6 +233,17 @@ class Repository implements RepositoryContract
         $statement = $this->manager->prepare((string) $delete);
 
         $this->executeStatement($statement, $where->value);
+    }
+
+    /**
+     * Determine whether a stored id value identifies the row, so the store generated no id.
+     *
+     * @param mixed $id The stored id value
+     */
+    protected function isStoredId(mixed $id): bool
+    {
+        // MySQL generates an id for a zero in an AUTO_INCREMENT column.
+        return ! in_array($id, [null, '', 0, '0'], true);
     }
 
     /**
