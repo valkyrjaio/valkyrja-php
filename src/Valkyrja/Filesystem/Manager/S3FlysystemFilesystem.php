@@ -22,7 +22,7 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
     #[Override]
     protected function isChangeable(string $path): bool
     {
-        // S3 has no directory object to rename, or to give a visibility
+        // No S3 object exists at the path of a directory, so there is nothing to change
         return $this->flysystem->fileExists($path);
     }
 }

@@ -283,8 +283,8 @@ had data.
 #### `S3FlysystemFilesystem` needs permission to read
 
 `write()`, `update()`, their stream forms, `rename()`, `copy()`, and the three
-visibility setters now ask S3 for the path first. S3 refuses that request when the credentials allow only a
-write, and the method then throws.
+visibility setters now ask S3 for the path first. S3 refuses that request when the
+credentials allow only a write, and the method then throws.
 
 Allow the credentials to read the files and to list the bucket. S3 needs the second
 permission to say that a file is missing. To write with no such permission, call
@@ -349,11 +349,11 @@ $size = $filesystem->exists('report.txt')
 #### The Flysystem implementations report a missing file
 
 `rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and
-`setVisibilityPrivate()` threw a Flysystem exception for a missing path.
-They now return `false`, and on S3 `rename()` and the setters also return it for a
-directory. `metadata()` returned an empty array for every path. It
-now returns the `mimetype`, the `size`, and the `visibility`, and it throws a
-Flysystem exception for a path that holds no file, or for a request that fails.
+`setVisibilityPrivate()` threw a Flysystem exception for a missing path. They now
+return `false`, and on S3 `rename()` and the setters also return it for a
+directory. `metadata()` returned an empty array for every path. It now returns the
+`mimetype`, the `size`, and the `visibility`, and it throws a Flysystem exception
+for a path that holds no file, or for a request that fails.
 
 This change affects an application that uses `LocalFlysystemFilesystem` or
 `S3FlysystemFilesystem`, and that calls one of these methods.
