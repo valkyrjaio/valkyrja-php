@@ -63,12 +63,12 @@ form follows the same rule.
 | `update`  | Replaces the contents           | Returns `false`        |
 | `put`     | Replaces the contents           | Creates the file       |
 
-Check the result of `write` and `update`, because `false` is the only sign that
-this rule stopped the call:
+Check the result, because `false` is the only sign that nothing was written. It does not
+give the cause: this rule, another rule below, or the storage stopped the call.
 
 ```php
 if (! $filesystem->write('report.txt', $contents)) {
-    // The path holds a file already.
+    // The report was not written.
 }
 ```
 
@@ -112,7 +112,11 @@ has a `path` and a `type`, which is `file` or `dir`.
 
 An operation that changes a path also returns `false` when the storage refuses the change,
 such as for a full disk or for S3 credentials that do not allow it. It gives no reason.
-A path that leaves the root, such as `../report.txt`, throws an exception.
+A part of the change can remain, so check the path before you call again. On S3, a
+`rename` of a file can leave the file at both paths.
+
+A stream that is not open for reading throws, and nothing changes. In the Flysystem
+implementations, a path that leaves the root, such as `../report.txt`, also throws.
 
 `read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds no file, or when the storage refuses the request. `visibility` also

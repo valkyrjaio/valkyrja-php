@@ -24,6 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\S3FlysystemFilesystem;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Tests\Fixtures\Filesystem\Client\S3HandlerFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -315,6 +316,37 @@ final class S3FlysystemFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->rename('dir', 'new'));
         self::assertSame([], $this->changes());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAListThatFailsAfterTheCheckOfTheDirectoryChangesNothing(): void
+    {
+        $this->put('dir/a.txt');
+        $this->bucket->refusedAfter = ['ListObjectsV2 dir/' => 1];
+
+        self::assertFalse($this->filesystem->rename('dir', 'new'));
+        self::assertSame([], $this->changes());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAStreamThatIsNotOpenForReadingChangesNothing(): void
+    {
+        $this->put('file.txt');
+
+        $stream = fopen('php://output', 'w');
+
+        self::assertNotFalse($stream);
+
+        try {
+            $this->filesystem->putStream('file.txt', $stream);
+            self::fail('The write did not report the stream');
+        } catch (FilesystemResourceReadException) {
+            self::assertSame([], $this->changes());
+        }
     }
 
     /**

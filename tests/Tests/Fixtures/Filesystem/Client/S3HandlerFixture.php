@@ -57,6 +57,13 @@ final class S3HandlerFixture
     public array $refused = [];
 
     /**
+     * The number of times that S3 answers a request before it refuses it, by the request.
+     *
+     * @var array<string, int>
+     */
+    public array $refusedAfter = [];
+
+    /**
      * The copies that S3 makes, but whose response fails.
      *
      * @var list<string>
@@ -108,6 +115,12 @@ final class S3HandlerFixture
         $request = "$name $key";
 
         $this->requests[] = $request;
+
+        $limit = $this->refusedAfter[$request] ?? null;
+
+        if ($limit !== null && count(array_keys($this->requests, $request, true)) > $limit) {
+            return $this->fail($command, 403);
+        }
 
         foreach ($this->deletedBefore[$request] ?? [] as $deleted) {
             unset($this->objects[$deleted]);

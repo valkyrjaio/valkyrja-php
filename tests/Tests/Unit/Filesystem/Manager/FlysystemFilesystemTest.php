@@ -16,6 +16,7 @@ use League\Flysystem\DirectoryListing;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
+use League\Flysystem\UnableToCreateDirectory;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -551,6 +552,20 @@ final class FlysystemFilesystemTest extends TestCase
             ->with('my-directory');
 
         self::assertTrue($filesystem->createDir('my-directory'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testCreateDirReportsWhetherTheDirectoryExistsAfterAFailure(bool $existsNow): void
+    {
+        $flysystem = self::createStub(FilesystemOperator::class);
+        $flysystem->method('directoryExists')->willReturn(false, $existsNow);
+        $flysystem->method('createDirectory')->willThrowException(UnableToCreateDirectory::atLocation('my-directory'));
+
+        self::assertSame($existsNow, new FlysystemFilesystem($flysystem)->createDir('my-directory'));
     }
 
     /**

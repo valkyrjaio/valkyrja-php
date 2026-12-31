@@ -17,17 +17,22 @@ use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperationFailed;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
+use League\Flysystem\UnableToCreateDirectory;
 use League\Flysystem\UnableToRetrieveMetadata;
 use League\Flysystem\WhitespacePathNormalizer;
 use Override;
+use RuntimeException;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 
 use function array_any;
 use function array_map;
 use function array_slice;
 use function explode;
+use function str_contains;
 use function str_starts_with;
+use function stream_get_meta_data;
 
 class FlysystemFilesystem implements FilesystemContract
 {
@@ -91,6 +96,8 @@ class FlysystemFilesystem implements FilesystemContract
                 return false;
             }
 
+            $this->validateResource($resource);
+
             $this->flysystem->writeStream($path, $resource);
 
             return true;
@@ -129,6 +136,8 @@ class FlysystemFilesystem implements FilesystemContract
                 return false;
             }
 
+            $this->validateResource($resource);
+
             $this->flysystem->writeStream($path, $resource);
 
             return true;
@@ -166,6 +175,8 @@ class FlysystemFilesystem implements FilesystemContract
             if (! $this->exists($path) && ! $this->canHoldFile($path)) {
                 return false;
             }
+
+            $this->validateResource($resource);
 
             $this->flysystem->writeStream($path, $resource);
 
@@ -392,7 +403,12 @@ class FlysystemFilesystem implements FilesystemContract
                 return false;
             }
 
-            $this->flysystem->deleteDirectory($path);
+            try {
+                $this->flysystem->deleteDirectory($path);
+            } catch (RuntimeException) {
+                // The local adapter lets the exception of PHP through for a directory that it cannot open
+                return false;
+            }
 
             return true;
         });
@@ -442,6 +458,22 @@ class FlysystemFilesystem implements FilesystemContract
     }
 
     /**
+     * Validate that a resource can be read.
+     *
+     * @param resource $resource The resource
+     *
+     * @throws FilesystemResourceReadException
+     */
+    protected function validateResource($resource): void
+    {
+        $mode = stream_get_meta_data($resource)['mode'];
+
+        if (! str_contains($mode, 'r') && ! str_contains($mode, '+')) {
+            throw new FilesystemResourceReadException('The provided resource is not open for reading');
+        }
+    }
+
+    /**
      * Get a file's mime type, or null when the adapter cannot tell it.
      *
      * @param string $path The path
@@ -486,7 +518,14 @@ class FlysystemFilesystem implements FilesystemContract
     {
         // Flysystem resets the visibility of a directory that exists
         if (! $this->flysystem->directoryExists($path)) {
-            $this->flysystem->createDirectory($path);
+            try {
+                $this->flysystem->createDirectory($path);
+            } catch (UnableToCreateDirectory $exception) {
+                // Another request can have made the directory since the check
+                if (! $this->flysystem->directoryExists($path)) {
+                    throw $exception;
+                }
+            }
         }
     }
 

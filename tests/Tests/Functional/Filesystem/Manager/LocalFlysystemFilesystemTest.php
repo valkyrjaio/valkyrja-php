@@ -20,10 +20,14 @@ use Override;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
+use function chmod;
 use function clearstatcache;
 use function fileperms;
+use function fopen;
+use function is_readable;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -189,6 +193,48 @@ final class LocalFlysystemFilesystemTest extends TestCase
         $this->expectException(UnableToRetrieveMetadata::class);
 
         $this->filesystem->metadata('missing.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testADirectoryThatCannotBeOpenedStays(): void
+    {
+        $this->filesystem->createDir('dir/closed');
+        chmod($this->root . '/dir/closed', 0o000);
+
+        try {
+            // The root user of a container opens each directory
+            if (is_readable($this->root . '/dir/closed')) {
+                self::markTestSkipped('This user can open each directory');
+            }
+
+            self::assertFalse($this->filesystem->deleteDir('dir/closed'));
+            self::assertDirectoryExists($this->root . '/dir/closed');
+        } finally {
+            chmod($this->root . '/dir/closed', 0o700);
+        }
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith(['putStream', 'dir/a.txt'])]
+    #[TestWith(['updateStream', 'dir/a.txt'])]
+    #[TestWith(['writeStream', 'dir/new.txt'])]
+    public function testAStreamThatIsNotOpenForReadingChangesNothing(string $method, string $path): void
+    {
+        $stream = fopen('php://output', 'w');
+
+        self::assertNotFalse($stream);
+
+        try {
+            $this->filesystem->$method($path, $stream);
+            self::fail('The write did not report the stream');
+        } catch (FilesystemResourceReadException) {
+            self::assertSame('original', $this->filesystem->read('dir/a.txt'));
+            self::assertFalse($this->filesystem->exists('dir/new.txt'));
+        }
     }
 
     /**
