@@ -452,6 +452,29 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame([], $this->filesystem->listContents('', true));
     }
 
+    public function testAVisibilityChangeOnACopyLeavesTheOriginal(): void
+    {
+        $this->filesystem->write('test.txt', 'contents');
+        $this->filesystem->copy('test.txt', 'copy.txt');
+
+        $this->filesystem->setVisibilityPrivate('copy.txt');
+
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('test.txt'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('copy.txt'));
+    }
+
+    public function testACopyKeepsTheMetadataAndTheTimestamp(): void
+    {
+        $filesystem = new InMemoryFilesystem(
+            new InMemoryFile('test.txt', 'contents', new InMemoryMetadata('text/plain', 1024, Visibility::PRIVATE), 1234567890)
+        );
+
+        $filesystem->copy('test.txt', 'copy.txt');
+
+        self::assertSame($filesystem->metadata('test.txt'), $filesystem->metadata('copy.txt'));
+        self::assertSame(1234567890, $filesystem->timestamp('copy.txt'));
+    }
+
     public function testAWrittenFileReportsItsLengthInBytes(): void
     {
         $this->filesystem->write('test.txt', "caf\u{e9}");

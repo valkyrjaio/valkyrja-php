@@ -148,7 +148,9 @@ class InMemoryFilesystem implements FilesystemContract
             return false;
         }
 
-        $this->files[$newPath] = $this->files[$path];
+        $file = $this->files[$path];
+
+        $this->files[$newPath] = new InMemoryFile($newPath, $file->contents, clone $file->metadata, $file->timestamp);
 
         return true;
     }
