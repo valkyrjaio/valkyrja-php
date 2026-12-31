@@ -38,7 +38,7 @@ class Queue extends App
 
         $container = $app->getContainer();
 
-        self::bootstrapThrowableHandler($app, $container);
+        static::bootstrapThrowableHandler($app, $container);
 
         $handler = $container->getSingleton(JobHandlerContract::class);
 

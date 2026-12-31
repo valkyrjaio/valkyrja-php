@@ -48,6 +48,7 @@ use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Cli\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware as CliLogThrowableCaughtMiddleware;
 use Valkyrja\Cli\Server\Provider\CliServerComponentProvider;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\ContainerComponentProvider;
 use Valkyrja\Event\Collection\Contract\ListenerCollectionContract;
@@ -374,6 +375,29 @@ final class AppTest extends TestCase
 
         self::assertTrue($application->getContainer()->has(QueueConfigContract::class));
         self::assertSame($config, $application->getContainer()->getSingleton(QueueConfigContract::class));
+    }
+
+    /**
+     * Test loadContainerData publishes through an overridden publishContainerData.
+     */
+    public function testLoadContainerDataCallsAnOverriddenPublishContainerData(): void
+    {
+        $entry = new class extends App {
+            public static ContainerData $data;
+
+            #[Override]
+            public static function publishContainerData(ContainerContract $container): void
+            {
+                $container->setSingleton(ContainerData::class, self::$data);
+            }
+        };
+        $entry::$data = new ContainerData();
+
+        $container = new Container();
+
+        $entry::loadContainerData($container);
+
+        self::assertSame($entry::$data, $container->getSingleton(ContainerData::class));
     }
 
     /**
