@@ -15,7 +15,6 @@ namespace Valkyrja\Tests\Unit\Broadcast\Broadcaster;
 use GuzzleHttp\Exception\GuzzleException;
 use JsonException;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\MockObject\MockObject;
 use Pusher\ApiErrorException;
 use Pusher\Pusher;
 use Pusher\PusherException;
@@ -26,17 +25,11 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class PusherBroadcasterTest extends TestCase
 {
-    protected MockObject&Pusher $pusher;
-
-    protected function setUp(): void
-    {
-        $this->pusher = $this->createMock(Pusher::class);
-    }
-
     public function testInstanceOfContract(): void
     {
-        $this->pusher->expects($this->never())->method('trigger');
-        $broadcaster = new PusherBroadcaster($this->pusher);
+        $pusher = self::createStub(Pusher::class);
+
+        $broadcaster = new PusherBroadcaster($pusher);
 
         self::assertInstanceOf(BroadcasterContract::class, $broadcaster);
     }
@@ -55,12 +48,14 @@ final class PusherBroadcasterTest extends TestCase
     #[TestWith([['a', 'b'], '{"message":"Test message","data":{"0":"a","1":"b"}}'])]
     public function testSendHoldsTheMessageAndTheData(array $data, string $payload): void
     {
-        $this->pusher
+        $pusher = $this->createMock(Pusher::class);
+
+        $pusher
             ->expects($this->once())
             ->method('trigger')
             ->with('test-channel', 'test-event', $payload, [], true);
 
-        $broadcaster = new PusherBroadcaster($this->pusher);
+        $broadcaster = new PusherBroadcaster($pusher);
         $broadcaster->send(
             new Message(
                 channel: 'test-channel',
@@ -79,11 +74,13 @@ final class PusherBroadcasterTest extends TestCase
      */
     public function testSendThrowsForDataThatJsonCannotHold(): void
     {
-        $this->pusher->expects($this->never())->method('trigger');
+        $pusher = $this->createMock(Pusher::class);
+
+        $pusher->expects($this->never())->method('trigger');
 
         $this->expectException(JsonException::class);
 
-        $broadcaster = new PusherBroadcaster($this->pusher);
+        $broadcaster = new PusherBroadcaster($pusher);
         $broadcaster->send(
             new Message(
                 channel: 'test-channel',
@@ -102,13 +99,15 @@ final class PusherBroadcasterTest extends TestCase
      */
     public function testSendThrowsException(): void
     {
+        $pusher = $this->createMock(Pusher::class);
+
         $broadcastMessage = new Message(
             channel: 'test-channel',
             event: 'test-event',
             message: 'Test message'
         );
 
-        $this->pusher
+        $pusher
             ->expects($this->once())
             ->method('trigger')
             ->willThrowException(new PusherException('Failed to broadcast'));
@@ -116,7 +115,7 @@ final class PusherBroadcasterTest extends TestCase
         $this->expectException(PusherException::class);
         $this->expectExceptionMessage('Failed to broadcast');
 
-        $broadcaster = new PusherBroadcaster($this->pusher);
+        $broadcaster = new PusherBroadcaster($pusher);
         $broadcaster->send($broadcastMessage);
     }
 }
