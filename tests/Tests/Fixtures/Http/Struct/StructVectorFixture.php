@@ -24,7 +24,6 @@ use Valkyrja\Validation\Rule\Contract\RuleContract;
 use function array_map;
 use function array_values;
 use function file_get_contents;
-use function getenv;
 use function json_decode;
 use function json_encode;
 use function lcfirst;
@@ -45,7 +44,7 @@ final class StructVectorFixture
      */
     public static function fixturePath(string $name): string
     {
-        return getenv(VectorLoaderFixture::PATH_VARIABLE) . "/component/http/fixtures/struct/$name";
+        return VectorLoaderFixture::fixturePath('http', "struct/$name");
     }
 
     /**
