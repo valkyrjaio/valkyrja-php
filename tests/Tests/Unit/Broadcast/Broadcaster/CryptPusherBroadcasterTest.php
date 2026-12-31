@@ -14,7 +14,6 @@ namespace Valkyrja\Tests\Unit\Broadcast\Broadcaster;
 
 use GuzzleHttp\Exception\GuzzleException;
 use JsonException;
-use PHPUnit\Framework\MockObject\MockObject;
 use Pusher\ApiErrorException;
 use Pusher\Pusher;
 use Pusher\PusherException;
@@ -27,21 +26,12 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class CryptPusherBroadcasterTest extends TestCase
 {
-    protected MockObject&Pusher $pusher;
-
-    protected MockObject&CryptContract $crypt;
-
-    protected function setUp(): void
-    {
-        $this->pusher = $this->createMock(Pusher::class);
-        $this->crypt  = $this->createMock(CryptContract::class);
-    }
-
     public function testInstanceOfContract(): void
     {
-        $this->pusher->expects($this->never())->method('trigger');
-        $this->crypt->expects($this->never())->method('encrypt');
-        $broadcaster = new CryptPusherBroadcaster($this->pusher, $this->crypt);
+        $pusher = self::createStub(Pusher::class);
+        $crypt  = self::createStub(CryptContract::class);
+
+        $broadcaster = new CryptPusherBroadcaster($pusher, $crypt);
 
         self::assertInstanceOf(BroadcasterContract::class, $broadcaster);
     }
@@ -54,6 +44,9 @@ final class CryptPusherBroadcasterTest extends TestCase
      */
     public function testSendSuccess(): void
     {
+        $pusher = $this->createMock(Pusher::class);
+        $crypt  = $this->createMock(CryptContract::class);
+
         $channel          = 'test-channel';
         $event            = 'test-event';
         $message          = 'Test message';
@@ -62,21 +55,22 @@ final class CryptPusherBroadcasterTest extends TestCase
         $broadcastMessage = new Message(
             channel: $channel,
             event: $event,
-            message: $message
+            message: $message,
+            data: ['key' => 'value']
         );
 
-        $this->crypt
+        $crypt
             ->expects($this->once())
             ->method('encrypt')
-            ->with($message)
+            ->with('{"message":"Test message","data":{"key":"value"}}')
             ->willReturn($encryptedMessage);
 
-        $this->pusher
+        $pusher
             ->expects($this->once())
             ->method('trigger')
-            ->with($channel, $event, $encryptedMessage);
+            ->with($channel, $event, '"encrypted-message"', [], true);
 
-        $broadcaster = new CryptPusherBroadcaster($this->pusher, $this->crypt);
+        $broadcaster = new CryptPusherBroadcaster($pusher, $crypt);
         $broadcaster->send($broadcastMessage);
     }
 
@@ -89,25 +83,28 @@ final class CryptPusherBroadcasterTest extends TestCase
      */
     public function testSendThrowsExceptionOnCryptFailure(): void
     {
+        $pusher = $this->createMock(Pusher::class);
+        $crypt  = $this->createMock(CryptContract::class);
+
         $broadcastMessage = new Message(
             channel: 'test-channel',
             event: 'test-event',
             message: 'Test message'
         );
 
-        $this->crypt
+        $crypt
             ->expects($this->once())
             ->method('encrypt')
             ->willThrowException(new CryptEncryptionFailureException('Encryption failed'));
 
-        $this->pusher
+        $pusher
             ->expects($this->never())
             ->method('trigger');
 
         $this->expectException(CryptEncryptionFailureException::class);
         $this->expectExceptionMessage('Encryption failed');
 
-        $broadcaster = new CryptPusherBroadcaster($this->pusher, $this->crypt);
+        $broadcaster = new CryptPusherBroadcaster($pusher, $crypt);
         $broadcaster->send($broadcastMessage);
     }
 }

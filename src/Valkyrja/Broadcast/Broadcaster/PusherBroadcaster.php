@@ -20,7 +20,10 @@ use Pusher\Pusher;
 use Pusher\PusherException;
 use Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract;
 use Valkyrja\Broadcast\Data\Contract\MessageContract;
-use Valkyrja\Type\Array\Factory\ArrayFactory;
+
+use function json_encode;
+
+use const JSON_THROW_ON_ERROR;
 
 class PusherBroadcaster implements BroadcasterContract
 {
@@ -43,38 +46,26 @@ class PusherBroadcaster implements BroadcasterContract
         $this->pusher->trigger(
             $message->getChannel(),
             $message->getEvent(),
-            $this->getMessageText($message)
+            $this->getPayload($message),
+            already_encoded: true
         );
     }
 
     /**
-     * Get the message text.
+     * Get the JSON text to send for a message.
      *
      * @param MessageContract $message The message
      *
-     * @throws JsonException On json decode failure
-     */
-    protected function getMessageText(MessageContract $message): string
-    {
-        return $this->prepareMessage($message)
-            ->getMessage();
-    }
-
-    /**
-     * Prepare a message that has data.
+     * @throws JsonException On json encode failure
      *
-     * @param MessageContract $message The message
-     *
-     * @throws JsonException On json decode failure
+     * @return non-empty-string
      */
-    protected function prepareMessage(MessageContract $message): MessageContract
+    protected function getPayload(MessageContract $message): string
     {
-        $data = $message->getData();
-
-        if ($data !== []) {
-            $message = $message->withMessage(ArrayFactory::toString($data));
-        }
-
-        return $message;
+        return json_encode([
+            'message' => $message->getMessage(),
+            // An empty array encodes as a list, and a listener reads an object
+            'data'    => (object) $message->getData(),
+        ], JSON_THROW_ON_ERROR);
     }
 }

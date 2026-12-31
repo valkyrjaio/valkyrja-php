@@ -9,7 +9,7 @@ the default Pusher backend.
 
 ## The Broadcaster Contract
 
-`Valkyrja\Broadcast\Contract\BroadcasterContract` defines a single method:
+`Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract` defines a single method:
 
 ```php
 public function send(MessageContract $message): void;
@@ -17,18 +17,19 @@ public function send(MessageContract $message): void;
 
 ## Messages
 
-A broadcast message carries the channel name, event name, event data, and an
-optional text message. Build one with the fluent immutable API on
-`Valkyrja\Broadcast\Data\Message`:
+A broadcast message carries the channel name, event name, a text message, and
+event data. The data is optional. Construct a `Valkyrja\Broadcast\Data\Message`,
+and change a copy of it with the `with` methods:
 
 ```php
 use Valkyrja\Broadcast\Data\Message;
 
-$message = (new Message())
-    ->withChannel('orders')
-    ->withEvent('order.placed')
-    ->withData(['order_id' => 42, 'total' => '99.00'])
-    ->withMessage('A new order was placed.');
+$message = new Message(
+    channel: 'orders',
+    event: 'order.placed',
+    message: 'A new order was placed.',
+    data: ['order_id' => 42, 'total' => '99.00'],
+);
 ```
 
 `MessageContract` methods:
@@ -55,6 +56,27 @@ public function withMessage(string $message): static;
 
 The active implementation is resolved from the container as
 `BroadcasterContract`. Configure the default through `BroadcastConfigContract`.
+
+### The Pusher Payload
+
+`PusherBroadcaster` sends the text and the data of each message in one JSON object.
+`data` is an object in every payload, and it is empty when the message has no data:
+
+```json
+{ "message": "A new order was placed.", "data": { "order_id": 42, "total": "99.00" } }
+```
+
+A listener reads both parts, and it parses no text:
+
+```js
+channel.bind('order.placed', (payload) => {
+    showNotice(payload.message);
+    showOrder(payload.data.order_id);
+});
+```
+
+`CryptPusherBroadcaster` encrypts the JSON text of the same object and sends the
+encrypted text. A listener decrypts it, and then parses the JSON.
 
 ## Configuration
 
