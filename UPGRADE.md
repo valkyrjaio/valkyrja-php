@@ -272,9 +272,6 @@ This change affects every application that runs commands.
    ]);
    ```
 
-3. Generate the data classes of the CLI application again. The container data of
-   version 26 names classes that moved.
-
 #### A component provider with CLI commands implements Cli's `ComponentProviderContract`
 
 This change affects each component provider that returns a route provider from
@@ -318,7 +315,9 @@ directly.
 1. Extend `Valkyrja\Cli\Application\Entry\App` in place of
    `Valkyrja\Application\Entry\Abstract\App`. Only the CLI entry class binds
    `CliConfigContract` and Cli's `ApplicationContract`. The CLI services resolve both,
-   and throw `ContainerInvalidReferenceException` without them:
+   and throw `ContainerInvalidReferenceException` without them. The class now inherits
+   `run(CliConfigContract $config): void`, so a `run()` of its own must accept every
+   `CliConfigContract`:
 
    ```php
    // Before
@@ -386,6 +385,13 @@ new CliConfig(providers: [
     new HttpRoutingCliComponentProvider(),
 ]);
 ```
+
+#### Generate the data of the CLI application again
+
+This change affects a CLI application that runs with generated data. Do it after every
+other entry of this section. The generated data holds the services and the commands of
+the component providers that the config listed when you generated it. With old data, a
+change to that list has no effect.
 
 ### Auth
 
