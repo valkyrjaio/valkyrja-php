@@ -31,7 +31,7 @@ class Http extends App
 
         $container = $app->getContainer();
 
-        self::bootstrapThrowableHandler($app, $container);
+        static::bootstrapThrowableHandler($app, $container);
 
         $handler = $container->getSingleton(RequestHandlerContract::class);
         $request = static::getRequest();

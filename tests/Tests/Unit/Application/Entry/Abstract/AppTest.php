@@ -417,6 +417,29 @@ final class AppTest extends TestCase
     }
 
     /**
+     * Test loadContainerData publishes through an overridden publishContainerData.
+     */
+    public function testLoadContainerDataCallsAnOverriddenPublishContainerData(): void
+    {
+        $entry = new class extends App {
+            public static ContainerData $data;
+
+            #[Override]
+            public static function publishContainerData(ContainerContract $container): void
+            {
+                $container->setSingleton(ContainerData::class, self::$data);
+            }
+        };
+        $entry::$data = new ContainerData();
+
+        $container = new Container();
+
+        $entry::loadContainerData($container);
+
+        self::assertSame($entry::$data, $container->getSingleton(ContainerData::class));
+    }
+
+    /**
      * Test the default exception handler enables without error.
      */
     #[RunInSeparateProcess]

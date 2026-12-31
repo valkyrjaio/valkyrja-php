@@ -68,4 +68,39 @@ final class HttpTest extends TestCase
 
         $entry::run(new HttpConfig());
     }
+
+    public function testRunCallsAnOverriddenBootstrapThrowableHandler(): void
+    {
+        $handler = self::createStub(RequestHandlerContract::class);
+
+        $container = self::createStub(ContainerContract::class);
+        $container->method('getSingleton')->willReturn($handler);
+
+        $app = self::createStub(ApplicationContract::class);
+        $app->method('getContainer')->willReturn($container);
+
+        $entry = new class extends Http {
+            public static ApplicationContract $appMock;
+
+            /** @var array{ApplicationContract, ContainerContract}[] */
+            public static array $bootstrapped = [];
+
+            #[Override]
+            public static function start(ConfigContract $config): ApplicationContract
+            {
+                return self::$appMock;
+            }
+
+            #[Override]
+            public static function bootstrapThrowableHandler(ApplicationContract $app, ContainerContract $container): void
+            {
+                self::$bootstrapped[] = [$app, $container];
+            }
+        };
+        $entry::$appMock = $app;
+
+        $entry::run(new HttpConfig());
+
+        self::assertSame([[$app, $container]], $entry::$bootstrapped);
+    }
 }

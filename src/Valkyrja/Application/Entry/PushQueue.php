@@ -40,7 +40,7 @@ class PushQueue extends App
 
         $container = $app->getContainer();
 
-        self::bootstrapThrowableHandler($app, $container);
+        static::bootstrapThrowableHandler($app, $container);
 
         $job = static::mapRequest($request ?? static::getRequest());
 
