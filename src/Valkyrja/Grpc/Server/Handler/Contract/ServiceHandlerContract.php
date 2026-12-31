@@ -26,7 +26,7 @@ interface ServiceHandlerContract
     public function handle(ServiceCallContract $call): ServiceResponseContract;
 
     /**
-     * Run the `SendingResponse` stage over the response, and return the response that the stage produces.
+     * Run the `SendingResponse` stage over the response, and return the resulting response.
      * An adapter calls it for every call that `handle()` returns from, including a failed or canceled call.
      *
      * @param ServiceCallContract     $call     The inbound call
@@ -36,7 +36,7 @@ interface ServiceHandlerContract
 
     /**
      * Run the `ResponseSent` stage after the adapter writes the response.
-     * An adapter also calls it for a call that fails or is canceled.
+     * An adapter also calls it when the response reports a failure or a cancellation.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response that was written
