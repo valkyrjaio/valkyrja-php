@@ -242,6 +242,28 @@ final class OutputTest extends TestCase
         self::assertStringContainsString('text', (string) $quietFailureContents);
     }
 
+    public function testQuietOutputTreatsIntegerExitCodesByValue(): void
+    {
+        $message = new Message('text');
+
+        $quietSuccess = new Output(isQuiet: true, exitCode: 0)
+            ->withAddedMessage($message);
+        $quietFailure = new Output(isQuiet: true, exitCode: 3)
+            ->withAddedMessage($message);
+
+        ob_start();
+        $quietSuccessWritten  = $quietSuccess->writeMessages();
+        $quietSuccessContents = ob_get_clean();
+
+        ob_start();
+        $quietFailure->writeMessages();
+        $quietFailureContents = ob_get_clean();
+
+        self::assertSame('', $quietSuccessContents);
+        self::assertSame([$message], $quietSuccessWritten->getWrittenMessages());
+        self::assertSame('text', $quietFailureContents);
+    }
+
     public function testReAskQuestionOnInvalidAnswer(): void
     {
         $callableCalled = false;

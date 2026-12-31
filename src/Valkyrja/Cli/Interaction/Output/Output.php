@@ -288,7 +288,11 @@ class Output implements OutputContract
     #[Override]
     public function writeMessage(MessageContract $message): static
     {
-        if (! $this->isSilent && ! ($this->isQuiet && $this->exitCode === ExitCode::SUCCESS)) {
+        $exitCode = $this->exitCode instanceof ExitCode
+            ? $this->exitCode->value
+            : $this->exitCode;
+
+        if (! $this->isSilent && ! ($this->isQuiet && $exitCode === ExitCode::SUCCESS->value)) {
             $this->outputMessage($message);
         }
 
