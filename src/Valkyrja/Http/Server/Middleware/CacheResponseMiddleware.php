@@ -90,13 +90,9 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     #[Override]
     public function responseSent(ServerRequestContract $request, ResponseContract $response, ResponseSentHandlerContract $handler): void
     {
-        if ($this->shouldNotCache($request, $response)) {
-            return;
+        if (! $this->shouldNotCache($request, $response)) {
+            $this->cacheResponse($this->getCachePathForRequest($request), $response);
         }
-
-        $filePath = $this->getCachePathForRequest($request);
-
-        $this->cacheResponse($filePath, $response);
 
         $handler->responseSent($request, $response);
     }

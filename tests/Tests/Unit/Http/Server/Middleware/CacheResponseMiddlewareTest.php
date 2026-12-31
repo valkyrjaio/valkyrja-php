@@ -35,8 +35,10 @@ use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function file_get_contents;
 use function file_put_contents;
 use function is_file;
 use function md5;
@@ -564,6 +566,57 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         // The cache write failed silently — no cache file was created.
         self::assertFalse(is_file($this->getCachePathForRequest($request)));
+    }
+
+    public function testTheChainContinuesAfterAServerErrorIsNotCached(): void
+    {
+        $request = new ServerRequest(uri: new Uri(path: '/chain-after-server-error-test'));
+
+        $this->assertTheNextMiddlewareRuns($request, Response::create('Server Error', StatusCode::INTERNAL_SERVER_ERROR));
+
+        self::assertFalse(is_file($this->getCachePathForRequest($request)));
+    }
+
+    public function testTheChainContinuesWhenTheResponseIsAlreadyCached(): void
+    {
+        $request = new ServerRequest(uri: new Uri(path: '/chain-after-existing-cache-test'));
+
+        file_put_contents($this->getCachePathForRequest($request), 'existing');
+
+        $this->assertTheNextMiddlewareRuns($request, new EmptyResponse());
+
+        self::assertSame('existing', file_get_contents($this->getCachePathForRequest($request)));
+
+        @unlink($this->getCachePathForRequest($request));
+    }
+
+    public function testTheChainContinuesAfterTheResponseIsCached(): void
+    {
+        $request = new ServerRequest(uri: new Uri(path: '/chain-after-new-cache-test'));
+
+        $this->assertTheNextMiddlewareRuns($request, new EmptyResponse());
+
+        self::assertTrue(is_file($this->getCachePathForRequest($request)));
+
+        @unlink($this->getCachePathForRequest($request));
+    }
+
+    protected function assertTheNextMiddlewareRuns(ServerRequest $request, ResponseContract $response): void
+    {
+        $container = new Container();
+
+        $container->bind(CacheResponseMiddleware::class, fn () => new CacheResponseMiddleware($this->filePath));
+        $container->bind(ResponseSentMiddlewareFixture::class, static fn () => new ResponseSentMiddlewareFixture());
+
+        $responseSentHandler = new ResponseSentHandler($container);
+        $responseSentHandler->add(CacheResponseMiddleware::class);
+        $responseSentHandler->add(ResponseSentMiddlewareFixture::class);
+
+        ResponseSentMiddlewareFixture::resetCounter();
+
+        $responseSentHandler->responseSent($request, $response);
+
+        self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
     }
 
     /**

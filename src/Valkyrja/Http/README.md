@@ -1617,12 +1617,8 @@ it. In debug mode the middleware still writes the cache, but it never reads it.
 A cache hit returns before route matching, so only the `SendingResponse` and
 `ResponseSent` stages still run.
 
-Warning: the `ResponseSent` side calls the next middleware only when it stores
-a new entry. When the cache file already exists, or when the status code is
-5xx, `responseSent()` returns without calling the handler. The middleware
-listed after `CacheResponseMiddleware` in `responseSentMiddleware` never run.
-List `CacheResponseMiddleware` last in that array to keep the other middleware
-running.
+The `ResponseSent` side always calls the next middleware, including when it
+stores no entry.
 
 Warning: `NoCacheResponseMiddleware` does not keep a response out of this
 cache. `CacheResponseMiddleware` stores every response header in the cache
