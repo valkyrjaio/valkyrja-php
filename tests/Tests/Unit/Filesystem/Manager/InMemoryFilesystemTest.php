@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Data\InMemoryFile;
 use Valkyrja\Filesystem\Data\InMemoryMetadata;
@@ -21,6 +22,9 @@ use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
+use Valkyrja\Tests\Fixtures\Filesystem\FilesystemVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
@@ -37,7 +41,207 @@ use const STREAM_SOCK_STREAM;
 
 final class InMemoryFilesystemTest extends TestCase
 {
+    use VectorTrait;
+
     protected InMemoryFilesystem $filesystem;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCopyVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.copy');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDeleteVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.delete');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDeleteDirVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.delete-dir');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideExistsVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.exists');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideListContentsVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.list-contents');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMetadataVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.metadata');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMimetypeVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.mimetype');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePutVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.put');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePutStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.put-stream');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideReadVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.read');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRenameVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.rename');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityPrivateVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility-private');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityPublicVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility-public');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSizeVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.size');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideTimestampVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.timestamp');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideUpdateVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.update');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideUpdateStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.update-stream');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideVisibilityVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.visibility');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.write');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.write-stream');
+    }
+
+    /**
+     * Run the steps of a vector input on a new filesystem that holds the seed.
+     *
+     * @return list<mixed>
+     */
+    private static function runVector(mixed $input): array
+    {
+        /** @var array{seed?: list<array{path: string, fixture: string}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemory($input['seed'] ?? []), $input['steps']);
+    }
+
+    /**
+     * Run the steps of a vector input on a new filesystem that the input constructs.
+     *
+     * @return list<mixed>
+     */
+    private static function runConstructVector(mixed $input): array
+    {
+        /** @var array{files: list<array{path: string, contents: string, metadata?: array{mimetype: string, size: int, visibility: string}}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemoryFromFiles($input['files']), $input['steps']);
+    }
 
     protected function setUp(): void
     {
@@ -668,5 +872,203 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->copy('file.txt', $newPath));
         self::assertCount(3, $this->filesystem->listContents('', true));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, self::runConstructVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCopyVectors')]
+    public function testCopyVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDeleteVectors')]
+    public function testDeleteVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDeleteDirVectors')]
+    public function testDeleteDirVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideExistsVectors')]
+    public function testExistsVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideListContentsVectors')]
+    public function testListContentsVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMetadataVectors')]
+    public function testMetadataVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMimetypeVectors')]
+    public function testMimetypeVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePutVectors')]
+    public function testPutVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePutStreamVectors')]
+    public function testPutStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideReadVectors')]
+    public function testReadVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRenameVectors')]
+    public function testRenameVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityVectors')]
+    public function testSetVisibilityVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityPrivateVectors')]
+    public function testSetVisibilityPrivateVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityPublicVectors')]
+    public function testSetVisibilityPublicVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSizeVectors')]
+    public function testSizeVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideTimestampVectors')]
+    public function testTimestampVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideUpdateVectors')]
+    public function testUpdateVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideUpdateStreamVectors')]
+    public function testUpdateStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideVisibilityVectors')]
+    public function testVisibilityVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWriteVectors')]
+    public function testWriteVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWriteStreamVectors')]
+    public function testWriteStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
     }
 }
