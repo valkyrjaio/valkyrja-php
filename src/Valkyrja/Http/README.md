@@ -1334,6 +1334,11 @@ The framework always registers two built-ins at this stage:
 `LogThrowableCaughtMiddleware` logs the throwable, and
 `ViewThrowableCaughtMiddleware` renders an error view.
 
+A middleware of this stage can itself throw, for example when the error view
+does not exist. The `RequestHandler` then sends the error response that it built
+before the stage ran. It does not report the second throwable, so catch and
+report a failure inside the middleware when you need a record of it.
+
 ### SendingResponse
 
 `SendingResponseMiddlewareContract` runs after the response is final and before

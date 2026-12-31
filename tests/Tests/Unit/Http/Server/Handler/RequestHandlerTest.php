@@ -25,6 +25,7 @@ use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Server\Handler\RequestHandler;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareThrowingFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersWithCleanRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\FastCgiRequestHandlerFixture;
@@ -528,5 +529,35 @@ final class RequestHandlerTest extends TestCase
         ob_start();
         $requestHandler->run($request);
         ob_get_clean();
+    }
+
+    /**
+     * @throws MockObjectException
+     * @throws Throwable
+     */
+    public function testHandleKeepsTheErrorResponseWhenTheThrowableCaughtMiddlewareThrows(): void
+    {
+        ThrowableCaughtMiddlewareThrowingFixture::resetCounter();
+
+        $exception = new HttpResponseException(response: new Response());
+        $response  = $exception->getResponse();
+
+        $router = self::createStub(Router::class);
+        $router
+            ->method('dispatch')
+            ->willThrowException($exception);
+
+        $container = new Container();
+        $container->bindSingleton(ThrowableCaughtMiddlewareThrowingFixture::class, static fn (): ThrowableCaughtMiddlewareThrowingFixture => new ThrowableCaughtMiddlewareThrowingFixture());
+
+        $requestHandler = new RequestHandler(
+            container: $container,
+            router: $router,
+            throwableCaughtHandler: new ThrowableCaughtHandler($container, ThrowableCaughtMiddlewareThrowingFixture::class),
+        );
+
+        self::assertSame($response, $requestHandler->handle(new ServerRequest()));
+        self::assertSame($response, $container->get(ResponseContract::class));
+        self::assertSame(1, ThrowableCaughtMiddlewareThrowingFixture::getAndResetCounter());
     }
 }
