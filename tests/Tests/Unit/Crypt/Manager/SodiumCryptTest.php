@@ -12,24 +12,33 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Crypt\Manager;
 
+use Closure;
 use ErrorException;
-use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Random\RandomException;
 use SodiumException;
 use stdClass;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Crypt\Manager\SodiumCrypt;
+use Valkyrja\Crypt\Throwable\Contract\CryptThrowable;
 use Valkyrja\Crypt\Throwable\Exception\CryptDecodeFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptKeyToBytesException;
 use Valkyrja\Crypt\Throwable\Exception\CryptMissingKeyException;
+use Valkyrja\Crypt\Throwable\Exception\CryptSerializationFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTamperedMessageException;
+use Valkyrja\Tests\Fixtures\Crypt\Manager\ThrowingJsonSerializableFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_column;
+use function array_search;
+use function array_slice;
 use function bin2hex;
 use function ini_set;
+use function print_r;
 use function random_bytes;
 use function restore_error_handler;
 use function set_error_handler;
+use function str_repeat;
 
 use const SODIUM_CRYPTO_SECRETBOX_KEYBYTES;
 
@@ -39,6 +48,31 @@ final class SodiumCryptTest extends TestCase
 
     /** @var non-empty-string */
     protected string $key;
+
+    /**
+     * @return array<string, array{class-string<CryptThrowable>, string, Closure(SodiumCrypt): mixed}>
+     */
+    public static function provideFailuresWithAPlainValue(): array
+    {
+        $key       = str_repeat('ab', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+        $encrypt   = static fn (string $message): string => (new SodiumCrypt($key))->encrypt($message);
+        $missing   = CryptMissingKeyException::class;
+        $serialize = CryptSerializationFailureException::class;
+
+        return [
+            'message without a key'             => [$missing, '', static fn (SodiumCrypt $crypt): string => $crypt->encrypt('plain-secret')],
+            'array without a key'               => [$missing, '', static fn (SodiumCrypt $crypt): string => $crypt->encryptArray(['key' => 'plain-secret'])],
+            'object without a key'              => [$missing, '', static fn (SodiumCrypt $crypt): string => $crypt->encryptObject((object) ['key' => 'plain-secret'])],
+            'array with invalid UTF-8'          => [$serialize, $key, static fn (SodiumCrypt $crypt): string => $crypt->encryptArray(['key' => "plain-secret\xB1"])],
+            'object with invalid UTF-8'         => [$serialize, $key, static fn (SodiumCrypt $crypt): string => $crypt->encryptObject((object) ['key' => "plain-secret\xB1"])],
+            'array with a throwing value'       => [$serialize, $key, static fn (SodiumCrypt $crypt): string => $crypt->encryptArray(['key' => new ThrowingJsonSerializableFixture('plain-secret')])],
+            'throwing object'                   => [$serialize, $key, static fn (SodiumCrypt $crypt): string => $crypt->encryptObject(new ThrowingJsonSerializableFixture('plain-secret'))],
+            'decrypt array from text'           => [$serialize, $key, static fn (SodiumCrypt $crypt): array => $crypt->decryptArray($encrypt('plain-secret'))],
+            'decrypt object from text'          => [$serialize, $key, static fn (SodiumCrypt $crypt): object => $crypt->decryptObject($encrypt('plain-secret'))],
+            'decrypt array from a JSON string'  => [$serialize, $key, static fn (SodiumCrypt $crypt): array => $crypt->decryptArray($encrypt('"plain-secret"'))],
+            'decrypt object from a JSON string' => [$serialize, $key, static fn (SodiumCrypt $crypt): object => $crypt->decryptObject($encrypt('"plain-secret"'))],
+        ];
+    }
 
     /**
      * @throws RandomException
@@ -73,7 +107,6 @@ final class SodiumCryptTest extends TestCase
     }
 
     /**
-     * @throws JsonException
      * @throws RandomException
      * @throws SodiumException
      */
@@ -90,7 +123,6 @@ final class SodiumCryptTest extends TestCase
     }
 
     /**
-     * @throws JsonException
      * @throws RandomException
      * @throws SodiumException
      */
@@ -282,5 +314,41 @@ final class SodiumCryptTest extends TestCase
         $crypt = new SodiumCrypt('');
 
         self::assertSame('message', $crypt->decrypt($crypt->encrypt('message', $key), $key));
+    }
+
+    /**
+     * @param class-string<CryptThrowable> $expected
+     * @param Closure(SodiumCrypt): mixed  $call
+     */
+    #[DataProvider('provideFailuresWithAPlainValue')]
+    public function testThePlainValueStaysOutOfTheThrowable(string $expected, string $key, Closure $call): void
+    {
+        $ignoreArgs = ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            $call(new SodiumCrypt($key));
+
+            self::fail('The call must throw');
+        } catch (CryptThrowable $exception) {
+            $trace = $exception->getTrace();
+            // The frames past this test belong to PHPUnit
+            $frames = array_slice($trace, 0, (int) array_search(__FUNCTION__, array_column($trace, 'function'), true));
+
+            self::assertInstanceOf($expected, $exception);
+            self::assertNull($exception->getPrevious());
+            self::assertStringNotContainsString('plain-secret', $exception->getMessage());
+            self::assertNotEmpty($frames);
+            self::assertStringNotContainsString('plain-secret', print_r($frames, true));
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $ignoreArgs);
+        }
+    }
+
+    public function testTheTypeOfASerializerFailureIsNamed(): void
+    {
+        $this->expectException(CryptSerializationFailureException::class);
+        $this->expectExceptionMessage('The value threw LogicException during serialization');
+
+        new SodiumCrypt($this->key)->encryptObject(new ThrowingJsonSerializableFixture('value'));
     }
 }

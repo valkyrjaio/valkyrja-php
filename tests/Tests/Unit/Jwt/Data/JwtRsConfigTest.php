@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Jwt\Data;
 
+use ReflectionParameter;
+use SensitiveParameter;
 use Valkyrja\Jwt\Data\Contract\JwtRsConfigContract;
 use Valkyrja\Jwt\Data\JwtRsConfig;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -37,5 +39,12 @@ final class JwtRsConfigTest extends TestCase
 
         self::assertSame('test-private', $config->rsPrivateKey);
         self::assertSame('test-public', $config->rsPublicKey);
+    }
+
+    public function testASecretKeyIsASensitiveParameter(): void
+    {
+        $parameter = new ReflectionParameter([JwtRsConfig::class, '__construct'], 'rsPrivateKey');
+
+        self::assertCount(1, $parameter->getAttributes(SensitiveParameter::class));
     }
 }
