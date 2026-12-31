@@ -14,6 +14,7 @@ namespace Valkyrja\Auth\Store;
 
 use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
+use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
@@ -57,6 +58,33 @@ class NullStore implements StoreContract
      */
     #[Override]
     public function update(UserContract $user): void
+    {
+        throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void
+    {
+        throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool
+    {
+        throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool
     {
         throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
     }

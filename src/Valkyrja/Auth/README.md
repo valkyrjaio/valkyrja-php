@@ -5,7 +5,8 @@
 The Auth component handles user authentication, session management, password
 hashing, and user retrieval. It is built around three primary contracts: the
 authenticator (coordinates the login flow), the store (retrieves and persists
-users), and the password hasher. User entities, retrieval criteria, and attempt
+users), and the password hasher. A user can authenticate with a password, with a
+one-time code, or with both. User entities, retrieval criteria, and attempt
 data objects are all defined by contracts, making every piece of the system
 replaceable.
 
@@ -26,13 +27,15 @@ public function getImpersonated(): UserContract;
 public function getAuthenticatedUsers(): AuthenticatedUsersContract;
 public function setAuthenticatedUsers(AuthenticatedUsersContract $authenticatedUsers): static;
 public function authenticate(AuthenticationAttemptContract $attempt): UserContract;
+public function generateOneTimeCode(GenerateOneTimeCodeAttemptContract $attempt): string;
 public function unauthenticate(string|int $id): static;
 ```
 
 `authenticate()` takes an `AuthenticationAttemptContract`, retrieves the
-matching user from the store, verifies the password, and returns the
-authenticated user. `unauthenticate()` removes a user from the current
-authenticated set by ID.
+matching user from the store, verifies each secret that the attempt has, and
+returns the authenticated user. `generateOneTimeCode()` stores a new one-time
+code for a user and returns the raw code. See [One-Time Codes](#one-time-codes).
+`unauthenticate()` removes a user from the current authenticated set by ID.
 
 ### StoreContract
 
@@ -43,7 +46,31 @@ public function hasRetrievable(RetrievalContract $retrieval, string $user): bool
 public function retrieve(RetrievalContract $retrieval, string $user): UserContract;
 public function create(UserContract $user): void;
 public function update(UserContract $user): void;
+public function storeOneTimeCode(OneTimeCodeAttemptUserContract $user, string $hashedCode, int $expiration): void;
+public function addCodeAttempt(OneTimeCodeAttemptUserContract $user): bool;
+public function consumeOneTimeCode(OneTimeCodeAttemptUserContract $user): bool;
 ```
+
+- `storeOneTimeCode()` always writes the code, the expiration, and zero attempts.
+- `addCodeAttempt()` adds one attempt only when the store still holds the code and
+  the number of attempts that the user has. It returns `true` only for the call
+  that added the attempt.
+- `consumeOneTimeCode()` clears the code only when the store still holds the code
+  that the user has. It returns `true` only for the call that cleared the code.
+
+`OrmStore` and `InMemoryStore` extend `Valkyrja\Auth\Store\Abstract\Store`, which
+implements these three operations. A store of your own can extend it too. The
+store then implements `updateOneTimeCode()`, the conditional write, in place of
+the three operations. It still implements `hasRetrievable()`, `retrieve()`,
+`create()`, and `update()`.
+
+A store of your own must also follow these rules:
+
+- Decide the condition and the write in one step.
+- Do not change the user object that a code operation takes.
+- Do not return the stored object from `retrieve()`.
+- Write only the values that changed after the read in `update()`. A store that
+  writes more restores a consumed code.
 
 ### PasswordHasherContract
 
@@ -59,23 +86,128 @@ The default `PhpPasswordHasher` uses PHP's native `password_hash()` and
 
 ## Authentication Attempts
 
-An `AuthenticationAttemptContract` bundles a retrieval strategy with a password:
+An `AuthenticationAttemptContract` bundles a retrieval strategy with a password,
+a one-time code, or both:
 
 ```php
 public function getRetrieval(): RetrievalContract;
 public function getPassword(): string;
+public function getCode(): string;
 ```
+
+An empty string means that the caller did not fill the field.
 
 The concrete `AuthenticationAttempt` class implements this contract. Additional
 attempt types cover other flows:
 
-| Class                   | Description                                           |
-| :---------------------- | :---------------------------------------------------- |
-| `AuthenticationAttempt` | Standard login (retrieval + password)                 |
-| `ForgotPasswordAttempt` | Initiates a password reset (retrieval only)           |
-| `ResetPasswordAttempt`  | Completes a password reset (retrieval + new password) |
-| `LockAttempt`           | Locks a user account                                  |
-| `UnlockAttempt`         | Unlocks a user account                                |
+| Class                        | Description                                                   |
+| :--------------------------- | :------------------------------------------------------------ |
+| `AuthenticationAttempt`      | Standard login (retrieval + password, one-time code, or both) |
+| `GenerateOneTimeCodeAttempt` | Generates a one-time code (retrieval only)                    |
+| `ForgotPasswordAttempt`      | Initiates a password reset (retrieval only)                   |
+| `ResetPasswordAttempt`       | Completes a password reset (retrieval + new password)         |
+| `LockAttempt`                | Locks a user account                                          |
+| `UnlockAttempt`              | Unlocks a user account                                        |
+
+## One-Time Codes
+
+A one-time code authenticates a user one time. The user entity opts in through
+`OneTimeCodeAttemptUserContract`, which extends `OneTimeCodeUserContract`. Extend
+`OneTimeCodeAttemptUser`, or implement the contract with these traits:
+
+- `OneTimeCodeUserFields` and `OneTimeCodeUserMethods`
+- `OneTimeCodeAttemptUserFields` and `OneTimeCodeAttemptUserMethods`
+
+The table of the user needs three columns:
+
+| Column                     | Type                                          |
+| :------------------------- | :-------------------------------------------- |
+| `one_time_code`            | The type of the `password` column, nullable   |
+| `one_time_code_expiration` | A 64-bit integer, nullable                    |
+| `code_attempts`            | An integer that is not null, with a default 0 |
+
+Name your user class in `defaultUserEntity` of
+[`AuthConfigContract`](#authconfigcontract), because the default `User` does not
+support one-time codes.
+
+Generate a code, and send it to the user:
+
+```php
+$code = $authenticator->generateOneTimeCode(
+    new GenerateOneTimeCodeAttempt(new RetrievalByUsername($username))
+);
+```
+
+The return value is the only place the raw code exists. The store holds a hash
+of the code, from the same hasher as the password. Do not log the raw code, and
+do not store it. A new code replaces the previous one.
+
+Warning: `generateOneTimeCode()` throws for a user that does not exist. Catch the
+exception, and give the same answer for a known name and an unknown name. Queue
+the step, because it takes longer for a known name.
+
+Pass the code in the attempt:
+
+```php
+$user = $authenticator->authenticate(
+    new AuthenticationAttempt(new RetrievalByUsername($username), code: $code)
+);
+```
+
+| The attempt fills | `authenticate()` requires                               |
+| :---------------- | :------------------------------------------------------ |
+| The password only | The password matches                                    |
+| The code only     | The code matches                                        |
+| Both              | Both match; a wrong password leaves the code in place   |
+| Neither           | Nothing; it throws `AuthMissingPasswordOrCodeException` |
+
+A wrong code, an expired code, a consumed code, a missing code, and a code with
+no attempts left each throw `AuthInvalidAuthenticationException` with the same
+message. An attempt that
+fills the code also fails for a user that does not implement
+`OneTimeCodeAttemptUserContract`.
+
+A successful login that uses the code clears the stored code before it records
+the user, so the code does not work again. A login with only a password keeps
+the code. When two requests use one code at the same time, at most one of them
+authenticates. A transaction that rolls back after the login also restores the
+code, so commit before the application acts on the login.
+
+The comparison is exact, and a code holds uppercase letters and digits. Change
+the input to uppercase before you build the attempt when the form accepts
+lowercase.
+
+### Limit the Attempts
+
+One code allows three attempts. After the third wrong code, the stored code no
+longer authenticates, and the user needs a new one. The limit does not lock the
+account, and it does not stop a login with a password. An attempt with a wrong
+password does not count, because the component does not check its code.
+
+Override `getCodeAttemptsLimit()` to change the limit. Return `0` for no
+limit. A number below `0` allows no attempt:
+
+```php
+class AppUser extends OneTimeCodeAttemptUser
+{
+    public static function getCodeAttemptsLimit(): int
+    {
+        return 5;
+    }
+}
+```
+
+A user that implements only `OneTimeCodeUserContract` has no limit to read, so
+`generateOneTimeCode()` throws `AuthUnsupportedOneTimeCodeUserException` for it.
+
+Warning: do not call `authenticate()` in a transaction that rolls back when the
+login fails. The rollback removes the attempt, and the limit then stops nothing.
+
+Warning: the limit counts the attempts on one code. Limit how often a user can
+request a code before you make the code shorter.
+
+Warning: a caller that knows a username can use up the attempts on each new code.
+Limit the login requests of each caller in the application.
 
 ## User Retrieval
 
@@ -133,30 +265,33 @@ public function getPasswordValue(): string;
 
 Valkyrja ships several base user entity classes that can be extended:
 
-| Class            | Adds                                                                       |
-| :--------------- | :------------------------------------------------------------------------- |
-| `User`           | Base user with username, password, and reset token fields                  |
-| `MailableUser`   | Adds `getEmailField()` via `MailableUserContract`                          |
-| `VerifiableUser` | Adds `getIsVerifiedField()` via `VerifiableUserContract`                   |
-| `LockableUser`   | Adds lockout fields and `getMaxLoginAttempts()` via `LockableUserContract` |
+| Class                    | Adds                                                                                            |
+| :----------------------- | :---------------------------------------------------------------------------------------------- |
+| `User`                   | Base user with username, password, and reset token fields                                       |
+| `MailableUser`           | Adds `getEmailField()` via `MailableUserContract`                                               |
+| `VerifiableUser`         | Adds `getIsVerifiedField()` via `VerifiableUserContract`                                        |
+| `LockableUser`           | Adds lockout fields and `getMaxLoginAttempts()` via `LockableUserContract`                      |
+| `OneTimeCodeAttemptUser` | Adds the one-time code fields and `getCodeAttemptsLimit()` via `OneTimeCodeAttemptUserContract` |
 
 ### Optional User Contracts
 
 Additional user capability contracts can be composed as needed:
 
-| Contract                          | Adds                                                                     |
-| :-------------------------------- | :----------------------------------------------------------------------- |
-| `MailableUserContract`            | `getEmailField()`                                                        |
-| `VerifiableUserContract`          | `getIsVerifiedField()` (extends `MailableUserContract`)                  |
-| `LockableUserContract`            | `getMaxLoginAttempts()`, `getLoginAttemptsField()`, `getIsLockedField()` |
-| `PermissibleUserContract`         | `isAllowed(string $permission)`, `isDenied(string $permission)`          |
-| `TwoFactorUserContract`           | `getTwoFactorCodeField()`, `getDateTwoFactorCodeGeneratedField()`        |
-| `PinUserContract`                 | PIN-based authentication fields                                          |
-| `AntiPhishCodeUserContract`       | Anti-phishing code fields                                                |
-| `DeviceAuthenticatedUserContract` | Device authentication fields                                             |
-| `LastOnlineUserContract`          | Last-online timestamp field                                              |
-| `UserRecoveryCodeContract`        | Recovery code fields                                                     |
-| `UserDeviceContract`              | Per-device authentication fields                                         |
+| Contract                          | Adds                                                                                                                   |
+| :-------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| `MailableUserContract`            | `getEmailField()`                                                                                                      |
+| `VerifiableUserContract`          | `getIsVerifiedField()` (extends `MailableUserContract`)                                                                |
+| `LockableUserContract`            | `getMaxLoginAttempts()`, `getLoginAttemptsField()`, `getIsLockedField()`                                               |
+| `OneTimeCodeAttemptUserContract`  | `getCodeAttemptsLimit()`, `getCodeAttemptsField()`, `getCodeAttemptsValue()` (extends `OneTimeCodeUserContract`)       |
+| `OneTimeCodeUserContract`         | `getOneTimeCodeField()`, `getOneTimeCodeExpirationField()`, `getOneTimeCodeValue()`, `getOneTimeCodeExpirationValue()` |
+| `PermissibleUserContract`         | `isAllowed(string $permission)`, `isDenied(string $permission)`                                                        |
+| `TwoFactorUserContract`           | `getTwoFactorCodeField()`, `getDateTwoFactorCodeGeneratedField()`                                                      |
+| `PinUserContract`                 | PIN-based authentication fields                                                                                        |
+| `AntiPhishCodeUserContract`       | Anti-phishing code fields                                                                                              |
+| `DeviceAuthenticatedUserContract` | Device authentication fields                                                                                           |
+| `LastOnlineUserContract`          | Last-online timestamp field                                                                                            |
+| `UserRecoveryCodeContract`        | Recovery code fields                                                                                                   |
+| `UserDeviceContract`              | Per-device authentication fields                                                                                       |
 
 ## Implementations
 
@@ -187,8 +322,8 @@ password-confirmation flows.
 
 ## Configuration
 
-The component reads two config contracts. Your application config class
-implements only the contracts for the adapters that it uses. Each adapter
+The component reads three config contracts. Your application config class
+implements only the contracts for the settings that it changes. Each adapter
 contract prefixes its properties with the adapter name, so one class can
 implement several of them at once.
 
@@ -207,18 +342,26 @@ implement several of them at once.
 | `sessionItemId`         | `'auth.users'`                | Session key for the authenticated users collection |
 | `sessionAllowedClasses` | `[AuthenticatedUsers::class]` | Allowed classes during session deserialization     |
 
+### `AuthOneTimeCodeConfigContract`
+
+| Property                   | Default | Description                                     |
+| :------------------------- | :------ | :---------------------------------------------- |
+| `oneTimeCodeLength`        | `8`     | Number of characters in a one-time code         |
+| `oneTimeCodeSecondsToLive` | `600`   | Number of seconds until a one-time code expires |
+
 ## Service Registration
 
 The Auth service provider registers the following singletons:
 
-| Contract / Class            | Description                                            |
-| :-------------------------- | :----------------------------------------------------- |
-| `AuthConfigContract`        | Component config                                       |
-| `AuthSessionConfigContract` | Session authenticator config                           |
-| `AuthenticatorContract`     | Active authenticator (default: `SessionAuthenticator`) |
-| `SessionAuthenticator`      | Session-backed authenticator                           |
-| `StoreContract`             | Active store (default: `OrmStore`)                     |
-| `OrmStore`                  | ORM-backed user store                                  |
-| `InMemoryStore`             | In-memory user store                                   |
-| `NullStore`                 | No-op user store                                       |
-| `PasswordHasherContract`    | Password hasher (default: `PhpPasswordHasher`)         |
+| Contract / Class                | Description                                            |
+| :------------------------------ | :----------------------------------------------------- |
+| `AuthConfigContract`            | Component config                                       |
+| `AuthSessionConfigContract`     | Session authenticator config                           |
+| `AuthOneTimeCodeConfigContract` | One-time code config                                   |
+| `AuthenticatorContract`         | Active authenticator (default: `SessionAuthenticator`) |
+| `SessionAuthenticator`          | Session-backed authenticator                           |
+| `StoreContract`                 | Active store (default: `OrmStore`)                     |
+| `OrmStore`                      | ORM-backed user store                                  |
+| `InMemoryStore`                 | In-memory user store                                   |
+| `NullStore`                     | No-op user store                                       |
+| `PasswordHasherContract`        | Password hasher (default: `PhpPasswordHasher`)         |

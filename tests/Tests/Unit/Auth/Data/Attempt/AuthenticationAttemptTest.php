@@ -39,4 +39,21 @@ final class AuthenticationAttemptTest extends TestCase
 
         self::assertSame(self::PASSWORD, $attempt->getPassword());
     }
+
+    public function testGetCode(): void
+    {
+        $retrieval = new RetrievalByUsername(self::USERNAME);
+        $attempt   = new AuthenticationAttempt($retrieval, code: 'ABCD1234');
+
+        self::assertSame('ABCD1234', $attempt->getCode());
+        self::assertSame('', $attempt->getPassword());
+    }
+
+    public function testGetCodeIsEmptyWhenTheAttemptHasNoCode(): void
+    {
+        $retrieval = new RetrievalByUsername(self::USERNAME);
+        $attempt   = new AuthenticationAttempt($retrieval, self::PASSWORD);
+
+        self::assertSame('', $attempt->getCode());
+    }
 }

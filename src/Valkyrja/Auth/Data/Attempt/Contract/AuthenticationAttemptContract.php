@@ -22,7 +22,12 @@ interface AuthenticationAttemptContract
     public function getRetrieval(): RetrievalContract;
 
     /**
-     * Get the password.
+     * Get the password, or an empty string when the attempt has no password.
      */
     public function getPassword(): string;
+
+    /**
+     * Get the one-time code, or an empty string when the attempt has no one-time code.
+     */
+    public function getCode(): string;
 }

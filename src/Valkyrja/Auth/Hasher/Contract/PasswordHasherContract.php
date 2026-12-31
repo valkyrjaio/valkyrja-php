@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Auth\Hasher\Contract;
 
+use SensitiveParameter;
+
 interface PasswordHasherContract
 {
     /**
@@ -21,7 +23,7 @@ interface PasswordHasherContract
      *
      * @return non-empty-string
      */
-    public function hashPassword(string $password): string;
+    public function hashPassword(#[SensitiveParameter] string $password): string;
 
     /**
      * Compare an plain text password with a given hashed password.
@@ -29,5 +31,5 @@ interface PasswordHasherContract
      * @param string $password       The plain text password
      * @param string $hashedPassword The hashed password
      */
-    public function confirmPassword(string $password, string $hashedPassword): bool;
+    public function confirmPassword(#[SensitiveParameter] string $password, string $hashedPassword): bool;
 }

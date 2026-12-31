@@ -15,7 +15,9 @@ namespace Valkyrja\Auth\Authenticator;
 use Valkyrja\Auth\Authenticator\Abstract\Authenticator;
 use Valkyrja\Auth\Constant\SessionItemId;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
+use Valkyrja\Auth\Data\AuthOneTimeCodeConfig;
 use Valkyrja\Auth\Data\Contract\AuthenticatedUsersContract;
+use Valkyrja\Auth\Data\Contract\AuthOneTimeCodeConfigContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
@@ -46,13 +48,15 @@ class SessionAuthenticator extends Authenticator
         AuthenticatedUsersContract|null $authenticatedUsers = null,
         protected string $sessionItemId = SessionItemId::AUTHENTICATED_USERS,
         protected array $allowedClasses = [AuthenticatedUsers::class],
+        AuthOneTimeCodeConfigContract $oneTimeCodeConfig = new AuthOneTimeCodeConfig(),
     ) {
         parent::__construct(
             store: $store,
             hasher: $hasher,
             entity: $entity,
             authenticatedUsers: $authenticatedUsers
-                ?? $this->getAuthenticatedUsersFromSession()
+                ?? $this->getAuthenticatedUsersFromSession(),
+            oneTimeCodeConfig: $oneTimeCodeConfig,
         );
     }
 

@@ -14,17 +14,17 @@ namespace Valkyrja\Auth\Store;
 
 use Override;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
-use Valkyrja\Auth\Data\Retrieval\RetrievalById;
+use Valkyrja\Auth\Entity\Contract\OneTimeCodeAttemptUserContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
-use Valkyrja\Auth\Store\Contract\StoreContract;
+use Valkyrja\Auth\Store\Abstract\Store;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
 
 /**
  * @template U of UserContract
  *
- * @implements StoreContract<U>
+ * @extends Store<U>
  */
-class InMemoryStore implements StoreContract
+class InMemoryStore extends Store
 {
     /**
      * InMemoryStore construct.
@@ -55,8 +55,10 @@ class InMemoryStore implements StoreContract
     {
         $retrievalFields = $retrieval->getRetrievalFields($user);
 
-        return $this->getUserViaRetrievalFields($retrievalFields)
-            ?? throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
+        $storedUser = $this->getStoredUser($retrievalFields);
+
+        // A new entity, because a clone reports each value that the store wrote before as a change of its own
+        return $storedUser::fromArray($storedUser->asStorableArray());
     }
 
     /**
@@ -74,9 +76,29 @@ class InMemoryStore implements StoreContract
     #[Override]
     public function update(UserContract $user): void
     {
-        $existingUser = $this->retrieve(new RetrievalById($user->getIdValue()), $user::class);
+        $existingUser = $this->getStoredUser([$user::getIdField() => $user->getIdValue()]);
 
         $existingUser->updateProperties($user->asStorableChangedArray());
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function updateOneTimeCode(
+        OneTimeCodeAttemptUserContract $user,
+        array $expected,
+        array $properties
+    ): bool {
+        $existingUser = $this->getUserViaRetrievalFields([$user::getIdField() => $user->getIdValue(), ...$expected]);
+
+        if ($existingUser === null) {
+            return false;
+        }
+
+        $existingUser->updateProperties($properties);
+
+        return true;
     }
 
     /**
@@ -101,6 +123,19 @@ class InMemoryStore implements StoreContract
         }
 
         return $match ?? false;
+    }
+
+    /**
+     * Get the stored user via retrieval fields.
+     *
+     * @param array<non-empty-string, int|non-empty-string|bool|null> $retrievalFields
+     *
+     * @return U
+     */
+    protected function getStoredUser(array $retrievalFields): UserContract
+    {
+        return $this->getUserViaRetrievalFields($retrievalFields)
+            ?? throw new AuthInvalidRetrievableUserException('A user could not be retrieved with the given criteria');
     }
 
     /**

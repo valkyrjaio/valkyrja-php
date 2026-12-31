@@ -17,8 +17,10 @@ use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Auth\Authenticator\Contract\AuthenticatorContract;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
 use Valkyrja\Auth\Data\AuthConfig;
+use Valkyrja\Auth\Data\AuthOneTimeCodeConfig;
 use Valkyrja\Auth\Data\AuthSessionConfig;
 use Valkyrja\Auth\Data\Contract\AuthConfigContract;
+use Valkyrja\Auth\Data\Contract\AuthOneTimeCodeConfigContract;
 use Valkyrja\Auth\Data\Contract\AuthSessionConfigContract;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Hasher\PhpPasswordHasher;
@@ -72,6 +74,25 @@ class AuthServiceProvider implements ServiceProviderContract
     }
 
     /**
+     * Publish the one-time code config service.
+     */
+    public static function publishOneTimeCodeConfig(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(ConfigContract::class);
+
+        if ($config instanceof AuthOneTimeCodeConfigContract) {
+            $container->setSingleton(AuthOneTimeCodeConfigContract::class, $config);
+
+            return;
+        }
+
+        $container->setSingleton(
+            AuthOneTimeCodeConfigContract::class,
+            new AuthOneTimeCodeConfig()
+        );
+    }
+
+    /**
      * Publish the authenticator service.
      */
     public static function publishAuthenticator(ContainerContract $container): void
@@ -100,7 +121,8 @@ class AuthServiceProvider implements ServiceProviderContract
                 hasher: $container->getSingleton(PasswordHasherContract::class),
                 entity: $config->defaultUserEntity,
                 sessionItemId: $sessionConfig->sessionItemId,
-                allowedClasses: $sessionConfig->sessionAllowedClasses
+                allowedClasses: $sessionConfig->sessionAllowedClasses,
+                oneTimeCodeConfig: $container->getSingleton(AuthOneTimeCodeConfigContract::class),
             ),
         );
     }
@@ -171,15 +193,16 @@ class AuthServiceProvider implements ServiceProviderContract
     public function publishers(): array
     {
         return [
-            AuthConfigContract::class        => [self::class, 'publishConfig'],
-            AuthSessionConfigContract::class => [self::class, 'publishSessionConfig'],
-            AuthenticatorContract::class     => [self::class, 'publishAuthenticator'],
-            SessionAuthenticator::class      => [self::class, 'publishSessionAuthenticator'],
-            StoreContract::class             => [self::class, 'publishStore'],
-            OrmStore::class                  => [self::class, 'publishOrmStore'],
-            InMemoryStore::class             => [self::class, 'publishInMemoryStore'],
-            NullStore::class                 => [self::class, 'publishNullStore'],
-            PasswordHasherContract::class    => [self::class, 'publishPasswordHasher'],
+            AuthConfigContract::class            => [self::class, 'publishConfig'],
+            AuthSessionConfigContract::class     => [self::class, 'publishSessionConfig'],
+            AuthOneTimeCodeConfigContract::class => [self::class, 'publishOneTimeCodeConfig'],
+            AuthenticatorContract::class         => [self::class, 'publishAuthenticator'],
+            SessionAuthenticator::class          => [self::class, 'publishSessionAuthenticator'],
+            StoreContract::class                 => [self::class, 'publishStore'],
+            OrmStore::class                      => [self::class, 'publishOrmStore'],
+            InMemoryStore::class                 => [self::class, 'publishInMemoryStore'],
+            NullStore::class                     => [self::class, 'publishNullStore'],
+            PasswordHasherContract::class        => [self::class, 'publishPasswordHasher'],
         ];
     }
 }

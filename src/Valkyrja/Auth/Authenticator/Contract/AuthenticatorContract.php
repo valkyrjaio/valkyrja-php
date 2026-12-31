@@ -13,8 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Authenticator\Contract;
 
 use Valkyrja\Auth\Data\Attempt\Contract\AuthenticationAttemptContract;
+use Valkyrja\Auth\Data\Attempt\Contract\GenerateOneTimeCodeAttemptContract;
 use Valkyrja\Auth\Data\Contract\AuthenticatedUsersContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
+use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
+use Valkyrja\Auth\Throwable\Exception\AuthMissingPasswordOrCodeException;
+use Valkyrja\Auth\Throwable\Exception\AuthUnsupportedOneTimeCodeUserException;
 
 /**
  * @template U of UserContract
@@ -51,9 +55,25 @@ interface AuthenticatorContract
     /**
      * Process an authentication attempt.
      *
+     * Every secret that the attempt has must match. A one-time code that authenticates a user is consumed.
+     *
      * @param AuthenticationAttemptContract $attempt The authentication attempt
+     *
+     * @throws AuthMissingPasswordOrCodeException When the attempt has no password and no one-time code
+     * @throws AuthInvalidAuthenticationException When the attempt does not authenticate a user
      */
     public function authenticate(AuthenticationAttemptContract $attempt): UserContract;
+
+    /**
+     * Generate a one-time code for a user, and replace the user's previous one-time code.
+     *
+     * @param GenerateOneTimeCodeAttemptContract $attempt The generate one-time code attempt
+     *
+     * @throws AuthUnsupportedOneTimeCodeUserException When the user does not support one-time codes
+     *
+     * @return non-empty-string The raw one-time code, which cannot be read again
+     */
+    public function generateOneTimeCode(GenerateOneTimeCodeAttemptContract $attempt): string;
 
     /**
      * Unauthenticate a user by their id.

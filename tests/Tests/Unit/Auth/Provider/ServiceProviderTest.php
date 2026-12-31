@@ -17,8 +17,10 @@ use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Auth\Authenticator\Contract\AuthenticatorContract;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
 use Valkyrja\Auth\Data\AuthConfig;
+use Valkyrja\Auth\Data\AuthOneTimeCodeConfig;
 use Valkyrja\Auth\Data\AuthSessionConfig;
 use Valkyrja\Auth\Data\Contract\AuthConfigContract;
+use Valkyrja\Auth\Data\Contract\AuthOneTimeCodeConfigContract;
 use Valkyrja\Auth\Data\Contract\AuthSessionConfigContract;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Hasher\PhpPasswordHasher;
@@ -44,6 +46,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     {
         self::assertArrayHasKey(AuthConfigContract::class, new AuthServiceProvider()->publishers());
         self::assertArrayHasKey(AuthSessionConfigContract::class, new AuthServiceProvider()->publishers());
+        self::assertArrayHasKey(AuthOneTimeCodeConfigContract::class, new AuthServiceProvider()->publishers());
         self::assertArrayHasKey(AuthenticatorContract::class, new AuthServiceProvider()->publishers());
         self::assertArrayHasKey(SessionAuthenticator::class, new AuthServiceProvider()->publishers());
         self::assertArrayHasKey(StoreContract::class, new AuthServiceProvider()->publishers());
@@ -125,6 +128,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->container->setSingleton(SessionContract::class, $session);
         $this->container->setSingleton(StoreContract::class, self::createStub(StoreContract::class));
         $this->container->setSingleton(PasswordHasherContract::class, self::createStub(PasswordHasherContract::class));
+        $this->container->setSingleton(AuthOneTimeCodeConfigContract::class, new AuthOneTimeCodeConfig());
 
         $callback = new AuthServiceProvider()->publishers()[SessionAuthenticator::class];
         $callback($this->container);
@@ -195,5 +199,24 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(PhpPasswordHasher::class, $this->container->getSingleton(PasswordHasherContract::class));
+    }
+
+    public function testPublishOneTimeCodeConfig(): void
+    {
+        $callback = new AuthServiceProvider()->publishers()[AuthOneTimeCodeConfigContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(AuthOneTimeCodeConfig::class, $this->container->getSingleton(AuthOneTimeCodeConfigContract::class));
+    }
+
+    public function testPublishOneTimeCodeConfigWithApplicationConfig(): void
+    {
+        $this->container->setSingleton(ConfigContract::class, $appConfig = new AuthConfigFixture());
+
+        $callback = new AuthServiceProvider()->publishers()[AuthOneTimeCodeConfigContract::class];
+        $callback($this->container);
+
+        self::assertSame($appConfig, $config = $this->container->getSingleton(AuthOneTimeCodeConfigContract::class));
+        self::assertSame(10, $config->oneTimeCodeLength);
     }
 }

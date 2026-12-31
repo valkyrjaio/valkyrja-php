@@ -12,9 +12,12 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Auth\Store;
 
+use Valkyrja\Auth\Constant\UserField;
+use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByIdAndUsername;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
 use Valkyrja\Auth\Entity\Contract\UserContract;
+use Valkyrja\Auth\Entity\OneTimeCodeAttemptUser;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Store\InMemoryStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
@@ -195,6 +198,148 @@ final class InMemoryStoreTest extends TestCase
         self::assertFalse($this->store->hasRetrievable($retrieval, User::class));
     }
 
+    public function testRetrieveReturnsACopy(): void
+    {
+        $store = new InMemoryStore([$this->oneTimeCodeUser('stored')]);
+
+        $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)
+            ->updateProperties([UserField::ONE_TIME_CODE => 'changed']);
+
+        self::assertSame(
+            'stored',
+            $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)->getOneTimeCodeValue()
+        );
+    }
+
+    public function testAnUpdateOfAnEarlierReadDoesNotRestoreAConsumedCode(): void
+    {
+        $retrieval = new RetrievalById('test');
+        $store     = new InMemoryStore([$this->oneTimeCodeUser(null)]);
+        $store->storeOneTimeCode($this->oneTimeCodeUser(null), 'stored', 2000);
+
+        $earlier = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertTrue($store->consumeOneTimeCode($store->retrieve($retrieval, OneTimeCodeAttemptUser::class)));
+
+        $earlier->updateProperties([UserField::RESET_TOKEN => 'token']);
+        $store->update($earlier);
+
+        $stored = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertSame('', $stored->getOneTimeCodeValue());
+        self::assertSame('token', $stored->asStorableArray()[UserField::RESET_TOKEN]);
+    }
+
+    public function testAnUpdateStoresAValueThatChangesBack(): void
+    {
+        $retrieval = new RetrievalById('test');
+        $store     = new InMemoryStore([$this->oneTimeCodeUser(null)]);
+
+        foreach (['token', null] as $token) {
+            $user = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+            $user->updateProperties([UserField::RESET_TOKEN => $token]);
+            $store->update($user);
+        }
+
+        self::assertNull(
+            $store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->asStorableArray()[UserField::RESET_TOKEN]
+        );
+    }
+
+    public function testStoreOneTimeCodeWritesEveryValue(): void
+    {
+        $user  = $this->oneTimeCodeUser(null);
+        $store = new InMemoryStore([$this->oneTimeCodeUser('previous')]);
+
+        $store->storeOneTimeCode($user, 'stored', 2000);
+
+        $stored = $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class);
+
+        self::assertSame('stored', $stored->getOneTimeCodeValue());
+        self::assertSame(2000, $stored->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $stored->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
+    }
+
+    public function testStoreOneTimeCodeThrowsForAUserThatIsNotStored(): void
+    {
+        $this->expectException(AuthInvalidRetrievableUserException::class);
+        $this->expectExceptionMessage('A user could not be retrieved with the given criteria');
+
+        $this->store->storeOneTimeCode($this->oneTimeCodeUser(null), 'stored', 2000);
+    }
+
+    public function testAddCodeAttemptSucceedsForOneOfTwoReaders(): void
+    {
+        $first  = $this->oneTimeCodeUser('stored');
+        $second = $this->oneTimeCodeUser('stored');
+        $store  = new InMemoryStore([$this->oneTimeCodeUser('stored')]);
+
+        self::assertTrue($store->addCodeAttempt($first));
+        self::assertFalse($store->addCodeAttempt($second));
+
+        self::assertSame([], $first->asStorableChangedArray());
+        self::assertSame(
+            2,
+            $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)->getCodeAttemptsValue()
+        );
+    }
+
+    public function testAddCodeAttemptDoesNotCountOnANewerCode(): void
+    {
+        $store = new InMemoryStore([$this->oneTimeCodeUser('newer')]);
+
+        self::assertFalse($store->addCodeAttempt($this->oneTimeCodeUser('stored')));
+    }
+
+    public function testConsumeOneTimeCodeClearsTheStoredCode(): void
+    {
+        $user  = $this->oneTimeCodeUser('stored');
+        $store = new InMemoryStore([clone $user]);
+
+        self::assertTrue($store->consumeOneTimeCode($user));
+
+        $stored = $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class);
+
+        self::assertSame('', $stored->getOneTimeCodeValue());
+        self::assertSame(0, $stored->getOneTimeCodeExpirationValue());
+        self::assertSame(0, $stored->getCodeAttemptsValue());
+        self::assertSame([], $user->asStorableChangedArray());
+    }
+
+    public function testConsumeOneTimeCodeSucceedsForOneOfTwoReaders(): void
+    {
+        $first  = $this->oneTimeCodeUser('stored');
+        $second = $this->oneTimeCodeUser('stored');
+        $store  = new InMemoryStore([$this->oneTimeCodeUser('stored')]);
+
+        self::assertTrue($store->consumeOneTimeCode($first));
+        self::assertFalse($store->consumeOneTimeCode($second));
+    }
+
+    public function testConsumeOneTimeCodeKeepsANewerCode(): void
+    {
+        $store = new InMemoryStore([$this->oneTimeCodeUser('newer')]);
+
+        self::assertFalse($store->consumeOneTimeCode($this->oneTimeCodeUser('stored')));
+        self::assertSame(
+            'newer',
+            $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class)->getOneTimeCodeValue()
+        );
+    }
+
+    public function testConsumeOneTimeCodeFailsForAUserThatIsNotStored(): void
+    {
+        self::assertFalse($this->store->consumeOneTimeCode($this->oneTimeCodeUser('stored')));
+    }
+
+    public function testConsumeOneTimeCodeFailsWithNoStoredCode(): void
+    {
+        $store = new InMemoryStore([$this->oneTimeCodeUser(null)]);
+
+        self::assertFalse($store->consumeOneTimeCode($this->oneTimeCodeUser(null)));
+    }
+
     /**
      * Retrieve an existing user.
      */
@@ -217,5 +362,19 @@ final class InMemoryStoreTest extends TestCase
     protected function getAuthenticationRetrieval(): RetrievalByUsername
     {
         return new RetrievalByUsername(self::USERNAME);
+    }
+
+    /**
+     * @param non-empty-string|null $code The stored one-time code
+     */
+    protected function oneTimeCodeUser(string|null $code): OneTimeCodeAttemptUser
+    {
+        return OneTimeCodeAttemptUser::fromArray([
+            'id'                                => 'test',
+            UserField::USERNAME                 => self::USERNAME,
+            UserField::ONE_TIME_CODE            => $code,
+            UserField::ONE_TIME_CODE_EXPIRATION => $code === null ? null : 1000,
+            UserField::CODE_ATTEMPTS            => 1,
+        ]);
     }
 }

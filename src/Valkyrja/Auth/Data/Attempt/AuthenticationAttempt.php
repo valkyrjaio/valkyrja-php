@@ -13,14 +13,23 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Data\Attempt;
 
 use Override;
+use SensitiveParameter;
 use Valkyrja\Auth\Data\Attempt\Contract\AuthenticationAttemptContract;
 use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
 
 class AuthenticationAttempt implements AuthenticationAttemptContract
 {
+    /**
+     * @param RetrievalContract $retrieval The retrieval
+     * @param string            $password  [optional] The password, or an empty string for no password
+     * @param string            $code      [optional] The one-time code, or an empty string for no one-time code
+     */
     public function __construct(
         protected RetrievalContract $retrieval,
-        protected string $password,
+        #[SensitiveParameter]
+        protected string $password = '',
+        #[SensitiveParameter]
+        protected string $code = '',
     ) {
     }
 
@@ -40,5 +49,14 @@ class AuthenticationAttempt implements AuthenticationAttemptContract
     public function getPassword(): string
     {
         return $this->password;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getCode(): string
+    {
+        return $this->code;
     }
 }
