@@ -532,7 +532,7 @@ $select = $orm->createQueryBuilder()
 // SELECT p.title FROM posts p
 ```
 
-Warning: never qualify the name of a `Value`. The name is also the bind parameter, and a bind parameter cannot hold a dot, so the database rejects `p.status = :p.status`.
+Warning: do not qualify the name of a `Value` that holds a scalar or an array. The name is also the bind parameter, and a bind parameter cannot hold a dot, so `p.status = :p.status` fails. A `Value` that holds a query builder binds no parameter of its own, so its name can be qualified.
 
 ### Select
 
