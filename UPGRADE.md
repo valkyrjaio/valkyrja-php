@@ -671,8 +671,6 @@ $filesystem->copy('report.txt', 'archive/report.txt');
 Warning: `false` is the only sign that nothing moved. On the local filesystem, a call
 that ignores the result now continues with no error.
 
-`rename()` and `copy()` send S3 one more request, which lists the bucket.
-
 #### `S3FlysystemFilesystem` renames a directory
 
 `rename()` of a directory threw a Flysystem exception on S3. It now moves every object
