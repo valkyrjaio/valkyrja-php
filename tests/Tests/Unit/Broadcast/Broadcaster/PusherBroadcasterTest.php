@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Broadcast\Broadcaster;
 
 use GuzzleHttp\Exception\GuzzleException;
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Pusher\ApiErrorException;
 use Pusher\Pusher;
@@ -21,10 +22,24 @@ use Pusher\PusherException;
 use Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract;
 use Valkyrja\Broadcast\Broadcaster\PusherBroadcaster;
 use Valkyrja\Broadcast\Data\Message;
+use Valkyrja\Tests\Fixtures\Broadcast\Broadcaster\PusherVectorFixture;
+use Valkyrja\Tests\Fixtures\Broadcast\BroadcastVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class PusherBroadcasterTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendVectors(): array
+    {
+        return VectorLoaderFixture::provide('broadcast.broadcaster.pusher-broadcaster.send');
+    }
+
     public function testInstanceOfContract(): void
     {
         $pusher = self::createStub(Pusher::class);
@@ -117,5 +132,22 @@ final class PusherBroadcasterTest extends TestCase
 
         $broadcaster = new PusherBroadcaster($pusher);
         $broadcaster->send($broadcastMessage);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendVectors')]
+    public function testSendVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{client: 'failing'|'recording', message: array{channel: non-empty-string, event: non-empty-string, message: non-empty-string, data: array<array-key, mixed>}} $input */
+            $pusher  = new PusherVectorFixture($input['client']);
+            $message = BroadcastVectorFixture::message($input['message']);
+
+            new PusherBroadcaster($pusher)->send($message);
+
+            return $pusher->project($message);
+        });
     }
 }
