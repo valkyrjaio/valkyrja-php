@@ -380,6 +380,17 @@ final class S3FlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    public function testAVisibilityChangeOfTheRootKeepsTheObjectOfThePrefix(): void
+    {
+        $this->put('prefix/');
+
+        self::assertFalse($this->filesystem('prefix')->setVisibilityPublic(''));
+        self::assertSame([], $this->changes());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAPathThatLeavesTheRootThrows(): void
     {
         $this->expectException(PathTraversalDetected::class);

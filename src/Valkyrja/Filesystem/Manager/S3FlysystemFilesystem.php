@@ -169,6 +169,6 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
     protected function isChangeable(string $path): bool
     {
         // S3 has no visibility for a directory, only for each object
-        return $this->flysystem->fileExists($path);
+        return $this->exists($path);
     }
 }
