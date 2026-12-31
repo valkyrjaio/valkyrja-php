@@ -1295,15 +1295,17 @@ The provider applies `pgsqlSchema` with `SET search_path` after the connection o
 
 ### `OrmSqliteConfigContract`
 
-| Property         | Default             | Description         |
-| :--------------- | :------------------ | :------------------ |
-| `sqliteDb`       | `'valkyrja'`        | Database name       |
-| `sqliteHost`     | `'127.0.0.1'`       | Host                |
-| `sqlitePort`     | `3306`              | Port                |
-| `sqliteUser`     | `'valkyrja'`        | Username            |
-| `sqlitePassword` | `'sqlite-password'` | Password            |
-| `sqliteCharset`  | `'utf8'`            | Character encoding  |
-| `sqliteOptions`  | PDO defaults        | PDO attribute array |
+| Property         | Default             | Description                              |
+| :--------------- | :------------------ | :--------------------------------------- |
+| `sqliteDb`       | `'valkyrja'`        | Path of the database file, or `:memory:` |
+| `sqliteHost`     | `'127.0.0.1'`       | Not used by SQLite                       |
+| `sqlitePort`     | `3306`              | Not used by SQLite                       |
+| `sqliteUser`     | `'valkyrja'`        | Not used by SQLite                       |
+| `sqlitePassword` | `'sqlite-password'` | Not used by SQLite                       |
+| `sqliteCharset`  | `'utf8'`            | Not used by SQLite                       |
+| `sqliteOptions`  | PDO defaults        | PDO attribute array                      |
+
+SQLite reads a file rather than a server. Use an absolute path in `sqliteDb`, because SQLite resolves a relative path against the working directory of the process. SQLite creates the file when no file exists at that path.
 
 Every adapter's default options set `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`, so a PDO-level failure throws instead of failing silently. The MySQL and SQLite defaults also disable emulated prepares, and every adapter disables stringified fetches, so an int column fetches as an int.
 

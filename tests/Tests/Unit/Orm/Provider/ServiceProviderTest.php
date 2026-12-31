@@ -40,6 +40,12 @@ use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Fixtures\Orm\Data\OrmConfigFixture;
 use Valkyrja\Tests\Fixtures\Orm\PdoFixture;
 
+use function mkdir;
+use function rmdir;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
 /**
  * Test the ServiceProvider.
  */
@@ -251,14 +257,31 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishSqliteManagerDsn(): void
     {
         self::assertSame(
-            'sqlite:dbname=valkyrja'
-            . ';host=127.0.0.1'
-            . ';port=3306'
-            . ';user=valkyrja'
-            . ';charset=utf8'
-            . ';password=sqlite-password',
+            'sqlite:valkyrja',
             $this->captureDsnFor(SqliteManager::class)
         );
+    }
+
+    public function testPublishSqliteManagerOpensTheConfiguredFile(): void
+    {
+        $directory = sys_get_temp_dir() . '/' . uniqid('valkyrja-sqlite-', true);
+        $file      = $directory . '/app.sqlite';
+
+        mkdir($directory);
+
+        try {
+            $this->container->setSingleton(OrmSqliteConfigContract::class, new OrmSqliteConfig(sqliteDb: $file));
+
+            OrmServiceProvider::publishPdo($this->container);
+            OrmServiceProvider::publishSqliteManager($this->container);
+
+            $this->container->getSingleton(SqliteManager::class)->query('CREATE TABLE posts (id INTEGER)');
+
+            self::assertFileExists($file);
+        } finally {
+            @unlink($file);
+            rmdir($directory);
+        }
     }
 
     public function testPublishPgsqlManagerDsn(): void
