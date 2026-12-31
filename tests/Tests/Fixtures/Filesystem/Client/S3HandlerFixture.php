@@ -18,7 +18,6 @@ use Aws\S3\Exception\S3Exception;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
-use RuntimeException;
 
 use function array_filter;
 use function array_keys;
@@ -95,11 +94,10 @@ final class S3HandlerFixture
 
         return match ($name) {
             'HeadObject'    => $this->head($command, $key),
-            'GetObjectAcl'  => $this->acl($command, $key),
+            'GetObjectAcl'  => $this->acl($key),
             'ListObjectsV2' => $this->list($command, $key),
             'CopyObject'    => $this->copy($command, $key),
             'DeleteObject'  => $this->delete($key),
-            default         => throw new RuntimeException("The fixture has no answer for $name"),
         };
     }
 
@@ -124,12 +122,8 @@ final class S3HandlerFixture
             : $this->fail($command, 404);
     }
 
-    private function acl(CommandInterface $command, string $key): PromiseInterface
+    private function acl(string $key): PromiseInterface
     {
-        if (! isset($this->objects[$key])) {
-            return $this->fail($command, 404);
-        }
-
         $grants = $this->objects[$key]['acl'] === 'public-read'
             ? [['Grantee' => ['URI' => 'http://acs.amazonaws.com/groups/global/AllUsers'], 'Permission' => 'READ']]
             : [];
@@ -169,7 +163,10 @@ final class S3HandlerFixture
 
         $this->objects[$key] = [
             'acl'      => (string) $command['ACL'],
-            'metadata' => $command['MetadataDirective'] === 'COPY' ? $this->objects[$source]['metadata'] : [],
+            // Any other directive has no answer, because S3 then drops the metadata
+            'metadata' => match ($command['MetadataDirective']) {
+                'COPY' => $this->objects[$source]['metadata'],
+            },
         ];
 
         return in_array($key, $this->lostResponses, true)
