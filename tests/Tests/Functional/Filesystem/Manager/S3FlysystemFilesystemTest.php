@@ -16,9 +16,9 @@ use Aws\S3\S3Client;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToCheckDirectoryExistence;
 use League\Flysystem\UnableToCopyFile;
 use League\Flysystem\UnableToDeleteFile;
-use League\Flysystem\UnableToListContents;
 use League\Flysystem\UnableToMoveFile;
 use Override;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -275,9 +275,35 @@ final class S3FlysystemFilesystemTest extends TestCase
         try {
             $this->filesystem->rename('dir', 'new');
             self::fail('The rename did not report the failure');
-        } catch (UnableToListContents) {
+        } catch (UnableToCheckDirectoryExistence) {
             self::assertSame([], $this->changes());
         }
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAPathThatCannotHoldAFileSendsNoWrite(): void
+    {
+        $this->put('dir/a.txt', 'file.txt');
+
+        self::assertFalse($this->filesystem->put('dir', 'new'));
+        self::assertFalse($this->filesystem->put('', 'new'));
+        self::assertFalse($this->filesystem->write('file.txt/new.txt', 'new'));
+        self::assertFalse($this->filesystem->createDir('file.txt/new'));
+        self::assertFalse($this->filesystem->delete('dir'));
+        self::assertFalse($this->filesystem->deleteDir('missing'));
+        self::assertTrue($this->filesystem->createDir(''));
+        self::assertSame([], $this->changes());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testCreateDirMakesAnObjectForEachDirectoryOfThePath(): void
+    {
+        self::assertTrue($this->filesystem->createDir('dir/sub/deep'));
+        self::assertSame(['dir/', 'dir/sub/', 'dir/sub/deep/'], $this->bucket->keys());
     }
 
     private function filesystem(string $prefix = ''): S3FlysystemFilesystem
@@ -312,7 +338,9 @@ final class S3FlysystemFilesystemTest extends TestCase
     {
         return array_values(array_filter(
             $this->bucket->requests,
-            static fn (string $request): bool => str_starts_with($request, 'CopyObject') || str_starts_with($request, 'DeleteObject')
+            static fn (string $request): bool => ! str_starts_with($request, 'HeadObject')
+                && ! str_starts_with($request, 'GetObject')
+                && ! str_starts_with($request, 'List')
         ));
     }
 

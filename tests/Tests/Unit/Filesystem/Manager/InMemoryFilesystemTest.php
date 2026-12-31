@@ -28,10 +28,13 @@ use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
+use function array_filter;
 use function fclose;
 use function fopen;
 use function fwrite;
 use function rewind;
+use function rtrim;
+use function sort;
 use function str_repeat;
 use function stream_set_blocking;
 use function stream_socket_pair;
@@ -59,6 +62,14 @@ final class InMemoryFilesystemTest extends TestCase
     public static function provideCopyVectors(): array
     {
         return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.copy');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCreateDirVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.create-dir');
     }
 
     /**
@@ -228,8 +239,8 @@ final class InMemoryFilesystemTest extends TestCase
      */
     private static function runVector(mixed $input): array
     {
-        /** @var array{seed?: list<array{path: string, fixture: string}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
-        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemory($input['seed'] ?? []), $input['steps']);
+        /** @var array{seed?: list<array{path: string, fixture: string, modified?: int}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemory($input['seed'] ?? []), $input['steps'], $input['seed'] ?? []);
     }
 
     /**
@@ -240,7 +251,7 @@ final class InMemoryFilesystemTest extends TestCase
     private static function runConstructVector(mixed $input): array
     {
         /** @var array{files: list<array{path: string, contents: string, metadata?: array{mimetype: string, size: int, visibility: string}}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
-        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemoryFromFiles($input['files']), $input['steps']);
+        return FilesystemVectorFixture::runConstructed(FilesystemVectorFixture::inMemoryFromFiles($input['files']), $input['steps']);
     }
 
     protected function setUp(): void
@@ -397,14 +408,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame('contents', $this->filesystem->read('new.txt'));
     }
 
-    public function testRenameReturnsFalseWhenDestinationExists(): void
+    public function testRenameReplacesTheFileAtTheNewPath(): void
     {
         $this->filesystem->write('old.txt', 'old contents');
         $this->filesystem->write('new.txt', 'new contents');
 
         $result = $this->filesystem->rename('old.txt', 'new.txt');
 
-        self::assertFalse($result);
+        self::assertTrue($result);
+        self::assertSame('old contents', $this->filesystem->read('new.txt'));
     }
 
     public function testRenameReturnsFalseWhenSourceDoesNotExist(): void
@@ -426,14 +438,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame('contents', $this->filesystem->read('destination.txt'));
     }
 
-    public function testCopyReturnsFalseWhenDestinationExists(): void
+    public function testCopyReplacesTheFileAtTheNewPath(): void
     {
         $this->filesystem->write('source.txt', 'source contents');
         $this->filesystem->write('destination.txt', 'dest contents');
 
         $result = $this->filesystem->copy('source.txt', 'destination.txt');
 
-        self::assertFalse($result);
+        self::assertTrue($result);
+        self::assertSame('source contents', $this->filesystem->read('destination.txt'));
     }
 
     public function testCopyReturnsFalseWhenSourceDoesNotExist(): void
@@ -547,7 +560,8 @@ final class InMemoryFilesystemTest extends TestCase
         $result = $this->filesystem->createDir('my-directory');
 
         self::assertTrue($result);
-        self::assertTrue($this->filesystem->exists('my-directory'));
+        self::assertFalse($this->filesystem->exists('my-directory'));
+        self::assertSame(['my-directory'], $this->paths('dir'));
     }
 
     public function testDeleteDirRemovesDirectoryAndContents(): void
@@ -592,14 +606,13 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->write('dirt/c.txt', 'c');
         $this->filesystem->write('top.txt', 'top');
 
-        self::assertSame(['top.txt'], array_column($this->filesystem->listContents(), 'path'));
-        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir'), 'path'));
-        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir/'), 'path'));
-        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], array_column($this->filesystem->listContents('dir', true), 'path'));
-        self::assertSame(
-            ['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
-        );
+        self::assertSame(['top.txt'], $this->paths('file', '', false));
+        self::assertSame(['dir', 'dirt'], $this->paths('dir', '', false));
+        self::assertSame(['dir/a.txt'], $this->paths('file', 'dir', false));
+        self::assertSame(['dir/a.txt'], $this->paths('file', 'dir/', false));
+        self::assertSame(['dir/sub'], $this->paths('dir', 'dir', false));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], $this->paths('file', 'dir'));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'], $this->paths('file'));
     }
 
     public function testDeleteDirKeepsASiblingWhoseNameStartsWithTheSameText(): void
@@ -640,7 +653,7 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('copy.txt'));
     }
 
-    public function testACopyKeepsTheMetadataAndTheTimestamp(): void
+    public function testACopyKeepsTheMetadataAndHasTheTimeOfTheCopy(): void
     {
         $filesystem = new InMemoryFilesystem(
             new InMemoryFile('test.txt', 'contents', new InMemoryMetadata('text/plain', 1024, Visibility::PRIVATE), 1234567890)
@@ -649,7 +662,8 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem->copy('test.txt', 'copy.txt');
 
         self::assertSame($filesystem->metadata('test.txt'), $filesystem->metadata('copy.txt'));
-        self::assertSame(1234567890, $filesystem->timestamp('copy.txt'));
+        self::assertGreaterThan(1234567890, $filesystem->timestamp('copy.txt'));
+        self::assertSame(1234567890, $filesystem->timestamp('test.txt'));
     }
 
     public function testAWrittenFileReportsItsLengthInBytes(): void
@@ -747,7 +761,7 @@ final class InMemoryFilesystemTest extends TestCase
     {
         $this->filesystem->createDir($created);
 
-        self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
+        self::assertSame([rtrim($created, '/')], array_column($this->filesystem->listContents($directory), 'path'));
     }
 
     public function testAWriteKeepsAnExistingFile(): void
@@ -799,8 +813,12 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertTrue($this->filesystem->rename($path, $newPath));
         self::assertSame(
-            ['dirt/c.txt', 'new', 'new/empty/', 'new/a.txt', 'new/sub/deep/b.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
+            ['dirt/c.txt', 'new/a.txt', 'new/sub/deep/b.txt'],
+            $this->paths('file')
+        );
+        self::assertSame(
+            ['dirt', 'new', 'new/empty', 'new/sub', 'new/sub/deep'],
+            $this->paths('dir')
         );
         self::assertSame('b', $this->filesystem->read('new/sub/deep/b.txt'));
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('new/a.txt'));
@@ -828,8 +846,8 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->rename('dir', $newPath));
         self::assertSame(
-            ['dir/a.txt', 'other/b.txt', 'file.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
+            ['dir/a.txt', 'file.txt', 'other/b.txt'],
+            $this->paths('file')
         );
     }
 
@@ -844,7 +862,7 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->rename('file.txt', $newPath));
         self::assertSame('a', $this->filesystem->read('file.txt'));
-        self::assertCount(2, $this->filesystem->listContents('', true));
+        self::assertSame(['file.txt', 'other/b.txt'], $this->paths('file'));
     }
 
     public function testAVisibilityChangeOfADirectoryKeepsTheVisibilityOfItsFiles(): void
@@ -871,7 +889,7 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->createDir('made');
 
         self::assertFalse($this->filesystem->copy('file.txt', $newPath));
-        self::assertCount(3, $this->filesystem->listContents('', true));
+        self::assertCount(4, $this->filesystem->listContents('', true));
     }
 
     /**
@@ -888,6 +906,15 @@ final class InMemoryFilesystemTest extends TestCase
      */
     #[DataProvider('provideCopyVectors')]
     public function testCopyVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateDirVectors')]
+    public function testCreateDirVectors(array $case): void
     {
         self::assertVector($case, self::runVector(...));
     }
@@ -1070,5 +1097,60 @@ final class InMemoryFilesystemTest extends TestCase
     public function testWriteStreamVectors(array $case): void
     {
         self::assertVector($case, self::runVector(...));
+    }
+
+    public function testAPathWithASlashAtItsEndIsThePathWithoutIt(): void
+    {
+        $filesystem = new InMemoryFilesystem(new InMemoryFile('dir/a.txt/', 'a'));
+
+        self::assertSame('a', $filesystem->read('dir/a.txt'));
+        self::assertTrue($filesystem->delete('dir/a.txt/'));
+        self::assertFalse($filesystem->exists('dir/a.txt'));
+    }
+
+    public function testADirectoryWhoseNameIsANumberIsListed(): void
+    {
+        $this->filesystem->put('2026/12', 'a');
+
+        self::assertSame(['2026'], $this->paths('dir'));
+        self::assertTrue($this->filesystem->rename('2026', '2027'));
+        self::assertSame(['2027/12'], $this->paths('file'));
+        self::assertTrue($this->filesystem->deleteDir('2027'));
+        self::assertSame([], $this->filesystem->listContents('', true));
+    }
+
+    public function testTheRootIsADirectoryThatExistsAlready(): void
+    {
+        self::assertTrue($this->filesystem->createDir('/'));
+        self::assertSame([], $this->filesystem->listContents('', true));
+        self::assertFalse($this->filesystem->rename('', 'new'));
+    }
+
+    public function testTheVisibilityOfADirectoryCanBeSet(): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+
+        self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir'));
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir/a.txt'));
+    }
+
+    /**
+     * Get the sorted paths of the files or of the directories in a directory.
+     *
+     * @return list<string>
+     */
+    private function paths(string $type, string $directory = '', bool $recursive = true): array
+    {
+        $entries = array_filter(
+            $this->filesystem->listContents($directory, $recursive),
+            static fn (array $entry): bool => $entry['type'] === $type
+        );
+
+        $paths = array_column($entries, 'path');
+
+        sort($paths);
+
+        return $paths;
     }
 }

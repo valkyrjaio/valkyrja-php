@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Fixtures\Filesystem\Client;
 
+use Aws\Api\DateTimeResult;
 use Aws\CommandInterface;
 use Aws\Result;
 use Aws\S3\Exception\S3Exception;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
 
 use function array_filter;
 use function array_keys;
@@ -29,17 +31,17 @@ use function in_array;
 use function rawurldecode;
 use function sort;
 use function str_starts_with;
+use function strcmp;
 use function strlen;
+use function strpos;
 use function substr;
+use function time;
 
 /**
  * Answers the requests of a real S3 client from a bucket in memory.
  */
 final class S3HandlerFixture
 {
-    /** The number of keys in one page of a list. */
-    private const int PAGE_SIZE = 2;
-
     /**
      * Each request, as its name and its key or its prefix.
      *
@@ -69,10 +71,33 @@ final class S3HandlerFixture
     public array $deletedBefore = [];
 
     /**
-     * @param array<string, array{acl: string, metadata: array<string, string>}> $objects The objects by key
+     * The keys that S3 refuses to copy.
+     *
+     * @var list<string>
+     */
+    public array $uncopyable = [];
+
+    /**
+     * The contents of the objects that hold some, by key.
+     *
+     * @var array<string, string>
+     */
+    public array $contents = [];
+
+    /**
+     * The time of the last change of each object that a request made, by key.
+     *
+     * @var array<string, int>
+     */
+    public array $modified = [];
+
+    /**
+     * @param array<string, array{acl: string, metadata: array<string, string>}> $objects  The objects by key
+     * @param int                                                                $pageSize The number of keys in one page of a list
      */
     public function __construct(
-        public array $objects = []
+        public array $objects = [],
+        private readonly int $pageSize = 2
     ) {
     }
 
@@ -95,7 +120,12 @@ final class S3HandlerFixture
         return match ($name) {
             'HeadObject'    => $this->head($command, $key),
             'GetObjectAcl'  => $this->acl($key),
+            'GetObject'     => Create::promiseFor(new Result(['Body' => Utils::streamFor($this->contents[$key])])),
+            'ListObjects',
             'ListObjectsV2' => $this->list($command, $key),
+            'PutObject'     => $this->put($command, $key),
+            'PutObjectAcl'  => $this->setAcl($command, $key),
+            'DeleteObjects' => $this->deleteEach($command),
             'CopyObject'    => $this->copy($command, $key),
             'DeleteObject'  => $this->delete($key),
         };
@@ -118,7 +148,11 @@ final class S3HandlerFixture
     private function head(CommandInterface $command, string $key): PromiseInterface
     {
         return isset($this->objects[$key])
-            ? Create::promiseFor(new Result(['ContentLength' => 1, 'Metadata' => $this->objects[$key]['metadata']]))
+            ? Create::promiseFor(new Result([
+                'ContentLength' => strlen($this->contents[$key] ?? ''),
+                'LastModified'  => DateTimeResult::fromEpoch($this->modified[$key] ?? 0),
+                'Metadata'      => $this->objects[$key]['metadata'],
+            ]))
             : $this->fail($command, 404);
     }
 
@@ -133,24 +167,50 @@ final class S3HandlerFixture
 
     private function list(CommandInterface $command, string $prefix): PromiseInterface
     {
-        $keys   = array_values(array_filter($this->keys(), static fn (string $key): bool => str_starts_with($key, $prefix)));
-        $offset = (int) ($command['ContinuationToken'] ?? 0);
-        $page   = array_slice($keys, $offset, self::PAGE_SIZE);
-        $next   = $offset + count($page);
-        $result = ['IsTruncated' => $next < count($keys)];
+        $delimiter = (string) $command['Delimiter'];
+        $entries   = [];
 
-        if ($page !== []) {
-            $result['Contents'] = array_map(
-                static fn (string $key): array => ['Key' => $key, 'Size' => 1],
-                $page
-            );
+        foreach ($this->keys() as $key) {
+            if (! str_starts_with($key, $prefix)) {
+                continue;
+            }
+
+            $end = $delimiter === '' ? false : strpos($key, $delimiter, strlen($prefix));
+
+            // S3 groups the keys of a directory into one entry
+            $entries[$end === false ? $key : substr($key, 0, $end + 1)] = $end === false ? 'Key' : 'Prefix';
+        }
+
+        $after  = (string) ($command['ContinuationToken'] ?? $command['Marker']);
+        $names  = array_values(array_filter(array_map('strval', array_keys($entries)), static fn (string $name): bool => strcmp($name, $after) > 0));
+        $page   = array_slice($names, 0, $this->pageSize);
+        $result = ['IsTruncated' => count($page) < count($names)];
+
+        foreach ($page as $name) {
+            $result[$entries[$name] === 'Key' ? 'Contents' : 'CommonPrefixes'][] = [$entries[$name] => $name];
         }
 
         if ($result['IsTruncated']) {
-            $result['NextContinuationToken'] = (string) $next;
+            $result['NextContinuationToken'] = $result['NextMarker'] = $page[$this->pageSize - 1];
         }
 
         return Create::promiseFor(new Result($result));
+    }
+
+    private function put(CommandInterface $command, string $key): PromiseInterface
+    {
+        $this->objects[$key]  = ['acl' => (string) $command['ACL'], 'metadata' => []];
+        $this->contents[$key] = (string) Utils::streamFor($command['Body']);
+        $this->modified[$key] = time();
+
+        return Create::promiseFor(new Result());
+    }
+
+    private function setAcl(CommandInterface $command, string $key): PromiseInterface
+    {
+        $this->objects[$key]['acl'] = (string) $command['ACL'];
+
+        return Create::promiseFor(new Result());
     }
 
     private function copy(CommandInterface $command, string $key): PromiseInterface
@@ -161,6 +221,10 @@ final class S3HandlerFixture
             return $this->fail($command, 404);
         }
 
+        if (in_array($source, $this->uncopyable, true)) {
+            return $this->fail($command, 403);
+        }
+
         $this->objects[$key] = [
             'acl'      => (string) $command['ACL'],
             // Any other directive has no answer, because S3 then drops the metadata
@@ -169,6 +233,9 @@ final class S3HandlerFixture
             },
         ];
 
+        $this->contents[$key] = $this->contents[$source] ?? '';
+        $this->modified[$key] = time();
+
         return in_array($key, $this->lostResponses, true)
             ? $this->fail($command, 403)
             : Create::promiseFor(new Result());
@@ -176,7 +243,19 @@ final class S3HandlerFixture
 
     private function delete(string $key): PromiseInterface
     {
-        unset($this->objects[$key]);
+        unset($this->objects[$key], $this->contents[$key], $this->modified[$key]);
+
+        return Create::promiseFor(new Result());
+    }
+
+    private function deleteEach(CommandInterface $command): PromiseInterface
+    {
+        /** @var array{Objects: list<array{Key: string}>} $delete */
+        $delete = $command['Delete'];
+
+        foreach ($delete['Objects'] as $object) {
+            $this->delete($object['Key']);
+        }
 
         return Create::promiseFor(new Result());
     }

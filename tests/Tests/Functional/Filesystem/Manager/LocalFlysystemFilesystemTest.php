@@ -51,7 +51,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
-        $this->filesystem->deleteDir('');
+        $this->filesystem->getFlysystem()->deleteDirectory('');
 
         parent::tearDown();
     }
@@ -90,7 +90,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
         self::assertSame('original', $this->filesystem->read('moved/a.txt'));
         self::assertSame('nested', $this->filesystem->read('moved/sub/deep/b.txt'));
         self::assertSame('sibling', $this->filesystem->read('dirt/c.txt'));
-        self::assertFalse($this->filesystem->exists('dir'));
+        self::assertFalse($this->filesystem->deleteDir('dir'));
     }
 
     /**
@@ -130,6 +130,29 @@ final class LocalFlysystemFilesystemTest extends TestCase
 
         self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
         self::assertSame(0o700, $this->directoryPermissions());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testCreateDirKeepsTheVisibilityOfADirectoryThatExists(): void
+    {
+        $this->filesystem->setVisibilityPrivate('dir');
+
+        self::assertTrue($this->filesystem->createDir('dir'));
+        self::assertSame(0o700, $this->directoryPermissions());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testTheRootIsADirectoryThatAlwaysStays(): void
+    {
+        self::assertTrue($this->filesystem->createDir(''));
+        self::assertFalse($this->filesystem->deleteDir('/'));
+        self::assertFalse($this->filesystem->rename('', 'new'));
+        self::assertFalse($this->filesystem->exists(''));
+        self::assertSame('original', $this->filesystem->read('dir/a.txt'));
     }
 
     /**

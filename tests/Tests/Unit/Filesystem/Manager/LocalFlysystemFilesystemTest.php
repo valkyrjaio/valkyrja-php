@@ -42,6 +42,14 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideCreateDirVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.local-filesystem.create-dir');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideDeleteVectors(): array
     {
         return VectorLoaderFixture::provide('filesystem.manager.local-filesystem.delete');
@@ -206,11 +214,11 @@ final class LocalFlysystemFilesystemTest extends TestCase
      */
     private static function runVector(mixed $input): array
     {
-        /** @var array{seed?: list<array{path: string, fixture: string}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        /** @var array{seed?: list<array{path: string, fixture: string, modified?: int}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
         $root = FilesystemVectorFixture::createRoot();
 
         try {
-            return FilesystemVectorFixture::run(FilesystemVectorFixture::local($root, $input['seed'] ?? []), $input['steps']);
+            return FilesystemVectorFixture::run(FilesystemVectorFixture::local($root, $input['seed'] ?? []), $input['steps'], $input['seed'] ?? []);
         } finally {
             new Filesystem(new LocalFilesystemAdapter(dirname($root)))->deleteDirectory(basename($root));
         }
@@ -245,6 +253,15 @@ final class LocalFlysystemFilesystemTest extends TestCase
      */
     #[DataProvider('provideCopyVectors')]
     public function testCopyVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateDirVectors')]
+    public function testCreateDirVectors(array $case): void
     {
         self::assertVector($case, self::runVector(...));
     }

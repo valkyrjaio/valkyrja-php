@@ -56,7 +56,7 @@ final class FlysystemFilesystemTest extends TestCase
 
         $flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('test.txt')
             ->willReturn(true);
 
@@ -73,7 +73,7 @@ final class FlysystemFilesystemTest extends TestCase
 
         $flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('test.txt')
             ->willReturn(false);
 
@@ -244,7 +244,7 @@ final class FlysystemFilesystemTest extends TestCase
 
         $flysystem
             ->expects($this->once())
-            ->method('has')
+            ->method('fileExists')
             ->with('old.txt')
             ->willReturn(true);
         $flysystem
@@ -284,6 +284,7 @@ final class FlysystemFilesystemTest extends TestCase
         $flysystem  = $this->createMock(FilesystemOperator::class);
         $filesystem = new FlysystemFilesystem($flysystem);
 
+        $flysystem->method('fileExists')->willReturn(true);
         $flysystem
             ->expects($this->once())
             ->method('delete')
@@ -392,8 +393,8 @@ final class FlysystemFilesystemTest extends TestCase
         $flysystem  = $this->createMock(FilesystemOperator::class);
         $filesystem = new FlysystemFilesystem($flysystem);
 
-        $flysystem->expects($this->once())->method('fileExists')->with('missing.txt')->willReturn(false);
-        $flysystem->expects($this->exactly(4))->method('has')->with('missing.txt')->willReturn(false);
+        $flysystem->method('fileExists')->willReturn(false);
+        $flysystem->expects($this->exactly(3))->method('has')->with('missing.txt')->willReturn(false);
         $flysystem->expects($this->never())->method('move');
         $flysystem->expects($this->never())->method('copy');
         $flysystem->expects($this->never())->method('setVisibility');
@@ -560,6 +561,7 @@ final class FlysystemFilesystemTest extends TestCase
         $flysystem  = $this->createMock(FilesystemOperator::class);
         $filesystem = new FlysystemFilesystem($flysystem);
 
+        $flysystem->method('directoryExists')->willReturn(true);
         $flysystem
             ->expects($this->once())
             ->method('deleteDirectory')

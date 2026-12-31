@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Fixtures\Filesystem;
 
+use Aws\S3\S3Client;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use RuntimeException;
@@ -21,6 +23,8 @@ use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
+use Valkyrja\Filesystem\Manager\S3FlysystemFilesystem;
+use Valkyrja\Tests\Fixtures\Filesystem\Client\S3HandlerFixture;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 use function array_column;
@@ -42,13 +46,14 @@ use function sort;
 use function strtolower;
 use function sys_get_temp_dir;
 use function time;
+use function touch;
 use function trim;
 use function uniqid;
 
 /**
  * Builds the filesystems of the Filesystem vectors, and runs the steps of a case on them.
  *
- * @phpstan-type Seed list<array{path: string, fixture: string}>
+ * @phpstan-type Seed list<array{path: string, fixture: string, modified?: int}>
  * @phpstan-type Step array{call: string, args?: list<mixed>}
  */
 final class FilesystemVectorFixture
@@ -61,7 +66,11 @@ final class FilesystemVectorFixture
     public static function inMemory(array $seed): InMemoryFilesystem
     {
         return new InMemoryFilesystem(...array_map(
-            static fn (array $entry): InMemoryFile => new InMemoryFile($entry['path'], self::contents(self::seedPath($entry))),
+            static fn (array $entry): InMemoryFile => new InMemoryFile(
+                $entry['path'],
+                self::contents(self::seedPath($entry)),
+                timestamp: $entry['modified'] ?? 0
+            ),
             $seed
         ));
     }
@@ -102,9 +111,45 @@ final class FilesystemVectorFixture
             }
 
             copy(self::seedPath($entry), $target);
+
+            if (isset($entry['modified'])) {
+                touch($target, $entry['modified']);
+            }
         }
 
         return new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($root)));
+    }
+
+    /**
+     * Create an S3 filesystem over a bucket in memory that holds one object for each seed entry.
+     *
+     * @param array{seed?: Seed, pageSize?: int, copyFails?: string} $input The input of the case
+     */
+    public static function s3(array $input): S3FlysystemFilesystem
+    {
+        $bucket = new S3HandlerFixture(pageSize: $input['pageSize'] ?? 1000);
+
+        foreach ($input['seed'] ?? [] as $entry) {
+            $bucket->objects[$entry['path']]  = ['acl' => 'private', 'metadata' => []];
+            $bucket->contents[$entry['path']] = self::contents(self::seedPath($entry));
+            $bucket->modified[$entry['path']] = $entry['modified'] ?? 0;
+        }
+
+        if (isset($input['copyFails'])) {
+            $bucket->uncopyable = [$input['copyFails']];
+        }
+
+        $adapter = new AwsS3V3Adapter(
+            client: new S3Client([
+                'credentials' => ['key' => 'key', 'secret' => 'secret'],
+                'region'      => 'us-east-1',
+                'version'     => 'latest',
+                'handler'     => $bucket,
+            ]),
+            bucket: 'bucket'
+        );
+
+        return new S3FlysystemFilesystem(new Filesystem($adapter), $adapter);
     }
 
     /**
@@ -123,25 +168,59 @@ final class FilesystemVectorFixture
      * Run each step on the filesystem, and project its result.
      *
      * @param list<Step> $steps The steps
+     * @param Seed       $seed  The seed of the filesystem
      *
      * @return list<mixed>
      */
-    public static function run(FilesystemContract $filesystem, array $steps): array
+    public static function run(FilesystemContract $filesystem, array $steps, array $seed = []): array
     {
-        $start = time();
+        $start    = time();
+        $modified = array_column($seed, 'modified')[0] ?? null;
 
-        return array_map(static function (array $step) use ($filesystem, $start): mixed {
+        return array_map(static function (array $step) use ($filesystem, $start, $modified): mixed {
             $call   = $step['call'];
             $result = $filesystem->{$call}(...self::arguments($call, $step['args'] ?? []));
 
             return match ($call) {
                 'listContents' => self::filePaths($result),
                 'mimetype'     => strtolower(trim(explode(';', $result)[0])),
-                'timestamp'    => $result >= $start - 1 && $result <= time(),
+                'timestamp'    => self::timeName((int) $result, $start, $modified),
                 'visibility'   => $result->name,
                 default        => $result,
             };
         }, $steps);
+    }
+
+    /**
+     * Run each step on a filesystem from a constructor case, whose time the vector states as it is.
+     *
+     * @param list<Step> $steps The steps
+     *
+     * @return list<mixed>
+     */
+    public static function runConstructed(FilesystemContract $filesystem, array $steps): array
+    {
+        return array_map(
+            static fn (array $step): mixed => $step['call'] === 'timestamp'
+                ? $filesystem->timestamp(...$step['args'])
+                : self::run($filesystem, [$step])[0],
+            $steps
+        );
+    }
+
+    /**
+     * Tell whether a time is the time of a step, or name it when the seed states a time.
+     */
+    private static function timeName(int $time, int $start, int|null $modified): bool|string
+    {
+        $isNew = $time >= $start - 1 && $time <= time();
+
+        return match (true) {
+            $modified === null  => $isNew,
+            $time === $modified => 'KEPT',
+            $isNew              => 'NEW',
+            default             => 'OTHER',
+        };
     }
 
     /**
