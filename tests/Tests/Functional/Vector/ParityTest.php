@@ -100,6 +100,13 @@ final class ParityTest extends TestCase
         self::assertSame([], $unknown, 'No vectors exist for: ' . implode(', ', $unknown));
     }
 
+    public function testManifestDeclaresOnlyKnownAdapters(): void
+    {
+        $unknown = VectorLoaderFixture::fromEnvironment()->getUnknownAdapters();
+
+        self::assertSame([], $unknown, 'No vectors exist for the adapters: ' . implode(', ', $unknown));
+    }
+
     #[DataProvider('provideKnownComponents')]
     public function testEveryOperationHasAConsumer(string $component): void
     {

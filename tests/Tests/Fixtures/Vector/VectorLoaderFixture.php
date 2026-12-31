@@ -12,10 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Fixtures\Vector;
 
+use LogicException;
 use RuntimeException;
 
+use function array_all;
+use function array_diff;
 use function array_key_exists;
 use function array_map;
+use function array_unique;
 use function array_values;
 use function basename;
 use function copy;
@@ -24,6 +28,7 @@ use function dirname;
 use function escapeshellarg;
 use function exec;
 use function explode;
+use function file_exists;
 use function file_get_contents;
 use function getenv;
 use function glob;
@@ -87,31 +92,40 @@ final class VectorLoaderFixture
      */
     public static function provide(string $operation): array
     {
-        $loader    = self::fromEnvironment();
-        $component = explode('.', $operation)[0];
-        $file      = $loader->architecturePath . "/component/$component/vectors/" . substr($operation, strlen($component) + 1) . '.json';
+        return self::fromEnvironment()->getCases($operation);
+    }
 
-        if (! is_file($file)) {
-            throw new RuntimeException("No vectors exist for the operation `$operation`");
+    /**
+     * Get the absolute path of a fixture file or directory, for a test that only reads the fixture.
+     */
+    public static function fixturePath(string $component, string $fixture): string
+    {
+        $path = self::fromEnvironment()->architecturePath . "/component/$component/fixtures/$fixture";
+
+        if (! file_exists($path)) {
+            // A case that expects a failure accepts any other throwable, so a missing fixture would pass it.
+            throw new LogicException("No fixture exists at $path");
         }
 
-        $vector  = $loader->readJson($file);
-        $compare = (string) ($vector['compare'] ?? 'exact');
-        $rows    = [];
+        return $path;
+    }
 
-        foreach (self::listOf($vector['cases'] ?? []) as $case) {
-            /** @var array<string, mixed> $case */
-            $case['compare']  = $compare;
-            $case['declared'] = in_array($component, $loader->getDeclaredComponents(), true);
-
-            if (array_key_exists('input', $case)) {
-                $case['input'] = $loader->resolveFixtures($component, $case['input']);
-            }
-
-            $rows[(string) $case['id']] = ['case' => $case];
+    /**
+     * Get the adapter that a vector file names, or null when the file applies to every port.
+     *
+     * @param array<string, mixed> $vector The vector file
+     */
+    private static function getAdapter(array $vector): string|null
+    {
+        if (! array_key_exists('adapter', $vector)) {
+            return null;
         }
 
-        return $rows;
+        if (! is_string($vector['adapter'])) {
+            throw new RuntimeException('The `adapter` of a vector file must be a string');
+        }
+
+        return $vector['adapter'];
     }
 
     /**
@@ -131,6 +145,45 @@ final class VectorLoaderFixture
     private static function listOf(mixed $value): array
     {
         return is_array($value) ? $value : [];
+    }
+
+    /**
+     * Get the cases of one operation as data provider rows, keyed by the case id.
+     *
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public function getCases(string $operation): array
+    {
+        $component = explode('.', $operation)[0];
+        $file      = $this->architecturePath . "/component/$component/vectors/" . substr($operation, strlen($component) + 1) . '.json';
+
+        if (! is_file($file)) {
+            throw new RuntimeException("No vectors exist for the operation `$operation`");
+        }
+
+        $vector  = $this->readJson($file);
+        $adapter = self::getAdapter($vector);
+
+        if ($adapter !== null && ! in_array($adapter, $this->getDeclaredAdapters()[$component] ?? [], true)) {
+            throw new RuntimeException("The operation `$operation` needs the adapter `$adapter`, which parity.json does not declare for `$component`");
+        }
+
+        $compare = (string) ($vector['compare'] ?? 'exact');
+        $rows    = [];
+
+        foreach (self::listOf($vector['cases'] ?? []) as $case) {
+            /** @var array<string, mixed> $case */
+            $case['compare']  = $compare;
+            $case['declared'] = in_array($component, $this->getDeclaredComponents(), true);
+
+            if (array_key_exists('input', $case)) {
+                $case['input'] = $this->resolveFixtures($component, $case['input']);
+            }
+
+            $rows[(string) $case['id']] = ['case' => $case];
+        }
+
+        return $rows;
     }
 
     /**
@@ -179,6 +232,49 @@ final class VectorLoaderFixture
     }
 
     /**
+     * Get the adapters that the manifest declares, keyed by the component.
+     *
+     * @return array<string, list<string>>
+     */
+    public function getDeclaredAdapters(): array
+    {
+        $manifest = $this->readJson($this->manifestPath)['adapters'] ?? [];
+        $declared = [];
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException('The `adapters` of parity.json must be a map');
+        }
+
+        foreach ($manifest as $component => $adapters) {
+            if (! is_string($component) || ! is_array($adapters) || ! array_all($adapters, static fn (mixed $adapter): bool => is_string($adapter))) {
+                throw new RuntimeException('parity.json must map each component in `adapters` to a list of adapter names');
+            }
+
+            $declared[$component] = array_values($adapters);
+        }
+
+        return $declared;
+    }
+
+    /**
+     * Get each declared adapter that no vector names, as `component.adapter`.
+     *
+     * @return list<string>
+     */
+    public function getUnknownAdapters(): array
+    {
+        $unknown = [];
+
+        foreach ($this->getDeclaredAdapters() as $component => $adapters) {
+            foreach (array_diff($adapters, $this->getKnownAdapters($component)) as $adapter) {
+                $unknown[] = "$component.$adapter";
+            }
+        }
+
+        return $unknown;
+    }
+
+    /**
      * Get the components that have vectors in the architecture checkout.
      *
      * @return list<string>
@@ -197,21 +293,63 @@ final class VectorLoaderFixture
     }
 
     /**
-     * Get the operation ids of one component.
+     * Get the adapters that the vectors of one component name.
+     *
+     * @return list<string>
+     */
+    public function getKnownAdapters(string $component): array
+    {
+        $adapters = [];
+
+        foreach ($this->readVectors($component) as $vector) {
+            $adapter = self::getAdapter($vector);
+
+            if ($adapter !== null) {
+                $adapters[] = $adapter;
+            }
+        }
+
+        $adapters = array_values(array_unique($adapters));
+
+        sort($adapters);
+
+        return $adapters;
+    }
+
+    /**
+     * Get the operation ids of one component that this port consumes: those for every port, and those of each declared adapter.
      *
      * @return list<string>
      */
     public function getOperations(string $component): array
     {
         $operations = [];
+        $declared   = $this->getDeclaredAdapters()[$component] ?? [];
 
-        foreach (glob($this->architecturePath . "/component/$component/vectors/*.json") ?: [] as $file) {
-            $operations[] = (string) ($this->readJson($file)['operation'] ?? '');
+        foreach ($this->readVectors($component) as $vector) {
+            $adapter = self::getAdapter($vector);
+
+            if ($adapter === null || in_array($adapter, $declared, true)) {
+                $operations[] = (string) ($vector['operation'] ?? '');
+            }
         }
 
         sort($operations);
 
         return $operations;
+    }
+
+    /**
+     * Read every vector file of one component.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function readVectors(string $component): array
+    {
+        return array_map(
+            $this->readJson(...),
+            array_values(glob($this->architecturePath . "/component/$component/vectors/*.json") ?: [])
+        );
     }
 
     /**
