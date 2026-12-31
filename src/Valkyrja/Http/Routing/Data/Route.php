@@ -487,12 +487,15 @@ class Route implements RouteContract
     protected function getFilteredPath(string $path): string
     {
         // Trim slashes from the beginning and end of the path
-        if (! $path = trim($path, '/')) {
+        $trimmed = trim($path, '/');
+
+        // Compare with the empty string, because the segment '0' is falsy.
+        if ($trimmed === '') {
             // If the path only had a slash return as just slash
             return '/';
         }
 
         // Prepend a slash
-        return '/' . $path;
+        return '/' . $trimmed;
     }
 }
