@@ -518,13 +518,25 @@ class FlysystemFilesystem implements FilesystemContract
     {
         // Flysystem resets the visibility of a directory that exists
         if (! $this->flysystem->directoryExists($path)) {
-            try {
-                $this->flysystem->createDirectory($path);
-            } catch (UnableToCreateDirectory $exception) {
-                // Another request can have made the directory since the check
-                if (! $this->flysystem->directoryExists($path)) {
-                    throw $exception;
-                }
+            $this->makeMissingDirectory($path);
+        }
+    }
+
+    /**
+     * Make a directory that did not exist when it was checked.
+     *
+     * @param string $path The normalized path, which holds no file
+     *
+     * @throws FilesystemException
+     */
+    protected function makeMissingDirectory(string $path): void
+    {
+        try {
+            $this->flysystem->createDirectory($path);
+        } catch (UnableToCreateDirectory $exception) {
+            // Another request can have made the directory since the check
+            if (! $this->flysystem->directoryExists($path)) {
+                throw $exception;
             }
         }
     }
