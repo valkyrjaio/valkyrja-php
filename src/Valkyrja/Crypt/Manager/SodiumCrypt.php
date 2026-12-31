@@ -27,13 +27,13 @@ use Valkyrja\Type\Array\Factory\ArrayFactory;
 use Valkyrja\Type\Object\Factory\ObjectFactory;
 
 use function bin2hex;
-use function hex2bin;
 use function is_string;
 use function mb_strlen;
 use function mb_substr;
 use function random_bytes;
 use function sodium_crypto_secretbox;
 use function sodium_crypto_secretbox_open;
+use function sodium_hex2bin;
 use function sodium_memzero;
 
 use const SODIUM_CRYPTO_SECRETBOX_MACBYTES;
@@ -300,7 +300,7 @@ class SodiumCrypt implements CryptContract
         $keyAsBytes = $this->hex2bin($key);
 
         if ($keyAsBytes === false || $keyAsBytes === '') {
-            throw new CryptKeyToBytesException("$key could not be converted to bytes");
+            throw new CryptKeyToBytesException('The key could not be converted to bytes');
         }
 
         return $keyAsBytes;
@@ -311,8 +311,13 @@ class SodiumCrypt implements CryptContract
      *
      * @return string|false
      */
-    protected function hex2bin(string $key): string|false
+    protected function hex2bin(#[SensitiveParameter] string $key): string|false
     {
-        return hex2bin($key);
+        try {
+            // PHP's own hex2bin raises a warning, and an error handler then reads the key from its trace
+            return sodium_hex2bin($key);
+        } catch (SodiumException) {
+            return false;
+        }
     }
 }

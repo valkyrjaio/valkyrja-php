@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Crypt\Manager;
 
+use ErrorException;
 use JsonException;
 use Random\RandomException;
 use SodiumException;
@@ -24,7 +25,10 @@ use Valkyrja\Crypt\Throwable\Exception\CryptTamperedMessageException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function bin2hex;
+use function ini_set;
 use function random_bytes;
+use function restore_error_handler;
+use function set_error_handler;
 
 use const SODIUM_CRYPTO_SECRETBOX_KEYBYTES;
 
@@ -152,6 +156,34 @@ final class SodiumCryptTest extends TestCase
     }
 
     /**
+     * @throws RandomException
+     * @throws SodiumException
+     */
+    public function testInvalidKeyStaysOutOfTheException(): void
+    {
+        // An application's error handler turns a warning into a throwable that carries the arguments of each call
+        $ignoreArgs = ini_set('zend.exception_ignore_args', '0');
+        set_error_handler(
+            static fn (int $code, string $message): never => throw new ErrorException($message, $code)
+        );
+
+        try {
+            foreach (['abcdef123', 'not-hex-key!'] as $key) {
+                try {
+                    $this->crypt->encrypt('message', $key);
+
+                    self::fail('An invalid key must throw');
+                } catch (CryptKeyToBytesException $exception) {
+                    self::assertStringNotContainsString($key, (string) $exception);
+                }
+            }
+        } finally {
+            restore_error_handler();
+            ini_set('zend.exception_ignore_args', (string) $ignoreArgs);
+        }
+    }
+
+    /**
      * @throws SodiumException
      */
     public function testInvalidPlainDecodedThrowsException(): void
@@ -191,7 +223,7 @@ final class SodiumCryptTest extends TestCase
     {
         $key = 'test';
         $this->expectException(CryptKeyToBytesException::class);
-        $this->expectExceptionMessage("$key could not be converted to bytes");
+        $this->expectExceptionMessage('The key could not be converted to bytes');
 
         $crypt = new class($key) extends SodiumCrypt {
             protected function sodiumCryptoSecretboxOpen(string $cipherText, string $nonce, string $key): string|false
