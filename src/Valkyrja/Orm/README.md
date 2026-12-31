@@ -1145,8 +1145,8 @@ A service provider reaches the container only through a `ComponentProviderContra
 - `AppComponentProvider` — the class above, which returns `new AppServiceProvider()` from `getContainerProviders()`.
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Provider\HttpApplicationComponentProvider;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Provider\HttpApplicationComponentProvider;
 use Valkyrja\Orm\Middleware\EntityRouteMatchedMiddleware;
 use Valkyrja\Orm\Provider\OrmComponentProvider;
 

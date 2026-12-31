@@ -22,15 +22,14 @@ use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Data\GrpcConfig;
-use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
@@ -60,6 +59,8 @@ use Valkyrja\Event\Collector\Contract\ListenerCollectorContract;
 use Valkyrja\Event\Data\EventData;
 use Valkyrja\Event\Dispatcher\Contract\EventDispatcherContract;
 use Valkyrja\Event\Provider\EventComponentProvider;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
@@ -218,7 +219,101 @@ final class AppTest extends TestCase
         $container = $application->getContainer();
 
         self::assertSame($config, $container->getSingleton(Config::class));
-        self::assertSame($config->timezone, date_default_timezone_get());
+    }
+
+    public function testAppKeepsTheTimezoneOfTheProcess(): void
+    {
+        date_default_timezone_set('Asia/Tokyo');
+
+        App::app(new Config(timezone: 'America/Denver'));
+
+        self::assertSame('Asia/Tokyo', date_default_timezone_get());
+    }
+
+    public function testAppAcceptsAnInvalidTimezoneId(): void
+    {
+        date_default_timezone_set('Asia/Tokyo');
+
+        App::app(new Config(timezone: 'Not/AZone'));
+
+        self::assertSame('Asia/Tokyo', date_default_timezone_get());
+    }
+
+    public function testStartSetsTheConfiguredTimezone(): void
+    {
+        date_default_timezone_set('Asia/Tokyo');
+
+        App::start(new Config(dir: Directory::$basePath, timezone: 'America/Denver'));
+
+        self::assertSame('America/Denver', date_default_timezone_get());
+    }
+
+    public function testStartAcceptsATimezoneIdInAnyLetterCase(): void
+    {
+        App::start(new Config(dir: Directory::$basePath, timezone: 'america/DENVER'));
+
+        self::assertSame('america/DENVER', date_default_timezone_get());
+    }
+
+    public function testStartThrowsForAnInvalidTimezoneIdAndKeepsTheDefault(): void
+    {
+        date_default_timezone_set('Asia/Tokyo');
+
+        try {
+            App::start(new Config(dir: Directory::$basePath, timezone: 'Not/AZone'));
+
+            self::fail('Expected an invalid timezone id to throw');
+        } catch (ApplicationInvalidTimezoneIdException $exception) {
+            self::assertSame('Timezone id `Not/AZone` does not exist.', $exception->getMessage());
+            self::assertSame('Asia/Tokyo', date_default_timezone_get());
+        }
+    }
+
+    public function testStartSetsTheBasePathBeforeTheTimezone(): void
+    {
+        $basePath = Directory::$basePath;
+
+        try {
+            App::start(new Config(dir: '/app/test/path', timezone: 'Not/AZone'));
+
+            self::fail('Expected an invalid timezone id to throw');
+        } catch (ApplicationInvalidTimezoneIdException) {
+            self::assertSame('/app/test/path', Directory::$basePath);
+        } finally {
+            Directory::$basePath = $basePath;
+        }
+    }
+
+    public function testBootstrapServicesCallsAnOverriddenBindStep(): void
+    {
+        $entry = new class extends App {
+            /** @var list<string> */
+            public static array $steps = [];
+
+            #[Override]
+            public static function bindApplication(ApplicationContract $app, ContainerContract $container): void
+            {
+                parent::bindApplication($app, $container);
+
+                self::$steps[] = 'application';
+            }
+
+            #[Override]
+            public static function bindConfig(ConfigContract $config, ContainerContract $container): void
+            {
+                parent::bindConfig($config, $container);
+
+                self::$steps[] = 'config';
+            }
+        };
+
+        $config      = new Config(providers: []);
+        $application = $entry::app($config);
+        $container   = $application->getContainer();
+
+        self::assertSame(['config', 'application'], $entry::$steps);
+        self::assertSame($application, $container->getSingleton(ApplicationContract::class));
+        self::assertSame($config, $container->getSingleton(ConfigContract::class));
     }
 
     /**
@@ -245,7 +340,6 @@ final class AppTest extends TestCase
         self::assertTrue($container->has(CliRoutingData::class));
         self::assertTrue($container->has(HttpRoutingData::class));
         self::assertSame($config, $container->getSingleton(Config::class));
-        self::assertSame($config->timezone, date_default_timezone_get());
     }
 
     /**
@@ -374,10 +468,7 @@ final class AppTest extends TestCase
         self::assertSame($config, $application->getContainer()->getSingleton(CliConfigContract::class));
     }
 
-    /**
-     * Test bootstrapServices registers the HttpConfigContract when an HTTP config is given.
-     */
-    public function testBootstrapServicesRegistersHttpConfigContract(): void
+    public function testBootstrapServicesLeavesTheHttpConfigContractToTheHttpEntry(): void
     {
         App::directory(Directory::$basePath);
 
@@ -385,8 +476,8 @@ final class AppTest extends TestCase
 
         $application = App::app($config);
 
-        self::assertTrue($application->getContainer()->has(HttpConfigContract::class));
-        self::assertSame($config, $application->getContainer()->getSingleton(HttpConfigContract::class));
+        self::assertFalse($application->getContainer()->has(HttpConfigContract::class));
+        self::assertSame($config, $application->getContainer()->getSingleton(HttpConfig::class));
     }
 
     public function testBootstrapServicesRegistersGrpcConfigContract(): void

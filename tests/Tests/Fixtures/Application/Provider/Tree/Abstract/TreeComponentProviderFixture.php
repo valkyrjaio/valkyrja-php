@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider\Tree\Abstract;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Tests\Fixtures\Application\Provider\Tree\ProviderTreeFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\Tree\TreeCliRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\Tree\TreeGrpcRouteProviderFixture;

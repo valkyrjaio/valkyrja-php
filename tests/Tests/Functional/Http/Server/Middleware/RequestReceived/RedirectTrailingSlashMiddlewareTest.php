@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Functional\Http\Server\Middleware\RequestReceived;
 
-use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\RedirectResponseContract;
 use Valkyrja\Http\Message\Uri\Uri;
@@ -32,9 +32,9 @@ final class RedirectTrailingSlashMiddlewareTest extends TestCase
 {
     public function testConfiguredMiddlewareRedirects(): void
     {
-        Http::directory(Directory::$basePath);
+        App::directory(Directory::$basePath);
 
-        $application = Http::app(
+        $application = App::app(
             new HttpConfig(
                 dir: Directory::$basePath,
                 debugMode: true,

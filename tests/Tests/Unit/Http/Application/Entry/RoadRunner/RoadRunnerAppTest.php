@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+namespace Valkyrja\Tests\Unit\Http\Application\Entry\RoadRunner;
+
+use Spiral\RoadRunner\Http\HttpWorker;
+use Spiral\RoadRunner\Http\Request;
+use Spiral\RoadRunner\WorkerInterface;
+use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\RoadRunner\RoadRunnerApp;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixture;
+use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+/**
+ * Test the RoadRunnerApp entry point.
+ */
+final class RoadRunnerAppTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        RoadRunnerAppFixture::reset();
+
+        $container = self::createStub(ContainerContract::class);
+        $container->method('getData')->willReturn(new ContainerData());
+
+        $app = self::createStub(ApplicationContract::class);
+        $app->method('getContainer')->willReturn($container);
+
+        RoadRunnerAppFixture::$app    = $app;
+        RoadRunnerAppFixture::$worker = new HttpWorker(self::createStub(WorkerInterface::class));
+    }
+
+    public function testRunHandlesEachRequestUntilNull(): void
+    {
+        RoadRunnerAppFixture::$requests = [new Request(), new Request(), null];
+
+        RoadRunnerAppFixture::run(new HttpConfig());
+
+        self::assertSame(2, RoadRunnerAppFixture::$handleRoadRunnerRequestCallCount);
+        self::assertSame(2, RoadRunnerAppFixture::$getRequestFromRoadRunnerRequestCallCount);
+        self::assertSame(3, RoadRunnerAppFixture::$waitForRequestCallCount);
+        self::assertSame(StatusCode::OK->value, RoadRunnerAppFixture::$sentStatus);
+    }
+
+    public function testRunStopsImmediatelyWhenFirstRequestIsNull(): void
+    {
+        RoadRunnerAppFixture::$requests = [null];
+
+        RoadRunnerAppFixture::run(new HttpConfig());
+
+        self::assertSame(0, RoadRunnerAppFixture::$handleRoadRunnerRequestCallCount);
+        self::assertSame(1, RoadRunnerAppFixture::$waitForRequestCallCount);
+        self::assertNull(RoadRunnerAppFixture::$sentStatus);
+    }
+
+    public function testGetRequestFromRoadRunnerRequestBuildsServerRequest(): void
+    {
+        $roadRunnerRequest = new Request(
+            uri: 'http://example.com/users?foo=bar&foo=baz',
+            headers: ['Cookie' => ['session=abc; theme=dark', 'session=def']],
+            cookies: ['session' => 'abc'],
+            query: ['foo' => 'bar'],
+            body: 'payload',
+        );
+
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest($roadRunnerRequest);
+
+        self::assertInstanceOf(ServerRequestContract::class, $request);
+        self::assertSame('payload', (string) $request->getBody());
+        // The query comes from the request uri, and the cookies from each raw Cookie header line.
+        self::assertSame('foo=bar&foo=baz', $request->getUri()->getQuery());
+        self::assertSame(['foo' => ['bar', 'baz']], $request->getQueryParams()->getAll());
+        self::assertSame(['session' => ['abc', 'def'], 'theme' => ['dark']], $request->getCookieParams()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsAParsedFormFromTheParsedBody(): void
+    {
+        // RoadRunner sends the form it parsed as JSON in the body, and marks the request as parsed.
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(
+            new Request(
+                uri: 'http://example.com/users',
+                method: 'POST',
+                headers: ['Content-Type' => ['application/x-www-form-urlencoded']],
+                body: '{"title":"Hello","filter":{"tag":"a"}}',
+                parsed: true,
+            )
+        );
+
+        self::assertSame(['title' => ['Hello'], 'filter[tag]' => ['a']], $request->getParsedBody()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsARawFormFromTheBody(): void
+    {
+        // With http.raw_body on, RoadRunner sends the raw form and does not mark the request as parsed.
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(
+            new Request(
+                uri: 'http://example.com/users',
+                method: 'POST',
+                headers: ['Content-Type' => ['application/x-www-form-urlencoded']],
+                body: 'id=42&id=43',
+            )
+        );
+
+        self::assertSame(['id' => ['42', '43']], $request->getParsedBody()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestWithNoCookieHeaderHasNoCookies(): void
+    {
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(
+            new Request(uri: 'http://example.com/users', headers: ['X-Custom' => ['val']], cookies: ['stale' => 'value'])
+        );
+
+        self::assertSame([], $request->getCookieParams()->getAll());
+        self::assertFalse($request->getHeaders()->has('Cookie'));
+        self::assertSame([], $request->getQueryParams()->getAll());
+    }
+
+    public function testRespondToWorkerWritesStatusHeadersAndBody(): void
+    {
+        $response = new TextResponse('RR body', StatusCode::ACCEPTED);
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, $response);
+
+        self::assertSame(StatusCode::ACCEPTED->value, RoadRunnerAppFixture::$sentStatus);
+        self::assertSame('RR body', RoadRunnerAppFixture::$sentBody);
+        self::assertArrayHasKey('Content-Type', RoadRunnerAppFixture::$sentHeaders);
+        self::assertSame(
+            [$response->getHeaders()->getHeaderLine('Content-Type')],
+            RoadRunnerAppFixture::$sentHeaders['Content-Type']
+        );
+    }
+}

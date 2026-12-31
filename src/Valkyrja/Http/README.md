@@ -25,14 +25,14 @@ The `HttpConfig` class holds the core configuration as constructor arguments,
 and every argument has a default. Two features read extra config contracts
 that an `HttpConfig` subclass implements: the cache directory for
 [response caching](#response-caching) and the default
-[HTTP client](#the-http-client). `Http::run()` is the entry point:
+[HTTP client](#the-http-client). `App::run()` is the entry point:
 
 ```php
 // public/index.php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\App;
 
-Http::run(new HttpConfig(
+App::run(new HttpConfig(
     namespace:   'App',
     dir:         __DIR__,
     environment: 'production',
@@ -58,7 +58,7 @@ Every constructor argument, with its default and what it does:
 | `version`                  | framework version                          | The application's version string                                                                                                   |
 | `environment`              | `'production'`                             | The environment name                                                                                                               |
 | `debugMode`                | `false`                                    | Enables the Whoops handler and fresh route collection (see [debug mode](#the-route-collection-and-debug-mode))                     |
-| `timezone`                 | `'UTC'`                                    | PHP's default timezone, set at boot                                                                                                |
+| `timezone`                 | `'UTC'`                                    | PHP's default timezone, set by `start()`                                                                                           |
 | `key`                      | `''`                                       | The application secret — no default, so set it                                                                                     |
 | `dataPath`                 | `'App/Provider/Data'`                      | Names the location of generated data classes; the framework does not read this property                                            |
 | `dataNamespace`            | `'App\\Provider\\Data'`                    | Names the namespace of generated data classes; the framework does not read this property                                           |
@@ -69,13 +69,15 @@ Every constructor argument, with its default and what it does:
 
 Warning: the `providers` argument replaces the default list. When you pass
 your own list, include `HttpApplicationComponentProvider` in it. The
+[Http Application README](Application/README.md) covers the HTTP application and
+its entry points. The
 [Application README](../Application/README.md#configuration) covers the shared
 properties in depth, and its
 [Your Own Config Class](../Application/README.md#your-own-config-class)
 section covers the custom config class. The built-in `HttpConfig` is one way
-to start, not the only way. `Http::run()` accepts any `HttpConfigContract`.
+to start, not the only way. `App::run()` accepts any `HttpConfigContract`.
 
-`Http::run()` boots the application, builds a `ServerRequest` from the
+`App::run()` boots the application, builds a `ServerRequest` from the
 superglobals with `RequestFactory::fromGlobals()`, resolves the
 `RequestHandlerContract` from the container, and runs the request through it.
 
@@ -118,12 +120,13 @@ pre-built route from `getRoutes()`. Choose by how the route is written:
   routes.
 
 A component provider returns the route providers from its `getHttpProviders()`
-method:
+method. It implements Http's `ComponentProviderContract`, because the HTTP
+application reads the method from no other provider:
 
 ```php
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract;
 
 class AppComponentProvider implements ComponentProviderContract
 {
@@ -181,8 +184,8 @@ the controllers and the middleware in the container.
 component provider:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Provider\HttpApplicationComponentProvider;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Provider\HttpApplicationComponentProvider;
 
 $config = new HttpConfig(
     providers: [
@@ -739,17 +742,17 @@ headers (`getHeaders()`), and the body stream (`getBody()`).
 
 `JsonServerRequest` extends `ServerRequest` and parses a JSON body into its
 own collection. `RequestFactory::jsonFromGlobals()` builds the
-`JsonServerRequest`. `Http::run()` always calls
+`JsonServerRequest`. `App::run()` always calls
 `RequestFactory::fromGlobals()` instead, and no config option changes that
-call. To serve JSON requests, extend `Http` and override `getRequest()`:
+call. To serve JSON requests, extend `App` and override `getRequest()`:
 
 ```php
 use Override;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 
-class JsonHttp extends Http
+class JsonApp extends App
 {
     #[Override]
     public static function getRequest(): ServerRequestContract
@@ -759,7 +762,7 @@ class JsonHttp extends Http
 }
 ```
 
-Call `JsonHttp::run()` in the entry file in place of `Http::run()`. A handler
+Call `JsonApp::run()` in the entry file in place of `App::run()`. A handler
 then reads the parsed JSON from the request:
 
 ```php
@@ -1179,7 +1182,7 @@ redirects `/users/` to `/users`. List one in the `requestReceivedMiddleware`
 array to enable it:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Server\Middleware\RequestReceived\RedirectTrailingSlashMiddleware;
 
 $config = new HttpConfig(
@@ -1427,7 +1430,7 @@ publishes its own built-ins. Bind your middleware in a service provider, as
 [pre-built routes](#pre-built-routes-from-getroutes) shows for a controller:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 
 $config = new HttpConfig(
     requestReceivedMiddleware: [MaintenanceModeMiddleware::class],
@@ -1563,7 +1566,7 @@ It implements two contracts, and both registrations are required: the
 `RequestReceived` side reads the cache, and the `ResponseSent` side writes it.
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 
 $config = new HttpConfig(
@@ -1576,14 +1579,14 @@ The container publisher constructs the middleware. The publisher takes the
 cache directory from `HttpServerConfigContract::$responseCacheFilePath`, and
 `debug` from the application's debug mode. The framework's storage cache path
 is the fallback for the cache directory. The publisher reads that contract
-from the config object passed to `Http::run()`, and the built-in `HttpConfig`
+from the config object passed to `App::run()`, and the built-in `HttpConfig`
 does not implement it. To set the cache directory, extend `HttpConfig` and
 implement `HttpServerConfigContract`. One subclass can implement several such
 contracts. The same class can also carry
 [`HttpClientConfigContract`](#the-http-client) to select the client:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Server\Data\Contract\HttpServerConfigContract;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 
@@ -1720,13 +1723,13 @@ writes each request to the log without sending, and `NullClient` does nothing.
 The default is `GuzzleClient`.
 
 `HttpClientConfigContract::$defaultClient` selects the client. The container
-publisher reads that contract from the config object passed to `Http::run()`,
+publisher reads that contract from the config object passed to `App::run()`,
 and the built-in `HttpConfig` does not implement it. To select another client,
 extend `HttpConfig` and implement `HttpClientConfigContract`:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Http\Client\Data\Contract\HttpClientConfigContract;
 use Valkyrja\Http\Client\Manager\Contract\ClientContract;
 use Valkyrja\Http\Client\Manager\LogClient;
@@ -1747,7 +1750,7 @@ class AppHttpConfig extends HttpConfig implements HttpClientConfigContract
     }
 }
 
-Http::run(new AppHttpConfig());
+App::run(new AppHttpConfig());
 ```
 
 As with the [response-caching config](#response-caching), pass the
@@ -1829,7 +1832,7 @@ returns the response in a PSR-7 wrapper.
 
 ```mermaid
 flowchart TD
-    A([Http::run]) --> B[Bootstrap - build ServerRequest from globals]
+    A([App::run]) --> B[Bootstrap - build ServerRequest from globals]
     B --> C[RequestReceived middleware]
     C -->|"cache hit / short-circuit"| G[SendingResponse middleware]
     C -->|throwable| J[ThrowableCaught middleware]

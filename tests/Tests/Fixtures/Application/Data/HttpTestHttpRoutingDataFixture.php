@@ -16,7 +16,7 @@ use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 use Valkyrja\Http\Routing\Data\HttpRoutingData;
 use Valkyrja\Http\Routing\Data\Route;
-use Valkyrja\Tests\Functional\Application\Entry\HttpTest;
+use Valkyrja\Tests\Functional\Http\Application\Entry\AppTest;
 
 final readonly class HttpTestHttpRoutingDataFixture extends HttpRoutingData
 {
@@ -27,7 +27,7 @@ final readonly class HttpTestHttpRoutingDataFixture extends HttpRoutingData
                 'version' => static fn (): RouteContract => new Route(
                     path: '/version',
                     name: 'version',
-                    handler: [HttpTest::class, 'routeHandler'],
+                    handler: [AppTest::class, 'routeHandler'],
                 ),
             ],
             paths: [

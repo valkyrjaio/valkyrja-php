@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider;
 
 use Override;
 use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
-use Valkyrja\Tests\Functional\Application\Entry\HttpTest;
+use Valkyrja\Tests\Functional\Http\Application\Entry\AppTest;
 
 final class HttpRouteProviderFixture implements HttpRouteProviderContract
 {
@@ -29,7 +29,7 @@ final class HttpRouteProviderFixture implements HttpRouteProviderContract
         self::$called = true;
 
         return [
-            HttpTest::class,
+            AppTest::class,
         ];
     }
 

@@ -234,7 +234,7 @@ It has no config contract. Name it as the default renderer in the application
 config of a test, or of an environment that renders nothing:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\View\Data\Contract\ViewConfigContract;
 use Valkyrja\View\Renderer\NullRenderer;
 

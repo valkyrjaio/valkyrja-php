@@ -22,10 +22,10 @@ intentionally minimal: it constructs your configuration object and calls
 `run()`:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\App;
 
-Http::run(new HttpConfig(
+App::run(new HttpConfig(
     dir: __DIR__ . '/..', // This is the application or module root directory (./app in this case)
 ));
 ```
@@ -49,15 +49,15 @@ without restarting. The entry class is runtime-specific but follows the same
 `run()` convention:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\FrankenPhp\FrankenPhpHttp;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\FrankenPhp\FrankenPhpApp;
 
-FrankenPhpHttp::run(new HttpConfig(
+FrankenPhpApp::run(new HttpConfig(
     dir: __DIR__ . '/..', // This is the application or module root directory (./app in this case)
 ));
 ```
 
-Worker entry classes are provided as separate packages — see
+See
 [Worker Mode](#worker-mode-persistent-runtimes) below for the lifecycle details
 and the available runtime integrations.
 
@@ -72,7 +72,7 @@ application you do not need to follow this approach.
 
 ## The Bootstrap Sequence
 
-`run()` delegates to `start()`, which performs three steps before anything else
+`run()` delegates to `start()`, which performs four steps before anything else
 happens:
 
 **1. Start time.** The constant `APP_START` is defined as the current microtime.
@@ -84,16 +84,22 @@ from your configuration. All framework path resolution uses this as its root, so
 file lookups behave consistently regardless of where the PHP process was invoked
 from.
 
-**3. Application instantiation.** A new container is created. The container,
-along with your configuration object, is passed to a new
-`Valkyrja\Application\Kernel\Valkyrja` instance. This instance is the
-application — it holds the container, exposes the configuration, and coordinates
+**3. Default timezone.** PHP's default timezone is set to the `timezone` value
+from your configuration. An unknown timezone id throws
+`ApplicationInvalidTimezoneIdException`.
+
+**4. Application instantiation.** A new container is created. The container,
+along with your configuration object, is passed to a new application instance:
+`Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP, and
+`Valkyrja\Application\Kernel\Valkyrja` for the other protocols. This instance is
+the application — it holds the container, exposes the configuration, and coordinates
 component loading.
 
 Several core singletons are immediately registered into the container:
 `Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. If a `CliConfig` is in use, its embedded
-`HttpConfig` is also registered.
+and `ApplicationContract` itself. HTTP also registers the application under
+`Valkyrja\Http\Application\Kernel\Contract\ApplicationContract`. The config also
+resolves under the config contract of its protocol, such as `CliConfigContract`.
 
 ## Loading Components
 
@@ -134,7 +140,7 @@ php app/bin/cli http:data:generate   # HTTP routing data
 
 ## HTTP: Handling the Request
 
-Once the container is ready, `Http::run()` resolves the `RequestHandlerContract`
+Once the container is ready, `App::run()` resolves the `RequestHandlerContract`
 from the container, builds a `ServerRequest` from PHP's superglobals via
 `RequestFactory::fromGlobals()`, and calls `RequestHandler::run($request)`.
 
@@ -224,7 +230,7 @@ Persistent worker runtimes — FrankenPHP, OpenSwoole, RoadRunner — keep a sin
 PHP process alive across many requests. Because state accumulates over time, the
 standard PHP-FPM "clean slate per request" guarantee no longer applies. Valkyrja
 handles this with an explicit parent/child isolation pattern built into
-`Valkyrja\Application\Entry\Abstract\WorkerHttp`.
+`Valkyrja\Http\Application\Entry\Abstract\WorkerApp`.
 
 ### The Two-Phase Model
 
@@ -261,11 +267,11 @@ handle(app, data, request)
 
 ### Available Runtimes
 
-| Package               | Class                                | Runtime    |
-| --------------------- | ------------------------------------ | ---------- |
-| `valkyrja/frankenphp` | `Valkyrja\FrankenPhp\FrankenPhpHttp` | FrankenPHP |
-| `valkyrja/openswoole` | `Valkyrja\OpenSwoole\OpenSwooleHttp` | OpenSwoole |
-| `valkyrja/roadrunner` | `Valkyrja\RoadRunner\RoadRunnerHttp` | RoadRunner |
+| Class                                                      | Runtime    |
+| ---------------------------------------------------------- | ---------- |
+| `Valkyrja\Http\Application\Entry\FrankenPhp\FrankenPhpApp` | FrankenPHP |
+| `Valkyrja\Http\Application\Entry\OpenSwoole\OpenSwooleApp` | OpenSwoole |
+| `Valkyrja\Http\Application\Entry\RoadRunner\RoadRunnerApp` | RoadRunner |
 
 ### Customizing Bootstrap
 
@@ -345,10 +351,11 @@ See [The Application](Application/README.md) for a full reference.
 
 ```
 index.php / bin/cli
-  └── Http::run(HttpConfig) / Cli::run(CliConfig)
+  └── App::run(HttpConfig) / Cli::run(CliConfig)
         └── App::start()
               ├── Define APP_START
               ├── Set base path (config->dir)
+              ├── Set the default timezone (config->timezone)
               ├── Create Container
               ├── Create Valkyrja(container, config)
               └── Load components
@@ -371,9 +378,9 @@ index.php / bin/cli
 
 ```
 Worker process starts
-  └── WorkerHttp::run(HttpConfig)
+  └── WorkerApp::run(HttpConfig)
         └── bootstrap(config)
-              └── App::start()                    ← full bootstrap (same as Http)
+              └── App::start()                    ← full bootstrap (same as App)
                     └── bootstrapParentServices()  ← freeze parent; resolve shared singletons
                           └── getData()            ← snapshot parent maps once
                                 └── [request loop]
@@ -393,7 +400,7 @@ Worker process starts
 
 ```mermaid
 flowchart TD
-    A([index.php]) --> B["Http::run(HttpConfig)"]
+    A([index.php]) --> B["App::run(HttpConfig)"]
     B --> C["App::start - bootstrap container"]
     C --> D{Data cache?}
     D -->|yes| E[Load data cache]
@@ -460,7 +467,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A(["Worker process starts"]) --> B["WorkerHttp::run(HttpConfig)"]
+    A(["Worker process starts"]) --> B["WorkerApp::run(HttpConfig)"]
     B --> C["bootstrap(config)\nApp::start - full bootstrap"]
     C --> D{Data cache?}
     D -->|yes| E[Load data cache]

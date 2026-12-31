@@ -17,7 +17,7 @@ use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Extension\DebugExtension;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Constant\TestPath;
