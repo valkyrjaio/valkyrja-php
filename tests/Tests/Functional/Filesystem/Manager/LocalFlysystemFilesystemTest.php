@@ -82,8 +82,13 @@ final class LocalFlysystemFilesystemTest extends TestCase
      */
     public function testADirectoryCanBeRenamed(): void
     {
+        $this->filesystem->put('dir/sub/deep/b.txt', 'nested');
+        $this->filesystem->put('dirt/c.txt', 'sibling');
+
         self::assertTrue($this->filesystem->rename('dir', 'moved'));
         self::assertSame('original', $this->filesystem->read('moved/a.txt'));
+        self::assertSame('nested', $this->filesystem->read('moved/sub/deep/b.txt'));
+        self::assertSame('sibling', $this->filesystem->read('dirt/c.txt'));
         self::assertFalse($this->filesystem->exists('dir'));
     }
 
@@ -92,11 +97,14 @@ final class LocalFlysystemFilesystemTest extends TestCase
      */
     public function testTheVisibilityOfADirectoryCanBeSet(): void
     {
+        $this->filesystem->setVisibilityPrivate('dir/a.txt');
+
         self::assertTrue($this->filesystem->setVisibility('dir', Visibility::PRIVATE));
         self::assertSame(0o700, $this->directoryPermissions());
 
         self::assertTrue($this->filesystem->setVisibilityPublic('dir'));
         self::assertSame(0o755, $this->directoryPermissions());
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir/a.txt'));
 
         self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
         self::assertSame(0o700, $this->directoryPermissions());

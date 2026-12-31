@@ -142,13 +142,19 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        if ($this->exists($newPath) || ! $this->exists($path)) {
+        $files = $this->getFilesAt($path);
+
+        if ($files === [] || $this->getFilesAt($newPath) !== [] || $this->isInDirectory($newPath, $path)) {
             return false;
         }
 
-        $this->files[$newPath] = $this->files[$path];
+        foreach ($files as $file) {
+            $name = rtrim($newPath, '/') . substr($file->name, strlen(rtrim($path, '/')));
 
-        $this->delete($path);
+            unset($this->files[$file->name]);
+
+            $this->files[$name] = new InMemoryFile($name, $file->contents, $file->metadata, $file->timestamp);
+        }
 
         return true;
     }
@@ -277,10 +283,8 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function deleteDir(string $path): bool
     {
-        foreach ($this->files as $filePath => $file) {
-            if (rtrim($filePath, '/') === rtrim($path, '/') || $this->isInDirectory($filePath, $path)) {
-                unset($this->files[$filePath]);
-            }
+        foreach ($this->getFilesAt($path) as $file) {
+            unset($this->files[$file->name]);
         }
 
         return true;
@@ -319,6 +323,26 @@ class InMemoryFilesystem implements FilesystemContract
         $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
 
         return true;
+    }
+
+    /**
+     * Get the file or the directory at a path, and everything under it.
+     *
+     * @param string $path The path
+     *
+     * @return list<InMemoryFile>
+     */
+    protected function getFilesAt(string $path): array
+    {
+        $files = [];
+
+        foreach ($this->files as $file) {
+            if (rtrim($file->name, '/') === rtrim($path, '/') || $this->isInDirectory($file->name, $path)) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /**

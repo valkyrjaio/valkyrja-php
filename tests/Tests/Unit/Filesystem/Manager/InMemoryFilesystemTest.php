@@ -581,4 +581,63 @@ final class InMemoryFilesystemTest extends TestCase
 
         $this->filesystem->{$method}('missing.txt');
     }
+
+    #[TestWith(['dir', 'new'])]
+    #[TestWith(['dir/', 'new/'])]
+    public function testRenameMovesEverythingInADirectory(string $path, string $newPath): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->createDir('dir/empty/');
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->put('dir/sub/deep/b.txt', 'b');
+        $this->filesystem->setVisibilityPrivate('dir/a.txt');
+        $this->filesystem->put('dirt/c.txt', 'c');
+
+        self::assertTrue($this->filesystem->rename($path, $newPath));
+        self::assertSame(
+            ['dirt/c.txt', 'new', 'new/empty/', 'new/a.txt', 'new/sub/deep/b.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+        self::assertSame('b', $this->filesystem->read('new/sub/deep/b.txt'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('new/a.txt'));
+    }
+
+    public function testRenameMovesADirectoryThatHoldsOnlyFiles(): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+
+        self::assertTrue($this->filesystem->rename('dir', 'new'));
+        self::assertFalse($this->filesystem->exists('dir/a.txt'));
+        self::assertSame('a', $this->filesystem->read('new/a.txt'));
+    }
+
+    #[TestWith(['other'])]
+    #[TestWith(['file.txt'])]
+    #[TestWith(['dir'])]
+    #[TestWith(['dir/inside'])]
+    #[TestWith([''])]
+    public function testRenameKeepsADirectoryThatCannotMoveToThePath(string $newPath): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->put('other/b.txt', 'b');
+        $this->filesystem->put('file.txt', 'c');
+
+        self::assertFalse($this->filesystem->rename('dir', $newPath));
+        self::assertSame(
+            ['dir/a.txt', 'other/b.txt', 'file.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+    }
+
+    public function testAVisibilityChangeOfADirectoryKeepsTheVisibilityOfItsFiles(): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->put('dir/a.txt', 'a');
+        $this->filesystem->setVisibilityPrivate('dir/a.txt');
+        $this->filesystem->setVisibilityPrivate('dir');
+
+        self::assertTrue($this->filesystem->setVisibilityPublic('dir'));
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir/a.txt'));
+    }
 }
