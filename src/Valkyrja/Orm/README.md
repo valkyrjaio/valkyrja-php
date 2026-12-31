@@ -438,6 +438,7 @@ For a `DatedEntityContract` entity the repository stamps the created date and th
 On a fetched entity, the first `update()` writes only the properties that changed since hydration, as an `UPDATE` filtered on the id field:
 
 ```php
+// The title of this post is 'The first title'.
 $post = $repository->find(1);
 $post->title = 'A better title';
 
@@ -454,11 +455,11 @@ $repository->update($post);
 // UPDATE posts SET title = :title WHERE id = :id
 ```
 
-Such an `update()` can overwrite a value that another process wrote in between. Fetch the entity again when another process can change it.
+A later `update()` can overwrite a value that another process wrote in between. Fetch the entity again when another process can change it.
 
-An entity that implements the contract without the abstract `Entity` must return those properties from its own `asStorableChangedArray()`.
+The abstract `Entity` keeps track of the changed properties that a repository wrote. An entity that implements the contract alone must also return those properties from its own `asStorableChangedArray()`.
 
-For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null` and update the entity:
+For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null`. Then update the entity:
 
 ```php
 $post = $repository->find(1);
