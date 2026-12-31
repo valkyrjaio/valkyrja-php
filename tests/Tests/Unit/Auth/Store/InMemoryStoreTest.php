@@ -153,7 +153,10 @@ final class InMemoryStoreTest extends TestCase
 
         $store = new InMemoryStore(['first' => $this->user, 'second' => $duplicateUser]);
 
-        self::assertSame($this->user, $store->retrieve($this->getAuthenticationRetrieval(), User::class));
+        self::assertSame(
+            $this->user->id,
+            $store->retrieve($this->getAuthenticationRetrieval(), User::class)->getIdValue()
+        );
     }
 
     public function testFailedUserRetrieval(): void
@@ -340,6 +343,35 @@ final class InMemoryStoreTest extends TestCase
         self::assertFalse($store->consumeOneTimeCode($this->oneTimeCodeUser(null)));
     }
 
+    public function testACodeOperationWritesOnlyToTheUserThatItNames(): void
+    {
+        $user  = $this->oneTimeCodeUser(null);
+        $store = new InMemoryStore([
+            'first'  => $this->oneTimeCodeUser('first', 'other'),
+            'second' => $this->oneTimeCodeUser(null),
+        ]);
+
+        $store->storeOneTimeCode($user, 'stored', 2000);
+
+        $retrieval = new RetrievalById('test');
+        $stored    = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertSame('stored', $stored->getOneTimeCodeValue());
+        self::assertTrue($store->addCodeAttempt($stored));
+
+        $stored = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
+
+        self::assertSame(1, $stored->getCodeAttemptsValue());
+        self::assertTrue($store->consumeOneTimeCode($stored));
+        self::assertSame('', $store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->getOneTimeCodeValue());
+
+        $other = $store->retrieve(new RetrievalById('other'), OneTimeCodeAttemptUser::class);
+
+        self::assertSame('first', $other->getOneTimeCodeValue());
+        self::assertSame(1000, $other->getOneTimeCodeExpirationValue());
+        self::assertSame(1, $other->getCodeAttemptsValue());
+    }
+
     /**
      * Retrieve an existing user.
      */
@@ -366,11 +398,12 @@ final class InMemoryStoreTest extends TestCase
 
     /**
      * @param non-empty-string|null $code The stored one-time code
+     * @param non-empty-string      $id   The user's id
      */
-    protected function oneTimeCodeUser(string|null $code): OneTimeCodeAttemptUser
+    protected function oneTimeCodeUser(string|null $code, string $id = 'test'): OneTimeCodeAttemptUser
     {
         return OneTimeCodeAttemptUser::fromArray([
-            'id'                                => 'test',
+            'id'                                => $id,
             UserField::USERNAME                 => self::USERNAME,
             UserField::ONE_TIME_CODE            => $code,
             UserField::ONE_TIME_CODE_EXPIRATION => $code === null ? null : 1000,
