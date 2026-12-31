@@ -252,6 +252,21 @@ final class S3FlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    #[TestWith(['dir//'])]
+    #[TestWith(['dir/', 'dir//'])]
+    #[TestWith(['dir/sub//'])]
+    #[TestWith(['dir/sub/', 'dir/sub//'])]
+    public function testAKeyThatEndsWithTwoSlashesChangesNothing(string ...$keys): void
+    {
+        $this->put('dir/a.txt', ...$keys);
+
+        self::assertStringContainsString('ends with two slashes', $this->renameFailure()->getMessage());
+        self::assertSame([], $this->changes());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAFailedListChangesNothing(): void
     {
         $this->put('dir/a.txt');

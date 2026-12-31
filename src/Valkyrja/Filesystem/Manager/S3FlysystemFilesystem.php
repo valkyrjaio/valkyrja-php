@@ -20,6 +20,7 @@ use League\Flysystem\UnableToMoveFile;
 use League\Flysystem\WhitespacePathNormalizer;
 use Override;
 
+use function array_keys;
 use function str_starts_with;
 use function strlen;
 use function substr;
@@ -70,7 +71,7 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
             return false;
         }
 
-        $suffixes = $this->getObjectSuffixes($from);
+        $suffixes = $this->getObjectSuffixes($from, $to);
 
         if ($suffixes === []) {
             return false;
@@ -92,32 +93,36 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
     /**
      * Get what follows the path of a directory in the key of each object under it.
      *
-     * @param string $directory The directory
+     * @param string $from The directory
+     * @param string $to   The new directory
      *
      * @throws FilesystemException
      *
-     * @return list<non-empty-string>
+     * @return list<string>
      */
-    protected function getObjectSuffixes(string $directory): array
+    protected function getObjectSuffixes(string $from, string $to): array
     {
         // Flysystem leaves the object that createDir makes for the directory out of the list
-        $suffixes = $this->adapter->fileExists("$directory/")
-            ? ['/']
+        $suffixes = $this->adapter->fileExists("$from/")
+            ? ['/' => true]
             : [];
 
-        foreach ($this->flysystem->listContents($directory, true) as $attributes) {
-            // The key of an object for a directory ends with a slash, and Flysystem removes it
-            $key = $attributes->isDir()
-                ? $attributes->path() . '/'
-                : $attributes->path();
+        foreach ($this->flysystem->listContents($from, true) as $attributes) {
+            $suffix = substr($attributes->path(), strlen($from));
 
-            /** @var non-empty-string $suffix */
-            $suffix = substr($key, strlen($directory));
+            if ($attributes->isDir()) {
+                // The key of an object for a directory ends with a slash, and Flysystem removes each one
+                $suffix .= '/';
 
-            $suffixes[] = $suffix;
+                if (isset($suffixes[$suffix]) || ! $this->adapter->fileExists($from . $suffix)) {
+                    throw UnableToMoveFile::because("the key of an object at $from$suffix ends with two slashes", $from, $to);
+                }
+            }
+
+            $suffixes[$suffix] = true;
         }
 
-        return $suffixes;
+        return array_keys($suffixes);
     }
 
     /**
