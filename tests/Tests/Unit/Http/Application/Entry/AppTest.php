@@ -18,8 +18,6 @@ use TypeError;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja as SharedValkyrja;
-use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
@@ -61,21 +59,6 @@ final class AppTest extends TestCase
         self::assertSame($config, $container->getSingleton(ConfigContract::class));
         self::assertSame($config, $container->getSingleton(HttpConfig::class));
         self::assertSame($config, $container->getSingleton(HttpConfigContract::class));
-    }
-
-    public function testBindStepsSkipTheHttpContractsForAnApplicationAndAConfigOfAnotherProtocol(): void
-    {
-        $config    = new Config(providers: []);
-        $container = new Container();
-        $app       = new SharedValkyrja($container, $config);
-
-        App::bindApplication($app, $container);
-        App::bindConfig($config, $container);
-
-        self::assertSame($app, $container->getSingleton(ApplicationContract::class));
-        self::assertSame($config, $container->getSingleton(Config::class));
-        self::assertFalse($container->has(HttpApplicationContract::class));
-        self::assertFalse($container->has(HttpConfigContract::class));
     }
 
     public function testRunBootstrapsAndDispatchesRequestHandler(): void

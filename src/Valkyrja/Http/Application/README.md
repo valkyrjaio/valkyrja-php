@@ -15,6 +15,7 @@ properties, the bootstrap sequence, and the provider hierarchy.
 | `Data\Contract\HttpConfigContract`            | the HTTP application config                               |
 | `Data\HttpConfig`                             | the default implementation of the HTTP application config |
 | `Entry\App`                                   | the default entry class                                   |
+| `Entry\Abstract\App`                          | the boot steps that every HTTP entry class shares         |
 | `Entry\Abstract\WorkerApp`                    | the base that the persistent runtimes share               |
 | `Entry\<Runtime>\<Runtime>App`                | the entry class of one persistent runtime                 |
 

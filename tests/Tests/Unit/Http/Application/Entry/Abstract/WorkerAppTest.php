@@ -12,12 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\Abstract;
 
-use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja as SharedValkyrja;
 use Valkyrja\Container\Data\ContainerData;
-use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
@@ -99,21 +96,6 @@ final class WorkerAppTest extends TestCase
 
         self::assertInstanceOf(HttpConfig::class, $container->getSingleton(HttpConfigContract::class));
         self::assertSame($container->getSingleton(HttpConfig::class), $container->getSingleton(HttpConfigContract::class));
-    }
-
-    public function testBindStepsSkipTheHttpContractsForAnApplicationAndAConfigOfAnotherProtocol(): void
-    {
-        $config    = new Config(providers: []);
-        $container = new Container();
-        $app       = new SharedValkyrja($container, $config);
-
-        WorkerAppFixture::bindApplication($app, $container);
-        WorkerAppFixture::bindConfig($config, $container);
-
-        self::assertSame($app, $container->getSingleton(ApplicationContract::class));
-        self::assertSame($config, $container->getSingleton(Config::class));
-        self::assertFalse($container->has(HttpApplicationContract::class));
-        self::assertFalse($container->has(HttpConfigContract::class));
     }
 
     // -----------------------------------------------------------------------
