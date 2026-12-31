@@ -153,7 +153,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        if (! $this->exists($path)) {
+        if (! $this->isChangeable($path)) {
             return false;
         }
 
@@ -262,7 +262,7 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function setVisibility(string $path, Visibility $visibility): bool
     {
-        if (! $this->exists($path)) {
+        if (! $this->isChangeable($path)) {
             return false;
         }
 
@@ -365,5 +365,17 @@ class FlysystemFilesystem implements FilesystemContract
 
             return null;
         }
+    }
+
+    /**
+     * Determine whether a path holds something that can be renamed or change its visibility.
+     *
+     * @param string $path The path
+     *
+     * @throws FilesystemException
+     */
+    protected function isChangeable(string $path): bool
+    {
+        return $this->exists($path);
     }
 }

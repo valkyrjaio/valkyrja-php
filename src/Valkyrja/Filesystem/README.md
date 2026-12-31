@@ -74,13 +74,12 @@ if (! $filesystem->write('report.txt', $contents)) {
 
 Two writers can both find that the path holds no file, so `write` is not a lock.
 
-`copy` returns `false` when the path holds no file. `rename` and the three
-visibility setters return `false` when the path holds neither a file nor a
-directory.
+`copy`, `rename`, and the three visibility setters return `false` when the path
+holds no file.
 
-`LocalFlysystemFilesystem` can rename a directory and set its visibility. On S3 a
-directory is only the start of the paths of its files, so `rename` and the
-visibility setters throw for one there.
+`LocalFlysystemFilesystem` can also rename a directory and set its visibility. On S3
+no file exists at the path of a directory, so `S3FlysystemFilesystem` returns `false`
+for one.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
