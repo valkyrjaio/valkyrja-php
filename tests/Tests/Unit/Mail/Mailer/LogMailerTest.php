@@ -15,11 +15,14 @@ namespace Valkyrja\Tests\Unit\Mail\Mailer;
 use JsonException;
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
+use Valkyrja\Mail\Data\Attachment;
 use Valkyrja\Mail\Data\Message;
 use Valkyrja\Mail\Data\Recipient;
 use Valkyrja\Mail\Mailer\Contract\MailerContract;
 use Valkyrja\Mail\Mailer\LogMailer;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_slice;
 
 final class LogMailerTest extends TestCase
 {
@@ -132,5 +135,48 @@ final class LogMailerTest extends TestCase
         self::assertContains('1', $loggedMessages);
         // Check that plain body is logged
         self::assertContains('Plain text body', $loggedMessages);
+    }
+
+    public function testSendLogsEachRecipientAndEachAttachment(): void
+    {
+        $message = new Message(
+            from: new Recipient('sender@example.com'),
+            subject: 'Subject',
+            body: 'Body'
+        )
+            ->withAddedRecipient(new Recipient('ada@example.com', 'Zoë'))
+            ->withAddedRecipient(new Recipient('to@example.com'))
+            ->withAddedReplyToRecipient(new Recipient('reply@example.com', 'Reply'))
+            ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Copy'))
+            ->withAddedBlindCopyRecipient(new Recipient('blind@example.com', 'Blind'))
+            ->withAddedAttachment(new Attachment('/var/invoice.pdf', 'invoice.pdf'))
+            ->withAddedAttachment(new Attachment('/var/receipt.pdf'));
+
+        $loggedMessages = [];
+
+        $this->logger
+            ->expects($this->exactly(23))
+            ->method('info')
+            ->willReturnCallback(static function (string $logMessage) use (&$loggedMessages): void {
+                $loggedMessages[] = $logMessage;
+            });
+
+        new LogMailer($this->logger)->send($message);
+
+        self::assertSame(
+            [
+                'Recipients:',
+                '[{"email":"ada@example.com","name":"Zoë"},{"email":"to@example.com","name":""}]',
+                'ReplyTo Recipients:',
+                '[{"email":"reply@example.com","name":"Reply"}]',
+                'Copy Recipients:',
+                '[{"email":"copy@example.com","name":"Copy"}]',
+                'Blind Copy Recipients:',
+                '[{"email":"blind@example.com","name":"Blind"}]',
+                'Attachments:',
+                '[{"path":"/var/invoice.pdf","name":"invoice.pdf"},{"path":"/var/receipt.pdf","name":""}]',
+            ],
+            array_slice($loggedMessages, 5, 10)
+        );
     }
 }
