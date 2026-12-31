@@ -16,6 +16,8 @@ use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Entity\LockableUser;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function property_exists;
+
 /**
  * Test the LockableUser entity class.
  */
@@ -67,17 +69,23 @@ final class LockableUserTest extends TestCase
         $user->id       = self::USER_ID;
         $user->username = self::USERNAME;
 
-        self::assertFalse($user->locked);
+        self::assertFalse($user->is_locked);
     }
 
     public function testLockedFieldCanBeSetToTrue(): void
     {
-        $user           = new LockableUser();
-        $user->id       = self::USER_ID;
-        $user->username = self::USERNAME;
-        $user->locked   = true;
+        $user            = new LockableUser();
+        $user->id        = self::USER_ID;
+        $user->username  = self::USERNAME;
+        $user->is_locked = true;
 
-        self::assertTrue($user->locked);
+        self::assertTrue($user->is_locked);
+    }
+
+    public function testEachNamedFieldIsADeclaredProperty(): void
+    {
+        self::assertTrue(property_exists(LockableUser::class, LockableUser::getLoginAttemptsField()));
+        self::assertTrue(property_exists(LockableUser::class, LockableUser::getIsLockedField()));
     }
 
     public function testInheritsUserMethods(): void
