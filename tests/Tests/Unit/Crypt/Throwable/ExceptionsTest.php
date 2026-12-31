@@ -16,6 +16,7 @@ use Valkyrja\Crypt\Throwable\Contract\CryptThrowable;
 use Valkyrja\Crypt\Throwable\Exception\Abstract\CryptInvalidArgumentException;
 use Valkyrja\Crypt\Throwable\Exception\Abstract\CryptRuntimeException;
 use Valkyrja\Crypt\Throwable\Exception\CryptMissingKeyException;
+use Valkyrja\Crypt\Throwable\Exception\CryptSerializationFailureException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Contract\ValkyrjaThrowable;
 
@@ -33,5 +34,6 @@ final class ExceptionsTest extends TestCase
         self::assertTrue(is_a(CryptRuntimeException::class, CryptThrowable::class, true));
         self::assertTrue(is_a(CryptInvalidArgumentException::class, CryptThrowable::class, true));
         self::assertTrue(is_a(CryptMissingKeyException::class, CryptRuntimeException::class, true));
+        self::assertTrue(is_a(CryptSerializationFailureException::class, CryptRuntimeException::class, true));
     }
 }

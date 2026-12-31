@@ -20,20 +20,20 @@ time. `sodium_memzero` zeroes each key from memory after use.
 public function isValidEncryptedMessage(string $encrypted): bool;
 
 // Strings
-public function encrypt(string $message, string|null $key = null): string;
-public function decrypt(string $encrypted, string|null $key = null): string;
+public function encrypt(#[SensitiveParameter] string $message, #[SensitiveParameter] string|null $key = null): string;
+public function decrypt(string $encrypted, #[SensitiveParameter] string|null $key = null): string;
 
 // Arrays
-public function encryptArray(array $array, string|null $key = null): string;
-public function decryptArray(string $encrypted, string|null $key = null): array;
+public function encryptArray(#[SensitiveParameter] array $array, #[SensitiveParameter] string|null $key = null): string;
+public function decryptArray(string $encrypted, #[SensitiveParameter] string|null $key = null): array;
 
 // Objects
-public function encryptObject(object $object, string|null $key = null): string;
-public function decryptObject(string $encrypted, string|null $key = null): object;
+public function encryptObject(#[SensitiveParameter] object $object, #[SensitiveParameter] string|null $key = null): string;
+public function decryptObject(string $encrypted, #[SensitiveParameter] string|null $key = null): object;
 ```
 
-All `$key` parameters accept `#[SensitiveParameter]` values. When a `$key` is
-`null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`.
+PHP keeps a `#[SensitiveParameter]` argument out of a stack trace. When a `$key`
+is `null`, `SodiumCrypt` uses the key from `CryptSodiumConfigContract`.
 
 A failure that Crypt detects, such as a missing key or a truncated message,
 throws a `Valkyrja\Crypt\Throwable\Contract\CryptThrowable`. A method can also
@@ -62,13 +62,22 @@ authenticates and decrypts.
 
 Array and object variants serialize the value to JSON before encrypting and
 deserialize after decrypting.
+A value that JSON cannot represent, or a decrypted
+message that does not hold the expected type, throws
+`CryptSerializationFailureException`. The exception carries no previous
+throwable, because the trace of the JSON failure holds the plain value.
 
 ## Implementations
 
-| Class         | Description                                      |
-| :------------ | :----------------------------------------------- |
-| `SodiumCrypt` | Authenticated encryption via libsodium secretbox |
-| `NullCrypt`   | No-op; returns input unchanged (for testing)     |
+| Class         | Description                                              |
+| :------------ | :------------------------------------------------------- |
+| `SodiumCrypt` | Authenticated encryption via libsodium secretbox         |
+| `NullCrypt`   | Returns a fixed value and ignores its input, for testing |
+
+Warning: `NullCrypt` does not return the message that it was given. `encrypt()`
+returns `'encrypted'`, and `decrypt()` returns `'decrypted'`. The array and
+object methods return empty values, and `isValidEncryptedMessage()` always
+returns `true`.
 
 The active implementation is resolved from the container as `CryptContract`.
 Configure the default through `CryptConfigContract`.
@@ -112,4 +121,4 @@ The Crypt service provider registers the following singletons:
 | `CryptSodiumConfigContract` | Sodium adapter config                          |
 | `CryptContract`             | Active implementation (default: `SodiumCrypt`) |
 | `SodiumCrypt`               | libsodium secretbox implementation             |
-| `NullCrypt`                 | No-op implementation                           |
+| `NullCrypt`                 | Fixed-value implementation for testing         |
