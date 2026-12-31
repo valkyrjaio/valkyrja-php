@@ -151,17 +151,16 @@ final class ApplicationTest extends TestCase
         }
     }
 
-    public function testConstructThrowsForATimezoneIdInTheWrongCase(): void
+    public function testConstructAcceptsATimezoneIdInAnyLetterCase(): void
     {
         $original = date_default_timezone_get();
 
         try {
-            new Valkyrja(container: new Container(), config: new Config(timezone: 'utc'));
+            new Valkyrja(container: new Container(), config: new Config(timezone: 'america/DENVER'));
 
-            self::fail('Expected a timezone id in the wrong case to throw');
-        } catch (ApplicationInvalidTimezoneIdException $exception) {
-            self::assertSame('Timezone id `utc` does not exist.', $exception->getMessage());
-            self::assertSame($original, date_default_timezone_get());
+            self::assertSame('america/DENVER', date_default_timezone_get());
+        } finally {
+            date_default_timezone_set($original);
         }
     }
 

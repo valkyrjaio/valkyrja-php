@@ -29,9 +29,11 @@ use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
 use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function date_default_timezone_set;
 use function in_array;
+use function strtolower;
 
 class Valkyrja implements ApplicationContract
 {
@@ -308,10 +310,21 @@ class Valkyrja implements ApplicationContract
         $timezone = $this->config->timezone;
 
         // date_default_timezone_set() only raises a notice for an unknown id, and leaves the previous default in place.
-        if (! in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+        if (! $this->isValidTimezone($timezone)) {
             throw new ApplicationInvalidTimezoneIdException($timezone);
         }
 
         date_default_timezone_set($timezone);
+    }
+
+    /**
+     * Determine whether a timezone id exists.
+     */
+    protected function isValidTimezone(string $timezone): bool
+    {
+        // PHP accepts an id in any letter case, and its list holds one spelling of each id.
+        $identifiers = array_map(strtolower(...), DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC));
+
+        return in_array(strtolower($timezone), $identifiers, true);
     }
 }
