@@ -1,5 +1,5 @@
 {
-  "vectors": "e566da3e982cdcfcf82161608628900a743cda81",
-  "components": [],
-  "adapters": {}
+  "vectors": "6fae8ebd2ee7f6ff7913623bb8c4338d08310e0e",
+  "components": ["sms"],
+  "adapters": { "sms": ["vonage"] }
 }

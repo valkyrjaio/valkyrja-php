@@ -12,13 +12,27 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Sms\Messenger;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Sms\Data\Message;
 use Valkyrja\Sms\Messenger\Contract\MessengerContract;
 use Valkyrja\Sms\Messenger\NullMessenger;
+use Valkyrja\Tests\Fixtures\Sms\SmsVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class NullMessengerTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendVectors(): array
+    {
+        return VectorLoaderFixture::provide('sms.messenger.null-messenger.send');
+    }
+
     public function testInstanceOfContract(): void
     {
         $messenger = new NullMessenger();
@@ -55,5 +69,19 @@ final class NullMessengerTest extends TestCase
         $messenger->send($message3);
 
         self::assertTrue(true);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendVectors')]
+    public function testSendVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): null {
+            /** @var array{message: array{to: string, from: string, text: string, isUnicode: bool}} $input */
+            new NullMessenger()->send(SmsVectorFixture::message($input['message']));
+
+            return null;
+        });
     }
 }
