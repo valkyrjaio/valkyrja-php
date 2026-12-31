@@ -551,7 +551,6 @@ final class RequestHandlerTest extends TestCase
     }
 
     /**
-<<<<<<< HEAD
      * @param array<string, mixed> $case The vector case
      */
     #[DataProvider('provideHandleVectors')]
@@ -582,7 +581,9 @@ final class RequestHandlerTest extends TestCase
 
             return ['status' => $response->getStatusCode()->value];
         });
-=======
+    }
+
+    /**
      * @throws MockObjectException
      * @throws Throwable
      */
@@ -610,6 +611,5 @@ final class RequestHandlerTest extends TestCase
         self::assertSame($response, $requestHandler->handle(new ServerRequest()));
         self::assertSame($response, $container->get(ResponseContract::class));
         self::assertSame(1, ThrowableCaughtMiddlewareThrowingFixture::getAndResetCounter());
->>>>>>> 435a665e0 ([Http] fix(#1032): Keep the error response when its middleware throws (#1498))
     }
 }
