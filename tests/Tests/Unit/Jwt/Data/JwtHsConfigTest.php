@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Jwt\Data;
 
+use ReflectionParameter;
+use SensitiveParameter;
 use Valkyrja\Jwt\Data\Contract\JwtHsConfigContract;
 use Valkyrja\Jwt\Data\JwtHsConfig;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -31,5 +33,12 @@ final class JwtHsConfigTest extends TestCase
     public function testCustomValuesAreStored(): void
     {
         self::assertSame('test-key', new JwtHsConfig(hsKey: 'test-key')->hsKey);
+    }
+
+    public function testASecretKeyIsASensitiveParameter(): void
+    {
+        $parameter = new ReflectionParameter([JwtHsConfig::class, '__construct'], 'hsKey');
+
+        self::assertCount(1, $parameter->getAttributes(SensitiveParameter::class));
     }
 }

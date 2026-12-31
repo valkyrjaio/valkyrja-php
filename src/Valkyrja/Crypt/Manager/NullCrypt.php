@@ -32,7 +32,7 @@ class NullCrypt implements CryptContract
      * @inheritDoc
      */
     #[Override]
-    public function encrypt(string $message, #[SensitiveParameter] string|null $key = null): string
+    public function encrypt(#[SensitiveParameter] string $message, #[SensitiveParameter] string|null $key = null): string
     {
         return 'encrypted';
     }
@@ -41,7 +41,7 @@ class NullCrypt implements CryptContract
      * @inheritDoc
      */
     #[Override]
-    public function encryptArray(array $array, #[SensitiveParameter] string|null $key = null): string
+    public function encryptArray(#[SensitiveParameter] array $array, #[SensitiveParameter] string|null $key = null): string
     {
         return '[]';
     }
@@ -50,7 +50,7 @@ class NullCrypt implements CryptContract
      * @inheritDoc
      */
     #[Override]
-    public function encryptObject(object $object, #[SensitiveParameter] string|null $key = null): string
+    public function encryptObject(#[SensitiveParameter] object $object, #[SensitiveParameter] string|null $key = null): string
     {
         return '{}';
     }
