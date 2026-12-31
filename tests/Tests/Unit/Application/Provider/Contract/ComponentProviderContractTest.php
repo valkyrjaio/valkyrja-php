@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Provider\Contract;
 
+use FilesystemIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use ReflectionClass;
+use SplFileInfo;
 use Valkyrja\Api\Provider\ApiComponentProvider;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
@@ -68,14 +72,24 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 use Valkyrja\View\Provider\ViewComponentProvider;
 
+use function array_column;
+use function array_diff;
+use function array_filter;
+use function array_key_first;
 use function array_keys;
 use function array_map;
 use function array_search;
 use function array_values;
+use function dirname;
 use function in_array;
 use function is_string;
 use function preg_replace;
+use function sort;
+use function str_ends_with;
+use function str_replace;
+use function strlen;
 use function strtolower;
+use function substr;
 
 final class ComponentProviderContractTest extends TestCase
 {
@@ -186,7 +200,52 @@ final class ComponentProviderContractTest extends TestCase
     }
 
     /**
-     * Get the names that a component lists for a protocol, or null when it neither implements the contract nor lists one.
+     * Remove the names of the components that a port can leave out.
+     *
+     * @param list<string> $components The names
+     *
+     * @return list<string>
+     */
+    private static function withoutOptional(array $components): array
+    {
+        $optional = [];
+
+        foreach (self::provideProviderListsVectors() as ['case' => $case]) {
+            /** @var array{input: array{component: string, optional?: bool}} $case */
+            if ($case['input']['optional'] ?? false) {
+                $optional[] = $case['input']['component'];
+            }
+        }
+
+        return array_values(array_diff($components, $optional));
+    }
+
+    /**
+     * Find each class of the framework whose name ends with a suffix.
+     *
+     * @return list<class-string>
+     */
+    private static function findProviders(string $suffix): array
+    {
+        $source = dirname(__DIR__, 6) . '/src';
+        $found  = [];
+
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with($file->getFilename(), "$suffix.php")) {
+                /** @var class-string $class */
+                $class   = str_replace('/', '\\', substr($file->getPathname(), strlen($source) + 1, -strlen('.php')));
+                $found[] = $class;
+            }
+        }
+
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * Get the names that a component lists for a protocol, or null when it does not implement the contract.
      *
      * @param class-string<ComponentProviderContract> $contract  The contract of the protocol
      * @param array<array-key, object>                $providers The providers that the component lists
@@ -195,9 +254,14 @@ final class ComponentProviderContractTest extends TestCase
      */
     private static function protocolNamesOf(ComponentProviderContract $component, string $contract, array $providers): array|null
     {
-        return $component instanceof $contract || $providers !== []
-            ? self::namesOf($providers)
-            : null;
+        if ($component instanceof $contract) {
+            return self::namesOf($providers);
+        }
+
+        // A kernel never reads a list that has no contract
+        return $providers === []
+            ? null
+            : throw new LogicException($component::class . " lists a provider, and it does not implement $contract");
     }
 
     /**
@@ -208,12 +272,15 @@ final class ComponentProviderContractTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
+        /** @var array{expect: array{components: list<string>}} $case */
+        $case['expect']['components'] = self::withoutOptional($case['expect']['components']);
+
         self::assertVector($case, static function (mixed $input) use ($app): array {
             /** @var array{component: string} $input */
             $component = self::make($input['component']);
 
             return [
-                'components' => self::namesOf($component->getComponentProviders($app)),
+                'components' => self::withoutOptional(self::namesOf($component->getComponentProviders($app))),
                 'container'  => self::namesOf($component->getContainerProviders($app)),
                 'event'      => self::namesOf($component->getEventProviders($app)),
                 'http'       => self::protocolNamesOf($component, HttpComponentProviderContract::class, $component->getHttpProviders($app)),
@@ -248,5 +315,53 @@ final class ComponentProviderContractTest extends TestCase
 
             return $listing;
         });
+    }
+
+    public function testEveryComponentProviderHasAName(): void
+    {
+        $components = array_values(self::COMPONENTS);
+
+        sort($components);
+
+        self::assertSame(self::findProviders('ComponentProvider'), $components);
+    }
+
+    public function testEveryComponentProviderHasARow(): void
+    {
+        $rows  = self::provideProviderListsVectors();
+        $names = array_column(array_column(array_column($rows, 'case'), 'input'), 'component');
+        $case  = ['declared' => $rows[array_key_first($rows)]['case']['declared'] ?? true, 'expect' => []];
+
+        self::assertVector($case, static fn (): array => array_values(array_diff(array_keys(self::COMPONENTS), $names)));
+    }
+
+    public function testEveryProviderIsListedOrHasARow(): void
+    {
+        $app    = self::createStub(ApplicationContract::class);
+        $rows   = self::provideUnlistedProvidersVectors();
+        $names  = array_column(array_column(array_column($rows, 'case'), 'input'), 'provider');
+        $listed = [];
+
+        foreach (array_keys(self::COMPONENTS) as $name) {
+            $component = self::make($name);
+
+            foreach ([
+                ...$component->getContainerProviders($app),
+                ...$component->getEventProviders($app),
+                ...$component->getCliProviders($app),
+                ...$component->getHttpProviders($app),
+                ...$component->getGrpcProviders($app),
+                ...$component->getQueueProviders($app),
+            ] as $provider) {
+                $listed[] = $provider::class;
+            }
+        }
+
+        $unlisted = array_filter(
+            array_diff([...self::findProviders('ServiceProvider'), ...self::findProviders('RouteProvider'), ...self::findProviders('ListenerProvider')], $listed),
+            static fn (string $class): bool => ! in_array(self::namesOf([new $class()])[0], $names, true)
+        );
+
+        self::assertSame([], $unlisted);
     }
 }

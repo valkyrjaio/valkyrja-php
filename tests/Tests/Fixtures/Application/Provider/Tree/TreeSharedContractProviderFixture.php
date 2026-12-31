@@ -19,7 +19,7 @@ use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use function array_map;
 
 /**
- * The `shared-contract-component` provider of the provider-tree vector fixture, which implements no protocol contract.
+ * The `shared-contract-component` provider of the provider-tree vector fixture, whose routes no kernel may read.
  */
 final class TreeSharedContractProviderFixture implements ComponentProviderContract
 {
@@ -80,7 +80,7 @@ final class TreeSharedContractProviderFixture implements ComponentProviderContra
     #[Override]
     public function getCliProviders(ApplicationContract $app): array
     {
-        return [];
+        return [new TreeCliRouteProviderFixture('shared-contract-route')];
     }
 
     /**
@@ -89,7 +89,7 @@ final class TreeSharedContractProviderFixture implements ComponentProviderContra
     #[Override]
     public function getHttpProviders(ApplicationContract $app): array
     {
-        return [];
+        return [new TreeHttpRouteProviderFixture('shared-contract-route')];
     }
 
     /**
@@ -98,7 +98,7 @@ final class TreeSharedContractProviderFixture implements ComponentProviderContra
     #[Override]
     public function getQueueProviders(ApplicationContract $app): array
     {
-        return [];
+        return [new TreeQueueRouteProviderFixture('shared-contract-route')];
     }
 
     /**
@@ -107,6 +107,6 @@ final class TreeSharedContractProviderFixture implements ComponentProviderContra
     #[Override]
     public function getGrpcProviders(ApplicationContract $app): array
     {
-        return [];
+        return [new TreeGrpcRouteProviderFixture('shared-contract-route')];
     }
 }
