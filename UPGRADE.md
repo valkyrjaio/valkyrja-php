@@ -302,3 +302,25 @@ $filesystem->write('report.txt', $contents);
 // After
 $filesystem->put('report.txt', $contents);
 ```
+
+#### `InMemoryFilesystem` throws for a question about a missing file
+
+`metadata()`, `mimetype()`, `size()`, `timestamp()`, and `visibility()` returned a
+default value, such as `0`, for a path that holds no file. They now throw
+`FilesystemUnableToRetrieveMetadataException`.
+
+This change affects an application, or its tests, that uses `InMemoryFilesystem`
+and reads one of these for a path that can hold no file. The Flysystem
+implementations threw already for each one except `metadata()`.
+
+Check the path first:
+
+```php
+// Before
+$size = $filesystem->size('report.txt');
+
+// After
+$size = $filesystem->exists('report.txt')
+    ? $filesystem->size('report.txt')
+    : 0;
+```

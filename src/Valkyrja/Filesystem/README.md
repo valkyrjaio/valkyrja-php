@@ -71,6 +71,9 @@ if (! $filesystem->write('report.txt', $contents)) {
 }
 ```
 
+`metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
+when the path holds no file.
+
 ## Visibility
 
 File visibility is represented by the `Valkyrja\Filesystem\Enum\Visibility`

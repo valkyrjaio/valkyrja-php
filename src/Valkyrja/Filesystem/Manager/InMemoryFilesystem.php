@@ -19,6 +19,7 @@ use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
 
 use function feof;
 use function fread;
@@ -216,7 +217,7 @@ class InMemoryFilesystem implements FilesystemContract
     public function timestamp(string $path): int
     {
         return $this->files[$path]->timestamp
-            ?? 0;
+            ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the timestamp for $path");
     }
 
     /**
@@ -370,6 +371,6 @@ class InMemoryFilesystem implements FilesystemContract
     protected function getMetadataInternal(string $path): InMemoryMetadata
     {
         return $this->files[$path]->metadata
-            ?? new InMemoryMetadata();
+            ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the metadata for $path");
     }
 }

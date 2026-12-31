@@ -20,6 +20,7 @@ use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
@@ -261,14 +262,6 @@ final class InMemoryFilesystemTest extends TestCase
         );
     }
 
-    public function testMetadataReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(
-            ['mimetype' => '', 'size' => 0, 'visibility' => 'public'],
-            $this->filesystem->metadata('non-existent.txt')
-        );
-    }
-
     public function testMimetypeReturnsFileMimetype(): void
     {
         $metadata = new InMemoryMetadata('text/plain');
@@ -277,11 +270,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame('text/plain', $filesystem->mimetype('test.txt'));
-    }
-
-    public function testMimetypeReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame('', $this->filesystem->mimetype('non-existent.txt'));
     }
 
     public function testSizeReturnsFileSize(): void
@@ -294,11 +282,6 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(1024, $filesystem->size('test.txt'));
     }
 
-    public function testSizeReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(0, $this->filesystem->size('non-existent.txt'));
-    }
-
     public function testTimestampReturnsFileTimestamp(): void
     {
         $file = new InMemoryFile('test.txt', 'contents', timestamp: 1234567890);
@@ -306,11 +289,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame(1234567890, $filesystem->timestamp('test.txt'));
-    }
-
-    public function testTimestampReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(0, $this->filesystem->timestamp('non-existent.txt'));
     }
 
     public function testVisibilityReturnsFileVisibility(): void
@@ -321,11 +299,6 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem = new InMemoryFilesystem($file);
 
         self::assertSame(Visibility::PUBLIC, $filesystem->visibility('test.txt'));
-    }
-
-    public function testVisibilityReturnsNullForNonExistentFile(): void
-    {
-        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('non-existent.txt'));
     }
 
     public function testSetVisibilityChangesVisibility(): void
@@ -595,5 +568,17 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertFalse($this->filesystem->exists('test.txt'));
 
         fclose($resource);
+    }
+
+    #[TestWith(['metadata'])]
+    #[TestWith(['mimetype'])]
+    #[TestWith(['size'])]
+    #[TestWith(['timestamp'])]
+    #[TestWith(['visibility'])]
+    public function testAQuestionAboutAMissingFileThrows(string $method): void
+    {
+        $this->expectException(FilesystemUnableToRetrieveMetadataException::class);
+
+        $this->filesystem->{$method}('missing.txt');
     }
 }
