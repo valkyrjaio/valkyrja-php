@@ -51,7 +51,7 @@ class PushQueue extends App
         // A push has no connection to settle through: the status *is* the signal
         static::send(static::respond($result));
 
-        $handler->resultSettled($job, $result);
+        $handler->terminate($job, $result);
     }
 
     /**

@@ -44,6 +44,6 @@ class Queue extends App
 
         $result = $handler->run($job);
 
-        $handler->resultSettled($job, $result);
+        $handler->terminate($job, $result);
     }
 }

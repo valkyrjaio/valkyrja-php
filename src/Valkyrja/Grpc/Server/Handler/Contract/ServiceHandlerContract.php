@@ -18,27 +18,25 @@ use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 interface ServiceHandlerContract
 {
     /**
-     * Run CallReceived then the Router, converting any thrown throwable via ThrowableCaught.
-     *
-     * Includes the entry-point cancellation pre-check — the one location where no response exists
-     * yet.
+     * Handle the call, and return the response.
+     * Outside debug mode, a throwable becomes a default response, which `ThrowableCaught` can replace.
      *
      * @param ServiceCallContract $call The inbound call
      */
     public function handle(ServiceCallContract $call): ServiceResponseContract;
 
     /**
-     * Run the SendingResponse stage over a response.
-     *
-     * Always runs, including on the error and cancellation paths.
+     * Run the `SendingResponse` stage over the response, and return the resulting response.
+     * An adapter calls it for every call that `handle()` returns from, including a failed or canceled call.
      *
      * @param ServiceCallContract     $call     The inbound call
-     * @param ServiceResponseContract $response The response produced by `handle()`
+     * @param ServiceResponseContract $response The response that the stage receives
      */
-    public function sending(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract;
+    public function send(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract;
 
     /**
-     * Run the ResponseSent stage after the response has been written to the wire.
+     * Run the `ResponseSent` stage after the adapter writes the response.
+     * An adapter also calls it when the response reports a failure or a cancellation.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response that was written
@@ -46,7 +44,7 @@ interface ServiceHandlerContract
     public function terminate(ServiceCallContract $call, ServiceResponseContract $response): void;
 
     /**
-     * Run `handle()` then `sending()`.
+     * Run `handle()` then `send()`.
      *
      * The adapter writes the returned response to the wire, then calls `terminate()`.
      *

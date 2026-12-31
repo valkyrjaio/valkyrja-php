@@ -18,22 +18,26 @@ use Valkyrja\Queue\Message\Job\Contract\JobContract;
 interface JobHandlerContract
 {
     /**
-     * Handle a job and map any throwable to an outcome.
+     * Handle the job, and return the result.
+     * Outside debug mode, a throwable from before the `ThrowableCaught` stage becomes a default result, which that
+     * stage can replace.
      */
     public function handle(JobContract $job): JobResult;
 
     /**
-     * Run the always-run stage before the entry settles the outcome.
+     * Run the `SettlingResult` stage over the result, and return the result that the entry settles with the processor.
+     * An entry calls it for every result, including a result that comes from a throwable.
      */
-    public function settlingResult(JobContract $job, JobResult $result): JobResult;
+    public function settle(JobContract $job, JobResult $result): JobResult;
 
     /**
-     * Run the always-run stage after the entry has settled the outcome.
+     * Run the `ResultSettled` stage after the entry settles the result with the processor.
+     * An entry calls it for every settled result, including a result that comes from a throwable.
      */
-    public function resultSettled(JobContract $job, JobResult $result): void;
+    public function terminate(JobContract $job, JobResult $result): void;
 
     /**
-     * Handle a job and run `settlingResult` to get what the entry settles.
+     * Handle a job and run `settle` to get what the entry settles.
      */
     public function run(JobContract $job): JobResult;
 }
