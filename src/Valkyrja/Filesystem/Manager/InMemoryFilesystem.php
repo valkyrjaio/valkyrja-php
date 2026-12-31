@@ -166,7 +166,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
-        if ($this->exists($newPath) || ! $this->exists($path)) {
+        if (! $this->exists($path) || $this->getFilesAt($newPath) !== []) {
             return false;
         }
 

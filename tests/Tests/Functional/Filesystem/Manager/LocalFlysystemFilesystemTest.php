@@ -17,6 +17,7 @@ use League\Flysystem\FilesystemException;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Override;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -90,6 +91,27 @@ final class LocalFlysystemFilesystemTest extends TestCase
         self::assertSame('nested', $this->filesystem->read('moved/sub/deep/b.txt'));
         self::assertSame('sibling', $this->filesystem->read('dirt/c.txt'));
         self::assertFalse($this->filesystem->exists('dir'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith(['made'])]
+    #[TestWith(['other'])]
+    #[TestWith(['dir'])]
+    #[TestWith([''])]
+    public function testARenameOrACopyOntoADirectoryReturnsFalse(string $newPath): void
+    {
+        $this->filesystem->createDir('made');
+        $this->filesystem->put('other/b.txt', 'b');
+        $this->filesystem->put('file.txt', 'c');
+
+        self::assertFalse($this->filesystem->rename('dir', $newPath));
+        self::assertFalse($this->filesystem->rename('file.txt', $newPath));
+        self::assertFalse($this->filesystem->copy('file.txt', $newPath));
+        self::assertSame('original', $this->filesystem->read('dir/a.txt'));
+        self::assertSame('c', $this->filesystem->read('file.txt'));
+        self::assertCount(6, $this->filesystem->listContents('', true));
     }
 
     /**
