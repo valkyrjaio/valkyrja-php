@@ -668,16 +668,23 @@ $filesystem->copy('report.txt', 'archive');
 $filesystem->copy('report.txt', 'archive/report.txt');
 ```
 
+Warning: `false` is the only sign that nothing moved. On the local filesystem, a call
+that ignores the result now continues with no error.
+
 `rename()` and `copy()` send S3 one more request, which lists the bucket.
 
 #### `S3FlysystemFilesystem` renames a directory
 
 `rename()` of a directory threw a Flysystem exception on S3. It now moves every object
-under the directory. It sends several requests for each object, and it is not atomic.
-The Filesystem `README.md` states what a failed rename leaves behind.
+under the directory. It sends several requests for each object.
+
+Warning: the rename is not atomic. It can lose data when another process writes to
+either directory at the same time. The Filesystem `README.md` states how to prevent
+that, and what a failed rename leaves behind.
 
 The credentials must allow a list of the bucket, and a read, a write, and a delete of
-the objects and a read and a write of their access control lists.
+the objects. They must also allow a read and a write of the access control list and of
+the tags of each object.
 
 The constructor of `S3FlysystemFilesystem` takes the Flysystem adapter as its second
 argument. This change affects an application that constructs the class, or a class that

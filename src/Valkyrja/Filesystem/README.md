@@ -108,27 +108,33 @@ These rules do not cover `NullFilesystem`, which holds no file.
 
 S3 has no directories. A directory is the start of the key of each object under it,
 so `rename` copies every object to its new key, and then deletes every original. Each
-object keeps its visibility and its metadata. S3 gives each copy the default storage
-class, unless `flysystemS3Options` holds a `StorageClass`.
+object keeps its visibility and its metadata, unless `flysystemS3Options` holds an
+`ACL`. S3 gives each copy the default storage class, unless the options hold a
+`StorageClass`. The settings of a `Filesystem` that your application constructs itself
+do not apply to these copies.
 
 The rename returns `false` when nothing exists under the old path, and when the new
 path is empty, holds a file or a directory, or is inside the old path. When a file and
-a directory have the same path, `rename` moves only the file.
+a directory have the same path, `rename` moves only the file. An object whose key ends
+with two slashes cannot move.
 
 The time and the cost grow with the number of objects, because S3 receives several
 requests for each one. The credentials must allow a list of the bucket, and a read, a
-write, and a delete of the objects and a read and a write of their access control
-lists.
+write, and a delete of the objects. They must also allow a read and a write of the
+access control list and of the tags of each object.
 
-The rename is not atomic. Another reader can see both directories while it runs, and
-an object that another writer adds to the old directory can stay there. A failed
-request throws `UnableToMoveFile`, and the previous exception tells what to do:
+Warning: the rename is not atomic, and it can lose data when another process writes to
+either directory or renames it at the same time. A file that changes after its copy is
+lost, and the rename still returns `true`. Hold a lock for the whole rename, in each
+process that writes to the directories.
+
+A failed copy or delete throws `UnableToMoveFile`. The previous exception tells what
+to do:
 
 - **`UnableToCopyFile`** — no original is deleted. The rename deletes the copies that
-  it made. When that fails too, some copies stay at the new path, and the next rename
-  returns `false` until you delete them.
+  it made, unless an original is gone or cannot be checked.
 - **`UnableToDeleteFile`** — the new path holds every object, and the old path still
-  holds some. Delete the old directory to complete the rename:
+  holds some of them. Under the same lock, delete the old directory:
 
 ```php
 use League\Flysystem\UnableToDeleteFile;
@@ -144,6 +150,11 @@ try {
     $filesystem->deleteDir('reports');
 }
 ```
+
+A request that fails before the first copy throws another `FilesystemException`, and
+nothing changes. A process that stops during the copies leaves its copies at the new
+path. While copies are there, the next rename returns `false`. Delete them only when
+the old path still holds every object.
 
 ## Visibility
 
