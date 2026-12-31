@@ -189,3 +189,32 @@ It also affects an application that has its own in-memory store.
        return $storedUser::fromArray($storedUser->asStorableArray());
    }
    ```
+
+### Server Handlers
+
+#### `ServiceHandlerContract` and `JobHandlerContract` have new method names
+
+| Contract                 | Version 26         | Version 27    |
+| :----------------------- | :----------------- | :------------ |
+| `ServiceHandlerContract` | `sending()`        | `send()`      |
+| `JobHandlerContract`     | `settlingResult()` | `settle()`    |
+| `JobHandlerContract`     | `resultSettled()`  | `terminate()` |
+
+This change affects an application that has its own implementation of one of these
+contracts, that extends `ServiceHandler` or `JobHandler` and overrides one of these
+methods, or that calls one of them. The middleware contracts and the stage handler
+contracts keep the names `settlingResult()` and `resultSettled()`.
+
+Rename each method and each call:
+
+```php
+// Before
+$result = $handler->settlingResult($job, $handler->handle($job));
+// The entry settles $result with the processor here.
+$handler->resultSettled($job, $result);
+
+// After
+$result = $handler->settle($job, $handler->handle($job));
+// The entry still settles $result with the processor here.
+$handler->terminate($job, $result);
+```
