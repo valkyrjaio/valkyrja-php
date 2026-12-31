@@ -70,7 +70,9 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function read(string $path): string
     {
-        return $this->files[$this->normalizePath($path)]->contents
+        $normalized = $this->normalizePath($path);
+
+        return $this->files[$normalized]->contents
             ?? throw new FilesystemUnableToReadContentsException("Error reading file contents for $path");
     }
 
@@ -247,7 +249,9 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function timestamp(string $path): int
     {
-        return $this->files[$this->normalizePath($path)]->timestamp
+        $normalized = $this->normalizePath($path);
+
+        return $this->files[$normalized]->timestamp
             ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the timestamp for $path");
     }
 
@@ -546,7 +550,9 @@ class InMemoryFilesystem implements FilesystemContract
 
     protected function getMetadataInternal(string $path): InMemoryMetadata
     {
-        return $this->files[$this->normalizePath($path)]->metadata
+        $normalized = $this->normalizePath($path);
+
+        return $this->files[$normalized]->metadata
             ?? throw new FilesystemUnableToRetrieveMetadataException("Error retrieving the metadata for $path");
     }
 }

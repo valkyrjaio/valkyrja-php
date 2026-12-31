@@ -812,7 +812,7 @@ This change affects an application that calls one of these methods for such a pa
 Warning: a call that threw now returns `false`, so a caller that ignores the result
 continues with no error. Check the result of each one.
 
-`NullFilesystem` does not change. The other methods affect your code in these places:
+`NullFilesystem` does not change. Three uses need a change of your code:
 
 - **A check for a directory** — `exists()` no longer finds one. List its parent, and look
   for the entry whose `type` is `dir`.
