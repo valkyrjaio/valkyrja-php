@@ -14,9 +14,9 @@ namespace Valkyrja\Tests\Unit\Cli\Server\Provider;
 
 use PHPUnit\Framework\MockObject\Exception;
 use ReflectionProperty;
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;

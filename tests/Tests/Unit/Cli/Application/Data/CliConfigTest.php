@@ -10,11 +10,12 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Data;
+namespace Valkyrja\Tests\Unit\Cli\Application\Data;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Cli\Server\Constant\CommandName;
 use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -50,6 +51,7 @@ final class CliConfigTest extends TestCase
         self::assertSame('valkyrja', $config->applicationName);
         self::assertSame(CommandName::LIST, $config->defaultCommandName);
         self::assertCount(1, $config->providers);
+        self::assertInstanceOf(CliApplicationComponentProvider::class, $config->providers[0]);
         self::assertCount(3, $config->inputReceivedMiddleware);
         self::assertCount(1, $config->routeNotMatchedMiddleware);
         self::assertCount(2, $config->throwableCaughtMiddleware);

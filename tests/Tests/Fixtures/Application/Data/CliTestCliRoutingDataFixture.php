@@ -15,7 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Data;
 use Valkyrja\Cli\Routing\Data\CliRoutingData;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\Route;
-use Valkyrja\Tests\Functional\Application\Entry\CliTest;
+use Valkyrja\Tests\Functional\Cli\Application\Entry\AppTest;
 
 final readonly class CliTestCliRoutingDataFixture extends CliRoutingData
 {
@@ -26,7 +26,7 @@ final readonly class CliTestCliRoutingDataFixture extends CliRoutingData
                 'version' => static fn (): RouteContract => new Route(
                     name: 'version',
                     description: 'test',
-                    handler: [CliTest::class, 'routeHandler'],
+                    handler: [AppTest::class, 'routeHandler'],
                 ),
             ]
         );

@@ -13,8 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Cli\Middleware\Provider;
 
 use ReflectionProperty;
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\InputReceivedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;

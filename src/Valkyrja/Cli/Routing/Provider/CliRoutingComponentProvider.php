@@ -14,7 +14,7 @@ namespace Valkyrja\Cli\Routing\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
 class CliRoutingComponentProvider implements ComponentProviderContract

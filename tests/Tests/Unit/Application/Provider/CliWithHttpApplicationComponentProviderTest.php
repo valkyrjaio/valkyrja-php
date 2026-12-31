@@ -13,8 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Application\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Cli\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;

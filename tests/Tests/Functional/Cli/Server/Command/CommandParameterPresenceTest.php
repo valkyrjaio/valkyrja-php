@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Functional\Cli\Server\Command;
 
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Attribute\Collector\Collector;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;

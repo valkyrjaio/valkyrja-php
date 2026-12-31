@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Cli\Server\Command;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;

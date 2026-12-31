@@ -12,13 +12,15 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Functional\Http\Routing\Cli\Command;
 
-use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Entry\Cli;
 use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Factory\InputFactory;
 use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
+use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Cli\Server\Constant\CommandName as ServerCommandName;
 use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Http\Routing\Cli\Command\Constant\CommandName;
 use Valkyrja\Tests\Fixtures\Application\Provider\HttpComponentProviderFixture;
@@ -31,7 +33,7 @@ final class ListCommandTest extends TestCase
 {
     public function testACliApplicationListsItsHttpRoutes(): void
     {
-        $container = Cli::app(
+        $container = App::app(
             new CliConfig(
                 dir: Directory::$basePath,
                 debugMode: true,
@@ -55,5 +57,14 @@ final class ListCommandTest extends TestCase
         self::assertStringContainsString('Routes:', $text);
         self::assertStringContainsString('/version', $text);
         self::assertStringContainsString('Name: version', $text);
+    }
+
+    public function testTheDefaultConfigDoesNotRegisterTheCommand(): void
+    {
+        $container  = App::app(new CliConfig(dir: Directory::$basePath))->getContainer();
+        $collection = $container->getSingleton(RouteCollectionContract::class);
+
+        self::assertTrue($collection->has(ServerCommandName::LIST));
+        self::assertFalse($collection->has(CommandName::LIST));
     }
 }

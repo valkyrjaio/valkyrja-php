@@ -17,9 +17,7 @@ use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Valkyrja\Application\Data\CliConfig;
 use Valkyrja\Application\Data\Config;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
@@ -31,6 +29,8 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Interaction\Data\Contract\CliInteractionConfigContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
 use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
@@ -453,10 +453,7 @@ final class AppTest extends TestCase
         self::assertTrue($container2->has(RendererContract::class));
     }
 
-    /**
-     * Test bootstrapServices registers the CliConfigContract when a CLI config is given.
-     */
-    public function testBootstrapServicesRegistersCliConfigContract(): void
+    public function testBootstrapServicesLeavesTheCliConfigContractToTheCliEntry(): void
     {
         App::directory(Directory::$basePath);
 
@@ -464,8 +461,8 @@ final class AppTest extends TestCase
 
         $application = App::app($config);
 
-        self::assertTrue($application->getContainer()->has(CliConfigContract::class));
-        self::assertSame($config, $application->getContainer()->getSingleton(CliConfigContract::class));
+        self::assertFalse($application->getContainer()->has(CliConfigContract::class));
+        self::assertSame($config, $application->getContainer()->getSingleton(CliConfig::class));
     }
 
     public function testBootstrapServicesLeavesTheHttpConfigContractToTheHttpEntry(): void

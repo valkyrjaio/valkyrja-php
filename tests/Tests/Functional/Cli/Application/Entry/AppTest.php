@@ -10,21 +10,26 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Functional\Application\Entry;
+namespace Valkyrja\Tests\Functional\Cli\Application\Entry;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Entry\Cli;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\CliApplicationComponentProvider;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Entry\App;
+use Valkyrja\Cli\Application\Provider\CliApplicationComponentProvider;
+use Valkyrja\Cli\Interaction\Enum\ExitCode;
+use Valkyrja\Cli\Interaction\Input\Factory\InputFactory;
+use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Routing\Attribute\Route;
 use Valkyrja\Cli\Routing\Attribute\Route\Handler;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
+use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Cli\Server\Support\Exiter;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliComponentProviderFixture;
@@ -32,16 +37,18 @@ use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRoutingDataProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
+use function array_map;
+use function implode;
 use function ob_get_clean;
 use function ob_start;
 use function restore_error_handler;
 use function restore_exception_handler;
 
 /**
- * Test the Cli service.
+ * Test the Cli entry point against a fully booted application.
  */
 #[RunTestsInSeparateProcesses]
-final class CliTest extends TestCase
+final class AppTest extends TestCase
 {
     protected static bool $handlerCalled = false;
     protected static bool $runCalled     = false;
@@ -62,9 +69,43 @@ final class CliTest extends TestCase
         return new Output();
     }
 
+    /**
+     * @return array<string, array{0: non-empty-string[], 1: non-empty-string}>
+     */
+    public static function provideBuiltInCommands(): array
+    {
+        return [
+            'help'      => [['cli', 'help', '--command=version'], 'version'],
+            'list'      => [['cli', 'list'], 'Commands:'],
+            'list:bash' => [['cli', 'list:bash', 'cli'], 'list:bash'],
+            'version'   => [['cli', 'version', '--plain'], 'Built on Valkyrja v'],
+        ];
+    }
+
+    /**
+     * @param non-empty-string[] $args
+     */
+    #[DataProvider('provideBuiltInCommands')]
+    public function testABuiltInCommandRunsFromTheDefaultConfig(array $args, string $expected): void
+    {
+        $container = App::app(new CliConfig(dir: Directory::$basePath))->getContainer();
+
+        $output = $container->getSingleton(InputHandlerContract::class)->handle(
+            InputFactory::fromGlobals(args: $args, applicationName: 'cli', commandName: 'list')
+        );
+
+        $text = implode('', array_map(
+            static fn (MessageContract $message): string => $message->getText(),
+            $output->getMessages()
+        ));
+
+        self::assertSame(ExitCode::SUCCESS, $output->getExitCode());
+        self::assertStringContainsString($expected, $text);
+    }
+
     public function testRun(): void
     {
-        Cli::directory(Directory::$basePath);
+        App::directory(Directory::$basePath);
 
         self::$handlerCalled = false;
         self::$runCalled     = false;
@@ -97,7 +138,7 @@ final class CliTest extends TestCase
             }
         };
 
-        $application = Cli::app($config);
+        $application = App::app($config);
         $container   = $application->getContainer();
 
         $container->getSingleton(RouteCollectionContract::class);
@@ -135,7 +176,7 @@ final class CliTest extends TestCase
         };
 
         ob_start();
-        Cli::run(config: $config);
+        App::run(config: $config);
         ob_get_clean();
 
         self::assertTrue(self::$runCalled);
@@ -173,7 +214,7 @@ final class CliTest extends TestCase
         };
 
         ob_start();
-        Cli::run(config: $config);
+        App::run(config: $config);
         ob_get_clean();
 
         restore_error_handler();

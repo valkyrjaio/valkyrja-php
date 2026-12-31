@@ -10,13 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Data;
+namespace Valkyrja\Cli\Application\Data;
 
 use Valkyrja\Application\Constant\ApplicationInfo;
-use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Cli\Application\Provider\CliApplicationComponentProvider;
 use Valkyrja\Cli\Middleware\Contract\InputReceivedMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\ProcessExitingMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract;
@@ -65,7 +65,7 @@ class CliConfig implements CliConfigContract
         public readonly string $applicationName = 'valkyrja',
         public readonly string $defaultCommandName = CommandName::LIST,
         public readonly array $providers = [
-            new CliWithHttpApplicationComponentProvider(),
+            new CliApplicationComponentProvider(),
         ],
         public readonly array $callbacks = [],
         public readonly array $inputReceivedMiddleware = [

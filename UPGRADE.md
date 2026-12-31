@@ -27,10 +27,10 @@ default timezone, and they no longer throw
    // Before
    $app = Cli::app($config);
 
-   // After
-   Cli::bootstrapTimezone($config->timezone);
+   // After: App is Valkyrja\Cli\Application\Entry\App
+   App::bootstrapTimezone($config->timezone);
 
-   $app = Cli::app($config);
+   $app = App::app($config);
    ```
 
 2. Move an override of `bootstrapTimezone()` or `isValidTimezone()` from the
@@ -41,7 +41,7 @@ default timezone, and they no longer throw
    // Before: in a class that extends Valkyrja\Application\Kernel\Valkyrja
    protected function bootstrapTimezone(): void
 
-   // After: in a class that extends Valkyrja\Application\Entry\Cli
+   // After: in a class that extends Valkyrja\Cli\Application\Entry\App
    public static function bootstrapTimezone(string $timezone): void
    ```
 
@@ -53,8 +53,8 @@ only when the method has the `#[Override]` attribute.
 This change affects an entry class that overrides `bootstrapServices()` and does
 not call its parent. An override that calls its parent changes nothing.
 `Valkyrja\Application\Entry\Abstract\App::bootstrapServices()` now calls
-`bindConfig()` and `bindApplication()`, and the HTTP entry classes override both
-to bind Http's contracts.
+`bindConfig()` and `bindApplication()`. The entry classes of HTTP and of CLI
+override both to bind the contracts of their own protocol.
 
 Delete the override. Move a config binding of your own into `bindConfig()`, and an
 application binding into `bindApplication()`. Call the parent in each one:
@@ -213,7 +213,7 @@ resolves the contract:
 // Before: Valkyrja\Application\Entry\Abstract\App bound the contract.
 
 // After
-class AppCli extends Cli
+class AppCli extends \Valkyrja\Cli\Application\Entry\App
 {
     #[Override]
     public static function bindConfig(ConfigContract $config, ContainerContract $container): void
@@ -227,15 +227,149 @@ class AppCli extends Cli
 }
 ```
 
-#### `HttpApplicationComponentProvider` no longer registers `http:list`
+### Cli
 
-This change affects a CLI application that lists
-`HttpApplicationComponentProvider` to get the `http:list` command. An
-application that lists
-`Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider`, the
-default of `CliConfig`, changes nothing.
+#### The CLI application classes move to `Valkyrja\Cli\Application`
 
-Add the provider of the command:
+This change affects every application that runs commands.
+
+1. Replace each name:
+
+   | Version 26                                                      | Version 27                                                          |
+   | :-------------------------------------------------------------- | :------------------------------------------------------------------ |
+   | `Valkyrja\Application\Data\CliConfig`                           | `Valkyrja\Cli\Application\Data\CliConfig`                           |
+   | `Valkyrja\Application\Data\Contract\CliConfigContract`          | `Valkyrja\Cli\Application\Data\Contract\CliConfigContract`          |
+   | `Valkyrja\Application\Entry\Cli`                                | `Valkyrja\Cli\Application\Entry\App`                                |
+   | `Valkyrja\Application\Provider\CliApplicationComponentProvider` | `Valkyrja\Cli\Application\Provider\CliApplicationComponentProvider` |
+
+   ```php
+   // Before
+   use Valkyrja\Application\Data\CliConfig;
+   use Valkyrja\Application\Entry\Cli;
+
+   Cli::run(new CliConfig(dir: __DIR__ . '/..'));
+
+   // After
+   use Valkyrja\Cli\Application\Data\CliConfig;
+   use Valkyrja\Cli\Application\Entry\App;
+
+   App::run(new CliConfig(dir: __DIR__ . '/..'));
+   ```
+
+2. List `CliWithHttpApplicationComponentProvider` in the `providers` of the CLI config
+   when a command resolves an HTTP service, such as `ResponseFactoryContract` or
+   `UrlContract`. The default of `CliConfig` is now `CliApplicationComponentProvider`,
+   which registers no HTTP component. The command throws
+   `ContainerInvalidReferenceException` without one:
+
+   ```php
+   // Before
+   new CliConfig();
+
+   // After: Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider
+   new CliConfig(providers: [
+       new CliWithHttpApplicationComponentProvider(),
+   ]);
+   ```
+
+#### A component provider with CLI commands implements Cli's `ComponentProviderContract`
+
+This change affects each component provider that returns a route provider from
+`getCliProviders()`. The CLI application reads that method only from a provider that
+implements `Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract`,
+which extends `Valkyrja\Application\Provider\Contract\ComponentProviderContract`.
+
+Warning: a provider that keeps the shared contract causes no error. Its commands are
+absent from `list`, and the CLI reports each one as not found.
+
+Replace the import:
+
+```php
+// Before
+use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+
+class AppCliComponentProvider implements ComponentProviderContract
+
+// After
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract;
+
+class AppCliComponentProvider implements ComponentProviderContract
+```
+
+A provider with CLI commands and HTTP routes implements the contract of each
+protocol:
+
+```php
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract as CliComponentProviderContract;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract as HttpComponentProviderContract;
+
+class AppComponentProvider implements CliComponentProviderContract, HttpComponentProviderContract
+```
+
+#### The CLI entry class builds Cli's own application
+
+This change affects an application that overrides `getApplication()` of the CLI entry
+class, or whose CLI entry class extends `Valkyrja\Application\Entry\Abstract\App`
+directly.
+
+1. Extend `Valkyrja\Cli\Application\Entry\App` in place of
+   `Valkyrja\Application\Entry\Abstract\App`. Only the CLI entry class binds
+   `CliConfigContract` and Cli's `ApplicationContract`. The CLI services resolve both,
+   and throw `ContainerInvalidReferenceException` without them. The class now inherits
+   `run(CliConfigContract $config): void`, so a `run()` of its own must accept every
+   `CliConfigContract`:
+
+   ```php
+   // Before
+   class AppCli extends \Valkyrja\Application\Entry\Abstract\App
+
+   // After
+   class AppCli extends \Valkyrja\Cli\Application\Entry\App
+   ```
+
+2. In an override of `getApplication()`, return Cli's contract, and extend or
+   construct `Valkyrja\Cli\Application\Kernel\Valkyrja`:
+
+   ```php
+   // Before
+   public static function getApplication(ContainerContract $container, ConfigContract $config): ApplicationContract
+   {
+       return new \Valkyrja\Application\Kernel\Valkyrja($container, $config);
+   }
+
+   // After
+   public static function getApplication(ContainerContract $container, ConfigContract $config): \Valkyrja\Cli\Application\Kernel\Contract\ApplicationContract
+   {
+       return new \Valkyrja\Cli\Application\Kernel\Valkyrja($container, $config);
+   }
+   ```
+
+3. In an override of `bindApplication()` or `bindConfig()`, call the parent. The
+   parent binds Cli's contracts.
+
+#### `http:list` needs its component provider in the config
+
+This change affects a CLI application that uses the `http:list` command. The default
+`providers` of `CliConfig` no longer register it, and neither does
+`HttpApplicationComponentProvider`.
+
+Warning: the application gets no error at boot. The command is absent.
+
+An application that keeps the default `providers` lists
+`CliWithHttpApplicationComponentProvider`:
+
+```php
+// Before
+new CliConfig();
+
+// After: Valkyrja\Application\Provider\CliWithHttpApplicationComponentProvider
+new CliConfig(providers: [
+    new CliWithHttpApplicationComponentProvider(),
+]);
+```
+
+An application that lists `HttpApplicationComponentProvider` adds
+`Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider`:
 
 ```php
 // Before
@@ -251,6 +385,13 @@ new CliConfig(providers: [
     new HttpRoutingCliComponentProvider(),
 ]);
 ```
+
+#### Generate the data of the CLI application again
+
+This change affects a CLI application that runs with generated data. Do it after every
+other entry of this section. The generated data holds the services and the commands of
+the component providers that the config listed when you generated it. With old data,
+the services of a new provider are missing, and its commands are absent or fail.
 
 ### Auth
 
