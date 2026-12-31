@@ -19,6 +19,7 @@ interface ServiceHandlerContract
 {
     /**
      * Handle the call, and return the response.
+     * Outside debug mode, a throwable becomes a default response, which `ThrowableCaught` can replace.
      *
      * @param ServiceCallContract $call The inbound call
      */
@@ -26,6 +27,7 @@ interface ServiceHandlerContract
 
     /**
      * Send the response, and return the response that the adapter writes.
+     * An adapter also calls it for a call that ends in an error or a cancellation.
      *
      * @param ServiceCallContract     $call     The inbound call
      * @param ServiceResponseContract $response The response produced by `handle()`
