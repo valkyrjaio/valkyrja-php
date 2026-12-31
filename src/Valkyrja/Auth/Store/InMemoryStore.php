@@ -19,8 +19,6 @@ use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidRetrievableUserException;
 
-use function array_find;
-
 /**
  * @template U of UserContract
  *
@@ -114,16 +112,12 @@ class InMemoryStore implements StoreContract
      */
     protected function getUserViaRetrievalFields(array $retrievalFields): UserContract|null
     {
-        $users = $this->users;
+        foreach ($this->users as $user) {
+            if ($this->filterUsers($retrievalFields, $user)) {
+                return $user;
+            }
+        }
 
-        return array_find(
-            $users,
-            /**
-             * @param U $user
-             *
-             * @return bool
-             */
-            fn (UserContract $user): bool => $this->filterUsers($retrievalFields, $user)
-        );
+        return null;
     }
 }
