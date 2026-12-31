@@ -90,9 +90,9 @@ filesystems differ:
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
 `visibility`.
 
-The Flysystem implementations return `null` for a `mimetype` that they cannot tell
-from the file. `InMemoryFilesystem` returns an empty string for a file that it
-wrote.
+When the type of a file is unknown, the `mimetype` in `metadata` is `null` in the
+Flysystem implementations, and `mimetype` itself throws. `InMemoryFilesystem` returns
+an empty string from both for a file that it wrote.
 
 `InMemoryFilesystem` stores a directory that `createDir` made as an empty file, so
 `exists`, `read`, and the write operations treat it as a file there.
