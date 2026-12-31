@@ -17,6 +17,10 @@ use Pusher\Pusher;
 use Valkyrja\Broadcast\Data\Contract\MessageContract;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 
+use function json_encode;
+
+use const JSON_THROW_ON_ERROR;
+
 class CryptPusherBroadcaster extends PusherBroadcaster
 {
     public function __construct(
@@ -30,13 +34,8 @@ class CryptPusherBroadcaster extends PusherBroadcaster
      * @inheritDoc
      */
     #[Override]
-    protected function prepareMessage(MessageContract $message): MessageContract
+    protected function getPayload(MessageContract $message): string
     {
-        $message = parent::prepareMessage($message);
-
-        /** @var non-empty-string $encrypted */
-        $encrypted = $this->crypt->encrypt($message->getMessage());
-
-        return $message->withMessage($encrypted);
+        return json_encode($this->crypt->encrypt(parent::getPayload($message)), JSON_THROW_ON_ERROR);
     }
 }

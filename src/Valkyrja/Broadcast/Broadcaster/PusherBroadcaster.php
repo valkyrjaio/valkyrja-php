@@ -43,38 +43,24 @@ class PusherBroadcaster implements BroadcasterContract
         $this->pusher->trigger(
             $message->getChannel(),
             $message->getEvent(),
-            $this->getMessageText($message)
+            $this->getPayload($message),
+            already_encoded: true
         );
     }
 
     /**
-     * Get the message text.
+     * Get the JSON text to send for a message.
      *
      * @param MessageContract $message The message
      *
-     * @throws JsonException On json decode failure
+     * @throws JsonException On json encode failure
      */
-    protected function getMessageText(MessageContract $message): string
+    protected function getPayload(MessageContract $message): string
     {
-        return $this->prepareMessage($message)
-            ->getMessage();
-    }
-
-    /**
-     * Prepare a message that has data.
-     *
-     * @param MessageContract $message The message
-     *
-     * @throws JsonException On json decode failure
-     */
-    protected function prepareMessage(MessageContract $message): MessageContract
-    {
-        $data = $message->getData();
-
-        if ($data !== []) {
-            $message = $message->withMessage(ArrayFactory::toString($data));
-        }
-
-        return $message;
+        return ArrayFactory::toString([
+            'message' => $message->getMessage(),
+            // An empty array encodes as a list, and a listener reads an object
+            'data'    => (object) $message->getData(),
+        ]);
     }
 }

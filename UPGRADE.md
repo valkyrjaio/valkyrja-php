@@ -218,3 +218,54 @@ $result = $handler->settle($job, $handler->handle($job));
 // The entry still settles $result with the processor here.
 $handler->terminate($job, $result);
 ```
+
+### Broadcast
+
+#### A Pusher message holds the text and the data
+
+`PusherBroadcaster` sent the text of a message that has no data. For a message with
+data, it sent the data as JSON text, and the listener never received the message
+text. It now sends one object for every message:
+
+```json
+{ "message": "A new order was placed.", "data": { "order_id": 42 } }
+```
+
+`data` is an object in every payload, and it is `{}` when the message has no data.
+
+This change affects each listener of an application that uses `PusherBroadcaster` or
+`CryptPusherBroadcaster`. Deploy the listeners together with the upgrade, because a
+listener for one form cannot read the other.
+
+Read the parts from the object, and remove the `JSON.parse()` call:
+
+```js
+// Before
+channel.bind('order.placed', (text) => {
+    const data = JSON.parse(text);
+
+    showOrder(data.order_id);
+});
+
+// After
+channel.bind('order.placed', (payload) => {
+    showOrder(payload.data.order_id);
+});
+```
+
+A listener for a message with no data reads the text from `message`:
+
+```js
+// Before
+channel.bind('shop.closed', (text) => showNotice(text));
+
+// After
+channel.bind('shop.closed', (payload) => showNotice(payload.message));
+```
+
+A listener for `CryptPusherBroadcaster` still decrypts the text that it receives. The
+decrypted text is now the JSON of the object above, so parse it for every message.
+
+This change also affects a class that extends one of the two broadcasters. Override
+`getPayload()`, which returns the JSON text to send, in place of `getMessageText()`
+and `prepareMessage()`, which no longer exist.

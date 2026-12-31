@@ -62,19 +62,20 @@ final class CryptPusherBroadcasterTest extends TestCase
         $broadcastMessage = new Message(
             channel: $channel,
             event: $event,
-            message: $message
+            message: $message,
+            data: ['key' => 'value']
         );
 
         $this->crypt
             ->expects($this->once())
             ->method('encrypt')
-            ->with($message)
+            ->with('{"message":"Test message","data":{"key":"value"}}')
             ->willReturn($encryptedMessage);
 
         $this->pusher
             ->expects($this->once())
             ->method('trigger')
-            ->with($channel, $event, $encryptedMessage);
+            ->with($channel, $event, '"encrypted-message"', [], true);
 
         $broadcaster = new CryptPusherBroadcaster($this->pusher, $this->crypt);
         $broadcaster->send($broadcastMessage);

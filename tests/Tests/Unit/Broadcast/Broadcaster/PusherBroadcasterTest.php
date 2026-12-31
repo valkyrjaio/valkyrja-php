@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Broadcast\Broadcaster;
 
 use GuzzleHttp\Exception\GuzzleException;
 use JsonException;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use Pusher\ApiErrorException;
 use Pusher\Pusher;
@@ -22,7 +23,6 @@ use Valkyrja\Broadcast\Broadcaster\Contract\BroadcasterContract;
 use Valkyrja\Broadcast\Broadcaster\PusherBroadcaster;
 use Valkyrja\Broadcast\Data\Message;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use Valkyrja\Type\Array\Factory\ArrayFactory;
 
 final class PusherBroadcasterTest extends TestCase
 {
@@ -42,30 +42,33 @@ final class PusherBroadcasterTest extends TestCase
     }
 
     /**
+     * @param array<array-key, mixed> $data The data
+     *
      * @throws JsonException
      * @throws GuzzleException
      * @throws ApiErrorException
      * @throws PusherException
      */
-    public function testSendSuccess(): void
+    #[TestWith([[], '{"message":"Test message","data":{}}'])]
+    #[TestWith([['key' => 'value'], '{"message":"Test message","data":{"key":"value"}}'])]
+    #[TestWith([['key' => [1, 2]], '{"message":"Test message","data":{"key":[1,2]}}'])]
+    #[TestWith([['a', 'b'], '{"message":"Test message","data":{"0":"a","1":"b"}}'])]
+    public function testSendHoldsTheMessageAndTheData(array $data, string $payload): void
     {
-        $channel = 'test-channel';
-        $event   = 'test-event';
-        $message = 'Test message';
-
-        $broadcastMessage = new Message(
-            channel: $channel,
-            event: $event,
-            message: $message
-        );
-
         $this->pusher
             ->expects($this->once())
             ->method('trigger')
-            ->with($channel, $event, $message);
+            ->with('test-channel', 'test-event', $payload, [], true);
 
         $broadcaster = new PusherBroadcaster($this->pusher);
-        $broadcaster->send($broadcastMessage);
+        $broadcaster->send(
+            new Message(
+                channel: 'test-channel',
+                event: 'test-event',
+                message: 'Test message',
+                data: $data
+            )
+        );
     }
 
     /**
@@ -74,28 +77,21 @@ final class PusherBroadcasterTest extends TestCase
      * @throws ApiErrorException
      * @throws PusherException
      */
-    public function testSendSuccessWithData(): void
+    public function testSendThrowsForDataThatJsonCannotHold(): void
     {
-        $channel     = 'test-channel';
-        $event       = 'test-event';
-        $message     = 'Test message';
-        $data        = ['key' => 'value'];
-        $dataMessage = ArrayFactory::toString($data);
+        $this->pusher->expects($this->never())->method('trigger');
 
-        $broadcastMessage = new Message(
-            channel: $channel,
-            event: $event,
-            message: $message,
-            data: $data
-        );
-
-        $this->pusher
-            ->expects($this->once())
-            ->method('trigger')
-            ->with($channel, $event, $dataMessage);
+        $this->expectException(JsonException::class);
 
         $broadcaster = new PusherBroadcaster($this->pusher);
-        $broadcaster->send($broadcastMessage);
+        $broadcaster->send(
+            new Message(
+                channel: 'test-channel',
+                event: 'test-event',
+                message: 'Test message',
+                data: ['key' => "\xB1"]
+            )
+        );
     }
 
     /**
