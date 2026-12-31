@@ -317,6 +317,24 @@ final class RepositoryChangesTest extends TestCase
         self::assertSame(['id' => 'intro', 'name' => 'First', 'deleted_at' => null], $this->row());
     }
 
+    public function testUpdateAfterACreateStoresAMassAssignmentOfAnEntityThatDoesNotExtendTheAbstractEntity(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT, deleted_at TEXT)');
+
+        $repository = $this->repository(EntityContractOnlyFixture::class);
+
+        $entity       = new EntityContractOnlyFixture();
+        $entity->id   = 'intro';
+        $entity->name = 'First';
+
+        $repository->create($entity);
+
+        $entity->updateProperties(['name' => 'Second']);
+        $repository->update($entity);
+
+        self::assertSame('Second', $this->row()['name']);
+    }
+
     public function testAFailedUpdateKeepsTheChange(): void
     {
         $this->pdo->exec("CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT CHECK (name <> 'Refused'))");

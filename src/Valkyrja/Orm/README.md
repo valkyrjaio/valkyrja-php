@@ -459,7 +459,24 @@ A later `update()` can overwrite a value that another process wrote in between. 
 
 The abstract `Entity` keeps track of the changed properties that a repository wrote. Extend it unless the entity needs another base class.
 
-Warning: the repository does not report the written properties to an entity that implements the contract alone. Such an entity loses a value that returns to its first value, unless the entity remembers the properties itself. The repository calls `asStorableChangedArray()` for each update, so that method can remember what it returned. This example extends the abstract `Model`:
+Warning: the repository does not report the written properties to an entity that implements the contract alone. Such an entity can lose a change, such as a value that returns to its first value. To prevent the loss, the entity remembers the fetched values and the changed properties itself. The entity in this example extends the abstract `Model`:
+
+```php
+/** @var array<string, mixed> */
+private array $fetched = [];
+
+#[Override]
+public static function fromArray(array $properties): static
+{
+    $entity = parent::fromArray($properties);
+
+    $entity->fetched = $entity->asStorableArray();
+
+    return $entity;
+}
+```
+
+The repository calls `asStorableChangedArray()` for each update and each soft delete, so that method can remember what it returned:
 
 ```php
 /** @var array<string, true> */
@@ -470,16 +487,18 @@ public function asStorableChangedArray(): array
 {
     $storable = $this->asStorableArray();
 
-    // No mass assignment ran on a new entity, so every property counts as changed.
-    $changed = $this->internalHaveOriginalPropertiesSet
-        ? $this->internalGetChangedProperties($storable)
-        : $storable;
-
-    $this->updated += array_fill_keys(array_keys($changed), true);
+    foreach ($storable as $name => $value) {
+        // A new entity has no fetched value, so each of its properties counts as changed.
+        if (! array_key_exists($name, $this->fetched) || $this->fetched[$name] !== $value) {
+            $this->updated[$name] = true;
+        }
+    }
 
     return array_intersect_key($storable, $this->updated);
 }
 ```
+
+An entity built with `new` therefore writes every property on each update.
 
 For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null`. Then update the entity:
 

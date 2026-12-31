@@ -19,9 +19,8 @@ use Valkyrja\Type\Model\Abstract\Model;
 use Valkyrja\Type\Model\Trait\Castable;
 use Valkyrja\Type\Model\Trait\ProtectedExposable;
 
-use function array_fill_keys;
 use function array_intersect_key;
-use function array_keys;
+use function array_key_exists;
 
 /**
  * Implements the entity contract without the abstract entity, and remembers the properties that it returned as changed.
@@ -35,8 +34,24 @@ final class EntityContractOnlyFixture extends Model implements SoftDeleteEntityC
     public string $name;
     public string|null $deleted_at = null;
 
+    /** @var array<string, mixed> */
+    private array $fetched = [];
+
     /** @var array<string, true> */
     private array $updated = [];
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function fromArray(array $properties): static
+    {
+        $entity = parent::fromArray($properties);
+
+        $entity->fetched = $entity->asStorableArray();
+
+        return $entity;
+    }
 
     /**
      * @inheritDoc
@@ -119,12 +134,12 @@ final class EntityContractOnlyFixture extends Model implements SoftDeleteEntityC
     {
         $storable = $this->asStorableArray();
 
-        // No mass assignment ran on a new entity, so every property counts as changed.
-        $changed = $this->internalHaveOriginalPropertiesSet
-            ? $this->internalGetChangedProperties($storable)
-            : $storable;
-
-        $this->updated += array_fill_keys(array_keys($changed), true);
+        foreach ($storable as $name => $value) {
+            // A new entity has no fetched value, so each of its properties counts as changed.
+            if (! array_key_exists($name, $this->fetched) || $this->fetched[$name] !== $value) {
+                $this->updated[$name] = true;
+            }
+        }
 
         return array_intersect_key($storable, $this->updated);
     }
