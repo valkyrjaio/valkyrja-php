@@ -312,6 +312,8 @@ recording after the first mass assignment completes. The rules:
   so far.
 - A direct assignment to a public property bypasses `__set` and is never
   recorded.
+- A repository write also stops the recording on an ORM entity that extends the
+  abstract `Entity`. A later `__set` records nothing.
 
 To disable the recording, set
 `protected bool $internalShouldSetOriginalProperties = false;` on the model.
