@@ -19,6 +19,7 @@ use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionInvalidNonEmptyVa
 use Valkyrja\Cli\Interaction\Throwable\Exception\CliInteractionInvalidOptionNameException;
 
 use function explode;
+use function ltrim;
 use function str_split;
 use function str_starts_with;
 use function strlen;
@@ -40,7 +41,10 @@ abstract class OptionFactory
         // Split on the first `=` only, so a value that itself contains one survives intact
         // (`--expr=a=b` yields `a=b`, not `a`).
         $parts = explode('=', $arg, 2);
-        $name  = trim($parts[0], '- ');
+        // A long option keeps a trailing dash in its name; a short option group drops it.
+        $name = $type === OptionType::SHORT
+            ? trim($parts[0], '- ')
+            : trim(ltrim($parts[0], '-'));
         $value = $parts[1] ?? '';
 
         self::validateNonEmptyName($name);
