@@ -122,6 +122,10 @@ Give each path one spelling. `InMemoryFilesystem` ignores only a slash at the en
 `/report.txt` and `report.txt` are two files there. The Flysystem implementations take
 both for the same file.
 
+The Flysystem implementations compare paths as the default path normalizer of Flysystem
+spells them. When you give your `Filesystem` another path normalizer, extend the
+implementation and override `getNormalizedPath()` to use the same one.
+
 `read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds no file, or when the storage refuses the request. `visibility` also
 takes a directory, except on S3. `metadata` returns the `mimetype`, the `size`, and the
