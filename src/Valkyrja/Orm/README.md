@@ -384,7 +384,7 @@ $posts = $repository->allBy(new Where(new Value('author_id', $active), Compariso
 
 Three cases stay with the application:
 
-- A subclass of `Where`, `WhereGroup`, or `Value` that overrides `__toString()` keeps its own parameter names. Two such objects in one query must not bind two values to one name.
+- A subclass of `Where`, `WhereGroup`, or `Value` that overrides `__toString()` keeps its own parameter names. Give two such objects in one query different names. When such an object renders no bind parameter, no other condition can use its name.
 - A subquery from a query builder that does not extend `SqlQueryBuilder` must hold no bind parameter, because the repository cannot read its values.
 - A [custom repository](#custom-repositories) that overrides `getWhereValues()` must return the `Value` objects of the clauses that it receives, because each object holds the name of its bind parameter.
 

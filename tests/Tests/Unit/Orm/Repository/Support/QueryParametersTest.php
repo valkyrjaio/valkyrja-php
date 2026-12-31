@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Orm\Repository\Support;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Orm\Data\Value;
+use Valkyrja\Orm\Data\Value\ParameterValue;
 use Valkyrja\Orm\Data\Where;
 use Valkyrja\Orm\Data\Where\AndWhere;
 use Valkyrja\Orm\Data\WhereGroup;
@@ -72,6 +73,16 @@ final class QueryParametersTest extends TestCase
             ],
             'id = :id AND id = :id_3 AND id = (SELECT * FROM sub WHERE id_2 = :id_2)',
             [['id', 1], ['id_3', 2], ['id', null], ['id_2', 3]],
+        ];
+
+        yield 'a value that already has another parameter' => [
+            [
+                new Where(new Value('id', 1)),
+                new AndWhere(new Value('id', 2)),
+                new AndWhere(new ParameterValue('name', 3, 'id_2')),
+            ],
+            'id = :id AND id = :id_3 AND name = :id_2',
+            [['id', 1], ['id_3', 2], ['id_2', 3]],
         ];
 
         yield 'a list beside a column with the name of its parameter' => [

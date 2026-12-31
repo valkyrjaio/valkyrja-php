@@ -31,6 +31,7 @@ use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Repository;
 use Valkyrja\Tests\Fixtures\Orm\Data\LowerValueFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntitySubqueryFixture;
+use Valkyrja\Tests\Fixtures\Orm\QueryBuilder\ScopedSelectFixture;
 use Valkyrja\Tests\Fixtures\Orm\QueryBuilder\UnfilteredSelectFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -183,6 +184,22 @@ final class RepositoryValuesTest extends TestCase
             [1, 2, 3],
         ];
 
+        yield 'a subquery whose builder adds a where clause' => [
+            [
+                new Where(new Value('id', 1), Comparison::GREATER_THAN),
+                new AndWhere(
+                    new Value(
+                        'id',
+                        new ScopedSelectFixture('reviews')
+                            ->withColumns('test_id')
+                            ->withWhere(new AndWhere(new Value('id', 10), Comparison::GREATER_THAN))
+                    ),
+                    Comparison::IN
+                ),
+            ],
+            [3],
+        ];
+
         yield 'a nested subquery' => [
             [
                 new Where(new Value('id', 1), Comparison::GREATER_THAN),
@@ -328,6 +345,21 @@ final class RepositoryValuesTest extends TestCase
         $this->repository->update($entity);
 
         self::assertSame(['one', 'changed', 'three', 'four'], $this->readNames());
+    }
+
+    public function testUpdateAfterCreateWritesTheNewRow(): void
+    {
+        $entity       = new EntitySubqueryFixture();
+        $entity->id   = 5;
+        $entity->name = 'five';
+
+        $this->repository->create($entity);
+
+        $entity->name = 'changed';
+
+        $this->repository->update($entity);
+
+        self::assertSame(['one', 'two', 'three', 'four', 'changed'], $this->readNames());
     }
 
     public function testCreateBindsTheValueOfASubquery(): void

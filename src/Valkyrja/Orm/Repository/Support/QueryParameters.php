@@ -189,7 +189,7 @@ final class QueryParameters
                 continue;
             }
 
-            foreach ($this->getParameterNames($clause->value->name, $content) as $name) {
+            foreach ($this->getParameterNames($this->getBindValue($clause->value)->name, $content) as $name) {
                 $this->plain[$name] = true;
 
                 if ($isFixed || ! $this->isPlain($clause)) {
@@ -265,9 +265,15 @@ final class QueryParameters
             $where
         );
 
-        return $named === $where
-            ? $value
-            : new Value(name: $value->name, value: $subquery->withWhere(...$named));
+        if ($named === $where) {
+            return $value;
+        }
+
+        // An application can override withWhere() to add clauses, and the clauses here hold them already.
+        $new = clone $subquery;
+        $this->getWhereProperty()->setValue($new, $named);
+
+        return new Value(name: $value->name, value: $new);
     }
 
     /**
@@ -346,11 +352,19 @@ final class QueryParameters
      */
     private function getSubqueryWhere(SqlQueryBuilder $subquery): array
     {
-        // A new accessor on the builder can clash with a method of an application's subclass.
         /** @var array<Where|WhereGroup> $where */
-        $where = new ReflectionProperty(SqlQueryBuilder::class, 'where')->getValue($subquery);
+        $where = $this->getWhereProperty()->getValue($subquery);
 
         return $where;
+    }
+
+    /**
+     * Get the property of a query builder that holds the where clauses.
+     */
+    private function getWhereProperty(): ReflectionProperty
+    {
+        // A new accessor on the builder can clash with a method of an application's subclass.
+        return new ReflectionProperty(SqlQueryBuilder::class, 'where');
     }
 
     /**
