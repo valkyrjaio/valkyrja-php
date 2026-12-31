@@ -21,6 +21,8 @@ use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
+use function clearstatcache;
+use function fileperms;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -88,6 +90,21 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    public function testTheVisibilityOfADirectoryCanBeSet(): void
+    {
+        self::assertTrue($this->filesystem->setVisibility('dir', Visibility::PRIVATE));
+        self::assertSame(0o700, $this->directoryPermissions());
+
+        self::assertTrue($this->filesystem->setVisibilityPublic('dir'));
+        self::assertSame(0o755, $this->directoryPermissions());
+
+        self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
+        self::assertSame(0o700, $this->directoryPermissions());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAChangeToAMissingPathReturnsFalse(): void
     {
         self::assertFalse($this->filesystem->update('missing.txt', 'new'));
@@ -119,5 +136,15 @@ final class LocalFlysystemFilesystemTest extends TestCase
         $this->expectException(UnableToRetrieveMetadata::class);
 
         $this->filesystem->metadata('missing.txt');
+    }
+
+    /**
+     * Get the permission bits of the directory on the disk.
+     */
+    private function directoryPermissions(): int
+    {
+        clearstatcache();
+
+        return (int) fileperms($this->root . '/dir') & 0o777;
     }
 }
