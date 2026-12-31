@@ -116,8 +116,9 @@ such as for a full disk or for S3 credentials that do not allow it. It gives no 
 A part of the change can remain, so check the path before you call again. On S3, a
 `rename` of a file can leave the file at both paths.
 
-A stream that is not open for reading throws, and nothing changes. In the Flysystem
-implementations, a path that leaves the root, such as `../report.txt`, also throws.
+When the path allows a write, a stream that is not open for reading throws, and nothing
+changes. In the Flysystem implementations, a path that leaves the root, such as
+`../report.txt`, also throws.
 
 Give each path one spelling. `InMemoryFilesystem` ignores only a slash at the end, so
 `/report.txt` and `report.txt` are two files there. The Flysystem implementations take

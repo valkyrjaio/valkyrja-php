@@ -811,9 +811,9 @@ request, with no error.
 
 A path that leaves the root still throws, and so does a failed read or `exists()`.
 
-A stream that is not open for reading throws `FilesystemResourceReadException`, and a
-closed stream throws a `TypeError`. Neither one is a Flysystem exception, so a `catch` of
-`FilesystemException` no longer covers them.
+When the path allows a write, a stream that is not open for reading throws
+`FilesystemResourceReadException`, and a closed stream throws a `TypeError`. Neither one is
+a Flysystem exception, so a `catch` of `FilesystemException` no longer covers them.
 
 #### Each operation gives the result of its shell command
 
