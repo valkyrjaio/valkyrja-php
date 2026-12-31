@@ -659,6 +659,7 @@ final class InMemoryFilesystemTest extends TestCase
     #[TestWith(['made/'])]
     #[TestWith(['other'])]
     #[TestWith([''])]
+    #[TestWith(['/'])]
     public function testCopyOntoADirectoryReturnsFalse(string $newPath): void
     {
         $this->filesystem->put('file.txt', 'a');
