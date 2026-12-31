@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Auth\Store;
 
+use Closure;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByIdAndUsername;
@@ -39,6 +41,35 @@ final class InMemoryStoreTest extends TestCase
 
     protected InMemoryStore $store;
     protected User $user;
+
+    /**
+     * @return array<non-empty-string, array{Closure(InMemoryStore<OneTimeCodeAttemptUser>, OneTimeCodeAttemptUser): mixed, string, int, int}>
+     */
+    public static function provideCodeOperations(): array
+    {
+        return [
+            'storeOneTimeCode'   => [
+                static function (InMemoryStore $store, OneTimeCodeAttemptUser $user): void {
+                    $store->storeOneTimeCode($user, 'newer', 2000);
+                },
+                'newer',
+                2000,
+                0,
+            ],
+            'addCodeAttempt'     => [
+                static fn (InMemoryStore $store, OneTimeCodeAttemptUser $user): bool => $store->addCodeAttempt($user),
+                'stored',
+                1000,
+                2,
+            ],
+            'consumeOneTimeCode' => [
+                static fn (InMemoryStore $store, OneTimeCodeAttemptUser $user): bool => $store->consumeOneTimeCode($user),
+                '',
+                0,
+                0,
+            ],
+        ];
+    }
 
     protected function setUp(): void
     {
@@ -343,33 +374,34 @@ final class InMemoryStoreTest extends TestCase
         self::assertFalse($store->consumeOneTimeCode($this->oneTimeCodeUser(null)));
     }
 
-    public function testACodeOperationWritesOnlyToTheUserThatItNames(): void
-    {
-        $user  = $this->oneTimeCodeUser(null);
+    /**
+     * @param Closure(InMemoryStore<OneTimeCodeAttemptUser>, OneTimeCodeAttemptUser): mixed $operation
+     */
+    #[DataProvider('provideCodeOperations')]
+    public function testACodeOperationWritesOnlyToTheUserThatItNames(
+        Closure $operation,
+        string $code,
+        int $expiration,
+        int $attempts
+    ): void {
+        // The users differ only by id, and the other user is first, so an operation that ignores the id fails
         $store = new InMemoryStore([
-            'first'  => $this->oneTimeCodeUser('first', 'other'),
-            'second' => $this->oneTimeCodeUser(null),
+            $this->oneTimeCodeUser('stored', 'other'),
+            $this->oneTimeCodeUser('stored'),
         ]);
 
-        $store->storeOneTimeCode($user, 'stored', 2000);
-
-        $retrieval = new RetrievalById('test');
-        $stored    = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
-
-        self::assertSame('stored', $stored->getOneTimeCodeValue());
-        self::assertTrue($store->addCodeAttempt($stored));
-
-        $stored = $store->retrieve($retrieval, OneTimeCodeAttemptUser::class);
-
-        self::assertSame(1, $stored->getCodeAttemptsValue());
-        self::assertTrue($store->consumeOneTimeCode($stored));
-        self::assertSame('', $store->retrieve($retrieval, OneTimeCodeAttemptUser::class)->getOneTimeCodeValue());
+        $operation($store, $this->oneTimeCodeUser('stored'));
 
         $other = $store->retrieve(new RetrievalById('other'), OneTimeCodeAttemptUser::class);
+        $named = $store->retrieve(new RetrievalById('test'), OneTimeCodeAttemptUser::class);
 
-        self::assertSame('first', $other->getOneTimeCodeValue());
+        self::assertSame('stored', $other->getOneTimeCodeValue());
         self::assertSame(1000, $other->getOneTimeCodeExpirationValue());
         self::assertSame(1, $other->getCodeAttemptsValue());
+
+        self::assertSame($code, $named->getOneTimeCodeValue());
+        self::assertSame($expiration, $named->getOneTimeCodeExpirationValue());
+        self::assertSame($attempts, $named->getCodeAttemptsValue());
     }
 
     /**
