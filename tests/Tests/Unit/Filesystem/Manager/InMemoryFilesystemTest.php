@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Data\InMemoryFile;
 use Valkyrja\Filesystem\Data\InMemoryMetadata;
@@ -21,13 +22,19 @@ use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToRetrieveMetadataException;
+use Valkyrja\Tests\Fixtures\Filesystem\FilesystemVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
+use function array_filter;
 use function fclose;
 use function fopen;
 use function fwrite;
 use function rewind;
+use function rtrim;
+use function sort;
 use function str_repeat;
 use function stream_set_blocking;
 use function stream_socket_pair;
@@ -37,7 +44,215 @@ use const STREAM_SOCK_STREAM;
 
 final class InMemoryFilesystemTest extends TestCase
 {
+    use VectorTrait;
+
     protected InMemoryFilesystem $filesystem;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCopyVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.copy');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCreateDirVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.create-dir');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDeleteVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.delete');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideDeleteDirVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.delete-dir');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideExistsVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.exists');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideListContentsVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.list-contents');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMetadataVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.metadata');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideMimetypeVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.mimetype');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePutVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.put');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePutStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.put-stream');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideReadVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.read');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRenameVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.rename');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityPrivateVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility-private');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVisibilityPublicVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.set-visibility-public');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSizeVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.size');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideTimestampVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.timestamp');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideUpdateVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.update');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideUpdateStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.update-stream');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideVisibilityVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.visibility');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.write');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWriteStreamVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.in-memory-filesystem.write-stream');
+    }
+
+    /**
+     * Run the steps of a vector input on a new filesystem that holds the seed.
+     *
+     * @return list<mixed>
+     */
+    private static function runVector(mixed $input): array
+    {
+        /** @var array{seed?: list<array{path: string, fixture: string, modified?: int}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::run(FilesystemVectorFixture::inMemory($input['seed'] ?? []), $input['steps'], $input['seed'] ?? []);
+    }
+
+    /**
+     * Run the steps of a vector input on a new filesystem that the input constructs.
+     *
+     * @return list<mixed>
+     */
+    private static function runConstructVector(mixed $input): array
+    {
+        /** @var array{files: list<array{path: string, contents: string, metadata?: array{mimetype: string, size: int, visibility: string}}>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::runConstructed(FilesystemVectorFixture::inMemoryFromFiles($input['files']), $input['steps']);
+    }
 
     protected function setUp(): void
     {
@@ -193,14 +408,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame('contents', $this->filesystem->read('new.txt'));
     }
 
-    public function testRenameReturnsFalseWhenDestinationExists(): void
+    public function testRenameReplacesTheFileAtTheNewPath(): void
     {
         $this->filesystem->write('old.txt', 'old contents');
         $this->filesystem->write('new.txt', 'new contents');
 
         $result = $this->filesystem->rename('old.txt', 'new.txt');
 
-        self::assertFalse($result);
+        self::assertTrue($result);
+        self::assertSame('old contents', $this->filesystem->read('new.txt'));
     }
 
     public function testRenameReturnsFalseWhenSourceDoesNotExist(): void
@@ -222,14 +438,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame('contents', $this->filesystem->read('destination.txt'));
     }
 
-    public function testCopyReturnsFalseWhenDestinationExists(): void
+    public function testCopyReplacesTheFileAtTheNewPath(): void
     {
         $this->filesystem->write('source.txt', 'source contents');
         $this->filesystem->write('destination.txt', 'dest contents');
 
         $result = $this->filesystem->copy('source.txt', 'destination.txt');
 
-        self::assertFalse($result);
+        self::assertTrue($result);
+        self::assertSame('source contents', $this->filesystem->read('destination.txt'));
     }
 
     public function testCopyReturnsFalseWhenSourceDoesNotExist(): void
@@ -343,7 +560,8 @@ final class InMemoryFilesystemTest extends TestCase
         $result = $this->filesystem->createDir('my-directory');
 
         self::assertTrue($result);
-        self::assertTrue($this->filesystem->exists('my-directory'));
+        self::assertFalse($this->filesystem->exists('my-directory'));
+        self::assertSame(['my-directory'], $this->paths('dir'));
     }
 
     public function testDeleteDirRemovesDirectoryAndContents(): void
@@ -388,14 +606,13 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->write('dirt/c.txt', 'c');
         $this->filesystem->write('top.txt', 'top');
 
-        self::assertSame(['top.txt'], array_column($this->filesystem->listContents(), 'path'));
-        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir'), 'path'));
-        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir/'), 'path'));
-        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], array_column($this->filesystem->listContents('dir', true), 'path'));
-        self::assertSame(
-            ['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
-        );
+        self::assertSame(['top.txt'], $this->paths('file', '', false));
+        self::assertSame(['dir', 'dirt'], $this->paths('dir', '', false));
+        self::assertSame(['dir/a.txt'], $this->paths('file', 'dir', false));
+        self::assertSame(['dir/a.txt'], $this->paths('file', 'dir/', false));
+        self::assertSame(['dir/sub'], $this->paths('dir', 'dir', false));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], $this->paths('file', 'dir'));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'], $this->paths('file'));
     }
 
     public function testDeleteDirKeepsASiblingWhoseNameStartsWithTheSameText(): void
@@ -436,7 +653,7 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('copy.txt'));
     }
 
-    public function testACopyKeepsTheMetadataAndTheTimestamp(): void
+    public function testACopyKeepsTheMetadataAndHasTheTimeOfTheCopy(): void
     {
         $filesystem = new InMemoryFilesystem(
             new InMemoryFile('test.txt', 'contents', new InMemoryMetadata('text/plain', 1024, Visibility::PRIVATE), 1234567890)
@@ -445,7 +662,8 @@ final class InMemoryFilesystemTest extends TestCase
         $filesystem->copy('test.txt', 'copy.txt');
 
         self::assertSame($filesystem->metadata('test.txt'), $filesystem->metadata('copy.txt'));
-        self::assertSame(1234567890, $filesystem->timestamp('copy.txt'));
+        self::assertGreaterThan(1234567890, $filesystem->timestamp('copy.txt'));
+        self::assertSame(1234567890, $filesystem->timestamp('test.txt'));
     }
 
     public function testAWrittenFileReportsItsLengthInBytes(): void
@@ -543,7 +761,7 @@ final class InMemoryFilesystemTest extends TestCase
     {
         $this->filesystem->createDir($created);
 
-        self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
+        self::assertSame([rtrim($created, '/')], array_column($this->filesystem->listContents($directory), 'path'));
     }
 
     public function testAWriteKeepsAnExistingFile(): void
@@ -595,8 +813,12 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertTrue($this->filesystem->rename($path, $newPath));
         self::assertSame(
-            ['dirt/c.txt', 'new', 'new/empty/', 'new/a.txt', 'new/sub/deep/b.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
+            ['dirt/c.txt', 'new/a.txt', 'new/sub/deep/b.txt'],
+            $this->paths('file')
+        );
+        self::assertSame(
+            ['dirt', 'new', 'new/empty', 'new/sub', 'new/sub/deep'],
+            $this->paths('dir')
         );
         self::assertSame('b', $this->filesystem->read('new/sub/deep/b.txt'));
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('new/a.txt'));
@@ -624,8 +846,8 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->rename('dir', $newPath));
         self::assertSame(
-            ['dir/a.txt', 'other/b.txt', 'file.txt'],
-            array_column($this->filesystem->listContents('', true), 'path')
+            ['dir/a.txt', 'file.txt', 'other/b.txt'],
+            $this->paths('file')
         );
     }
 
@@ -640,7 +862,7 @@ final class InMemoryFilesystemTest extends TestCase
 
         self::assertFalse($this->filesystem->rename('file.txt', $newPath));
         self::assertSame('a', $this->filesystem->read('file.txt'));
-        self::assertCount(2, $this->filesystem->listContents('', true));
+        self::assertSame(['file.txt', 'other/b.txt'], $this->paths('file'));
     }
 
     public function testAVisibilityChangeOfADirectoryKeepsTheVisibilityOfItsFiles(): void
@@ -667,6 +889,268 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->createDir('made');
 
         self::assertFalse($this->filesystem->copy('file.txt', $newPath));
-        self::assertCount(3, $this->filesystem->listContents('', true));
+        self::assertCount(4, $this->filesystem->listContents('', true));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, self::runConstructVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCopyVectors')]
+    public function testCopyVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateDirVectors')]
+    public function testCreateDirVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDeleteVectors')]
+    public function testDeleteVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideDeleteDirVectors')]
+    public function testDeleteDirVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideExistsVectors')]
+    public function testExistsVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideListContentsVectors')]
+    public function testListContentsVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMetadataVectors')]
+    public function testMetadataVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideMimetypeVectors')]
+    public function testMimetypeVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePutVectors')]
+    public function testPutVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePutStreamVectors')]
+    public function testPutStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideReadVectors')]
+    public function testReadVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRenameVectors')]
+    public function testRenameVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityVectors')]
+    public function testSetVisibilityVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityPrivateVectors')]
+    public function testSetVisibilityPrivateVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVisibilityPublicVectors')]
+    public function testSetVisibilityPublicVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSizeVectors')]
+    public function testSizeVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideTimestampVectors')]
+    public function testTimestampVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideUpdateVectors')]
+    public function testUpdateVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideUpdateStreamVectors')]
+    public function testUpdateStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideVisibilityVectors')]
+    public function testVisibilityVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWriteVectors')]
+    public function testWriteVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWriteStreamVectors')]
+    public function testWriteStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    public function testAPathWithASlashAtItsEndIsThePathWithoutIt(): void
+    {
+        $filesystem = new InMemoryFilesystem(new InMemoryFile('dir/a.txt/', 'a'));
+
+        self::assertSame('a', $filesystem->read('dir/a.txt'));
+        self::assertTrue($filesystem->delete('dir/a.txt/'));
+        self::assertFalse($filesystem->exists('dir/a.txt'));
+    }
+
+    public function testADirectoryWhoseNameIsANumberIsListed(): void
+    {
+        $this->filesystem->put('2026/12', 'a');
+
+        self::assertSame(['2026'], $this->paths('dir'));
+        self::assertTrue($this->filesystem->rename('2026', '2027'));
+        self::assertSame(['2027/12'], $this->paths('file'));
+        self::assertTrue($this->filesystem->deleteDir('2027'));
+        self::assertSame([], $this->filesystem->listContents('', true));
+    }
+
+    public function testTheRootIsADirectoryThatExistsAlready(): void
+    {
+        self::assertTrue($this->filesystem->createDir('/'));
+        self::assertSame([], $this->filesystem->listContents('', true));
+        self::assertFalse($this->filesystem->rename('', 'new'));
+    }
+
+    public function testTheVisibilityOfADirectoryCanBeSet(): void
+    {
+        $this->filesystem->put('dir/a.txt', 'a');
+
+        self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir'));
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir/a.txt'));
+    }
+
+    /**
+     * Get the sorted paths of the files or of the directories in a directory.
+     *
+     * @return list<string>
+     */
+    private function paths(string $type, string $directory = '', bool $recursive = true): array
+    {
+        $entries = array_filter(
+            $this->filesystem->listContents($directory, $recursive),
+            static fn (array $entry): bool => $entry['type'] === $type
+        );
+
+        $paths = array_column($entries, 'path');
+
+        sort($paths);
+
+        return $paths;
     }
 }

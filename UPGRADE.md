@@ -667,11 +667,14 @@ had data.
 
 `write()`, `update()`, their stream forms, `rename()`, `copy()`, and the three
 visibility setters now ask S3 for the path first. S3 refuses that request when the
-credentials allow only a write, and the method then throws.
+credentials allow only a write. The method then returns `false`, and nothing changes.
 
 Allow the credentials to read the files and to list the bucket. S3 needs the second
-permission to say that a file is missing. To write with no such permission, call
-`put()` or `putStream()`, which do not ask.
+permission to say that a file is missing.
+
+Each other method that changes a path asks first too: `put()`, `putStream()`,
+`delete()`, `createDir()`, and `deleteDir()`. A write to a new path sends one request for
+each directory above it.
 
 `metadata()` now sends S3 one request for each value. The credentials must allow a
 read of the file and of its access control list.
@@ -734,12 +737,6 @@ $size = $filesystem->exists('report.txt')
 `rename()` of a directory moved only the entry that `createDir()` made, and it left
 the files at the old path. It now moves everything under the directory.
 
-`rename()` also returns `false` in three more cases, for a file and for a directory:
-
-- The new path is inside the old one, such as `a` to `a/b`.
-- Files exist under the new path, such as `a.txt` to `x` when `x/b.txt` exists.
-- The new path is empty or `/`.
-
 This change affects an application, or its tests, that uses `InMemoryFilesystem` and
 calls `rename()`. Remove the code that moves each file of a directory:
 
@@ -770,8 +767,7 @@ This change affects an application that uses `LocalFlysystemFilesystem` or
 Warning: for the first five methods, a missing path stopped the caller with an
 exception before. A caller that ignores the result now continues with no error.
 
-Check the result, and keep the `catch` for the other failures, such as a disk
-error:
+Check the result in place of the `catch`:
 
 ```php
 // Before
@@ -782,13 +778,87 @@ try {
 }
 
 // After
-try {
-    if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
-        // Handle a missing file.
-    }
-} catch (UnableToMoveFile) {
-    // Handle another failure.
+if (! $filesystem->rename('report.txt', 'archive/report.txt')) {
+    // Handle a missing file, or another failure.
 }
+```
+
+#### A change that the storage refuses returns `false`
+
+`LocalFlysystemFilesystem` and `S3FlysystemFilesystem` threw a Flysystem exception when a
+write, a move, a removal, or a visibility change failed. Each method that changes a path
+now returns `false`, and it gives no reason.
+
+This change affects an application that catches a Flysystem exception from one of these
+methods. The `catch` never runs for such a failure, so check the result:
+
+```php
+// Before
+try {
+    $filesystem->put('report.txt', $contents);
+} catch (UnableToWriteFile $exception) {
+    // Handle the failure.
+}
+
+// After
+if (! $filesystem->put('report.txt', $contents)) {
+    // Handle the failure.
+}
+```
+
+Warning: a call that ignores the result now continues after a full disk or a refused
+request, with no error.
+
+A path that leaves the root still throws, and so does a failed read or `exists()`.
+
+A stream that is not open for reading throws `FilesystemResourceReadException`, and a
+closed stream throws a `TypeError`. Neither one is a Flysystem exception, so a `catch` of
+`FilesystemException` no longer covers them.
+
+#### Each operation gives the result of its shell command
+
+The filesystems gave different results for a path that is taken or missing. Each one now
+gives the result of the matching shell command:
+
+| Call                                                    | Before                                  | Now                          |
+| :------------------------------------------------------ | :-------------------------------------- | :--------------------------- |
+| `exists()` of a directory                               | `true`                                  | `false`                      |
+| `delete()` of a missing path or a directory             | `true`, or an exception                 | `false`                      |
+| `deleteDir()` of a missing path or a file               | `true`                                  | `false`                      |
+| `deleteDir()` of the root                               | Removed everything                      | `false`, and nothing changes |
+| A visibility change of the root, on local disk          | Changed the root folder                 | `false`, and nothing changes |
+| `rename()` or `copy()` of a file onto itself            | `true` on the Flysystem implementations | `false`                      |
+| `rename()` or `copy()` onto a file, in memory           | `false`                                 | Replaces the file            |
+| `rename()` of a directory onto a file, on local disk    | An exception                            | `false`                      |
+| `put()` or `write()` onto a directory                   | An exception, or a file                 | `false`                      |
+| A write, a rename, a copy or `createDir()` under a file | An exception, or a file                 | `false`                      |
+| `createDir()` of a file, in memory                      | Emptied the file                        | `false`                      |
+| `timestamp()` of a copy, in memory                      | The time of the original                | The time of the copy         |
+
+This change affects an application that calls one of these methods for such a path.
+
+Warning: a call that threw now returns `false`, so a caller that ignores the result
+continues with no error. Check the result of each one.
+
+`NullFilesystem` does not change. Three uses need a change of your code:
+
+- **A check for a directory** — `exists()` no longer finds one. List its parent, and look
+  for the entry whose `type` is `dir`.
+- **A test that empties a filesystem** — `deleteDir('')` no longer does. Delete each entry
+  of `listContents()`.
+- **`listContents()` of `InMemoryFilesystem`** — it now lists every directory, also one
+  that a write made, as the local filesystem does. Each entry has a `type`:
+
+```php
+// Before
+$paths = array_column($filesystem->listContents('reports'), 'path');
+
+// After
+$files = array_filter(
+    $filesystem->listContents('reports'),
+    static fn (array $entry): bool => $entry['type'] === 'file'
+);
+$paths = array_column($files, 'path');
 ```
 
 #### `rename()` and `copy()` return `false` for a new path that is a directory

@@ -63,44 +63,83 @@ form follows the same rule.
 | `update`  | Replaces the contents           | Returns `false`        |
 | `put`     | Replaces the contents           | Creates the file       |
 
-Check the result of `write` and `update`, because `false` is the only sign that
-this rule stopped the call:
+Check the result, because `false` is the only sign that nothing was written. It does not
+give the cause: this rule, another rule below, or the storage stopped the call.
 
 ```php
 if (! $filesystem->write('report.txt', $contents)) {
-    // The path holds a file already.
+    // The report was not written.
 }
 ```
 
 Two writers can both find that the path holds no file, so `write` is not a lock.
 
-`copy` returns `false` when the path holds no file. `rename` and the three
-visibility setters return `false` when the path holds nothing.
+`exists` is `true` for a file only, and never for a directory. `copy` and `delete`
+return `false` when the path holds no file, and `deleteDir` returns `false` when it
+holds no directory. `rename` and the three visibility setters return `false` when the
+path holds nothing. `deleteDir` never removes the root, and the visibility setters never
+change it.
 
-`rename` and `copy` also return `false` when the new path is a directory. They never
-move a file or a directory into it, as the `mv` and `cp` commands do.
+The new path decides whether `rename` and `copy` go:
+
+| The new path holds | A file             | A directory                               |
+| :----------------- | :----------------- | :---------------------------------------- |
+| Nothing            | Goes               | `rename` goes, and `copy` returns `false` |
+| A file             | Replaces that file | Returns `false`                           |
+| A directory        | Returns `false`    | Returns `false`                           |
+| The item itself    | Returns `false`    | Returns `false`                           |
+
+They never move a file or a directory into a directory, as the `mv` and `cp` commands do.
+
+A file and a directory never have the same path, and no path goes through a file. When
+`report.txt` is a file, `write`, `put`, `rename`, `copy`, and `createDir` return `false`
+for `report.txt/copy.txt`. A write also returns `false` for the path of a directory.
+
+A copy has the time of the copy. A rename keeps the time, except on S3, where the file
+gets the time of the move.
 
 `rename` of a directory moves everything under it. A visibility change of a
-directory changes the directory itself, and each file in it keeps its own. Two
-filesystems differ:
+directory changes the directory itself, and each file in it keeps its own. S3 has no
+visibility for a directory, so the visibility setters of `S3FlysystemFilesystem` return
+`false` for one. See [Renaming a Directory on S3](#renaming-a-directory-on-s3) for
+`rename`.
 
-- `InMemoryFilesystem` returns `false` from `rename` when the new path is empty,
-  holds something already, or is inside the old path. Its visibility setters return
-  `false` for a directory that `createDir` did not make.
-- `S3FlysystemFilesystem` returns `false` from the visibility setters for a
-  directory, because S3 has no visibility for one. See
-  [Renaming a Directory on S3](#renaming-a-directory-on-s3) for `rename`.
+A directory stays after its last file goes. On S3 it stays only when `createDir` made it,
+because S3 has no directories. `createDir` stores an empty object there for each directory
+of the path.
 
-`metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
-when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
+`listContents` returns an empty list for a missing directory and for a file. Each entry
+has a `path` and a `type`, which is `file` or `dir`.
+
+An operation that changes a path also returns `false` when the storage refuses the change,
+such as for a full disk or for S3 credentials that do not allow it. It gives no reason.
+A part of the change can remain, so check the path before you call again. On S3, a
+`rename` of a file can leave the file at both paths.
+
+A stream that is not open for reading throws, and nothing changes. In the Flysystem
+implementations, a path that leaves the root, such as `../report.txt`, also throws.
+
+Give each path one spelling. `InMemoryFilesystem` ignores only a slash at the end, so
+`/report.txt` and `report.txt` are two files there. The Flysystem implementations take
+both for the same file.
+
+The Flysystem implementations compare paths as the default path normalizer of Flysystem
+spells them. When you give your `Filesystem` another path normalizer, or turn off its
+`allow_relative_path_traversal` option, extend the implementation and override
+`getNormalizedPath()` to normalize a path the same way. The normalizer must not change a
+path that it normalized already. To add a prefix, use the prefix of the adapter.
+
+`read`, `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
+when the path holds no file, or when the storage refuses the request. `visibility` also
+takes a directory, except on S3. `metadata` returns the `mimetype`, the `size`, and the
 `visibility`.
 
 When the type of a file is unknown, the `mimetype` in `metadata` is `null` in the
 Flysystem implementations, and `mimetype` itself throws. `InMemoryFilesystem` returns
 an empty string from both for a file that it wrote.
 
-`InMemoryFilesystem` stores a directory that `createDir` made as an empty file, so
-`exists`, `read`, `copy`, and the write operations treat it as a file there.
+On S3, each check is a request. A write to a new path asks for the path itself, and for
+each directory above it.
 
 These rules do not cover `NullFilesystem`, which holds no file.
 
@@ -113,10 +152,8 @@ holds an `ACL`. S3 gives each copy the default storage class, unless the options
 a `StorageClass`. The settings of a `Filesystem` that your application constructs itself
 do not apply to these copies.
 
-A rename of a directory returns `false` when either path is empty, when nothing exists
-under the old path, and when the new path holds a file or a directory or is inside the
-old path. A rename of a file replaces a file at the new path. When a file and
-a directory have the same path, `rename` moves only the file.
+S3 lets another program give a file and a directory the same path. `rename` then moves
+only the file.
 
 The time and the cost grow with the number of objects, because S3 receives several
 requests for each one. The credentials must allow a list of the bucket, and a read, a
@@ -128,33 +165,21 @@ either directory or renames it at the same time. A change to a file after its co
 lost, and the rename still returns `true`. Hold a lock for the whole rename, in each
 process that writes to the directories.
 
-A failed copy or delete throws `UnableToMoveFile`. The previous exception tells what
-to do:
+A rename that S3 refuses returns `false`, and what is left depends on the request:
 
-- **`UnableToCopyFile`** — no original is deleted. The rename deletes the copies that
-  it made, unless an original is gone or cannot be checked, or S3 refuses the delete.
-- **`UnableToDeleteFile`** — the new path holds every object, and the old path still
-  holds some of them. Under the same lock, delete the old directory. Do this only when
-  no file has the same path as the directory:
+- **A request before the first copy, or a copy** — no original is deleted. The rename
+  deletes the copies that it made, unless an original is gone or cannot be checked, or S3
+  refuses the delete.
+- **A delete of an original** — the new path holds every object, and the old path still
+  holds some of them.
 
-```php
-use League\Flysystem\UnableToDeleteFile;
-use League\Flysystem\UnableToMoveFile;
+The rename also returns `false`, and changes nothing, when the key of an object under the
+directory ends with two slashes.
 
-try {
-    $filesystem->rename('reports', 'archive');
-} catch (UnableToMoveFile $exception) {
-    if (! $exception->getPrevious() instanceof UnableToDeleteFile) {
-        throw $exception;
-    }
-
-    $filesystem->deleteDir('reports');
-}
-```
-
-A request that fails before the first copy throws another `FilesystemException`, and
-nothing changes. When the key of an object under the directory ends with two slashes,
-the rename throws `UnableToMoveFile` with no previous exception, and nothing changes.
+Before you call the rename again after `false`, list both paths. Files at the new path
+stop the next rename. When the new path held nothing before the rename and now holds every
+file of the old path, delete the old directory. Do this under the same lock, and only when
+no file has the same path as the directory.
 
 A process that stops during the copies leaves its copies at the new path. While copies
 are there, the next rename returns `false`. Delete them only when the old path still

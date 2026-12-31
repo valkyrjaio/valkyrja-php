@@ -12,12 +12,30 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Data;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Filesystem\Data\Contract\FilesystemFlysystemS3ConfigContract;
 use Valkyrja\Filesystem\Data\FilesystemFlysystemS3Config;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_combine;
+use function array_keys;
+use function array_map;
+use function ucfirst;
 
 final class FilesystemFlysystemS3ConfigTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.data.filesystem-s3-config.construct');
+    }
+
     public function testImplementsContract(): void
     {
         self::assertInstanceOf(FilesystemFlysystemS3ConfigContract::class, new FilesystemFlysystemS3Config());
@@ -55,5 +73,28 @@ final class FilesystemFlysystemS3ConfigTest extends TestCase
         self::assertSame('test-bucket', $config->flysystemS3Bucket);
         self::assertSame('test:', $config->flysystemS3Prefix);
         self::assertSame(['test' => true], $config->flysystemS3Options);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{s3Key?: non-empty-string, s3Secret?: non-empty-string, s3Region?: non-empty-string, s3Version?: non-empty-string, s3Bucket?: non-empty-string, s3Prefix?: string, s3Options?: array<array-key, mixed>} $input */
+            $names  = array_map(static fn (string $name): string => 'flysystem' . ucfirst($name), array_keys($input));
+            $config = new FilesystemFlysystemS3Config(...array_combine($names, $input));
+
+            return [
+                's3Key'     => $config->flysystemS3Key,
+                's3Secret'  => $config->flysystemS3Secret,
+                's3Region'  => $config->flysystemS3Region,
+                's3Version' => $config->flysystemS3Version,
+                's3Bucket'  => $config->flysystemS3Bucket,
+                's3Prefix'  => $config->flysystemS3Prefix,
+                's3Options' => $config->flysystemS3Options,
+            ];
+        });
     }
 }

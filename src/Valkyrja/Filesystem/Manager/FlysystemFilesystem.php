@@ -12,15 +12,27 @@ declare(strict_types=1);
 
 namespace Valkyrja\Filesystem\Manager;
 
+use Closure;
 use League\Flysystem\FilesystemException;
+use League\Flysystem\FilesystemOperationFailed;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
+use League\Flysystem\UnableToCreateDirectory;
 use League\Flysystem\UnableToRetrieveMetadata;
+use League\Flysystem\WhitespacePathNormalizer;
 use Override;
+use RuntimeException;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 
+use function array_any;
 use function array_map;
+use function array_slice;
+use function explode;
+use function str_contains;
+use function str_starts_with;
+use function stream_get_meta_data;
 
 class FlysystemFilesystem implements FilesystemContract
 {
@@ -37,7 +49,8 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function exists(string $path): bool
     {
-        return $this->flysystem->has($path);
+        // An adapter can refuse a question about an empty path, and the root is no file
+        return $this->getNormalizedPath($path) !== '' && $this->flysystem->fileExists($path);
     }
 
     /**
@@ -59,13 +72,15 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function write(string $path, string $contents): bool
     {
-        if ($this->flysystem->fileExists($path)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $contents): bool {
+            if ($this->exists($path) || ! $this->canHoldFile($path)) {
+                return false;
+            }
 
-        $this->flysystem->write($path, $contents);
+            $this->flysystem->write($path, $contents);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -76,13 +91,17 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function writeStream(string $path, $resource): bool
     {
-        if ($this->flysystem->fileExists($path)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $resource): bool {
+            if ($this->exists($path) || ! $this->canHoldFile($path)) {
+                return false;
+            }
 
-        $this->flysystem->writeStream($path, $resource);
+            $this->validateResource($resource);
 
-        return true;
+            $this->flysystem->writeStream($path, $resource);
+
+            return true;
+        });
     }
 
     /**
@@ -93,13 +112,15 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function update(string $path, string $contents): bool
     {
-        if (! $this->flysystem->fileExists($path)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $contents): bool {
+            if (! $this->exists($path)) {
+                return false;
+            }
 
-        $this->flysystem->write($path, $contents);
+            $this->flysystem->write($path, $contents);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -110,13 +131,17 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function updateStream(string $path, $resource): bool
     {
-        if (! $this->flysystem->fileExists($path)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $resource): bool {
+            if (! $this->exists($path)) {
+                return false;
+            }
 
-        $this->flysystem->writeStream($path, $resource);
+            $this->validateResource($resource);
 
-        return true;
+            $this->flysystem->writeStream($path, $resource);
+
+            return true;
+        });
     }
 
     /**
@@ -127,9 +152,15 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function put(string $path, string $contents): bool
     {
-        $this->flysystem->write($path, $contents);
+        return $this->attempt(function () use ($path, $contents): bool {
+            if (! $this->exists($path) && ! $this->canHoldFile($path)) {
+                return false;
+            }
 
-        return true;
+            $this->flysystem->write($path, $contents);
+
+            return true;
+        });
     }
 
     /**
@@ -140,9 +171,17 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function putStream(string $path, $resource): bool
     {
-        $this->flysystem->writeStream($path, $resource);
+        return $this->attempt(function () use ($path, $resource): bool {
+            if (! $this->exists($path) && ! $this->canHoldFile($path)) {
+                return false;
+            }
 
-        return true;
+            $this->validateResource($resource);
+
+            $this->flysystem->writeStream($path, $resource);
+
+            return true;
+        });
     }
 
     /**
@@ -153,13 +192,32 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function rename(string $path, string $newPath): bool
     {
-        if (! $this->isChangeable($path) || $this->flysystem->directoryExists($newPath)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $newPath): bool {
+            $from = $this->getNormalizedPath($path);
+            $to   = $this->getNormalizedPath($newPath);
 
-        $this->flysystem->move($path, $newPath);
+            if ($from === '' || $from === $to || ! $this->canHoldFile($to)) {
+                return false;
+            }
 
-        return true;
+            if ($this->exists($from)) {
+                $this->flysystem->move($from, $to);
+
+                return true;
+            }
+
+            if (
+                str_starts_with($to, "$from/")
+                || ! $this->flysystem->directoryExists($from)
+                || $this->exists($to)
+            ) {
+                return false;
+            }
+
+            $this->renameDirectory($from, $to);
+
+            return true;
+        });
     }
 
     /**
@@ -170,13 +228,19 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function copy(string $path, string $newPath): bool
     {
-        if (! $this->flysystem->fileExists($path) || $this->flysystem->directoryExists($newPath)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $newPath): bool {
+            if (
+                ! $this->exists($path)
+                || $this->getNormalizedPath($path) === $this->getNormalizedPath($newPath)
+                || ! $this->canHoldFile($newPath)
+            ) {
+                return false;
+            }
 
-        $this->flysystem->copy($path, $newPath);
+            $this->flysystem->copy($path, $newPath);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -187,9 +251,15 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function delete(string $path): bool
     {
-        $this->flysystem->delete($path);
+        return $this->attempt(function () use ($path): bool {
+            if (! $this->exists($path)) {
+                return false;
+            }
 
-        return true;
+            $this->flysystem->delete($path);
+
+            return true;
+        });
     }
 
     /**
@@ -262,13 +332,15 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function setVisibility(string $path, Visibility $visibility): bool
     {
-        if (! $this->isChangeable($path)) {
-            return false;
-        }
+        return $this->attempt(function () use ($path, $visibility): bool {
+            if (! $this->isChangeable($path)) {
+                return false;
+            }
 
-        $this->flysystem->setVisibility($path, $visibility->value);
+            $this->flysystem->setVisibility($path, $visibility->value);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -301,9 +373,20 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function createDir(string $path): bool
     {
-        $this->flysystem->createDirectory($path);
+        return $this->attempt(function () use ($path): bool {
+            $directory = $this->getNormalizedPath($path);
 
-        return true;
+            if ($this->exists($directory) || $this->isUnderFile($directory)) {
+                return false;
+            }
+
+            // The root is there already
+            if ($directory !== '') {
+                $this->makeDirectory($directory);
+            }
+
+            return true;
+        });
     }
 
     /**
@@ -314,9 +397,21 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function deleteDir(string $path): bool
     {
-        $this->flysystem->deleteDirectory($path);
+        return $this->attempt(function () use ($path): bool {
+            // The root is a directory too, and it always stays
+            if ($this->getNormalizedPath($path) === '' || ! $this->flysystem->directoryExists($path)) {
+                return false;
+            }
 
-        return true;
+            try {
+                $this->flysystem->deleteDirectory($path);
+            } catch (RuntimeException) {
+                // The local adapter lets the exception of PHP through for a directory that it cannot open
+                return false;
+            }
+
+            return true;
+        });
     }
 
     /**
@@ -347,6 +442,38 @@ class FlysystemFilesystem implements FilesystemContract
     }
 
     /**
+     * Make a change, and report whether it went.
+     *
+     * @param Closure(): bool $change Makes the change, and returns false when the path does not allow it
+     *
+     * @throws FilesystemException
+     */
+    protected function attempt(Closure $change): bool
+    {
+        try {
+            return $change();
+        } catch (FilesystemOperationFailed) {
+            return false;
+        }
+    }
+
+    /**
+     * Validate that a resource can be read.
+     *
+     * @param resource $resource The resource
+     *
+     * @throws FilesystemResourceReadException
+     */
+    protected function validateResource($resource): void
+    {
+        $mode = stream_get_meta_data($resource)['mode'];
+
+        if (! str_contains($mode, 'r') && ! str_contains($mode, '+')) {
+            throw new FilesystemResourceReadException('The provided resource is not open for reading');
+        }
+    }
+
+    /**
      * Get a file's mime type, or null when the adapter cannot tell it.
      *
      * @param string $path The path
@@ -368,7 +495,115 @@ class FlysystemFilesystem implements FilesystemContract
     }
 
     /**
-     * Determine whether a path holds something that can be renamed or change its visibility.
+     * Move a directory and everything under it.
+     *
+     * @param string $from The normalized path of the directory
+     * @param string $to   The normalized new path, which holds nothing
+     *
+     * @throws FilesystemException
+     */
+    protected function renameDirectory(string $from, string $to): void
+    {
+        $this->flysystem->move($from, $to);
+    }
+
+    /**
+     * Make a directory, and each missing directory of its path.
+     *
+     * @param string $path The normalized path, which holds no file
+     *
+     * @throws FilesystemException
+     */
+    protected function makeDirectory(string $path): void
+    {
+        // Flysystem resets the visibility of a directory that exists
+        if (! $this->flysystem->directoryExists($path)) {
+            $this->makeMissingDirectory($path);
+        }
+    }
+
+    /**
+     * Make a directory that did not exist when it was checked.
+     *
+     * @param string $path The normalized path, which holds no file
+     *
+     * @throws FilesystemException
+     */
+    protected function makeMissingDirectory(string $path): void
+    {
+        try {
+            $this->flysystem->createDirectory($path);
+        } catch (UnableToCreateDirectory $exception) {
+            // Another request can have made the directory since the check
+            if (! $this->flysystem->directoryExists($path)) {
+                throw $exception;
+            }
+        }
+    }
+
+    /**
+     * Determine whether a path can hold a file: it is no directory, and it is not under a file.
+     *
+     * @param string $path The path
+     *
+     * @throws FilesystemException
+     */
+    protected function canHoldFile(string $path): bool
+    {
+        $normalized = $this->getNormalizedPath($path);
+
+        return $normalized !== ''
+            && ! $this->flysystem->directoryExists($normalized)
+            && ! $this->isUnderFile($normalized);
+    }
+
+    /**
+     * Determine whether a path runs through a file.
+     *
+     * @param string $path The normalized path
+     *
+     * @throws FilesystemException
+     */
+    protected function isUnderFile(string $path): bool
+    {
+        return array_any($this->getParents($path), $this->flysystem->fileExists(...));
+    }
+
+    /**
+     * Get each directory above a path, from the root down.
+     *
+     * @param string $path The normalized path
+     *
+     * @return list<string>
+     */
+    protected function getParents(string $path): array
+    {
+        $parents = [];
+        $parent  = '';
+
+        foreach (array_slice(explode('/', $path), 0, -1) as $segment) {
+            $parent .= $parent === '' ? $segment : "/$segment";
+
+            $parents[] = $parent;
+        }
+
+        return $parents;
+    }
+
+    /**
+     * Get the one spelling of a path, so that two paths can be compared.
+     *
+     * @param string $path The path
+     *
+     * @throws FilesystemException
+     */
+    protected function getNormalizedPath(string $path): string
+    {
+        return new WhitespacePathNormalizer()->normalizePath($path);
+    }
+
+    /**
+     * Determine whether a path holds something that can change its visibility.
      *
      * @param string $path The path
      *
@@ -376,6 +611,7 @@ class FlysystemFilesystem implements FilesystemContract
      */
     protected function isChangeable(string $path): bool
     {
-        return $this->exists($path);
+        // An adapter can refuse to change its root, so none of them does
+        return $this->getNormalizedPath($path) !== '' && $this->flysystem->has($path);
     }
 }

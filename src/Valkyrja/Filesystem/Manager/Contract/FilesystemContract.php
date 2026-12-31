@@ -17,9 +17,11 @@ use Valkyrja\Filesystem\Enum\Visibility;
 interface FilesystemContract
 {
     /**
-     * Determine whether a path exists.
+     * Determine whether a path holds a file.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the path holds a file
      */
     public function exists(string $path): bool;
 
@@ -77,6 +79,8 @@ interface FilesystemContract
      *
      * @param string $path     The path
      * @param string $contents The contents
+     *
+     * @return bool Whether the write went
      */
     public function put(string $path, string $contents): bool;
 
@@ -85,6 +89,8 @@ interface FilesystemContract
      *
      * @param string   $path     The path
      * @param resource $resource The resource
+     *
+     * @return bool Whether the write went
      */
     public function putStream(string $path, $resource): bool;
 
@@ -93,6 +99,8 @@ interface FilesystemContract
      *
      * @param string $path    The existing path
      * @param string $newPath The new path
+     *
+     * @return bool Whether the rename went
      */
     public function rename(string $path, string $newPath): bool;
 
@@ -101,6 +109,8 @@ interface FilesystemContract
      *
      * @param string $path    The existing path
      * @param string $newPath The new path
+     *
+     * @return bool Whether the copy went
      */
     public function copy(string $path, string $newPath): bool;
 
@@ -108,6 +118,8 @@ interface FilesystemContract
      * Delete a file.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the delete went
      */
     public function delete(string $path): bool;
 
@@ -157,31 +169,39 @@ interface FilesystemContract
     public function visibility(string $path): Visibility;
 
     /**
-     * Set a file's visibility.
+     * Set the visibility of a file or a directory.
      *
      * @param string     $path       The path
      * @param Visibility $visibility The visibility
+     *
+     * @return bool Whether the change went
      */
     public function setVisibility(string $path, Visibility $visibility): bool;
 
     /**
-     * Set a file's visibility to public.
+     * Set the visibility of a file or a directory to public.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the change went
      */
     public function setVisibilityPublic(string $path): bool;
 
     /**
-     * Set a file's visibility to private.
+     * Set the visibility of a file or a directory to private.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the change went
      */
     public function setVisibilityPrivate(string $path): bool;
 
     /**
-     * Create a new directory.
+     * Create a directory.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the create went
      */
     public function createDir(string $path): bool;
 
@@ -189,6 +209,8 @@ interface FilesystemContract
      * Delete a directory.
      *
      * @param string $path The path
+     *
+     * @return bool Whether the delete went
      */
     public function deleteDir(string $path): bool;
 

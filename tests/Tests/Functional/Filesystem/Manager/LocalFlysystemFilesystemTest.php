@@ -20,10 +20,14 @@ use Override;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
+use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
+use function chmod;
 use function clearstatcache;
 use function fileperms;
+use function fopen;
+use function is_readable;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -51,7 +55,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
-        $this->filesystem->deleteDir('');
+        $this->filesystem->getFlysystem()->deleteDirectory('');
 
         parent::tearDown();
     }
@@ -90,7 +94,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
         self::assertSame('original', $this->filesystem->read('moved/a.txt'));
         self::assertSame('nested', $this->filesystem->read('moved/sub/deep/b.txt'));
         self::assertSame('sibling', $this->filesystem->read('dirt/c.txt'));
-        self::assertFalse($this->filesystem->exists('dir'));
+        self::assertFalse($this->filesystem->deleteDir('dir'));
     }
 
     /**
@@ -135,6 +139,44 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    public function testCreateDirKeepsTheVisibilityOfADirectoryThatExists(): void
+    {
+        $this->filesystem->setVisibilityPrivate('dir');
+
+        self::assertTrue($this->filesystem->createDir('dir'));
+        self::assertSame(0o700, $this->directoryPermissions());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testTheRootIsADirectoryThatAlwaysStays(): void
+    {
+        self::assertTrue($this->filesystem->createDir(''));
+        self::assertFalse($this->filesystem->deleteDir('/'));
+        self::assertFalse($this->filesystem->rename('', 'new'));
+        self::assertFalse($this->filesystem->exists(''));
+        self::assertSame('original', $this->filesystem->read('dir/a.txt'));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['/'])]
+    public function testAVisibilityChangeOfTheRootReturnsFalse(string $root): void
+    {
+        $visibility = $this->filesystem->visibility('');
+
+        self::assertFalse($this->filesystem->setVisibilityPublic($root));
+        self::assertFalse($this->filesystem->setVisibilityPrivate($root));
+        self::assertSame($visibility, $this->filesystem->visibility(''));
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testAChangeToAMissingPathReturnsFalse(): void
     {
         self::assertFalse($this->filesystem->update('missing.txt', 'new'));
@@ -166,6 +208,48 @@ final class LocalFlysystemFilesystemTest extends TestCase
         $this->expectException(UnableToRetrieveMetadata::class);
 
         $this->filesystem->metadata('missing.txt');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testADirectoryThatCannotBeOpenedStays(): void
+    {
+        $this->filesystem->createDir('dir/closed');
+        chmod($this->root . '/dir/closed', 0o000);
+
+        try {
+            // The root user of a container opens each directory
+            if (is_readable($this->root . '/dir/closed')) {
+                self::markTestSkipped('This user can open each directory');
+            }
+
+            self::assertFalse($this->filesystem->deleteDir('dir/closed'));
+            self::assertDirectoryExists($this->root . '/dir/closed');
+        } finally {
+            chmod($this->root . '/dir/closed', 0o700);
+        }
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[TestWith(['putStream', 'dir/a.txt'])]
+    #[TestWith(['updateStream', 'dir/a.txt'])]
+    #[TestWith(['writeStream', 'dir/new.txt'])]
+    public function testAStreamThatIsNotOpenForReadingChangesNothing(string $method, string $path): void
+    {
+        $stream = fopen('php://output', 'w');
+
+        self::assertNotFalse($stream);
+
+        try {
+            $this->filesystem->$method($path, $stream);
+            self::fail('The write did not report the stream');
+        } catch (FilesystemResourceReadException) {
+            self::assertSame('original', $this->filesystem->read('dir/a.txt'));
+            self::assertFalse($this->filesystem->exists('dir/new.txt'));
+        }
     }
 
     /**

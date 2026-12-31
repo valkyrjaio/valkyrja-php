@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\NullFilesystem;
+use Valkyrja\Tests\Fixtures\Filesystem\FilesystemVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function fclose;
@@ -22,7 +26,28 @@ use function fopen;
 
 final class NullFilesystemTest extends TestCase
 {
+    use VectorTrait;
+
     protected NullFilesystem $filesystem;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideListContentsVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.null-filesystem.list-contents');
+    }
+
+    /**
+     * Run the steps of a vector input on a new filesystem.
+     *
+     * @return list<mixed>
+     */
+    private static function runVector(mixed $input): array
+    {
+        /** @var array{steps: list<array{call: string, args?: list<mixed>}>} $input */
+        return FilesystemVectorFixture::run(new NullFilesystem(), $input['steps']);
+    }
 
     protected function setUp(): void
     {
@@ -158,5 +183,14 @@ final class NullFilesystemTest extends TestCase
         self::assertSame([], $this->filesystem->listContents());
         self::assertSame([], $this->filesystem->listContents('directory'));
         self::assertSame([], $this->filesystem->listContents('directory', true));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideListContentsVectors')]
+    public function testListContentsVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
     }
 }
