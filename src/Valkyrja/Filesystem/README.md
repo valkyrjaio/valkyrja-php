@@ -80,8 +80,11 @@ directory.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
-`visibility`. The `mimetype` is `null` when the adapter cannot tell it from the
-file.
+`visibility`.
+
+The Flysystem implementations return `null` for a `mimetype` that they cannot tell
+from the file. `InMemoryFilesystem` returns an empty string for a file that it
+wrote.
 
 `InMemoryFilesystem` stores a directory as an empty file, so a directory that
 `createDir` made follows the rules of a file there.
