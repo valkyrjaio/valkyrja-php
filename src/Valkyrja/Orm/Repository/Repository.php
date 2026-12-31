@@ -29,7 +29,7 @@ use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 
 use function array_map;
-use function array_shift;
+use function array_slice;
 
 /**
  * @template T of EntityContract
@@ -85,9 +85,10 @@ class Repository implements RepositoryContract
             ->select($table)
             ->withWhere(...$where);
 
-        $statement = $this->manager->prepare((string) $select);
+        $query     = (string) $select;
+        $statement = $this->manager->prepare($query);
 
-        $this->executeStatement($statement, ...$parameters->getBindValues(...$this->getWhereValues(...$where)));
+        $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$this->getWhereValues(...$where)));
 
         $fetch = $statement->fetchAllEntities($this->entity);
 
@@ -122,9 +123,10 @@ class Repository implements RepositoryContract
             ->select($table)
             ->withWhere(...$where);
 
-        $statement = $this->manager->prepare((string) $select);
+        $query     = (string) $select;
+        $statement = $this->manager->prepare($query);
 
-        $this->executeStatement($statement, ...$parameters->getBindValues(...$this->getWhereValues(...$where)));
+        $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$this->getWhereValues(...$where)));
 
         return $statement->fetchAllEntities($this->entity);
     }
@@ -158,9 +160,10 @@ class Repository implements RepositoryContract
             ->insert($table)
             ->withSet(...$set);
 
-        $statement = $this->manager->prepare((string) $create);
+        $query     = (string) $create;
+        $statement = $this->manager->prepare($query);
 
-        $this->executeStatement($statement, ...$parameters->getBindValues(...$set));
+        $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
         $id = $this->manager->lastInsertId($table, $entity::getIdField());
 
@@ -307,37 +310,35 @@ class Repository implements RepositoryContract
     {
         $table = $entity::getTableName();
 
-        $where = new Where(
-            value: new Value(
+        // The id is first, so a changed id in the set takes another name.
+        $values = [
+            new Value(
                 name: $entity::getIdField(),
                 value: $entity->getIdValue()
             ),
-        );
-
-        $set = [];
+        ];
 
         foreach ($entity->asStorableChangedArray() as $key => $value) {
-            $set[] = new Value(
+            $values[] = new Value(
                 name: $key,
                 value: $value
             );
         }
 
         $parameters = new QueryParameters();
-        $set        = $parameters->getNamedValues($where->value, ...$set);
-
-        // The value of the where clause is first, so it always keeps its own name.
-        array_shift($set);
+        $values     = $parameters->getNamedValues(...$values);
+        [$id]       = $values;
 
         $update = $this->manager
             ->createQueryBuilder()
             ->update($table)
-            ->withWhere($where)
-            ->withSet(...$set);
+            ->withWhere(new Where($id))
+            ->withSet(...array_slice($values, 1));
 
-        $statement = $this->manager->prepare((string) $update);
+        $query     = (string) $update;
+        $statement = $this->manager->prepare($query);
 
-        $this->executeStatement($statement, ...$parameters->getBindValues($where->value, ...$set));
+        $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$values));
     }
 
     /**

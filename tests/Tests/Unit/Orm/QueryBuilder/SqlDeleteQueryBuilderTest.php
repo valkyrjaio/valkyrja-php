@@ -168,15 +168,4 @@ final class SqlDeleteQueryBuilderTest extends TestCase
         self::assertStringContainsString(':created_at', $query);
         self::assertStringContainsString('<', $query);
     }
-
-    public function testGetWhereReturnsEveryClause(): void
-    {
-        $first  = new Where(new Value('id', 1));
-        $second = new Where(new Value('status', 'active'));
-
-        $builder = new SqlDeleteQueryBuilder('users');
-
-        self::assertSame([], $builder->getWhere());
-        self::assertSame([$first, $second], $builder->withWhere($first)->withAddedWhere($second)->getWhere());
-    }
 }

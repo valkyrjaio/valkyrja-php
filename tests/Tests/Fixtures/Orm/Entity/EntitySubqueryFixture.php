@@ -23,7 +23,8 @@ final class EntitySubqueryFixture extends Entity
 {
     public int|string $id;
     public QueryBuilderContract|string $name;
-    public int|null $id0 = null;
+    public int|null $id0  = null;
+    public int|null $id_2 = null;
 
     /**
      * @inheritDoc

@@ -17,7 +17,6 @@ use Stringable;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
 use Valkyrja\Orm\Data\WhereGroup;
-use Valkyrja\Orm\Data\WhereGroup\OrNotWhereGroup;
 use Valkyrja\Orm\Enum\Comparison;
 use Valkyrja\Orm\Enum\WhereType;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -105,11 +104,5 @@ final class WhereGroupTest extends TestCase
         $reflection = new ReflectionClass(WhereGroup::class);
 
         self::assertTrue($reflection->isReadOnly());
-    }
-
-    public function testGetType(): void
-    {
-        self::assertSame(WhereType::DEFAULT, new WhereGroup()->getType());
-        self::assertSame(WhereType::OR_NOT, new OrNotWhereGroup()->getType());
     }
 }

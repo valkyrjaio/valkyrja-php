@@ -54,6 +54,32 @@ final class QueryParametersTest extends TestCase
             [['id_2', 1], ['id', 2], ['id_3', 3]],
         ];
 
+        yield 'a later column with the name of a suffix' => [
+            [
+                new Where(new Value('id', 1)),
+                new AndWhere(new Value('id', 2)),
+                new AndWhere(new Value('id_2', 3)),
+            ],
+            'id = :id AND id = :id_3 AND id_2 = :id_2',
+            [['id', 1], ['id_3', 2], ['id_2', 3]],
+        ];
+
+        yield 'a column with the name of a suffix in a subquery' => [
+            [
+                new Where(new Value('id', 1)),
+                new AndWhere(new Value('id', 2)),
+                new AndWhere(new Value('id', self::subquery(new Where(new Value('id_2', 3))))),
+            ],
+            'id = :id AND id = :id_3 AND id = (SELECT * FROM sub WHERE id_2 = :id_2)',
+            [['id', 1], ['id_3', 2], ['id', null], ['id_2', 3]],
+        ];
+
+        yield 'a list beside a column with the name of its parameter' => [
+            [new Where(new Value('id', [1, 2]), Comparison::IN), new AndWhere(new Value('id0', 3))],
+            'id IN (:id0, :id1) AND id0 = :id0_2',
+            [['id', [1, 2]], ['id0_2', 3]],
+        ];
+
         yield 'a list' => [
             [
                 new Where(new Value('id', [1, 2]), Comparison::IN),
@@ -79,9 +105,9 @@ final class QueryParametersTest extends TestCase
         ];
 
         yield 'a clause that renders its own text keeps its value' => [
-            [new Where(new Value('id', 1)), new LowerWhereFixture(new Value('id', 1))],
-            'id = :id LOWER(id) = :id',
-            [['id', 1], ['id', 1]],
+            [new Where(new Value('id', 1)), new LowerWhereFixture(new Value('id', 2))],
+            'id = :id_2 LOWER(id) = :id',
+            [['id_2', 1], ['id', 2]],
         ];
 
         yield 'a clause of a subquery that renders its own text' => [
@@ -104,19 +130,19 @@ final class QueryParametersTest extends TestCase
         yield 'a subquery in a value that renders its own text' => [
             [
                 new Where(new Value('id', 1)),
-                new AndWhere(new LowerValueFixture('id', self::subquery(new Where(new Value('id', 1))))),
+                new AndWhere(new LowerValueFixture('id', self::subquery(new Where(new Value('id', 2))))),
             ],
-            'id = :id AND id = LOWER((SELECT * FROM sub WHERE id = :id))',
-            [['id', 1], ['id', null], ['id', 1]],
+            'id = :id_2 AND id = LOWER((SELECT * FROM sub WHERE id = :id))',
+            [['id_2', 1], ['id', null], ['id', 2]],
         ];
 
         yield 'a group that renders its own text' => [
             [
                 new Where(new Value('id', 1)),
-                new AndWhere(new Value('id', self::subquery(new LowerWhereGroupFixture(new Where(new Value('id', 1)))))),
+                new AndWhere(new Value('id', self::subquery(new LowerWhereGroupFixture(new Where(new Value('id', 2)))))),
             ],
-            'id = :id AND id = (SELECT * FROM sub WHERE LOWER(id = :id))',
-            [['id', 1], ['id', null], ['id', 1]],
+            'id = :id_2 AND id = (SELECT * FROM sub WHERE LOWER(id = :id))',
+            [['id_2', 1], ['id', null], ['id', 2]],
         ];
     }
 
@@ -145,6 +171,18 @@ final class QueryParametersTest extends TestCase
         return new SqlSelectQueryBuilder('sub')->withWhere(...$where);
     }
 
+    public function testBindsNoValueThatTheQueryDoesNotRender(): void
+    {
+        $parameters = new QueryParameters();
+        $values     = $parameters->getNamedValues(
+            new Value('id', 1),
+            new Value('id', 2),
+            new Value('name', self::subquery(new Where(new Value('grade', 5)))),
+        );
+
+        self::assertSame([$values[0], $values[2]], $parameters->getBindValues('id = :id AND id_2 = :id_20', ...$values));
+    }
+
     /**
      * @param Where[]                     $where
      * @param array<array{string, mixed}> $expected
@@ -162,15 +200,15 @@ final class QueryParametersTest extends TestCase
     #[DataProvider('groupProvider')]
     public function testKeepsTheTypeOfAGroup(WhereGroup $group): void
     {
-        $parameters = new QueryParameters();
-        $named      = $parameters->getNamedValues(new Value('id', 1), new Value('id', self::subquery($group)));
+        $subquery = self::subquery($group);
+        $text     = (string) $subquery;
+        $named    = new QueryParameters()->getNamedValues(new Value('id', 1), new Value('id', $subquery));
 
         self::assertSame(
             '(SELECT * FROM sub WHERE ' . str_replace(':id', ':id_2', (string) $group) . ')',
             (string) $named[1]
         );
-        self::assertInstanceOf(SqlSelectQueryBuilder::class, $named[1]->value);
-        self::assertInstanceOf($group::class, $named[1]->value->getWhere()[0]);
+        self::assertSame($text, (string) $subquery);
     }
 
     public function testReturnsTheSameClausesWhenNoNameIsTaken(): void
@@ -192,7 +230,7 @@ final class QueryParametersTest extends TestCase
         $parameters = new QueryParameters();
 
         self::assertSame([$value], $parameters->getNamedValues($value));
-        self::assertSame([$value], $parameters->getBindValues($value));
+        self::assertSame([$value], $parameters->getBindValues('', $value));
     }
 
     /**
@@ -207,7 +245,10 @@ final class QueryParametersTest extends TestCase
                 $value->name,
                 $value->value instanceof QueryBuilderContract ? null : $value->value,
             ],
-            $parameters->getBindValues(...array_map(static fn (Where $clause): Value => $clause->value, $where))
+            $parameters->getBindValues(
+                implode(' ', $where),
+                ...array_map(static fn (Where $clause): Value => $clause->value, $where)
+            )
         );
     }
 }

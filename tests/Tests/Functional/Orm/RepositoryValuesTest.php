@@ -29,7 +29,9 @@ use Valkyrja\Orm\QueryBuilder\Contract\SelectQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\SqlSelectQueryBuilder;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Repository;
+use Valkyrja\Tests\Fixtures\Orm\Data\LowerValueFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntitySubqueryFixture;
+use Valkyrja\Tests\Fixtures\Orm\QueryBuilder\UnfilteredSelectFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
 use function array_map;
@@ -88,6 +90,15 @@ final class RepositoryValuesTest extends TestCase
                 new AndWhere(new Value('id', [2, 3]), Comparison::NOT_IN),
             ],
             [1],
+        ];
+
+        yield 'two conditions on one column before a column with the name of a suffix' => [
+            [
+                new Where(new Value('id', 1), Comparison::GREATER_THAN),
+                new AndWhere(new Value('id', 4), Comparison::LESS_THAN),
+                new AndWhere(new Value('id_2', 300)),
+            ],
+            [3],
         ];
 
         yield 'a list with a parameter that is also a column' => [
@@ -159,6 +170,19 @@ final class RepositoryValuesTest extends TestCase
             [1, 2, 3],
         ];
 
+        yield 'a value that renders its own text after a condition on the same column' => [
+            [
+                new Where(new Value('id', 2)),
+                new OrWhere(new LowerValueFixture('id', 4)),
+            ],
+            [2, 4],
+        ];
+
+        yield 'a subquery whose builder renders no where clause' => [
+            [new Where(new Value('id', new UnfilteredSelectFixture('reviews')->withColumns('test_id')->withWhere(new Where(new Value('grade', 5)))), Comparison::IN)],
+            [1, 2, 3],
+        ];
+
         yield 'a nested subquery' => [
             [
                 new Where(new Value('id', 1), Comparison::GREATER_THAN),
@@ -217,8 +241,8 @@ final class RepositoryValuesTest extends TestCase
         parent::setUp();
 
         $this->pdo = new PDO('sqlite::memory:');
-        $this->pdo->exec('CREATE TABLE test (id INTEGER PRIMARY KEY, name TEXT, id0 INTEGER)');
-        $this->pdo->exec("INSERT INTO test VALUES (1, 'one', 10), (2, 'two', 20), (3, 'three', 30), (4, 'four', 40)");
+        $this->pdo->exec('CREATE TABLE test (id INTEGER PRIMARY KEY, name TEXT, id0 INTEGER, id_2 INTEGER)');
+        $this->pdo->exec("INSERT INTO test VALUES (1, 'one', 10, 100), (2, 'two', 20, 200), (3, 'three', 30, 300), (4, 'four', 40, 400)");
         $this->pdo->exec('CREATE TABLE reviews (id INTEGER PRIMARY KEY, test_id INTEGER, grade INTEGER)');
         $this->pdo->exec('INSERT INTO reviews VALUES (10, 1, 5), (11, 2, 3), (12, 3, 5)');
 
@@ -253,6 +277,20 @@ final class RepositoryValuesTest extends TestCase
         self::assertContains($this->repository->findBy(...$where)?->id, $expected);
     }
 
+    public function testKeepsTheSubqueryOfTheApplication(): void
+    {
+        $subquery = self::reviews(new Where(new Value('id', 11)));
+        $text     = (string) $subquery;
+
+        $found = $this->repository->allBy(
+            new Where(new Value('id', 1), Comparison::GREATER_THAN),
+            new AndWhere(new Value('id', $subquery), Comparison::IN)
+        );
+
+        self::assertCount(1, $found);
+        self::assertSame($text, (string) $subquery);
+    }
+
     public function testUpdateBindsTheValueOfASubquery(): void
     {
         $entity = $this->repository->find(2);
@@ -264,6 +302,32 @@ final class RepositoryValuesTest extends TestCase
         $this->repository->update($entity);
 
         self::assertSame(['one', 'three', 'three', 'four'], $this->readNames());
+    }
+
+    public function testUpdateWritesItsOwnRowWhenASubqueryRendersItsOwnText(): void
+    {
+        $entity = $this->repository->find(2);
+
+        self::assertNotNull($entity);
+
+        $entity->name = new SqlSelectQueryBuilder('test')
+            ->withColumns('name')
+            ->withWhere(new Where(new LowerValueFixture('id', 3)));
+
+        $this->repository->update($entity);
+
+        self::assertSame(['one', 'three', 'three', 'four'], $this->readNames());
+    }
+
+    public function testUpdateWritesAnEntityWhoseIdChanged(): void
+    {
+        $entity       = new EntitySubqueryFixture();
+        $entity->id   = 2;
+        $entity->name = 'changed';
+
+        $this->repository->update($entity);
+
+        self::assertSame(['one', 'changed', 'three', 'four'], $this->readNames());
     }
 
     public function testCreateBindsTheValueOfASubquery(): void

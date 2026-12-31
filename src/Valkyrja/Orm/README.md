@@ -360,7 +360,7 @@ $published = $repository->allBy(
 
 The clauses render in order. Open the list with a `Where` or a `NotWhere`, and give each later clause a joining type (`AndWhere`, `OrWhere`). The [where clause](#where-clauses) section lists every type and states the placement rule. That section also covers `WhereGroup`, but `findBy()` and `allBy()` accept only `Where` arguments, so a grouped condition needs the [query builder](#query-builder).
 
-The repository binds every value of the clauses, so two clauses can use one column. The first value keeps the column name as its bind parameter, and the repository gives each later value a name of its own:
+The repository binds every value of the clauses, so two clauses can use one column. When the query already uses the name of a bind parameter, the repository gives the value another name:
 
 ```php
 $posts = $repository->allBy(
@@ -382,10 +382,11 @@ $posts = $repository->allBy(new Where(new Value('author_id', $active), Compariso
 // SELECT * FROM posts WHERE author_id IN (SELECT id FROM authors WHERE active = :active)
 ```
 
-Two cases stay with the application:
+Three cases stay with the application:
 
-- A subclass of `Where`, `WhereGroup`, or `Value` that overrides `__toString()` keeps its own parameter names. Use such a class for one value of a name only.
+- A subclass of `Where`, `WhereGroup`, or `Value` that overrides `__toString()` keeps its own parameter names. Two such objects in one query must not bind two values to one name.
 - A subquery from a query builder that does not extend `SqlQueryBuilder` must hold no bind parameter, because the repository cannot read its values.
+- A [custom repository](#custom-repositories) that overrides `getWhereValues()` must return the `Value` objects of the clauses that it receives, because each object holds the name of its bind parameter.
 
 ### Creating an Entity
 

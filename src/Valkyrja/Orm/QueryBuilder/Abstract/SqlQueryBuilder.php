@@ -112,16 +112,6 @@ abstract class SqlQueryBuilder implements QueryBuilderContract
     }
 
     /**
-     * Get the where clauses.
-     *
-     * @return array<Where|WhereGroup>
-     */
-    public function getWhere(): array
-    {
-        return $this->where;
-    }
-
-    /**
      * Get the alias of a query statement.
      */
     protected function getAliasQuery(): string
