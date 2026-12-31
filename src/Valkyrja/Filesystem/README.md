@@ -74,15 +74,16 @@ if (! $filesystem->write('report.txt', $contents)) {
 
 Two writers can both find that the path holds no file, so `write` is not a lock.
 
-`copy`, `rename`, and the three visibility setters return `false` when the path
-holds nothing.
+`copy` returns `false` when the path holds no file. `rename` and the three
+visibility setters return `false` when the path holds nothing.
 
 `rename` of a directory moves everything under it. A visibility change of a
 directory changes the directory itself, and each file in it keeps its own. Two
 filesystems differ:
 
 - `InMemoryFilesystem` returns `false` from `rename` when the new path holds
-  something already, or is inside the directory.
+  something already, or is inside the old path. Its visibility setters return
+  `false` for a directory that `createDir` did not make.
 - `S3FlysystemFilesystem` returns `false` from both for a directory, because no file
   exists at its path.
 

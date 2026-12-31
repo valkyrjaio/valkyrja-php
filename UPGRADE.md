@@ -349,12 +349,16 @@ $size = $filesystem->exists('report.txt')
 #### `InMemoryFilesystem` moves the contents of a directory
 
 `rename()` of a directory moved only the entry that `createDir()` made, and it left
-the files at the old path. It now moves everything under the directory. It returns
-`false` when the new path is inside the old one, or when files exist under the new
-path.
+the files at the old path. It now moves everything under the directory.
+
+`rename()` also returns `false` in three more cases, for a file and for a directory:
+
+- The new path is inside the old one, such as `a` to `a/b`.
+- Files exist under the new path, such as `a.txt` to `x` when `x/b.txt` exists.
+- The new path is empty or `/`.
 
 This change affects an application, or its tests, that uses `InMemoryFilesystem` and
-renames a directory. Remove the code that moves each file:
+calls `rename()`. Remove the code that moves each file of a directory:
 
 ```php
 // Before
@@ -364,6 +368,9 @@ $filesystem->rename('reports/may.txt', 'archive/may.txt');
 // After
 $filesystem->rename('reports', 'archive');
 ```
+
+Warning: code that moves the files first now gets `false` for the directory, because
+the new path holds files already. There is no other sign of it.
 
 #### The Flysystem implementations report a missing file
 
