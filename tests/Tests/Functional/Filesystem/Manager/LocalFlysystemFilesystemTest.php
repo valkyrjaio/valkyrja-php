@@ -21,7 +21,6 @@ use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
-use function rmdir;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -49,11 +48,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
-        foreach ($this->filesystem->listContents() as $item) {
-            $this->filesystem->deleteDir((string) $item['path']);
-        }
-
-        rmdir($this->root);
+        $this->filesystem->deleteDir('');
 
         parent::tearDown();
     }
@@ -108,6 +103,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
     public function testMetadataHoldsNullForAMimetypeThatNothingTells(): void
     {
         $this->filesystem->write('dir/empty.zzz', '');
+        $this->filesystem->setVisibilityPublic('dir/empty.zzz');
 
         self::assertSame(
             ['mimetype' => null, 'size' => 0, 'visibility' => 'public'],

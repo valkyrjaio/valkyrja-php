@@ -358,8 +358,8 @@ class FlysystemFilesystem implements FilesystemContract
         try {
             return $this->mimetype($path);
         } catch (UnableToRetrieveMetadata $exception) {
-            // An adapter gives the cause of a failed request, and no cause for a type that it cannot tell
-            if ($exception->getPrevious() !== null) {
+            // An adapter gives a reason or a cause for a failure, and neither for a type that it cannot tell
+            if ($exception->reason() !== '' || $exception->getPrevious() !== null) {
                 throw $exception;
             }
 

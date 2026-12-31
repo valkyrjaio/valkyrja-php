@@ -303,9 +303,9 @@ $filesystem->write('report.txt', $contents);
 $filesystem->put('report.txt', $contents);
 ```
 
-`write()` on S3 now sends a request that asks for the file first. S3 can refuse
-that request when the credentials allow only a write, and `write()` then throws.
-Call `put()`, which does not ask.
+`write()`, `update()`, and their stream forms now ask S3 for the file first. S3 can
+refuse that request when the credentials allow only a write, and the method then
+throws. Call `put()` or `putStream()`, which do not ask.
 
 This change also affects an application that has its own filesystem class:
 
@@ -340,7 +340,7 @@ $size = $filesystem->exists('report.txt')
 #### The Flysystem implementations report a missing file
 
 `rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and
-`setVisibilityPrivate()` threw a Flysystem exception for a path that holds no file.
+`setVisibilityPrivate()` threw a Flysystem exception for a missing path.
 They now return `false`. `metadata()` returned an empty array for every path. It
 now returns the `mimetype`, the `size`, and the `visibility`, and it throws a
 Flysystem exception for a path that holds no file, or for a request that fails. On
@@ -350,8 +350,8 @@ the file and of its access control list.
 This change affects an application that uses `LocalFlysystemFilesystem` or
 `S3FlysystemFilesystem`, and that calls one of these methods.
 
-Warning: a missing file stopped the caller with an exception before. A caller that
-ignores the result now continues with no error.
+Warning: for the first five methods, a missing path stopped the caller with an
+exception before. A caller that ignores the result now continues with no error.
 
 Check the result, and keep the `catch` for the other failures, such as a disk
 error:

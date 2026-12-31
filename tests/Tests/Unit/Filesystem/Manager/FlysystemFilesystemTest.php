@@ -18,6 +18,7 @@ use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use RuntimeException;
 use Valkyrja\Filesystem\Enum\Visibility;
@@ -295,9 +296,11 @@ final class FlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
-    public function testMetadataThrowsWhenARequestForTheMimetypeFails(): void
+    #[TestWith(['denied', null])]
+    #[TestWith(['', new RuntimeException('denied')])]
+    public function testMetadataThrowsWhenARequestForTheMimetypeFails(string $reason, RuntimeException|null $cause): void
     {
-        $failure = UnableToRetrieveMetadata::mimeType('test.txt', 'denied', new RuntimeException('denied'));
+        $failure = UnableToRetrieveMetadata::mimeType('test.txt', $reason, $cause);
 
         $this->flysystem->expects($this->once())->method('fileSize')->willReturn(1024);
         $this->flysystem->expects($this->once())->method('mimeType')->willThrowException($failure);

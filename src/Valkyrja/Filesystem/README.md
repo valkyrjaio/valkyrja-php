@@ -63,7 +63,8 @@ form follows the same rule.
 | `update`  | Replaces the contents            | Returns `false`        |
 | `put`     | Replaces the contents            | Creates the file       |
 
-Check the result of `write` and `update`, because neither one throws:
+Check the result of `write` and `update`, because `false` is the only sign that
+this rule stopped the call:
 
 ```php
 if (! $filesystem->write('report.txt', $contents)) {
@@ -78,9 +79,12 @@ visibility setters return `false` when the path holds neither a file nor a
 directory.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
-when the path holds no file. `metadata` returns the `mimetype`, the `size`, and the
+when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
 `visibility`. The `mimetype` is `null` when the adapter cannot tell it from the
 file.
+
+`InMemoryFilesystem` stores a directory as an empty file, so a directory that
+`createDir` made follows the rules of a file there.
 
 These rules do not cover `NullFilesystem`, which holds no file.
 
