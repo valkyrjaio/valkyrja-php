@@ -12,11 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Kernel;
 
+use DateTimeZone;
 use Override;
 use Throwable;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Application\Throwable\Exception\ApplicationProviderCycleException;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -27,8 +29,11 @@ use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
 use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function date_default_timezone_set;
+use function in_array;
+use function strtolower;
 
 class Valkyrja implements ApplicationContract
 {
@@ -297,9 +302,29 @@ class Valkyrja implements ApplicationContract
 
     /**
      * Bootstrap the timezone.
+     *
+     * @throws ApplicationInvalidTimezoneIdException When the config names a timezone id that does not exist
      */
     protected function bootstrapTimezone(): void
     {
-        date_default_timezone_set($this->config->timezone);
+        $timezone = $this->config->timezone;
+
+        // date_default_timezone_set() only raises a notice for an unknown id, and leaves the previous default in place.
+        if (! $this->isValidTimezone($timezone)) {
+            throw new ApplicationInvalidTimezoneIdException($timezone);
+        }
+
+        date_default_timezone_set($timezone);
+    }
+
+    /**
+     * Determine whether a timezone id exists.
+     */
+    protected function isValidTimezone(string $timezone): bool
+    {
+        // PHP accepts an id in any letter case, and its list holds one spelling of each id.
+        $identifiers = array_map(strtolower(...), DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC));
+
+        return in_array(strtolower($timezone), $identifiers, true);
     }
 }
