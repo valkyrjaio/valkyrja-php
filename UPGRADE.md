@@ -273,6 +273,7 @@ and `prepareMessage()`, which no longer exist.
 Warning: PHP reports no error for an old override that has no `#[Override]`
 attribute. The override never runs, and the message goes out without its change.
 
-`send()` now throws a `JsonException` for a text or for data that is not valid UTF-8.
-Before, such a text reached `CryptPusherBroadcaster` with no error, and it caused a
-`PusherException` in `PusherBroadcaster`.
+`send()` now throws a `JsonException` for a text that is not valid UTF-8, as it did
+already for such data. Before, `PusherBroadcaster` threw a `PusherException` for such
+a text, and `CryptPusherBroadcaster` sent it. Both ignored the text when the message
+had data.
