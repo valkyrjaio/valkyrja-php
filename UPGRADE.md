@@ -346,6 +346,25 @@ $size = $filesystem->exists('report.txt')
     : 0;
 ```
 
+#### `InMemoryFilesystem` moves the contents of a directory
+
+`rename()` of a directory moved only the entry that `createDir()` made, and it left
+the files at the old path. It now moves everything under the directory. It returns
+`false` when the new path is inside the old one, or when files exist under the new
+path.
+
+This change affects an application, or its tests, that uses `InMemoryFilesystem` and
+renames a directory. Remove the code that moves each file:
+
+```php
+// Before
+$filesystem->rename('reports', 'archive');
+$filesystem->rename('reports/may.txt', 'archive/may.txt');
+
+// After
+$filesystem->rename('reports', 'archive');
+```
+
 #### The Flysystem implementations report a missing file
 
 `rename()`, `copy()`, `setVisibility()`, `setVisibilityPublic()`, and

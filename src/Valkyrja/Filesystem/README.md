@@ -9,7 +9,7 @@ implementation is included for testing.
 
 ## The Filesystem Contract
 
-`Valkyrja\Filesystem\Contract\FilesystemContract` is the complete file operation
+`Valkyrja\Filesystem\Manager\Contract\FilesystemContract` is the complete file operation
 interface:
 
 ```php
@@ -75,11 +75,16 @@ if (! $filesystem->write('report.txt', $contents)) {
 Two writers can both find that the path holds no file, so `write` is not a lock.
 
 `copy`, `rename`, and the three visibility setters return `false` when the path
-holds no file.
+holds nothing.
 
-`LocalFlysystemFilesystem` can also rename a directory and set its visibility. On S3
-no file exists at the path of a directory, so `S3FlysystemFilesystem` returns `false`
-for one.
+`rename` of a directory moves everything under it. A visibility change of a
+directory changes the directory itself, and each file in it keeps its own. Two
+filesystems differ:
+
+- `InMemoryFilesystem` returns `false` from `rename` when the new path holds
+  something already, or is inside the directory.
+- `S3FlysystemFilesystem` returns `false` from both for a directory, because no file
+  exists at its path.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
@@ -89,8 +94,8 @@ The Flysystem implementations return `null` for a `mimetype` that they cannot te
 from the file. `InMemoryFilesystem` returns an empty string for a file that it
 wrote.
 
-`InMemoryFilesystem` stores a directory as an empty file, so a directory that
-`createDir` made follows the rules of a file there.
+`InMemoryFilesystem` stores a directory that `createDir` made as an empty file, so
+`exists`, `read`, and the write operations treat it as a file there.
 
 These rules do not cover `NullFilesystem`, which holds no file.
 
