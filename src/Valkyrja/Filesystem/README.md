@@ -74,33 +74,53 @@ if (! $filesystem->write('report.txt', $contents)) {
 
 Two writers can both find that the path holds no file, so `write` is not a lock.
 
-`copy` returns `false` when the path holds no file. `rename` and the three
-visibility setters return `false` when the path holds nothing.
+`exists` is `true` for a file only, and never for a directory. `copy` and `delete`
+return `false` when the path holds no file, and `deleteDir` returns `false` when it
+holds no directory. `rename` and the three visibility setters return `false` when the
+path holds nothing. `deleteDir` never removes the root.
 
-`rename` and `copy` also return `false` when the new path is a directory. They never
-move a file or a directory into it, as the `mv` and `cp` commands do.
+The new path decides whether `rename` and `copy` go:
+
+| The new path holds | A file             | A directory                               |
+| :----------------- | :----------------- | :---------------------------------------- |
+| Nothing            | Goes               | `rename` goes, and `copy` returns `false` |
+| A file             | Replaces that file | Returns `false`                           |
+| A directory        | Returns `false`    | Returns `false`                           |
+| The item itself    | Returns `false`    | Returns `false`                           |
+
+They never move a file or a directory into a directory, as the `mv` and `cp` commands do.
+
+A file and a directory never have the same path, and no path goes through a file. When
+`report.txt` is a file, `write`, `put`, `rename`, `copy`, and `createDir` return `false`
+for `report.txt/copy.txt`. A write also returns `false` for the path of a directory.
+
+A copy has the time of the copy. A rename keeps the time, except on S3, where the file
+gets the time of the move.
 
 `rename` of a directory moves everything under it. A visibility change of a
-directory changes the directory itself, and each file in it keeps its own. Two
-filesystems differ:
+directory changes the directory itself, and each file in it keeps its own. S3 has no
+visibility for a directory, so the visibility setters of `S3FlysystemFilesystem` return
+`false` for one. See [Renaming a Directory on S3](#renaming-a-directory-on-s3) for
+`rename`.
 
-- `InMemoryFilesystem` returns `false` from `rename` when the new path is empty,
-  holds something already, or is inside the old path. Its visibility setters return
-  `false` for a directory that `createDir` did not make.
-- `S3FlysystemFilesystem` returns `false` from the visibility setters for a
-  directory, because S3 has no visibility for one. See
-  [Renaming a Directory on S3](#renaming-a-directory-on-s3) for `rename`.
+A directory stays after its last file goes. On S3 it stays only when `createDir` made it,
+because S3 has no directories. `createDir` stores an empty object there for each directory
+of the path.
+
+`listContents` returns an empty list for a missing directory and for a file. Each entry
+has a `path` and a `type`, which is `file` or `dir`.
 
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
-when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
+when the path holds no file. `visibility` also takes a directory, except on S3.
+`metadata` returns the `mimetype`, the `size`, and the
 `visibility`.
 
 When the type of a file is unknown, the `mimetype` in `metadata` is `null` in the
 Flysystem implementations, and `mimetype` itself throws. `InMemoryFilesystem` returns
 an empty string from both for a file that it wrote.
 
-`InMemoryFilesystem` stores a directory that `createDir` made as an empty file, so
-`exists`, `read`, `copy`, and the write operations treat it as a file there.
+On S3, each check is a request. A write to a new path asks for the path itself, and for
+each directory above it.
 
 These rules do not cover `NullFilesystem`, which holds no file.
 
@@ -113,10 +133,8 @@ holds an `ACL`. S3 gives each copy the default storage class, unless the options
 a `StorageClass`. The settings of a `Filesystem` that your application constructs itself
 do not apply to these copies.
 
-A rename of a directory returns `false` when either path is empty, when nothing exists
-under the old path, and when the new path holds a file or a directory or is inside the
-old path. A rename of a file replaces a file at the new path. When a file and
-a directory have the same path, `rename` moves only the file.
+S3 lets another program give a file and a directory the same path. `rename` then moves
+only the file.
 
 The time and the cost grow with the number of objects, because S3 receives several
 requests for each one. The credentials must allow a list of the bucket, and a read, a

@@ -17,11 +17,9 @@ use League\Flysystem\FilesystemAdapter;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToMoveFile;
-use League\Flysystem\WhitespacePathNormalizer;
 use Override;
 
 use function array_keys;
-use function str_starts_with;
 use function strlen;
 use function substr;
 
@@ -38,44 +36,9 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
      * @inheritDoc
      */
     #[Override]
-    public function rename(string $path, string $newPath): bool
+    protected function renameDirectory(string $from, string $to): void
     {
-        $normalizer = new WhitespacePathNormalizer();
-        $from       = $normalizer->normalizePath($path);
-        $to         = $normalizer->normalizePath($newPath);
-
-        if ($from === '' || $to === '' || $this->flysystem->directoryExists($to)) {
-            return false;
-        }
-
-        if ($this->flysystem->fileExists($from)) {
-            $this->flysystem->move($from, $to);
-
-            return true;
-        }
-
-        return $this->renameDirectory($from, $to);
-    }
-
-    /**
-     * Move each object under a directory.
-     *
-     * @param string $from The normalized path of the directory
-     * @param string $to   The normalized new path, which holds no directory
-     *
-     * @throws FilesystemException
-     */
-    protected function renameDirectory(string $from, string $to): bool
-    {
-        if (str_starts_with($to, "$from/") || $this->flysystem->fileExists($to)) {
-            return false;
-        }
-
         $suffixes = $this->getObjectSuffixes($from, $to);
-
-        if ($suffixes === []) {
-            return false;
-        }
 
         try {
             $this->copyObjects($from, $to, $suffixes);
@@ -86,8 +49,18 @@ class S3FlysystemFilesystem extends FlysystemFilesystem
         } catch (FilesystemException $exception) {
             throw UnableToMoveFile::fromLocationTo($from, $to, $exception);
         }
+    }
 
-        return true;
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function makeDirectory(string $path): void
+    {
+        // An object for each directory keeps it while it holds no file
+        foreach ([...$this->getParents($path), $path] as $directory) {
+            $this->flysystem->createDirectory($directory);
+        }
     }
 
     /**
