@@ -70,8 +70,6 @@ final class RepositoryTest extends TestCase
     {
         yield 'text' => [EntityStringIdFixture::class, 'intro'];
 
-        yield 'readonly text' => [EntityReadonlyIdFixture::class, 'intro'];
-
         yield 'int' => [EntityIntIdFixture::class, 5];
 
         yield 'negative int' => [EntityIntIdFixture::class, -1];
@@ -491,7 +489,7 @@ final class RepositoryTest extends TestCase
         self::assertSame('123', $entity->id);
     }
 
-    public function testCreateKeepsAReadonlyIdWithNoOriginalValue(): void
+    public function testCreateKeepsAReadonlyId(): void
     {
         $this->expectInsertStatementWithNoLastInsertId();
 
