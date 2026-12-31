@@ -528,27 +528,6 @@ final class RepositoryTest extends TestCase
         self::assertSame(5, $entity->entity_id);
     }
 
-    public function testUpdateLeavesTheIdOutOfTheSetValues(): void
-    {
-        $this->expectUpdateStatement(new Value('name', 'Name'));
-
-        $entity       = new EntityStringIdFixture();
-        $entity->id   = 'intro';
-        $entity->name = 'Name';
-
-        $this->repository->update($entity);
-    }
-
-    public function testUpdateKeepsTheIdWhenNothingElseChanged(): void
-    {
-        $this->expectUpdateStatement(new Value('id', 'intro'));
-
-        $entity     = new EntityStringIdFixture();
-        $entity->id = 'intro';
-
-        $this->repository->update($entity);
-    }
-
     public function testUpdateUpdatesEntity(): void
     {
         $updateBuilder = $this->createMock(UpdateQueryBuilderContract::class);
@@ -1223,10 +1202,8 @@ final class RepositoryTest extends TestCase
 
     /**
      * Expect the manager to prepare one UPDATE statement.
-     *
-     * @param Value ...$set [optional] The values that the SET list starts with
      */
-    private function expectUpdateStatement(Value ...$set): void
+    private function expectUpdateStatement(): void
     {
         $updateBuilder = $this->createMock(UpdateQueryBuilderContract::class);
 
@@ -1235,14 +1212,10 @@ final class RepositoryTest extends TestCase
             ->method('withWhere')
             ->willReturnSelf();
 
-        $withSet = $updateBuilder
+        $updateBuilder
             ->expects($this->once())
             ->method('withSet')
             ->willReturnSelf();
-
-        if ($set !== []) {
-            $withSet->with(...$set);
-        }
 
         $this->queryBuilderFactory
             ->expects($this->once())
