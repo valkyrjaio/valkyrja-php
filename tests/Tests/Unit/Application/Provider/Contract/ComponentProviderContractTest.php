@@ -75,7 +75,6 @@ use Valkyrja\View\Provider\ViewComponentProvider;
 use function array_column;
 use function array_diff;
 use function array_filter;
-use function array_key_first;
 use function array_keys;
 use function array_map;
 use function array_search;
@@ -326,13 +325,11 @@ final class ComponentProviderContractTest extends TestCase
         self::assertSame(self::findProviders('ComponentProvider'), $components);
     }
 
-    public function testEveryComponentProviderHasARow(): void
+    public function testEveryComponentProviderButTheCliWithHttpApplicationHasARow(): void
     {
-        $rows  = self::provideProviderListsVectors();
-        $names = array_column(array_column(array_column($rows, 'case'), 'input'), 'component');
-        $case  = ['declared' => $rows[array_key_first($rows)]['case']['declared'] ?? true, 'expect' => []];
+        $names = array_column(array_column(array_column(self::provideProviderListsVectors(), 'case'), 'input'), 'component');
 
-        self::assertVector($case, static fn (): array => array_values(array_diff(array_keys(self::COMPONENTS), $names)));
+        self::assertSame(['cli-with-http-application'], array_values(array_diff(array_keys(self::COMPONENTS), $names)));
     }
 
     public function testEveryProviderIsListedOrHasARow(): void
