@@ -39,7 +39,7 @@ from environment variables, PHP ini values, deployment secrets, or computed
 values is straightforward:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 
 new HttpConfig(
     dir:         __DIR__,

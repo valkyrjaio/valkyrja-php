@@ -81,7 +81,7 @@ projects in the Valkyrjaio organization:
 - [**Sindri**][sindri url] — build tool and application creator
 - [**Starter (App)**][starter url] — starter template for new applications
 - **Worker runtimes** — OpenSwoole, FrankenPHP, and RoadRunner worker entry
-  points are built in, under `Valkyrja\Application\Entry`
+  points are built in, under `Valkyrja\Http\Application\Entry`
 - [**Docker**][docker url] — ready-made Docker configurations
 
 See the [Valkyrjaio organization page][org url] for the complete listing.

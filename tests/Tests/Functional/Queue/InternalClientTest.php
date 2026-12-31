@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Functional\Queue;
 
 use Override;
 use Valkyrja\Application\Constant\ApplicationInfo;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Client\Manager\DeferredClient;
 use Valkyrja\Queue\Client\Manager\SyncClient;
@@ -46,7 +46,7 @@ final class InternalClientTest extends TestCase
 
     public function testASyncPushFromAHostApplicationRunsInItsOwnQueueApplication(): void
     {
-        $client = Http::app(new SyncHostConfigFixture())->getContainer()->getSingleton(ClientContract::class);
+        $client = App::app(new SyncHostConfigFixture())->getContainer()->getSingleton(ClientContract::class);
         $job    = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
         // The host loads only the client provider, so the job can only run in
@@ -60,7 +60,7 @@ final class InternalClientTest extends TestCase
 
     public function testADeferredPushFromAHostApplicationRunsWhenDrained(): void
     {
-        $client = Http::app(new DeferredHostConfigFixture())->getContainer()->getSingleton(ClientContract::class);
+        $client = App::app(new DeferredHostConfigFixture())->getContainer()->getSingleton(ClientContract::class);
         $job    = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
         self::assertInstanceOf(DeferredClient::class, $client);

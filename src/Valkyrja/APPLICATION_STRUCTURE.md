@@ -167,8 +167,8 @@ class ThrowableHandler extends ValkyrjaExceptionHandler
 
 ### `app/src/App/Http/App.php`
 
-Extends the framework's `Http` entry class. Wires in the app-level
-`ThrowableHandler`.
+Extends the framework's `Valkyrja\Http\Application\Entry\App` entry class. Wires
+in the app-level `ThrowableHandler`.
 
 ```php
 <?php
@@ -178,10 +178,10 @@ namespace App\Http;
 
 use App\Throwable\Handler\ThrowableHandler;
 use Override;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Entry\App as HttpApp;
 use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 
-final class App extends Http
+final class App extends HttpApp
 {
     #[Override]
     protected static function defaultExceptionHandler(): void
@@ -278,8 +278,8 @@ namespace App\Http\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Container\Provider\ServiceProvider as ContainerServiceProvider;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract;
 
 final class ComponentProvider implements ComponentProviderContract
 {

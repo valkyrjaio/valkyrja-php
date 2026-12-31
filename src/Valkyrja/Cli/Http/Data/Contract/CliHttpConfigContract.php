@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Cli\Http\Data\Contract;
 
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 
 interface CliHttpConfigContract
 {

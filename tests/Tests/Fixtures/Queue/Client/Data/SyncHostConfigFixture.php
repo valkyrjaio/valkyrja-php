@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Fixtures\Queue\Client\Data;
 
-use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\InternalQueue;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Queue\Client\Data\Contract\QueueClientConfigContract;
 use Valkyrja\Queue\Client\Data\Contract\QueueSyncClientConfigContract;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;

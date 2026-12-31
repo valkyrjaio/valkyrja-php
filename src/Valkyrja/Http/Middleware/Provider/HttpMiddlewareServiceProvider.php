@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Http\Middleware\Provider;
 
 use Override;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;

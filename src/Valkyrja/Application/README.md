@@ -1,15 +1,22 @@
 # The Application
 
-The application class, `Valkyrja\Application\Kernel\Valkyrja`, ties a Valkyrja
-project together. It holds the container, carries the config, and collects the
-component providers. An entry class bootstraps it once at the entry point.
+The application ties a Valkyrja project together. It holds the container,
+carries the config, and collects the component providers. An entry class
+bootstraps it once at the entry point.
+
+`Valkyrja\Application\Kernel\Abstract\Valkyrja` is the base of every
+application. HTTP has an application of its own,
+`Valkyrja\Http\Application\Kernel\Valkyrja`, and the
+[Http Application README](../Http/Application/README.md) covers it with its
+config, its component provider, and its entry points. The other protocols use
+`Valkyrja\Application\Kernel\Valkyrja`.
 
 This component also carries the entry classes, the config classes, the
-`Directory` path helper, and the built-in component providers. This document
-covers each in turn:
+`Directory` path helper, and the built-in component providers that the
+protocols share. This document covers each in turn:
 
-- [Entry Points](#entry-points) — HTTP, CLI, queue, gRPC, and the persistent
-  worker runtimes
+- [Entry Points](#entry-points) — CLI, queue, gRPC, and the base that every
+  entry class extends
 - [Configuration](#configuration) — the config classes, environment
   sourcing, your own config class, and callbacks
 - [The Bootstrap Sequence](#the-bootstrap-sequence) — what `run()` does, step
@@ -25,14 +32,16 @@ covers each in turn:
   constants
 - [Exceptions](#exceptions) — the component's throwable hierarchy
 - [Debug Mode](#debug-mode) — what `debugMode` enables
-- [Persistent Worker Lifecycle](#persistent-worker-lifecycle) — request
-  isolation in a long-running process
+- [Persistent Worker Lifecycle](#persistent-worker-lifecycle) — the isolation
+  that every persistent worker shares
 
 ## Entry Points
 
-Do not instantiate `Valkyrja` directly. Use an entry class:
+Do not instantiate the application directly. Use an entry class:
 
-- `Valkyrja\Application\Entry\Http` — PHP-FPM / CGI web applications
+- `Valkyrja\Http\Application\Entry\App` — PHP-FPM / CGI web applications (see
+  [Entry Points](../Http/Application/README.md#entry-points) of the HTTP
+  application)
 - `Valkyrja\Application\Entry\Cli` — console applications
 - `Valkyrja\Application\Entry\Queue` — one job, run once (see
   [Queue Entry Classes](#queue-entry-classes))
@@ -44,33 +53,13 @@ Do not instantiate `Valkyrja` directly. Use an entry class:
   HTTP
 - `Valkyrja\Application\Entry\Grpc` — a single gRPC call, and tests
 - Worker entry classes — persistent worker runtimes (see
-  [Persistent Worker Lifecycle](#persistent-worker-lifecycle))
+  [Persistent Worker Lifecycle](#persistent-worker-lifecycle), and
+  [Persistent Workers](../Http/Application/README.md#persistent-workers) for
+  the HTTP runtimes)
 
 Every entry class extends `Valkyrja\Application\Entry\Abstract\App`, which
 holds the shared bootstrap. Each bootstrap step on `App` is a public static
 method, so a subclass overrides one step without copying the rest.
-
-### HTTP (PHP-FPM / CGI)
-
-`Http::run()` takes an `HttpConfigContract`, bootstraps the application, and
-dispatches the current request through the HTTP request handler:
-
-```php
-// app/public/index.php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Http;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-Http::run(new HttpConfig(
-    namespace:   'App',
-    dir:         __DIR__ . '/..',
-    environment: 'production',
-    debugMode:   false,
-    timezone:    'UTC',
-    key:         'your-application-key',
-));
-```
 
 ### CLI
 
@@ -101,151 +90,70 @@ The examples spell out the arguments that an application commonly sets, and
 some shown values equal the constructor defaults. Pass a named argument to set
 a value, and omit the arguments you do not change.
 
-### Persistent Workers
-
-The worker entry classes live in this package. Each extends
-`Valkyrja\Application\Entry\Abstract\WorkerHttp` and adds its runtime's
-request loop:
-
-| Class                                                  | Runtime                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| `Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp` | [FrankenPHP](https://frankenphp.dev/docs/worker/)                |
-| `Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp` | [OpenSwoole](https://openswoole.com/)                            |
-| `Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp` | [RoadRunner](https://docs.roadrunner.dev/docs/php-worker/worker) |
-
-Each worker class exposes the same static `run()` method as `Http`, and each
-takes the concrete `HttpConfig` class. `run()` bootstraps once, then serves
-every request from the same process (see
-[Persistent Worker Lifecycle](#persistent-worker-lifecycle) for the isolation
-model).
-
-#### FrankenPHP
-
-FrankenPHP runs the entry file as its worker script. Point the `worker`
-directive of your Caddyfile at this file:
-
-```php
-// app/public/index.php — the FrankenPHP worker script
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-FrankenPhpHttp::run(new HttpConfig(
-    dir: __DIR__ . '/..',
-));
-```
-
-The loop reads `$_SERVER['MAX_REQUESTS']` through `getMaxRequests()`. The
-worker exits after that many requests, and `0` (the default) means no limit.
-The request closure catches every throwable, so one failed request does not
-stop the worker. The loop runs `gc_collect_cycles()` after each request, so
-garbage collection does not trigger in the middle of a response.
-
-#### OpenSwoole
-
-OpenSwoole requires the `openswoole` extension and the `openswoole/core`
-package. The entry file is a long-running server process:
-
-```php
-// app/bin/swoole
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-OpenSwooleHttp::run(new HttpConfig(
-    dir: __DIR__ . '/..',
-));
-```
-
-The default server listens on `127.0.0.1:9501`. Override `getSwooleServer()`
-in a subclass to change the address:
-
-```php
-use OpenSwoole\Http\Server;
-use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
-
-class AppSwooleHttp extends OpenSwooleHttp
-{
-    public static function getSwooleServer(): Server
-    {
-        return new Server('0.0.0.0', 8080);
-    }
-}
-```
-
-Override `onStart()` to run code when the server starts. The class converts
-each OpenSwoole request into a framework request, dispatches it through an
-isolated child application, and writes the framework response back through the
-OpenSwoole response.
-
-#### RoadRunner
-
-RoadRunner requires the `spiral/roadrunner-http` package. The entry file is
-the PHP worker that the RoadRunner server starts:
-
-```php
-// app/worker.php — the RoadRunner worker script
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
-
-require __DIR__ . '/vendor/autoload.php';
-
-RoadRunnerHttp::run(new HttpConfig(
-    dir: __DIR__,
-));
-```
-
-Point the `server.command` of your `.rr.yaml` at this file:
-
-```yaml
-server:
-  command: 'php worker.php'
-```
-
-The loop waits on the RoadRunner relay for each request and exits when the
-relay closes. The class converts each RoadRunner request into a framework
-request, dispatches it through an isolated child application, and responds
-through the worker relay.
-
-By default, RoadRunner parses a urlencoded form itself and sends the result as
-JSON in place of the raw body. The class then reads the form that RoadRunner
-parsed, so the names and the values follow RoadRunner's parser. The request body
-holds that JSON, not the bytes the client sent, so do not check a body signature
-against it. Turn on `http.raw_body` to keep each literal name and every value of
-a repeated name. RoadRunner then sends the raw form, and the class parses the
-raw form itself:
-
-```yaml
-http:
-  raw_body: true
-```
-
 ### Customizing an Entry Class
 
-`Http::getRequest()` builds the request from the PHP superglobals, and
-`Cli::getInput()` builds the input from `$_SERVER['argv']`. Override either in
-a subclass to change how the framework reads its input:
+Override a step in a subclass to change it, and the rest of the boot does not
+change. `Cli::getInput()` builds the input from `$_SERVER['argv']`, for example.
+Override it to change how the framework reads its input:
 
 ```php
-use Valkyrja\Application\Entry\Http;
-use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
-use Valkyrja\Http\Message\Request\Factory\RequestFactory;
+use Override;
+use Valkyrja\Application\Data\Contract\CliConfigContract;
+use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
+use Valkyrja\Cli\Interaction\Input\Factory\InputFactory;
 
-class AppHttp extends Http
+class AppCli extends Cli
 {
-    public static function getRequest(): ServerRequestContract
+    #[Override]
+    public static function getInput(CliConfigContract $config): InputContract
     {
-        // Build a request that parses an `application/json` body.
-        return RequestFactory::jsonFromGlobals();
+        // Always run the `queue:status` command of the application.
+        return InputFactory::fromGlobals(
+            args: ['cli', 'queue:status'],
+            applicationName: $config->applicationName,
+            commandName: $config->defaultCommandName,
+        );
     }
 }
 ```
 
-The same pattern applies to the other bootstrap steps: `getContainer()`
-returns the container to use, `getApplication()` returns the application to
-use, and `getThrowableHandler()` returns the debug-mode throwable handler.
+The same pattern applies to the other bootstrap steps:
+
+| Step                    | Does                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `directory()`           | sets the base path                                                                          |
+| `bootstrapTimezone()`   | sets PHP's default timezone                                                                 |
+| `getContainer()`        | returns the container to use                                                                |
+| `getApplication()`      | returns the application to use                                                              |
+| `bindConfig()`          | binds the config under `ConfigContract`, its class, and the config contract of the protocol |
+| `bindApplication()`     | binds the application under each contract that resolves to it                               |
+| `loadContainerData()`   | fills the container (see [The Bootstrap Sequence](#the-bootstrap-sequence))                 |
+| `getThrowableHandler()` | returns the debug-mode throwable handler                                                    |
+
+Call the parent from an override of `bindApplication()` or `bindConfig()`,
+because the framework resolves the contracts that the parent binds:
+
+```php
+use Override;
+use Valkyrja\Application\Data\Contract\ConfigContract;
+use Valkyrja\Application\Entry\Cli;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
+
+class AppCli extends Cli
+{
+    #[Override]
+    public static function bindConfig(ConfigContract $config, ContainerContract $container): void
+    {
+        parent::bindConfig($config, $container);
+
+        // AppConfigContract is a contract of your application.
+        if ($config instanceof AppConfigContract) {
+            $container->setSingleton(AppConfigContract::class, $config);
+        }
+    }
+}
+```
 
 ### Queue Entry Classes
 
@@ -335,8 +243,8 @@ array registry. One config class exists for each entry type. `HttpConfig`,
 implements its own contract (`HttpConfigContract`, `CliConfigContract`,
 `QueueConfigContract`, `GrpcConfigContract`) and repeats the base properties.
 Every contract extends `ConfigContract`, and the entry classes discriminate on
-the contract: `Http::run()` requires an `HttpConfigContract`, `Cli::run()`
-requires a `CliConfigContract`, a queue entry requires a `QueueConfigContract`,
+the contract: the HTTP `App::run()` requires an `HttpConfigContract`,
+`Cli::run()` requires a `CliConfigContract`, a queue entry requires a `QueueConfigContract`,
 and `Grpc::handle()` requires a `GrpcConfigContract`.
 
 Convention: hold your application's real values in the config object that the
@@ -357,7 +265,7 @@ config shares:
 | `version`         | `ApplicationInfo::VERSION`       | The application's version string                     |
 | `environment`     | `'production'`                   | The environment name                                 |
 | `debugMode`       | `false`                          | Enable the Whoops throwable handler                  |
-| `timezone`        | `'UTC'`                          | PHP's default timezone, set at boot                  |
+| `timezone`        | `'UTC'`                          | PHP's default timezone, set by `start()`             |
 | `key`             | `''`                             | The application secret key — no default, so set it   |
 | `dataPath`        | `'App/Provider/Data'`            | The framework does not read this property            |
 | `dataNamespace`   | `'App\\Provider\\Data'`          | The framework does not read this property            |
@@ -377,19 +285,9 @@ config in the container. See
 
 ### HTTP Properties
 
-`Valkyrja\Application\Data\HttpConfig` repeats the base properties, changes
-the `providers` default to `[HttpApplicationComponentProvider]`, and adds
-seven middleware lists. Each entry is a middleware class name.
-
-| Property                    | Default                                                                       |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `requestReceivedMiddleware` | `[]`                                                                          |
-| `routeMatchedMiddleware`    | `[]`                                                                          |
-| `routeNotMatchedMiddleware` | `[ViewRouteNotMatchedMiddleware::class]`                                      |
-| `routeDispatchedMiddleware` | `[]`                                                                          |
-| `throwableCaughtMiddleware` | `[LogThrowableCaughtMiddleware::class, ViewThrowableCaughtMiddleware::class]` |
-| `sendingResponseMiddleware` | `[]`                                                                          |
-| `responseSentMiddleware`    | `[]`                                                                          |
+`Valkyrja\Http\Application\Data\HttpConfig` belongs to the HTTP application. The
+[Http Application README](../Http/Application/README.md#configuration) lists its
+properties.
 
 ### CLI Properties
 
@@ -437,12 +335,12 @@ includes:
 
 ```php
 // app/public/index.php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\App;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-Http::run(new HttpConfig(
+App::run(new HttpConfig(
     dir:         __DIR__ . '/..',
     environment: $_ENV['APP_ENV'] ?? 'production',
     debugMode:   ($_ENV['APP_DEBUG'] ?? 'false') === 'true',
@@ -457,10 +355,10 @@ for a secret is a production incident.
 
 ### Your Own Config Class
 
-The built-in config classes are one way to start, not the only way.
-`Http::run()` requires an `HttpConfigContract`, and `Cli::run()` requires a
+The built-in config classes are one way to start, not the only way. The HTTP
+`App::run()` requires an `HttpConfigContract`, and `Cli::run()` requires a
 `CliConfigContract`. Any class that fulfills the contract works with those two
-entry classes. The worker entry classes are stricter: each worker `run()`
+entry classes. The HTTP worker entry classes are stricter: each worker `run()`
 requires the concrete `HttpConfig` class, so a config for a worker runtime
 must extend it.
 
@@ -470,7 +368,7 @@ carries the values that hold for that environment:
 
 ```php
 // app/Config/ProductionHttpConfig.php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 
 class ProductionHttpConfig extends HttpConfig
 {
@@ -489,7 +387,7 @@ class ProductionHttpConfig extends HttpConfig
 
 ```php
 // app/public/index.php
-Http::run(new ProductionHttpConfig(
+App::run(new ProductionHttpConfig(
     key: $_ENV['APP_KEY'] ?? throw new RuntimeException('APP_KEY is not set'),
 ));
 ```
@@ -499,8 +397,8 @@ parent. The contracts declare `get`-hooked properties, so any class that
 declares the properties fulfills them. Reach for this form when your config
 carries its own structure. That structure can hold computed values, your own
 value objects, or properties the built-in classes do not have. This form works
-with `Http::run()` and `Cli::run()` only; a worker `run()` rejects it, because
-the worker entry classes require the concrete `HttpConfig` class.
+with the HTTP `App::run()` and `Cli::run()` only; an HTTP worker `run()` rejects
+it, because the worker entry classes require the concrete `HttpConfig` class.
 
 ### Config Callbacks
 
@@ -516,7 +414,7 @@ registration step and fills the container from the prebuilt object (see
 [The Bootstrap Sequence](#the-bootstrap-sequence)):
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 
@@ -547,24 +445,43 @@ object: a required PHP file, a generated class, or a cache.
    unless an earlier entry defined it. Measure elapsed time against it.
 3. `start()` sets `Directory::$basePath` from `config->dir` (see
    [Directories](#directories)).
-4. `getContainer()` creates the container, and `getApplication()` creates the
-   application. The application's constructor sets PHP's default timezone from
-   `config->timezone`. A timezone id that does not exist throws
+4. `bootstrapTimezone()` sets PHP's default timezone from `config->timezone`. A
+   timezone id that does not exist throws
    `ApplicationInvalidTimezoneIdException`, and the default timezone does not
    change. The id matches in any letter case, as it does in PHP.
-5. `bootstrapServices()` registers the core singletons.
-6. The application invokes each config callback with itself.
-7. `loadContainerData()` fills the container, through the `ContainerData` gate
+5. `app()` runs the remaining steps. `getContainer()` creates the container, and
+   `getApplication()` creates the application.
+6. `bootstrapServices()` registers the core singletons. It calls `bindConfig()`
+   for the config and `bindApplication()` for the application.
+7. The application invokes each config callback with itself.
+8. `loadContainerData()` fills the container, through the `ContainerData` gate
    described below.
+
+Warning: only `start()` changes the process. `app()` and the constructor of the
+application leave PHP's default timezone alone and do not check
+`config->timezone`. Set the timezone yourself in code that calls `app()` without
+`start()`:
+
+```php
+use Valkyrja\Application\Data\CliConfig;
+use Valkyrja\Application\Entry\Cli;
+
+$config = new CliConfig(timezone: 'America/Denver');
+
+Cli::bootstrapTimezone($config->timezone);
+
+$app = Cli::app($config);
+```
 
 ```mermaid
 flowchart TD
-    A(["Http::run / Cli::run"]) --> B{"debugMode?"}
+    A(["App::run / Cli::run"]) --> B{"debugMode?"}
     B -->|true| C["Enable the default Whoops handler"]
     B -->|false| D["Define the APP_START constant"]
     C --> D
     D --> E["Set Directory::$basePath from config->dir"]
-    E --> F["Create the container, create the application, set the timezone"]
+    E --> T["Set PHP's default timezone from config->timezone"]
+    T --> F["Create the container, create the application"]
     F --> G["Register the core singletons"]
     G --> H["Invoke config->callbacks with the application"]
     H --> I{"Is ContainerData already a singleton?"}
@@ -578,8 +495,11 @@ flowchart TD
 The core singletons are the config, `ContainerContract`, and
 `ApplicationContract`. The bootstrap registers the config under
 `ConfigContract` and under its concrete class. When the config implements
-`CliConfigContract` or `HttpConfigContract`, the bootstrap registers the same
-config object as a singleton under that contract too.
+`CliConfigContract`, `QueueConfigContract` or `GrpcConfigContract`, the bootstrap
+registers the same config object as a singleton under that contract too. The HTTP
+entry classes register the config under `HttpConfigContract` and the HTTP
+application under Http's `ApplicationContract` (see
+[The Application](../Http/Application/README.md#the-application) of Http).
 
 The `ContainerData` branch is the extension point for the callbacks. The
 callbacks run before the container data loads. A callback that sets a prebuilt
@@ -593,7 +513,7 @@ After `start()` returns, the entry class finishes the boot:
 1. When `debugMode` is `true`, the entry class registers a
    `WhoopsThrowableHandler` as the `ThrowableHandlerContract` singleton and
    enables it (see [Debug Mode](#debug-mode)).
-2. `Http` resolves `RequestHandlerContract` and runs the request from
+2. The HTTP `App` resolves `RequestHandlerContract` and runs the request from
    `getRequest()`. `Cli` resolves `InputHandlerContract` and runs the input
    from `getInput()`. A worker enters its request loop.
 
@@ -623,19 +543,25 @@ The full `ApplicationContract` surface:
 | `getContainerProviders()`    | `ServiceProviderContract[]`    | Every component's service providers, merged            |
 | `getEventProviders()`        | `ListenerProviderContract[]`   | Every component's listener providers, merged           |
 | `getCliProviders()`          | `CliRouteProviderContract[]`   | Every component's CLI route providers, merged          |
-| `getHttpProviders()`         | `HttpRouteProviderContract[]`  | Every component's HTTP route providers, merged         |
+| `getHttpProviders()`         | `HttpRouteProviderContract[]`  | The HTTP route providers of the components, merged     |
 | `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
 | `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | Every component's gRPC route providers, merged         |
 | `getDebugMode()`             | `bool`                         | `config->debugMode`                                    |
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
 
+Warning: the HTTP application reads `getHttpProviders()` only from a component
+provider that implements
+`Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract`. The
+[Http Application README](../Http/Application/README.md#the-component-provider)
+shows one.
+
 The config is a singleton too. Resolve it under `ConfigContract` for the
 shared properties, or under the entry-specific contract for the full set:
 
 ```php
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 
 $config = $container->getSingleton(ConfigContract::class);
 
@@ -694,13 +620,14 @@ cost when a service is first requested.
 
 A typical application declares one component provider of its own, returns its
 child providers from each method, and lists the component provider in the
-config after a built-in aggregator:
+config after a built-in aggregator. This one declares HTTP routes, so it
+implements Http's `ComponentProviderContract`, which extends the shared one:
 
 ```php
 namespace App\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract;
 
 class AppComponentProvider implements ComponentProviderContract
 {
@@ -748,8 +675,8 @@ Return `[]` from a method whose kind the component does not provide. Then list
 the provider in the config:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Provider\HttpApplicationComponentProvider;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Provider\HttpApplicationComponentProvider;
 
 new HttpConfig(providers: [
     new HttpApplicationComponentProvider(),
@@ -783,18 +710,19 @@ because a provider list constructs new instances each time it runs.
 
 ## Built-in Component Providers
 
-The framework ships the following aggregators in
+The framework ships the following aggregators. `HttpApplicationComponentProvider`
+is in `Valkyrja\Http\Application\Provider`, and each other one is in
 `Valkyrja\Application\Provider`. Each declares framework components through
 `getComponentProviders()` and returns `[]` from every other method.
 
-| Provider                                  | Composition                                                                                         | Default for   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- |
-| `ApplicationComponentProvider`            | Container, Event                                                                                    | `Config`      |
-| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log                 | —             |
-| `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server           | `CliConfig`   |
-| `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server + Log + View | `HttpConfig`  |
-| `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Middleware, Routing + Log                           | `QueueConfig` |
-| `GrpcApplicationComponentProvider`        | `ApplicationComponentProvider` + gRPC Middleware, Routing, Server + Log                             | `GrpcConfig`  |
+| Provider                                  | Composition                                                                               | Default for   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------- |
+| `ApplicationComponentProvider`            | Container, Event                                                                          | `Config`      |
+| `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log       | —             |
+| `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server | `CliConfig`   |
+| `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, Server + Log + View   | `HttpConfig`  |
+| `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Middleware, Routing + Log                 | `QueueConfig` |
+| `GrpcApplicationComponentProvider`        | `ApplicationComponentProvider` + gRPC Middleware, Routing, Server + Log                   | `GrpcConfig`  |
 
 Choose by application shape:
 
@@ -816,8 +744,8 @@ Choose by application shape:
 List an aggregator alongside your own provider:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Provider\HttpApplicationComponentProvider;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Provider\HttpApplicationComponentProvider;
 
 new HttpConfig(providers: [
     new HttpApplicationComponentProvider(),
@@ -925,94 +853,33 @@ in production.
 ## Persistent Worker Lifecycle
 
 In a persistent worker runtime, one PHP process handles many requests. State
-from one request bleeds into the next unless the framework isolates it.
-`Valkyrja\Application\Entry\Abstract\WorkerHttp` implements the isolation; the
-three concrete classes in the table above supply each runtime's request loop.
+from one request bleeds into the next unless the framework isolates it. Each
+protocol has a base class that implements the isolation:
+
+| Protocol | Base class                                           | Documented in                                                                            |
+| -------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| HTTP     | `Valkyrja\Http\Application\Entry\Abstract\WorkerApp` | [Http Application](../Http/Application/README.md#serving-many-requests-from-one-process) |
+| gRPC     | `Valkyrja\Application\Entry\Abstract\WorkerGrpc`     | this section                                                                             |
+| Queue    | `Valkyrja\Application\Entry\Abstract\WorkerQueue`    | [Queue Entry Classes](#queue-entry-classes)                                              |
 
 The invariant: **the parent application and its container are frozen after
-`bootstrap()` returns.** Every request gets its own `ChildContainer` and
-`ChildApplication`, and the worker discards both when the request ends.
+`bootstrap()` returns.** Every request gets its own child container and its own
+child application, and the worker discards both when the request ends. The child
+application extends `Valkyrja\Application\Kernel\Abstract\ChildApplication`. It
+returns the child container from `getContainer()` and delegates every other
+`ApplicationContract` method to the parent.
 
-`Valkyrja\Application\Entry\Abstract\WorkerGrpc` holds the same invariant for
-gRPC. It bootstraps once, freezes the parent, and gives every call its own child
-container. Its own surface differs:
+`bootstrap()` runs `start()` once, so the worker sets the base path and the
+default timezone of the process once.
+
+`WorkerGrpc` has this surface:
 
 - `bootstrap()` takes a `GrpcConfigContract`.
 - `dispatch()` handles one buffered call and hands the response to a writer.
 - `dispatchStreaming()` handles one streaming call against an outbound stream.
-
-The steps below describe `WorkerHttp`. `WorkerGrpc` shares the three child
-steps and `bootstrapParentServices()`, but it has no `handle()` or
-`handleRequest()`.
-
-```mermaid
-flowchart TD
-    A(["Worker process starts"]) --> B["bootstrap(config)"]
-    B --> C["Full bootstrap sequence, throwable handler,\nbootstrapParentServices()"]
-    C --> D["container->getData()\ncapture the ContainerData snapshot once"]
-    D --> E(["Parent frozen — the request loop begins"])
-    E --> F["The runtime delivers a request"]
-    F --> G["handle(app, data, request)"]
-    G --> H["New ChildContainer(parent, data)\nNew ChildApplication(app, childContainer)"]
-    H --> I["Dispatch the request"]
-    I --> J["Discard the child"]
-    J --> E
-```
-
-### Bootstrap (once, at worker startup)
-
-`bootstrap()` takes one `HttpConfigContract` and returns the application:
-
-```php
-$app = static::bootstrap($config);
-
-$container = $app->getContainer();
-$data      = $container->getData(); // captured once, reused for each request
-```
-
-`getData()` returns a `ContainerData` value object that holds the parent
-container's maps. PHP arrays are copy-on-write, so each child receives a
-logical copy at no cost until the child writes to a map.
-
-### Per-Request Handling
-
-`handle($app, $data, $request)` serves one request, in four overridable steps:
-
-1. `getChildContainer()` creates a `ChildContainer` from the parent and the
-   `ContainerData` snapshot.
-2. `getChildApplication()` wraps the parent application and the child
-   container in a `ChildApplication`.
-3. `bootstrapChildContainer()` registers the child application and the child
-   container as the child's `ApplicationContract` and `ContainerContract`
-   singletons, so request-scoped resolution stays in the child.
-4. `handleRequest()` resolves `RequestHandlerContract` from the child and runs
-   the request.
-
-The `ChildContainer` reads its own maps first and falls back to the parent
-through `ContainerContract`. A singleton resolved in the child stays in the
-child. The `ChildApplication` returns the child container from
-`getContainer()` and delegates every other `ApplicationContract` method to the
-parent.
-
-`FrankenPhpHttp` uses `handle()` directly, because the PHP SAPI emits the
-response. `OpenSwooleHttp` and `RoadRunnerHttp` mirror the same pipeline but
-return the framework response, because their runtimes emit it: each dispatches
-through the child's request handler, applies the sending-response middleware,
-sets the response as the child's `ResponseContract` singleton, and terminates
-the handler before the runtime writes the response out.
-
-### Customizing the Parent
-
-Override `bootstrapParentServices()` to resolve in the parent whatever every
-request should share. An id resolved here lives in the frozen parent, and each
-child reuses that one instance. Under `ChildContainer` a child delegates any
-other id to the parent, and the parent answers it as it would for any caller.
-`NativeChildContainer` reads the parent's maps and resolves in the child
-instead. A parent-declared alias goes to the parent under both. The exception is
-a singleton the parent never built, or a publisher it has not run. The child
-resolves such a target when it holds that registration too. The base
-implementation resolves the route collection, so an override calls
-`parent::bootstrapParentServices($app)` first.
+- `getChildContainer()`, `getChildApplication()`, and
+  `bootstrapChildContainer()` build the child, and
+  `bootstrapParentServices()` resolves the services that the parent holds.
 
 ### Swapping the Child Container
 
@@ -1031,55 +898,6 @@ Two `ChildContainer` implementations exist in `Valkyrja\Container\Manager`:
   cost alone.
 
 To swap the implementation, override `getChildContainer()` in your concrete
-worker subclass.
-
-### A Complete Worker Subclass
-
-One subclass combines both extension points. The subclass adds extra parent
-services and a different child container:
-
-```php
-namespace App\Entry;
-
-use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Container\Data\ContainerData;
-use Valkyrja\Container\Manager\Container;
-use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Container\Manager\NativeChildContainer;
-use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
-
-class AppWorkerHttp extends FrankenPhpHttp
-{
-    public static function bootstrapParentServices(ApplicationContract $app): void
-    {
-        parent::bootstrapParentServices($app);
-
-        // Share the route matcher across requests instead of rebuilding it per child.
-        $app->getContainer()->getSingleton(MatcherContract::class);
-    }
-
-    public static function getChildContainer(ApplicationContract $app, ContainerData $data): ContainerContract
-    {
-        $parent = $app->getContainer();
-
-        assert($parent instanceof Container);
-
-        return new NativeChildContainer($parent);
-    }
-}
-```
-
-The entry file then calls the subclass instead of the shipped class:
-
-```php
-// app/public/index.php — the FrankenPHP worker script
-use App\Entry\AppWorkerHttp;
-use Valkyrja\Application\Data\HttpConfig;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-AppWorkerHttp::run(new HttpConfig(
-    dir: __DIR__ . '/..',
-));
-```
+worker subclass. The
+[Http Application README](../Http/Application/README.md#a-complete-worker-subclass)
+has an example.

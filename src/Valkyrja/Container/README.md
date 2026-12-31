@@ -508,8 +508,8 @@ sets the parameter lists the framework provider again, then the
 application's:
 
 ```php
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Provider\HttpApplicationComponentProvider;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Provider\HttpApplicationComponentProvider;
 
 $config = new HttpConfig(
     dir: __DIR__,
@@ -778,7 +778,7 @@ publish callbacks through `ContainerData`, so the first lookup of an
 unpublished service runs its callback with the child as the container. The
 service publishes into the child's own scope; the parent's maps do not change.
 
-`WorkerHttp::bootstrapParentServices()` is about cost for an id a child can
+`WorkerApp::bootstrapParentServices()` is about cost for an id a child can
 answer itself. A child answers an id when the child holds the publish callback,
 or the singleton binding from the data. An id that the method force-resolves
 before the request loop is cached in the frozen parent once, and every child
@@ -989,9 +989,9 @@ $handler = $child->getSingleton(RequestHandlerContract::class);
 ```
 
 In practice you do not construct child containers directly. The worker entry
-classes (`WorkerHttp` and its subclasses) do this for every request. See the
-[Application README](../Application/README.md#persistent-worker-lifecycle) for
-the full lifecycle.
+classes (`WorkerApp` and its subclasses) do this for every request. See the
+[Http Application README](../Http/Application/README.md#serving-many-requests-from-one-process)
+for the full lifecycle.
 
 ## Exceptions
 

@@ -12,14 +12,15 @@ declare(strict_types=1);
 
 namespace Valkyrja\Application\Entry\Abstract;
 
+use DateTimeZone;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Application\Throwable\Exception\ApplicationInvalidTimezoneIdException;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -28,8 +29,12 @@ use Valkyrja\Support\Time\Microtime;
 use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 use Valkyrja\Throwable\Handler\WhoopsThrowableHandler;
 
+use function array_map;
+use function date_default_timezone_set;
 use function define;
 use function defined;
+use function in_array;
+use function strtolower;
 
 abstract class App
 {
@@ -44,6 +49,7 @@ abstract class App
 
         static::appStart();
         static::directory(dir: $config->dir);
+        static::bootstrapTimezone(timezone: $config->timezone);
 
         return static::app(config: $config);
     }
@@ -68,6 +74,36 @@ abstract class App
     public static function directory(string $dir): void
     {
         Directory::$basePath = $dir;
+    }
+
+    /**
+     * Set the default timezone of the process.
+     *
+     * @param non-empty-string $timezone The timezone id
+     *
+     * @throws ApplicationInvalidTimezoneIdException When the timezone id does not exist
+     */
+    public static function bootstrapTimezone(string $timezone): void
+    {
+        // date_default_timezone_set() only raises a notice for an unknown id, and leaves the previous default in place.
+        if (! static::isValidTimezone($timezone)) {
+            throw new ApplicationInvalidTimezoneIdException($timezone);
+        }
+
+        date_default_timezone_set($timezone);
+    }
+
+    /**
+     * Determine whether a timezone id exists.
+     *
+     * @param non-empty-string $timezone The timezone id
+     */
+    public static function isValidTimezone(string $timezone): bool
+    {
+        // PHP accepts an id in any letter case, and its list holds one spelling of each id.
+        $identifiers = array_map(strtolower(...), DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC));
+
+        return in_array(strtolower($timezone), $identifiers, true);
     }
 
     /**
@@ -110,17 +146,33 @@ abstract class App
      */
     public static function bootstrapServices(ApplicationContract $app, ContainerContract $container, ConfigContract $config): void
     {
+        static::bindConfig(config: $config, container: $container);
+        $container->setSingleton(ContainerContract::class, $container);
+        static::bindApplication(app: $app, container: $container);
+
+        $app->publishProviderCallbacks();
+
+        static::loadContainerData(container: $container);
+    }
+
+    /**
+     * Bind the application in the container.
+     */
+    public static function bindApplication(ApplicationContract $app, ContainerContract $container): void
+    {
+        $container->setSingleton(ApplicationContract::class, $app);
+    }
+
+    /**
+     * Bind the config in the container.
+     */
+    public static function bindConfig(ConfigContract $config, ContainerContract $container): void
+    {
         $container->setSingleton(ConfigContract::class, $config);
         $container->setSingleton($config::class, $config);
-        $container->setSingleton(ContainerContract::class, $container);
-        $container->setSingleton(ApplicationContract::class, $app);
 
         if ($config instanceof CliConfigContract) {
             $container->setSingleton(CliConfigContract::class, $config);
-        }
-
-        if ($config instanceof HttpConfigContract) {
-            $container->setSingleton(HttpConfigContract::class, $config);
         }
 
         if ($config instanceof QueueConfigContract) {
@@ -130,10 +182,6 @@ abstract class App
         if ($config instanceof GrpcConfigContract) {
             $container->setSingleton(GrpcConfigContract::class, $config);
         }
-
-        $app->publishProviderCallbacks();
-
-        static::loadContainerData(container: $container);
     }
 
     /**
