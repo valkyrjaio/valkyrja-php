@@ -39,6 +39,7 @@ use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityCastIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityIntIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityNullableIdFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityReadonlyIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityStringIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityUnStorableIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityWithAllFeaturesFixture;
@@ -68,6 +69,8 @@ final class RepositoryTest extends TestCase
     public static function applicationIdProvider(): iterable
     {
         yield 'text' => [EntityStringIdFixture::class, 'intro'];
+
+        yield 'readonly text' => [EntityReadonlyIdFixture::class, 'intro'];
 
         yield 'int' => [EntityIntIdFixture::class, 5];
 
