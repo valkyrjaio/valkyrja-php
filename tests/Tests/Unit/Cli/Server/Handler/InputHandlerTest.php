@@ -28,10 +28,13 @@ use Valkyrja\Cli\Interaction\Output\StreamOutput;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
+use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
+use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
 use Valkyrja\Cli\Server\Handler\InputHandler;
 use Valkyrja\Cli\Server\Support\Exiter;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Input\InputRaisingCommandNameFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\OutputRaisingExitCodeFixture;
 use Valkyrja\Tests\Fixtures\Cli\Server\Handler\InputHandlerUnwritableReportFixture;
@@ -1066,5 +1069,29 @@ final class InputHandlerTest extends TestCase
         self::assertInstanceOf(OutputContract::class, $exited);
         self::assertFalse($exited->hasUnwrittenMessage());
         self::assertTrue($exited->hasWrittenMessage());
+    }
+
+    public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void
+    {
+        $container = new Container();
+        $output    = new Output();
+        $received  = null;
+
+        $route = new Route(name: 'test', description: 'Test', handler: static function (ContainerContract $container) use (&$received, $output): OutputContract {
+            $received = $container;
+
+            return $output;
+        });
+
+        // The default router holds no route, so the handler dispatches one directly.
+        $handler = new class($container) extends InputHandler {
+            public function dispatchRoute(InputContract $input, RouteContract $route): OutputContract
+            {
+                return $this->router->dispatchRoute($input, $route);
+            }
+        };
+
+        self::assertSame($output, $handler->dispatchRoute(new Input(), $route));
+        self::assertSame($container, $received);
     }
 }
