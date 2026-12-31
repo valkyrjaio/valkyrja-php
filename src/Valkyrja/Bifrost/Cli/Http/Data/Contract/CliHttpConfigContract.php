@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Cli\Http\Data\Contract;
+namespace Valkyrja\Bifrost\Cli\Http\Data\Contract;
 
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 
