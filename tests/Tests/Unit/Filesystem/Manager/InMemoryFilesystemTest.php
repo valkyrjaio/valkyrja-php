@@ -546,4 +546,26 @@ final class InMemoryFilesystemTest extends TestCase
             fclose($writer);
         }
     }
+
+    #[TestWith(['dir'])]
+    #[TestWith(['dir/'])]
+    #[TestWith(['dir//'])]
+    public function testListContentsLeavesOutTheDirectoryItself(string $created): void
+    {
+        $this->filesystem->createDir($created);
+
+        self::assertSame([], $this->filesystem->listContents('dir'));
+        self::assertSame([], $this->filesystem->listContents('dir', true));
+    }
+
+    #[TestWith(['dir', 'dir/sub'])]
+    #[TestWith(['dir', 'dir/sub/'])]
+    #[TestWith(['', 'dir'])]
+    #[TestWith(['', 'dir/'])]
+    public function testListContentsHoldsADirectoryInTheDirectory(string $directory, string $created): void
+    {
+        $this->filesystem->createDir($created);
+
+        self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
+    }
 }

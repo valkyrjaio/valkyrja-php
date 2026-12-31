@@ -306,9 +306,11 @@ class InMemoryFilesystem implements FilesystemContract
             ? ''
             : rtrim($directory, '/') . '/';
 
-        return $path !== $prefix
+        $entry = rtrim(substr($path, strlen($prefix)), '/');
+
+        return $entry !== ''
             && str_starts_with($path, $prefix)
-            && ($recursive || ! str_contains(substr($path, strlen($prefix)), '/'));
+            && ($recursive || ! str_contains($entry, '/'));
     }
 
     /**
