@@ -61,11 +61,16 @@ nonce is extracted from the leading bytes, and `sodium_crypto_secretbox_open`
 authenticates and decrypts.
 
 Array and object variants serialize the value to JSON before encrypting and
-deserialize after decrypting.
-A value that JSON cannot represent, or a decrypted
-message that does not hold the expected type, throws
-`CryptSerializationFailureException`. The exception carries no previous
-throwable, because the trace of the JSON failure holds the plain value.
+deserialize after decrypting. Each of these cases throws
+`CryptSerializationFailureException`:
+
+- JSON cannot represent the value.
+- A `JsonSerializable` in the value throws.
+- The decrypted message does not hold the expected type.
+
+The exception carries no previous throwable, because the trace of the original
+failure holds the plain value. When a `JsonSerializable` throws, the message
+names the type of the original throwable.
 
 ## Implementations
 

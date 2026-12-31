@@ -18,6 +18,7 @@ use Override;
 use Random\RandomException;
 use SensitiveParameter;
 use SodiumException;
+use Throwable;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Crypt\Throwable\Contract\CryptThrowable;
 use Valkyrja\Crypt\Throwable\Exception\CryptDecodeFailureException;
@@ -32,6 +33,7 @@ use Valkyrja\Type\Object\Factory\ObjectFactory;
 use Valkyrja\Type\Object\Throwable\Exception\InvalidEncodedObjectException;
 
 use function bin2hex;
+use function get_debug_type;
 use function is_string;
 use function mb_strlen;
 use function mb_substr;
@@ -181,6 +183,9 @@ class SodiumCrypt implements CryptContract
         } catch (ArrayInvalidEncodedArrayException|InvalidEncodedObjectException) {
             // The message of these two holds the plain value as well
             throw new CryptSerializationFailureException('The decrypted message holds another type');
+        } catch (Throwable $throwable) {
+            // A JsonSerializable can throw any type, and the trace holds the plain value again
+            throw new CryptSerializationFailureException('The value threw ' . get_debug_type($throwable) . ' during serialization');
         }
     }
 
