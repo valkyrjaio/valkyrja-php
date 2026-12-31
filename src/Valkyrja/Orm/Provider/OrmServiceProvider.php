@@ -194,21 +194,11 @@ class OrmServiceProvider implements ServiceProviderContract
     {
         $config = $container->getSingleton(OrmSqliteConfigContract::class);
 
-        $db       = $config->sqliteDb;
-        $host     = $config->sqliteHost;
-        $port     = $config->sqlitePort;
-        $user     = $config->sqliteUser;
-        $password = $config->sqlitePassword;
-        $charset  = $config->sqliteCharset;
-        $options  = $config->sqliteOptions;
+        $db      = $config->sqliteDb;
+        $options = $config->sqliteOptions;
 
-        $dsn = 'sqlite'
-            . ":dbname=$db"
-            . ";host=$host"
-            . ";port=$port"
-            . ";user=$user"
-            . ";charset=$charset"
-            . ";password=$password";
+        // The SQLite driver reads everything after the prefix as the file name.
+        $dsn = "sqlite:$db";
 
         $container->setSingleton(
             SqliteManager::class,
