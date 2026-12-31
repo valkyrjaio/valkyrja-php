@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Data\InMemoryFile;
 use Valkyrja\Filesystem\Data\InMemoryMetadata;
 use Valkyrja\Filesystem\Enum\Visibility;
@@ -21,10 +22,17 @@ use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemUnableToReadContentsException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_column;
 use function fclose;
 use function fopen;
 use function fwrite;
 use function rewind;
+use function str_repeat;
+use function stream_set_blocking;
+use function stream_socket_pair;
+
+use const STREAM_PF_UNIX;
+use const STREAM_SOCK_STREAM;
 
 final class InMemoryFilesystemTest extends TestCase
 {
@@ -398,5 +406,166 @@ final class InMemoryFilesystemTest extends TestCase
         $contents = $this->filesystem->listContents('dir');
 
         self::assertCount(2, $contents);
+    }
+
+    public function testListContentsLeavesOutTheFilesOfASubdirectoryUnlessRecursive(): void
+    {
+        $this->filesystem->write('dir/a.txt', 'a');
+        $this->filesystem->write('dir/sub/b.txt', 'b');
+        $this->filesystem->write('dirt/c.txt', 'c');
+        $this->filesystem->write('top.txt', 'top');
+
+        self::assertSame(['top.txt'], array_column($this->filesystem->listContents(), 'path'));
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir'), 'path'));
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents('dir/'), 'path'));
+        self::assertSame(['dir/a.txt', 'dir/sub/b.txt'], array_column($this->filesystem->listContents('dir', true), 'path'));
+        self::assertSame(
+            ['dir/a.txt', 'dir/sub/b.txt', 'dirt/c.txt', 'top.txt'],
+            array_column($this->filesystem->listContents('', true), 'path')
+        );
+    }
+
+    public function testDeleteDirKeepsASiblingWhoseNameStartsWithTheSameText(): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->write('dir/sub/b.txt', 'b');
+        $this->filesystem->write('dirt/c.txt', 'c');
+
+        $this->filesystem->deleteDir('dir');
+
+        self::assertFalse($this->filesystem->exists('dir'));
+        self::assertFalse($this->filesystem->exists('dir/sub/b.txt'));
+        self::assertTrue($this->filesystem->exists('dirt/c.txt'));
+    }
+
+    #[TestWith(['dir', 'dir/'])]
+    #[TestWith(['dir/', 'dir'])]
+    public function testATrailingSlashDoesNotChangeTheDirectory(string $created, string $named): void
+    {
+        $this->filesystem->createDir($created);
+        $this->filesystem->write('dir/a.txt', 'a');
+
+        self::assertSame(['dir/a.txt'], array_column($this->filesystem->listContents($named), 'path'));
+
+        $this->filesystem->deleteDir($named);
+
+        self::assertSame([], $this->filesystem->listContents('', true));
+    }
+
+    public function testAVisibilityChangeOnACopyLeavesTheOriginal(): void
+    {
+        $this->filesystem->write('test.txt', 'contents');
+        $this->filesystem->copy('test.txt', 'copy.txt');
+
+        $this->filesystem->setVisibilityPrivate('copy.txt');
+
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('test.txt'));
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('copy.txt'));
+    }
+
+    public function testACopyKeepsTheMetadataAndTheTimestamp(): void
+    {
+        $filesystem = new InMemoryFilesystem(
+            new InMemoryFile('test.txt', 'contents', new InMemoryMetadata('text/plain', 1024, Visibility::PRIVATE), 1234567890)
+        );
+
+        $filesystem->copy('test.txt', 'copy.txt');
+
+        self::assertSame($filesystem->metadata('test.txt'), $filesystem->metadata('copy.txt'));
+        self::assertSame(1234567890, $filesystem->timestamp('copy.txt'));
+    }
+
+    public function testAWrittenFileReportsItsLengthInBytes(): void
+    {
+        $this->filesystem->write('test.txt', "caf\u{e9}");
+
+        self::assertSame(5, $this->filesystem->size('test.txt'));
+
+        $this->filesystem->update('test.txt', 'longer text');
+
+        self::assertSame(11, $this->filesystem->size('test.txt'));
+    }
+
+    #[TestWith(['writeStream'])]
+    #[TestWith(['updateStream'])]
+    #[TestWith(['putStream'])]
+    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method): void
+    {
+        $contents = str_repeat('0123456789', 1000);
+        $resource = fopen('php://memory', 'r+');
+        fwrite($resource, $contents);
+        rewind($resource);
+
+        $this->filesystem->{$method}('test.txt', $resource);
+
+        self::assertSame($contents, $this->filesystem->read('test.txt'));
+        self::assertSame(10000, $this->filesystem->size('test.txt'));
+
+        fclose($resource);
+    }
+
+    public function testWriteStreamThrowsWhenALaterReadFails(): void
+    {
+        $filesystem = new class extends InMemoryFilesystem {
+            private int $reads = 0;
+
+            protected function readFromResource($resource, int $length): string|false
+            {
+                return $this->reads++ === 0 ? 'first' : false;
+            }
+        };
+
+        $resource = fopen('php://memory', 'r+');
+
+        try {
+            $filesystem->writeStream('test.txt', $resource);
+
+            self::fail('The write did not fail');
+        } catch (FilesystemResourceReadException) {
+            self::assertFalse($filesystem->exists('test.txt'));
+        } finally {
+            fclose($resource);
+        }
+    }
+
+    public function testWriteStreamThrowsWhenTheStreamHasMoreToCome(): void
+    {
+        [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+
+        stream_set_blocking($reader, false);
+        fwrite($writer, 'first');
+
+        try {
+            $this->filesystem->writeStream('test.txt', $reader);
+
+            self::fail('The write did not fail');
+        } catch (FilesystemResourceReadException) {
+            self::assertFalse($this->filesystem->exists('test.txt'));
+        } finally {
+            fclose($reader);
+            fclose($writer);
+        }
+    }
+
+    #[TestWith(['dir'])]
+    #[TestWith(['dir/'])]
+    #[TestWith(['dir//'])]
+    public function testListContentsLeavesOutTheDirectoryItself(string $created): void
+    {
+        $this->filesystem->createDir($created);
+
+        self::assertSame([], $this->filesystem->listContents('dir'));
+        self::assertSame([], $this->filesystem->listContents('dir', true));
+    }
+
+    #[TestWith(['dir', 'dir/sub'])]
+    #[TestWith(['dir', 'dir/sub/'])]
+    #[TestWith(['', 'dir'])]
+    #[TestWith(['', 'dir/'])]
+    public function testListContentsHoldsADirectoryInTheDirectory(string $directory, string $created): void
+    {
+        $this->filesystem->createDir($created);
+
+        self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
     }
 }
