@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Validation\Rule\Is;
+namespace Valkyrja\Validation\Rule\String;
 
 use Override;
 use Valkyrja\Type\String\Factory\StringFactory;

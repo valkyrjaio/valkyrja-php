@@ -10,12 +10,12 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Validation\Rule\Is;
+namespace Valkyrja\Tests\Unit\Validation\Rule\String;
 
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Validation\Constant\ErrorMessage;
 use Valkyrja\Validation\Rule\Contract\RuleContract;
-use Valkyrja\Validation\Rule\Is\Email;
+use Valkyrja\Validation\Rule\String\Email;
 use Valkyrja\Validation\Throwable\Exception\ValidationRuleFailureException;
 
 final class EmailTest extends TestCase

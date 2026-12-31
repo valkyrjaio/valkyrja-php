@@ -111,7 +111,7 @@ rules passed and `false` if any failed.
 ```php
 use Valkyrja\Validation\Rule\Is\Required;
 use Valkyrja\Validation\Rule\Is\NotEmpty;
-use Valkyrja\Validation\Rule\Is\Email;
+use Valkyrja\Validation\Rule\String\Email;
 use Valkyrja\Validation\Rule\String\Min;
 use Valkyrja\Validation\Rule\String\Max;
 use Valkyrja\Validation\Validator\Validator;
