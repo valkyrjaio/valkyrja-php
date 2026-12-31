@@ -58,6 +58,66 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function write(string $path, string $contents): bool
     {
+        if ($this->flysystem->fileExists($path)) {
+            return false;
+        }
+
+        return $this->put($path, $contents);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws FilesystemException
+     */
+    #[Override]
+    public function writeStream(string $path, $resource): bool
+    {
+        if ($this->flysystem->fileExists($path)) {
+            return false;
+        }
+
+        return $this->putStream($path, $resource);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws FilesystemException
+     */
+    #[Override]
+    public function update(string $path, string $contents): bool
+    {
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->put($path, $contents);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws FilesystemException
+     */
+    #[Override]
+    public function updateStream(string $path, $resource): bool
+    {
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->putStream($path, $resource);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws FilesystemException
+     */
+    #[Override]
+    public function put(string $path, string $contents): bool
+    {
         $this->flysystem->write($path, $contents);
 
         return true;
@@ -69,55 +129,11 @@ class FlysystemFilesystem implements FilesystemContract
      * @throws FilesystemException
      */
     #[Override]
-    public function writeStream(string $path, $resource): bool
+    public function putStream(string $path, $resource): bool
     {
         $this->flysystem->writeStream($path, $resource);
 
         return true;
-    }
-
-    /**
-     * @inheritDoc
-     *
-     * @throws FilesystemException
-     */
-    #[Override]
-    public function update(string $path, string $contents): bool
-    {
-        return $this->write($path, $contents);
-    }
-
-    /**
-     * @inheritDoc
-     *
-     * @throws FilesystemException
-     */
-    #[Override]
-    public function updateStream(string $path, $resource): bool
-    {
-        return $this->writeStream($path, $resource);
-    }
-
-    /**
-     * @inheritDoc
-     *
-     * @throws FilesystemException
-     */
-    #[Override]
-    public function put(string $path, string $contents): bool
-    {
-        return $this->write($path, $contents);
-    }
-
-    /**
-     * @inheritDoc
-     *
-     * @throws FilesystemException
-     */
-    #[Override]
-    public function putStream(string $path, $resource): bool
-    {
-        return $this->writeStream($path, $resource);
     }
 
     /**

@@ -277,3 +277,28 @@ attribute. The override never runs, and the message goes out without its change.
 already for such data. Before, `PusherBroadcaster` threw a `PusherException` for such
 a text, and `CryptPusherBroadcaster` sent it. Both ignored the text when the message
 had data.
+
+### Filesystem
+
+#### `write()` keeps an existing file, and `update()` does not create one
+
+`FilesystemContract::write()` and `writeStream()` replaced a file that existed.
+They now return `false` and keep the file. `update()` and `updateStream()` created
+a file that did not exist. They now return `false` and create nothing.
+
+This change affects an application that calls `write()` for a path that can hold a
+file, or `update()` for a path that can hold none. It affects
+`InMemoryFilesystem`, `LocalFlysystemFilesystem`, and `S3FlysystemFilesystem`.
+
+Warning: neither method throws, so a call that ignores the result loses the new
+contents with no error.
+
+Call `put()` or `putStream()` to write a file whether or not it exists:
+
+```php
+// Before
+$filesystem->write('report.txt', $contents);
+
+// After
+$filesystem->put('report.txt', $contents);
+```

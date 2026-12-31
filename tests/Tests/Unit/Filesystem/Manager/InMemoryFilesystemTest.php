@@ -486,11 +486,15 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(11, $this->filesystem->size('test.txt'));
     }
 
-    #[TestWith(['writeStream'])]
-    #[TestWith(['updateStream'])]
-    #[TestWith(['putStream'])]
-    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method): void
+    #[TestWith(['writeStream', false])]
+    #[TestWith(['updateStream', true])]
+    #[TestWith(['putStream', false])]
+    public function testAStreamLongerThanOneReadIsWrittenWhole(string $method, bool $exists): void
     {
+        if ($exists) {
+            $this->filesystem->write('test.txt', 'original');
+        }
+
         $contents = str_repeat('0123456789', 1000);
         $resource = fopen('php://memory', 'r+');
         fwrite($resource, $contents);
@@ -567,5 +571,29 @@ final class InMemoryFilesystemTest extends TestCase
         $this->filesystem->createDir($created);
 
         self::assertSame([$created], array_column($this->filesystem->listContents($directory), 'path'));
+    }
+
+    public function testAWriteKeepsAnExistingFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        $this->filesystem->write('test.txt', 'original');
+
+        self::assertFalse($this->filesystem->write('test.txt', 'new'));
+        self::assertFalse($this->filesystem->writeStream('test.txt', $resource));
+        self::assertSame('original', $this->filesystem->read('test.txt'));
+
+        fclose($resource);
+    }
+
+    public function testAnUpdateCreatesNoFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        self::assertFalse($this->filesystem->update('test.txt', 'new'));
+        self::assertFalse($this->filesystem->updateStream('test.txt', $resource));
+        self::assertFalse($this->filesystem->exists('test.txt'));
+
+        fclose($resource);
     }
 }

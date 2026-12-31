@@ -33,7 +33,7 @@ interface FilesystemContract
     public function read(string $path): string;
 
     /**
-     * Write a file.
+     * Write a file that does not exist, or return false and keep the file that does.
      *
      * @param string $path     The path
      * @param string $contents The contents
@@ -41,7 +41,7 @@ interface FilesystemContract
     public function write(string $path, string $contents): bool;
 
     /**
-     * Write a file with a stream.
+     * Write a file that does not exist with a stream, or return false and keep the file that does.
      *
      * @param string   $path     The path
      * @param resource $resource The resource
@@ -49,7 +49,7 @@ interface FilesystemContract
     public function writeStream(string $path, $resource): bool;
 
     /**
-     * Update an existing file.
+     * Update an existing file, or return false when it does not exist.
      *
      * @param string $path     The path
      * @param string $contents The contents
@@ -57,7 +57,7 @@ interface FilesystemContract
     public function update(string $path, string $contents): bool;
 
     /**
-     * Update an existing file with a stream.
+     * Update an existing file with a stream, or return false when it does not exist.
      *
      * @param string   $path     The path
      * @param resource $resource The resource

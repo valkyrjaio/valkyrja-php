@@ -147,6 +147,11 @@ final class FlysystemFilesystemTest extends TestCase
     {
         $this->flysystem
             ->expects($this->once())
+            ->method('has')
+            ->with('test.txt')
+            ->willReturn(true);
+        $this->flysystem
+            ->expects($this->once())
             ->method('write')
             ->with('test.txt', 'updated contents');
 
@@ -160,6 +165,11 @@ final class FlysystemFilesystemTest extends TestCase
     {
         $resource = fopen('php://memory', 'r');
 
+        $this->flysystem
+            ->expects($this->once())
+            ->method('has')
+            ->with('test.txt')
+            ->willReturn(true);
         $this->flysystem
             ->expects($this->once())
             ->method('writeStream')
@@ -402,5 +412,39 @@ final class FlysystemFilesystemTest extends TestCase
         $contents = $this->filesystem->listContents('my-directory', true);
 
         self::assertSame([], $contents);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAWriteKeepsAnExistingFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        $this->flysystem->expects($this->exactly(2))->method('fileExists')->with('test.txt')->willReturn(true);
+        $this->flysystem->expects($this->never())->method('write');
+        $this->flysystem->expects($this->never())->method('writeStream');
+
+        self::assertFalse($this->filesystem->write('test.txt', 'new'));
+        self::assertFalse($this->filesystem->writeStream('test.txt', $resource));
+
+        fclose($resource);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testAnUpdateCreatesNoFile(): void
+    {
+        $resource = fopen('php://memory', 'r');
+
+        $this->flysystem->expects($this->exactly(2))->method('has')->with('test.txt')->willReturn(false);
+        $this->flysystem->expects($this->never())->method('write');
+        $this->flysystem->expects($this->never())->method('writeStream');
+
+        self::assertFalse($this->filesystem->update('test.txt', 'new'));
+        self::assertFalse($this->filesystem->updateStream('test.txt', $resource));
+
+        fclose($resource);
     }
 }

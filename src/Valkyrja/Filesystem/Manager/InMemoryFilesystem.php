@@ -69,9 +69,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function write(string $path, string $contents): bool
     {
-        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
+        if ($this->exists($path)) {
+            return false;
+        }
 
-        return true;
+        return $this->put($path, $contents);
     }
 
     /**
@@ -82,7 +84,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function writeStream(string $path, $resource): bool
     {
-        return $this->write($path, $this->readWholeResource($resource));
+        if ($this->exists($path)) {
+            return false;
+        }
+
+        return $this->putStream($path, $resource);
     }
 
     /**
@@ -91,7 +97,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function update(string $path, string $contents): bool
     {
-        return $this->write($path, $contents);
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->put($path, $contents);
     }
 
     /**
@@ -100,7 +110,11 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function updateStream(string $path, $resource): bool
     {
-        return $this->writeStream($path, $resource);
+        if (! $this->exists($path)) {
+            return false;
+        }
+
+        return $this->putStream($path, $resource);
     }
 
     /**
@@ -109,7 +123,9 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function put(string $path, string $contents): bool
     {
-        return $this->write($path, $contents);
+        $this->files[$path] = new InMemoryFile($path, $contents, new InMemoryMetadata(size: strlen($contents)), time());
+
+        return true;
     }
 
     /**
@@ -118,7 +134,7 @@ class InMemoryFilesystem implements FilesystemContract
     #[Override]
     public function putStream(string $path, $resource): bool
     {
-        return $this->writeStream($path, $resource);
+        return $this->put($path, $this->readWholeResource($resource));
     }
 
     /**

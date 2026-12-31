@@ -17,11 +17,11 @@ interface:
 public function exists(string $path): bool;
 public function read(string $path): string;
 
-// Writing
+// Write a file that does not exist
 public function write(string $path, string $contents): bool;
 public function writeStream(string $path, $resource): bool;
 
-// Updating
+// Update a file that exists
 public function update(string $path, string $contents): bool;
 public function updateStream(string $path, $resource): bool;
 
@@ -50,6 +50,25 @@ public function setVisibilityPrivate(string $path): bool;
 public function createDir(string $path): bool;
 public function deleteDir(string $path): bool;
 public function listContents(string $directory = '', bool $recursive = false): array;
+```
+
+## Existing and Missing Files
+
+The three write operations differ in what they expect at the path. Each stream
+form follows the same rule.
+
+| Operation | The path holds a file            | The path holds no file |
+| :-------- | :------------------------------- | :--------------------- |
+| `write`   | Returns `false`, keeps the file  | Creates the file       |
+| `update`  | Replaces the contents            | Returns `false`        |
+| `put`     | Replaces the contents            | Creates the file       |
+
+Check the result of `write` and `update`, because neither one throws:
+
+```php
+if (! $filesystem->write('report.txt', $contents)) {
+    // The path holds a file already.
+}
 ```
 
 ## Visibility
