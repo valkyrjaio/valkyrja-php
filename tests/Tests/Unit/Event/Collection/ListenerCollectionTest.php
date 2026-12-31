@@ -17,7 +17,10 @@ use Valkyrja\Event\Data\Contract\ListenerContract;
 use Valkyrja\Event\Data\EventData;
 use Valkyrja\Event\Data\Listener;
 use Valkyrja\Tests\Fixtures\Event\EventFixture;
+use Valkyrja\Tests\Fixtures\Event\StoppableEventFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
 
 /**
  * Test the Collection service.
@@ -206,5 +209,49 @@ final class ListenerCollectionTest extends TestCase
         self::assertFalse($collection->hasListenerById($listenerName));
         self::assertFalse($collection->hasListenersForEvent($event));
         self::assertFalse($collection->hasListenersForEventById($eventId));
+    }
+
+    public function testSetListenersForEventReplacesTheListenersOfTheEvent(): void
+    {
+        $collection    = new ListenerCollection();
+        $event         = new EventFixture();
+        $oldListener   = new Listener(eventId: EventFixture::class, name: 'old', handler: static fn () => null);
+        $newListener   = new Listener(eventId: EventFixture::class, name: 'new', handler: static fn () => null);
+        $otherListener = new Listener(eventId: StoppableEventFixture::class, name: 'other', handler: static fn () => null);
+
+        $collection->addListener($oldListener);
+        $collection->addListener($otherListener);
+        $collection->setListenersForEvent($event, $newListener);
+
+        self::assertSame(['new'], array_keys($collection->getListenersForEvent($event)));
+        self::assertFalse($collection->hasListenerById('old'));
+        self::assertSame(['other' => $otherListener], $collection->getListenersForEventById(StoppableEventFixture::class));
+    }
+
+    public function testSetListenersForEventByIdReplacesTheListenersOfTheEvent(): void
+    {
+        $collection  = new ListenerCollection();
+        $eventId     = EventFixture::class;
+        $oldListener = new Listener(eventId: $eventId, name: 'old', handler: static fn () => null);
+        $newListener = new Listener(eventId: $eventId, name: 'new', handler: static fn () => null);
+
+        $collection->addListener($oldListener);
+        $collection->setListenersForEventById($eventId, $newListener);
+
+        self::assertSame(['new'], array_keys($collection->getListenersForEventById($eventId)));
+        self::assertFalse($collection->hasListenerById('old'));
+    }
+
+    public function testSetListenersForEventByIdWithNoListenersRemovesTheEvent(): void
+    {
+        $collection = new ListenerCollection();
+        $eventId    = EventFixture::class;
+
+        $collection->addListener(new Listener(eventId: $eventId, name: 'old', handler: static fn () => null));
+        $collection->setListenersForEventById($eventId);
+
+        self::assertFalse($collection->hasListenersForEventById($eventId));
+        self::assertSame([], $collection->getEvents());
+        self::assertSame([], $collection->getListeners());
     }
 }
