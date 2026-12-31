@@ -19,18 +19,19 @@ interface JobHandlerContract
 {
     /**
      * Handle the job, and return the result.
-     * Outside debug mode, a throwable becomes a default result, which `ThrowableCaught` can replace.
+     * Outside debug mode, a throwable from before the `ThrowableCaught` stage becomes a default result, which that
+     * stage can replace.
      */
     public function handle(JobContract $job): JobResult;
 
     /**
-     * Settle the job's result, and return the result the entry settles with the processor.
+     * Run the `SettlingResult` stage over the result, and return the result that the entry settles with the processor.
      * An entry calls it for every result, including a result that comes from a throwable.
      */
     public function settle(JobContract $job, JobResult $result): JobResult;
 
     /**
-     * Terminate the job after the entry settles the result with the processor.
+     * Run the `ResultSettled` stage after the entry settles the result with the processor.
      * An entry calls it for every settled result, including a result that comes from a throwable.
      */
     public function terminate(JobContract $job, JobResult $result): void;
