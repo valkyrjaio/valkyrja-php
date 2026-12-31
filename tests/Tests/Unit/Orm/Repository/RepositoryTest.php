@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Orm\Repository;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Orm\Constant\DateFormat;
 use Valkyrja\Orm\Data\DatedMetadata;
@@ -36,7 +37,9 @@ use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityCustomFieldsFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityIntIdFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityNullableIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityStringIdFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityUnStorableIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityCustomFieldFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -409,6 +412,68 @@ final class RepositoryTest extends TestCase
             ->willReturn(true);
 
         $entity = EntityStringIdFixture::fromArray(['name' => 'New Entity']);
+
+        $this->repository->create($entity);
+
+        self::assertSame('123', $entity->id);
+    }
+
+    /**
+     * @param class-string<EntityContract> $entityClass
+     */
+    #[DataProvider('applicationIdProvider')]
+    public function testCreateKeepsTheIdThatTheApplicationSet(string $entityClass, int|string $id): void
+    {
+        $this->expectInsertStatementWithNoLastInsertId();
+
+        $entity = $entityClass::fromArray(['id' => $id, 'name' => 'New Entity']);
+
+        $this->repository->create($entity);
+
+        self::assertSame($id, $entity->getIdValue());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<EntityContract>, int|string}>
+     */
+    public static function applicationIdProvider(): iterable
+    {
+        yield 'text' => [EntityStringIdFixture::class, 'intro'];
+        yield 'int' => [EntityIntIdFixture::class, 5];
+        yield 'negative int' => [EntityIntIdFixture::class, -1];
+    }
+
+    /**
+     * @param class-string<EntityContract> $entityClass
+     */
+    #[DataProvider('emptyIdProvider')]
+    public function testCreateReadsTheLastInsertIdForAnEmptyId(string $entityClass, int|string|null $id, int|string $expected): void
+    {
+        $this->expectInsertStatement();
+
+        $entity = $entityClass::fromArray(['id' => $id, 'name' => 'New Entity']);
+
+        $this->repository->create($entity);
+
+        self::assertSame($expected, $entity->getIdValue());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<EntityContract>, int|string|null, int|string}>
+     */
+    public static function emptyIdProvider(): iterable
+    {
+        yield 'null' => [EntityNullableIdFixture::class, null, '123'];
+        yield 'empty string' => [EntityStringIdFixture::class, '', '123'];
+        yield 'zero' => [EntityIntIdFixture::class, 0, 123];
+        yield 'zero string' => [EntityStringIdFixture::class, '0', '123'];
+    }
+
+    public function testCreateReadsTheLastInsertIdForAnIdThatIsNotStored(): void
+    {
+        $this->expectInsertStatement();
+
+        $entity = EntityUnStorableIdFixture::fromArray(['id' => 'intro', 'name' => 'New Entity']);
 
         $this->repository->create($entity);
 
@@ -1028,9 +1093,35 @@ final class RepositoryTest extends TestCase
     }
 
     /**
-     * Expect the manager to prepare one INSERT statement.
+     * Expect the manager to prepare one INSERT statement and to read the last insert id.
      */
     private function expectInsertStatement(): void
+    {
+        $this->expectInsertStatementOnly();
+
+        $this->manager
+            ->expects($this->once())
+            ->method('lastInsertId')
+            ->with('test', 'id')
+            ->willReturn('123');
+    }
+
+    /**
+     * Expect the manager to prepare one INSERT statement and never to read the last insert id.
+     */
+    private function expectInsertStatementWithNoLastInsertId(): void
+    {
+        $this->expectInsertStatementOnly();
+
+        $this->manager
+            ->expects($this->never())
+            ->method('lastInsertId');
+    }
+
+    /**
+     * Expect the manager to prepare one INSERT statement.
+     */
+    private function expectInsertStatementOnly(): void
     {
         $insertBuilder = $this->createMock(InsertQueryBuilderContract::class);
 
@@ -1054,12 +1145,6 @@ final class RepositoryTest extends TestCase
             ->expects($this->once())
             ->method('prepare')
             ->willReturn($this->statement);
-
-        $this->manager
-            ->expects($this->once())
-            ->method('lastInsertId')
-            ->with('test', 'id')
-            ->willReturn('123');
 
         $this->statement
             ->expects($this->once())
