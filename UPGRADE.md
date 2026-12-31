@@ -390,8 +390,8 @@ new CliConfig(providers: [
 
 This change affects a CLI application that runs with generated data. Do it after every
 other entry of this section. The generated data holds the services and the commands of
-the component providers that the config listed when you generated it. With old data, a
-change to that list has no effect.
+the component providers that the config listed when you generated it. With old data,
+the services of a new provider are missing, and its commands are absent or fail.
 
 ### Auth
 
