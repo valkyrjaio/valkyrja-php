@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Jwt\Data;
 
+use ReflectionParameter;
+use SensitiveParameter;
 use Valkyrja\Jwt\Data\Contract\JwtEdDsaConfigContract;
 use Valkyrja\Jwt\Data\JwtEdDsaConfig;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -37,5 +39,12 @@ final class JwtEdDsaConfigTest extends TestCase
 
         self::assertSame('test-private', $config->edDsaPrivateKey);
         self::assertSame('test-public', $config->edDsaPublicKey);
+    }
+
+    public function testASecretKeyIsASensitiveParameter(): void
+    {
+        $parameter = new ReflectionParameter([JwtEdDsaConfig::class, '__construct'], 'edDsaPrivateKey');
+
+        self::assertCount(1, $parameter->getAttributes(SensitiveParameter::class));
     }
 }

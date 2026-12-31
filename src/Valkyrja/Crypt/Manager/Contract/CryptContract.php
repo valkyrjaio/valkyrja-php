@@ -31,7 +31,7 @@ interface CryptContract
      *
      * @return non-empty-string
      */
-    public function encrypt(string $message, #[SensitiveParameter] string|null $key = null): string;
+    public function encrypt(#[SensitiveParameter] string $message, #[SensitiveParameter] string|null $key = null): string;
 
     /**
      * Decrypt a message.
@@ -51,7 +51,7 @@ interface CryptContract
      *
      * @return non-empty-string
      */
-    public function encryptArray(array $array, #[SensitiveParameter] string|null $key = null): string;
+    public function encryptArray(#[SensitiveParameter] array $array, #[SensitiveParameter] string|null $key = null): string;
 
     /**
      * Decrypt a message originally encrypted from an array.
@@ -71,7 +71,7 @@ interface CryptContract
      *
      * @return non-empty-string
      */
-    public function encryptObject(object $object, #[SensitiveParameter] string|null $key = null): string;
+    public function encryptObject(#[SensitiveParameter] object $object, #[SensitiveParameter] string|null $key = null): string;
 
     /**
      * Decrypt a message originally encrypted from an object.

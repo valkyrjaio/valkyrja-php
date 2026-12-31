@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Jwt\Data;
 
+use SensitiveParameter;
 use Valkyrja\Jwt\Data\Contract\JwtEdDsaConfigContract;
 
 class JwtEdDsaConfig implements JwtEdDsaConfigContract
@@ -21,6 +22,7 @@ class JwtEdDsaConfig implements JwtEdDsaConfigContract
      * @param non-empty-string $edDsaPublicKey  The public key that verifies a token
      */
     public function __construct(
+        #[SensitiveParameter]
         public readonly string $edDsaPrivateKey = 'private-key',
         public readonly string $edDsaPublicKey = 'public-key',
     ) {
