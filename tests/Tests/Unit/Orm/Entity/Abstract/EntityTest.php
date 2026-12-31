@@ -320,4 +320,16 @@ final class EntityTest extends TestCase
 
         $entity->asStorableArray();
     }
+
+    public function testInternalMarkStoredEndsTheRecordingOfOriginalValues(): void
+    {
+        $entity = new EntityStringIdFixture();
+
+        $entity->internalMarkStored();
+
+        $entity->__set('name', 'First');
+
+        self::assertSame([], $entity->asOriginalArray());
+        self::assertSame(['name' => 'First'], $entity->asStorableChangedArray());
+    }
 }

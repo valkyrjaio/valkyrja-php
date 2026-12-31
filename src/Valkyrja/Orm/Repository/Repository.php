@@ -16,6 +16,7 @@ use Override;
 use Valkyrja\Orm\Data\DatedMetadata;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Entity\Abstract\Entity;
 use Valkyrja\Orm\Entity\Contract\DatedEntityContract;
 use Valkyrja\Orm\Entity\Contract\EntityContract;
 use Valkyrja\Orm\Entity\Contract\SoftDeleteEntityContract;
@@ -169,11 +170,11 @@ class Repository implements RepositoryContract
 
         $idField = $entity::getIdField();
 
-        if ($this->isStoredId($storable[$idField] ?? null)) {
-            return;
+        if (! $this->isStoredId($storable[$idField] ?? null)) {
+            $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
         }
 
-        $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
+        $this->markStored($entity);
     }
 
     /**
@@ -281,6 +282,11 @@ class Repository implements RepositoryContract
 
         $dated = $this->getDatedMetadata($entity);
 
+        // With no change to store, the date alone would hide that the update stores nothing.
+        if ($entity->asStorableChangedArray() !== []) {
+            $this->markStored($entity);
+        }
+
         $entity->__set($dated->dateModifiedField, DateFactory::getFormattedDate($dated->format));
     }
 
@@ -299,7 +305,22 @@ class Repository implements RepositoryContract
                 . ' and the registered metadata holds no soft delete metadata.'
             );
 
+        // The stamp must count as a change, also on an entity that recorded no value yet.
+        $this->markStored($entity);
+
         $entity->__set($softDelete->dateDeletedField, DateFactory::getFormattedDate($softDelete->format));
+    }
+
+    /**
+     * End the recording of original values on an entity, so a later write counts as a change.
+     *
+     * @param EntityContract $entity The entity
+     */
+    protected function markStored(EntityContract $entity): void
+    {
+        if ($entity instanceof Entity) {
+            $entity->internalMarkStored();
+        }
     }
 
     /**

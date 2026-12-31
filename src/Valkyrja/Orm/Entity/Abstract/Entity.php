@@ -157,6 +157,16 @@ abstract class Entity extends Model implements EntityContract
     }
 
     /**
+     * End the recording of original values, so a later write counts as a change.
+     *
+     * @internal
+     */
+    public function internalMarkStored(): void
+    {
+        $this->internalHaveOriginalPropertiesSet = true;
+    }
+
+    /**
      * Get all properties for storage.
      *
      * @return array<string, mixed>
