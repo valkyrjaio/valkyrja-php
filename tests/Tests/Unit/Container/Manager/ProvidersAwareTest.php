@@ -127,4 +127,20 @@ final class ProvidersAwareTest extends TestCase
 
         self::assertFalse($providersAware->isPublished(ProvidedFixture::class));
     }
+
+    public function testIsDeferredIsFalseOncePublished(): void
+    {
+        $providersAware = new ProvidersAwareFixture();
+
+        self::assertFalse($providersAware->isDeferred(ProvidedFixture::class));
+
+        $providersAware->register(new ProviderFixture());
+
+        self::assertTrue($providersAware->isDeferred(ProvidedFixture::class));
+
+        $providersAware->publish(ProvidedFixture::class);
+
+        self::assertFalse($providersAware->isDeferred(ProvidedFixture::class));
+        self::assertTrue($providersAware->isDeferred(ProvidedSecondaryFixture::class));
+    }
 }
