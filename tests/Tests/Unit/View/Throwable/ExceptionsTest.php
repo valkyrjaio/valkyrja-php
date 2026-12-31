@@ -20,6 +20,7 @@ use Valkyrja\Throwable\Exception\Abstract\ValkyrjaRuntimeException;
 use Valkyrja\View\Throwable\Contract\ViewThrowable;
 use Valkyrja\View\Throwable\Exception\Abstract\ViewInvalidArgumentException;
 use Valkyrja\View\Throwable\Exception\Abstract\ViewRuntimeException;
+use Valkyrja\View\Throwable\Exception\ViewBlockNotStartedException;
 use Valkyrja\View\Throwable\Exception\ViewInvalidPathException;
 
 /**
@@ -49,5 +50,11 @@ final class ExceptionsTest extends TestCase
     {
         self::isA(ViewThrowable::class, ViewInvalidPathException::class);
         self::isA(ValkyrjaInvalidArgumentException::class, ViewInvalidPathException::class);
+    }
+
+    public function testBlockNotStarted(): void
+    {
+        self::isA(ViewThrowable::class, ViewBlockNotStartedException::class);
+        self::isA(ValkyrjaRuntimeException::class, ViewBlockNotStartedException::class);
     }
 }
