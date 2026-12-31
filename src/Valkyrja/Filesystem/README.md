@@ -57,11 +57,11 @@ public function listContents(string $directory = '', bool $recursive = false): a
 The three write operations differ in what they expect at the path. Each stream
 form follows the same rule.
 
-| Operation | The path holds a file            | The path holds no file |
-| :-------- | :------------------------------- | :--------------------- |
-| `write`   | Returns `false`, keeps the file  | Creates the file       |
-| `update`  | Replaces the contents            | Returns `false`        |
-| `put`     | Replaces the contents            | Creates the file       |
+| Operation | The path holds a file           | The path holds no file |
+| :-------- | :------------------------------ | :--------------------- |
+| `write`   | Returns `false`, keeps the file | Creates the file       |
+| `update`  | Replaces the contents           | Returns `false`        |
+| `put`     | Replaces the contents           | Creates the file       |
 
 Check the result of `write` and `update`, because `false` is the only sign that
 this rule stopped the call:
