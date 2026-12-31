@@ -12,37 +12,30 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Enum;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\File\Enum\UploadError;
-use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
-use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
-use function constant;
+use const UPLOAD_ERR_CANT_WRITE;
+use const UPLOAD_ERR_EXTENSION;
+use const UPLOAD_ERR_FORM_SIZE;
+use const UPLOAD_ERR_INI_SIZE;
+use const UPLOAD_ERR_NO_FILE;
+use const UPLOAD_ERR_NO_TMP_DIR;
+use const UPLOAD_ERR_OK;
+use const UPLOAD_ERR_PARTIAL;
 
 final class UploadErrorTest extends TestCase
 {
-    use VectorTrait;
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
-    public static function provideValueVectors(): array
+    public function testEachCaseHasTheValueThatPhpReports(): void
     {
-        return VectorLoaderFixture::provide('http.message.file.enum.upload-error.value');
-    }
-
-    /**
-     * @param array<string, mixed> $case
-     */
-    #[DataProvider('provideValueVectors')]
-    public function testValueVectors(array $case): void
-    {
-        self::assertVector($case, static function (mixed $input): int {
-            /** @var UploadError $uploadError */
-            $uploadError = constant(UploadError::class . '::' . (string) $input);
-
-            return $uploadError->value;
-        });
+        self::assertCount(8, UploadError::cases());
+        self::assertSame(UPLOAD_ERR_OK, UploadError::OK->value);
+        self::assertSame(UPLOAD_ERR_INI_SIZE, UploadError::INI_SIZE->value);
+        self::assertSame(UPLOAD_ERR_FORM_SIZE, UploadError::FORM_SIZE->value);
+        self::assertSame(UPLOAD_ERR_PARTIAL, UploadError::PARTIAL->value);
+        self::assertSame(UPLOAD_ERR_NO_FILE, UploadError::NO_FILE->value);
+        self::assertSame(UPLOAD_ERR_NO_TMP_DIR, UploadError::NO_TMP_DIR->value);
+        self::assertSame(UPLOAD_ERR_CANT_WRITE, UploadError::CANT_WRITE->value);
+        self::assertSame(UPLOAD_ERR_EXTENSION, UploadError::EXTENSION->value);
     }
 }

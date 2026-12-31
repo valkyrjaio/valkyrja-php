@@ -36,7 +36,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetHttpProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-http-providers');
+        return VectorLoaderFixture::provide('http.application.kernel.child-application.get-http-providers');
     }
 
     public function testAnswersTheHttpContractWithItsOwnContainer(): void

@@ -78,17 +78,9 @@ final class ApplicationTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
-    public static function provideConstructVectors(): array
-    {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.construct');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
     public static function provideGetCliProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-cli-providers');
+        return VectorLoaderFixture::provide('cli.application.kernel.valkyrja.get-cli-providers');
     }
 
     /**
@@ -96,7 +88,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetContainerProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-container-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-container-providers');
     }
 
     /**
@@ -104,7 +96,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetContainerVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-container');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-container');
     }
 
     /**
@@ -112,7 +104,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetDebugModeVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-debug-mode');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-debug-mode');
     }
 
     /**
@@ -120,7 +112,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetEnvironmentVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-environment');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-environment');
     }
 
     /**
@@ -128,7 +120,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetEventProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-event-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-event-providers');
     }
 
     /**
@@ -136,7 +128,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetGrpcProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-grpc-providers');
+        return VectorLoaderFixture::provide('grpc.application.kernel.valkyrja.get-grpc-providers');
     }
 
     /**
@@ -144,7 +136,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetHttpProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-http-providers');
+        return VectorLoaderFixture::provide('http.application.kernel.valkyrja.get-http-providers');
     }
 
     /**
@@ -152,7 +144,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-providers');
     }
 
     /**
@@ -160,7 +152,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetQueueProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-queue-providers');
+        return VectorLoaderFixture::provide('queue.application.kernel.valkyrja.get-queue-providers');
     }
 
     /**
@@ -168,7 +160,7 @@ final class ApplicationTest extends TestCase
      */
     public static function provideGetVersionVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-version');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-version');
     }
 
     /**
@@ -176,7 +168,7 @@ final class ApplicationTest extends TestCase
      */
     public static function providePublishProviderCallbacksVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.publish-provider-callbacks');
+        return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.publish-provider-callbacks');
     }
 
     /**
@@ -643,26 +635,6 @@ final class ApplicationTest extends TestCase
         $application->publishProviderCallbacks();
 
         self::assertTrue(true);
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideConstructVectors')]
-    public function testConstructVectors(array $case): void
-    {
-        $timezone = date_default_timezone_get();
-
-        try {
-            self::assertVector($case, static function (mixed $input): array {
-                /** @var array<string, mixed> $input */
-                self::makeVectorApplication($input);
-
-                return ['defaultTimezone' => date_default_timezone_get()];
-            });
-        } finally {
-            date_default_timezone_set($timezone);
-        }
     }
 
     /**

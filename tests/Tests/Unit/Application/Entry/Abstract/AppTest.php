@@ -130,6 +130,30 @@ final class AppTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideCliStartVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.application.entry.app.start');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGrpcStartVectors(): array
+    {
+        return VectorLoaderFixture::provide('grpc.application.entry.app.start');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideQueueStartVectors(): array
+    {
+        return VectorLoaderFixture::provide('queue.application.entry.app.start');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideBootstrapThrowableHandlerVectors(): array
     {
         return VectorLoaderFixture::provide('application.entry.abstract.app.bootstrap-throwable-handler');
@@ -143,6 +167,76 @@ final class AppTest extends TestCase
     private static function bindsVectorObject(ContainerContract $container, string $id, object $object): bool
     {
         return $container->has($id) && $container->getSingleton($id) === $object;
+    }
+
+    /**
+     * Assert a vector case of the start on an entry that takes the config of any protocol.
+     *
+     * @param array<string, mixed> $case The vector case
+     */
+    private static function assertStartVector(array $case): void
+    {
+        // The start sets the base path and the default timezone for the whole process.
+        $basePath = Directory::$basePath;
+        $timezone = date_default_timezone_get();
+
+        try {
+            self::assertVector($case, static function (mixed $input): array {
+                /** @var array{config: string, args?: array<string, mixed>, callbacks?: list<string>} $input */
+                $calls     = 0;
+                $published = null;
+                $callbacks = [];
+
+                // A loop, not an arrow function, so each callback writes to the counters of this closure.
+                foreach ($input['callbacks'] ?? [] as $name) {
+                    $callbacks[] = match ($name) {
+                        'record'                 => static function () use (&$calls): void {
+                            $calls++;
+                        },
+                        'publish-container-data' => static function (ApplicationContract $app) use (&$published): void {
+                            $published = new ContainerData();
+
+                            $app->getContainer()->setSingleton(ContainerData::class, $published);
+                        },
+                        default                  => throw new LogicException("No App vector callback `$name`"),
+                    };
+                }
+
+                $arguments = [...ConfigVectorFixture::arguments($input['args'] ?? []), 'callbacks' => $callbacks];
+                $config    = match ($input['config']) {
+                    'config'       => new Config(...$arguments),
+                    'http-config'  => new HttpConfig(...$arguments),
+                    'cli-config'   => new CliConfig(...$arguments),
+                    'grpc-config'  => new GrpcConfig(...$arguments),
+                    'queue-config' => new QueueConfig(...$arguments),
+                    default        => throw new LogicException("No App vector config `{$input['config']}`"),
+                };
+
+                VectorAppFixture::$defaultExceptionHandlerCalled = false;
+
+                $application = VectorAppFixture::start($config);
+                $container   = $application->getContainer();
+
+                return [
+                    'configContract'                => self::bindsVectorObject($container, ConfigContract::class, $config),
+                    'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
+                    'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
+                    'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
+                    'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
+                    'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
+                    'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
+                    'queueConfigContract'           => self::bindsVectorObject($container, QueueConfigContract::class, $config),
+                    'basePath'                      => Directory::$basePath,
+                    'defaultTimezone'               => date_default_timezone_get(),
+                    'defaultExceptionHandlerCalled' => VectorAppFixture::$defaultExceptionHandlerCalled,
+                    'callbackCalls'                 => $calls,
+                    'containerDataFromCallback'     => $published !== null && self::bindsVectorObject($container, ContainerData::class, $published),
+                ];
+            });
+        } finally {
+            Directory::$basePath = $basePath;
+            date_default_timezone_set($timezone);
+        }
     }
 
     #[Override]
@@ -575,67 +669,34 @@ final class AppTest extends TestCase
     #[DataProvider('provideStartVectors')]
     public function testStartVectors(array $case): void
     {
-        // The start sets the base path and the default timezone for the whole process.
-        $basePath = Directory::$basePath;
-        $timezone = date_default_timezone_get();
+        self::assertStartVector($case);
+    }
 
-        try {
-            self::assertVector($case, static function (mixed $input): array {
-                /** @var array{config: string, args?: array<string, mixed>, callbacks?: list<string>} $input */
-                $calls     = 0;
-                $published = null;
-                $callbacks = [];
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCliStartVectors')]
+    public function testCliStartVectors(array $case): void
+    {
+        self::assertStartVector($case);
+    }
 
-                // A loop, not an arrow function, so each callback writes to the counters of this closure.
-                foreach ($input['callbacks'] ?? [] as $name) {
-                    $callbacks[] = match ($name) {
-                        'record'                 => static function () use (&$calls): void {
-                            $calls++;
-                        },
-                        'publish-container-data' => static function (ApplicationContract $app) use (&$published): void {
-                            $published = new ContainerData();
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGrpcStartVectors')]
+    public function testGrpcStartVectors(array $case): void
+    {
+        self::assertStartVector($case);
+    }
 
-                            $app->getContainer()->setSingleton(ContainerData::class, $published);
-                        },
-                        default                  => throw new LogicException("No App vector callback `$name`"),
-                    };
-                }
-
-                $arguments = [...ConfigVectorFixture::arguments($input['args'] ?? []), 'callbacks' => $callbacks];
-                $config    = match ($input['config']) {
-                    'config'       => new Config(...$arguments),
-                    'http-config'  => new HttpConfig(...$arguments),
-                    'cli-config'   => new CliConfig(...$arguments),
-                    'grpc-config'  => new GrpcConfig(...$arguments),
-                    'queue-config' => new QueueConfig(...$arguments),
-                    default        => throw new LogicException("No App vector config `{$input['config']}`"),
-                };
-
-                VectorAppFixture::$defaultExceptionHandlerCalled = false;
-
-                $application = VectorAppFixture::start($config);
-                $container   = $application->getContainer();
-
-                return [
-                    'configContract'                => self::bindsVectorObject($container, ConfigContract::class, $config),
-                    'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
-                    'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
-                    'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
-                    'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
-                    'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
-                    'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
-                    'queueConfigContract'           => self::bindsVectorObject($container, QueueConfigContract::class, $config),
-                    'basePath'                      => Directory::$basePath,
-                    'defaultTimezone'               => date_default_timezone_get(),
-                    'defaultExceptionHandlerCalled' => VectorAppFixture::$defaultExceptionHandlerCalled,
-                    'callbackCalls'                 => $calls,
-                    'containerDataFromCallback'     => $published !== null && self::bindsVectorObject($container, ContainerData::class, $published),
-                ];
-            });
-        } finally {
-            Directory::$basePath = $basePath;
-            date_default_timezone_set($timezone);
-        }
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideQueueStartVectors')]
+    public function testQueueStartVectors(array $case): void
+    {
+        self::assertStartVector($case);
     }
 
     /**

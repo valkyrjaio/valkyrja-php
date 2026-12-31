@@ -36,7 +36,7 @@ final class ValkyrjaTest extends TestCase
      */
     public static function provideGetHttpProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.valkyrja.get-http-providers');
+        return VectorLoaderFixture::provide('http.application.kernel.valkyrja.get-http-providers');
     }
 
     public function testImplementsTheHttpContract(): void

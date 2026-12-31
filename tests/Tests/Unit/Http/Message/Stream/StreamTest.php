@@ -36,6 +36,7 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function constant;
 use function count;
 use function is_array;
 use function serialize;
@@ -177,7 +178,7 @@ final class StreamTest extends TestCase
     {
         /** @var array{mode?: string, steps: list<array{call: string, args?: list<mixed>}>} $input */
         $stream = isset($input['mode'])
-            ? new Stream(PhpWrapper::temp, Mode::from($input['mode']))
+            ? new Stream(PhpWrapper::temp, constant(Mode::class . '::' . $input['mode']))
             : new Stream();
 
         return self::runVectorSteps(

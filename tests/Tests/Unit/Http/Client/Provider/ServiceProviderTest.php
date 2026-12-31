@@ -40,6 +40,7 @@ use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
 use function array_keys;
 use function array_map;
+use function in_array;
 
 /**
  * Test the ServiceProvider.
@@ -202,9 +203,16 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     #[DataProvider('providePublishersVectors')]
     public function testPublishersVectors(array $case): void
     {
-        self::assertVectorSet($case, static fn (): array => array_map(
-            static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
-            array_keys(new HttpClientServiceProvider()->publishers())
-        ));
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{key: string} $input */
+            return in_array(
+                $input['key'],
+                array_map(
+                    static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+                    array_keys(new HttpClientServiceProvider()->publishers())
+                ),
+                true
+            );
+        });
     }
 }

@@ -31,7 +31,7 @@ final class GrpcConfigTest extends TestCase
      */
     public static function provideConstructVectors(): array
     {
-        return VectorLoaderFixture::provide('application.data.grpc-config.construct');
+        return VectorLoaderFixture::provide('grpc.application.data.grpc-config.construct');
     }
 
     public function testImplementsContract(): void

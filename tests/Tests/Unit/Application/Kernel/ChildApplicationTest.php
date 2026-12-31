@@ -50,17 +50,9 @@ final class ChildApplicationTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
-    public static function provideGetCliProvidersVectors(): array
-    {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-cli-providers');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
     public static function provideGetContainerProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-container-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-container-providers');
     }
 
     /**
@@ -68,7 +60,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetContainerVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-container');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-container');
     }
 
     /**
@@ -76,7 +68,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetDebugModeVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-debug-mode');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-debug-mode');
     }
 
     /**
@@ -84,7 +76,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetEnvironmentVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-environment');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-environment');
     }
 
     /**
@@ -92,7 +84,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetEventProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-event-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-event-providers');
     }
 
     /**
@@ -100,7 +92,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetGrpcProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-grpc-providers');
+        return VectorLoaderFixture::provide('grpc.application.kernel.child-application.get-grpc-providers');
     }
 
     /**
@@ -108,7 +100,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetHttpProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-http-providers');
+        return VectorLoaderFixture::provide('http.application.kernel.child-application.get-http-providers');
     }
 
     /**
@@ -116,7 +108,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-providers');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-providers');
     }
 
     /**
@@ -124,7 +116,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetQueueProvidersVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-queue-providers');
+        return VectorLoaderFixture::provide('queue.application.kernel.child-application.get-queue-providers');
     }
 
     /**
@@ -132,7 +124,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function provideGetVersionVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.get-version');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.get-version');
     }
 
     /**
@@ -140,7 +132,7 @@ final class ChildApplicationTest extends TestCase
      */
     public static function providePublishProviderCallbacksVectors(): array
     {
-        return VectorLoaderFixture::provide('application.kernel.child-application.publish-provider-callbacks');
+        return VectorLoaderFixture::provide('application.kernel.abstract.child-application.publish-provider-callbacks');
     }
 
     /**
@@ -362,18 +354,6 @@ final class ChildApplicationTest extends TestCase
         self::assertVector($case, static function (mixed $input): array {
             /** @var array<string, mixed> $input */
             return ProviderTreeFixture::idsOf(self::makeVectorChild($input)->getEventProviders());
-        });
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideGetCliProvidersVectors')]
-    public function testGetCliProvidersVectors(array $case): void
-    {
-        self::assertVector($case, static function (mixed $input): array {
-            /** @var array<string, mixed> $input */
-            return ProviderTreeFixture::idsOf(self::makeVectorChild($input)->getCliProviders());
         });
     }
 
