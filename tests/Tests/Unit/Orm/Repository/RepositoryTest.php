@@ -26,6 +26,7 @@ use Valkyrja\Orm\QueryBuilder\Contract\InsertQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Contract\SelectQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Contract\UpdateQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
+use Valkyrja\Orm\QueryBuilder\Factory\SqlQueryBuilderFactory;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Contract\RepositoryContract;
 use Valkyrja\Orm\Repository\Repository;
@@ -882,6 +883,47 @@ final class RepositoryTest extends TestCase
 
         self::assertContains(['id', 1], $bound);
         self::assertContains(['name', 'Changed Name'], $bound);
+    }
+
+    public function testUpdateRepeatsNoParameterForAChangedId(): void
+    {
+        $this->queryBuilderFactory->expects($this->never())->method('update');
+
+        $this->manager
+            ->expects($this->once())
+            ->method('createQueryBuilder')
+            ->willReturn(new SqlQueryBuilderFactory());
+
+        // MySQL rejects a native prepared statement that repeats a parameter name.
+        $this->manager
+            ->expects($this->once())
+            ->method('prepare')
+            ->with('UPDATE test SET id = :id_2, name = :name WHERE id = :id')
+            ->willReturn($this->statement);
+
+        $bound = [];
+
+        $this->statement
+            ->expects($this->exactly(3))
+            ->method('bindValue')
+            ->willReturnCallback(static function (Value $value) use (&$bound): bool {
+                $bound[$value->name] = $value->value;
+
+                return true;
+            });
+
+        $this->statement
+            ->expects($this->once())
+            ->method('execute')
+            ->willReturn(true);
+
+        $entity       = new EntityIntIdFixture();
+        $entity->id   = 1;
+        $entity->name = 'Name';
+
+        $this->repository->update($entity);
+
+        self::assertSame(['id' => 1, 'id_2' => 1, 'name' => 'Name'], $bound);
     }
 
     public function testForceDeleteBindsTheIdValue(): void
