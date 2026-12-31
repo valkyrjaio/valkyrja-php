@@ -77,7 +77,7 @@ public function asStorableArray(string ...$properties): array;
 public function asStorableChangedArray(): array;             // Changed properties, and properties a repository wrote
 ```
 
-`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns the properties that changed since hydration and the properties that a repository already wrote as a change of the entity, so an update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
+`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns the properties that changed since hydration, and the changed properties that a repository already wrote. An update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
 
 ### Defining an Entity
 
@@ -454,7 +454,9 @@ $repository->update($post);
 // UPDATE posts SET title = :title WHERE id = :id
 ```
 
-An entity that implements the contract without the abstract `Entity` decides this in its own `asStorableChangedArray()`.
+Such an `update()` can overwrite a value that another process wrote in between. Fetch the entity again when another process can change it.
+
+An entity that implements the contract without the abstract `Entity` must return those properties from its own `asStorableChangedArray()`.
 
 For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null` and update the entity:
 
