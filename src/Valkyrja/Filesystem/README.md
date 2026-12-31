@@ -113,8 +113,8 @@ holds an `ACL`. S3 gives each copy the default storage class, unless the options
 a `StorageClass`. The settings of a `Filesystem` that your application constructs itself
 do not apply to these copies.
 
-The rename returns `false` when nothing exists under the old path, and when the new
-path is empty, holds a file or a directory, or is inside the old path. When a file and
+The rename returns `false` when either path is empty, when nothing exists under the
+old path, and when the new path holds a file or a directory or is inside the old path. When a file and
 a directory have the same path, `rename` moves only the file.
 
 The time and the cost grow with the number of objects, because S3 receives several
