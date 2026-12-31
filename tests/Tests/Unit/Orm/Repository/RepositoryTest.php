@@ -491,18 +491,16 @@ final class RepositoryTest extends TestCase
         self::assertSame('123', $entity->id);
     }
 
-    public function testCreateRecordsTheApplicationIdAsUnchanged(): void
+    public function testCreateKeepsAReadonlyIdWithNoOriginalValue(): void
     {
         $this->expectInsertStatementWithNoLastInsertId();
 
-        $entity       = new EntityStringIdFixture();
-        $entity->id   = 'intro';
+        $entity       = EntityReadonlyIdFixture::withId('intro');
         $entity->name = 'New Entity';
 
         $this->repository->create($entity);
 
         self::assertSame('intro', $entity->id);
-        self::assertSame(['name' => 'New Entity'], $entity->asStorableChangedArray());
     }
 
     public function testCreateKeepsACastId(): void
@@ -528,6 +526,27 @@ final class RepositoryTest extends TestCase
         $this->repository->create($entity);
 
         self::assertSame(5, $entity->entity_id);
+    }
+
+    public function testUpdateLeavesTheIdOutOfTheSetValues(): void
+    {
+        $this->expectUpdateStatement(new Value('name', 'Name'));
+
+        $entity       = new EntityStringIdFixture();
+        $entity->id   = 'intro';
+        $entity->name = 'Name';
+
+        $this->repository->update($entity);
+    }
+
+    public function testUpdateKeepsTheIdWhenNothingElseChanged(): void
+    {
+        $this->expectUpdateStatement(new Value('id', 'intro'));
+
+        $entity     = new EntityStringIdFixture();
+        $entity->id = 'intro';
+
+        $this->repository->update($entity);
     }
 
     public function testUpdateUpdatesEntity(): void
@@ -1204,8 +1223,10 @@ final class RepositoryTest extends TestCase
 
     /**
      * Expect the manager to prepare one UPDATE statement.
+     *
+     * @param Value ...$set [optional] The values that the SET list starts with
      */
-    private function expectUpdateStatement(): void
+    private function expectUpdateStatement(Value ...$set): void
     {
         $updateBuilder = $this->createMock(UpdateQueryBuilderContract::class);
 
@@ -1214,10 +1235,14 @@ final class RepositoryTest extends TestCase
             ->method('withWhere')
             ->willReturnSelf();
 
-        $updateBuilder
+        $withSet = $updateBuilder
             ->expects($this->once())
             ->method('withSet')
             ->willReturnSelf();
+
+        if ($set !== []) {
+            $withSet->with(...$set);
+        }
 
         $this->queryBuilderFactory
             ->expects($this->once())

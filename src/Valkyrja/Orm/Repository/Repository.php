@@ -168,15 +168,8 @@ class Repository implements RepositoryContract
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
         $idField = $entity::getIdField();
-        $id      = $storable[$idField] ?? null;
 
-        if ($this->isStoredId($id)) {
-            // Record the id as the original value when the entity has none, as the write
-            // of a generated id does. A cast id can hold an object, which must stay.
-            if ($entity->getOriginalPropertyValue($idField) === null && $entity->__get($idField) === $id) {
-                $entity->__set($idField, $id);
-            }
-
+        if ($this->isStoredId($storable[$idField] ?? null)) {
             return;
         }
 

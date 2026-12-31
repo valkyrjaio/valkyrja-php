@@ -18,11 +18,11 @@ use Valkyrja\Type\Data\Cast;
 use Valkyrja\Type\Vlid\Vlid;
 
 /**
- * Entity class with an id that has a cast for testing.
+ * Entity class with an id that holds a type, and a getter that returns its text, for testing.
  */
 final class EntityCastIdFixture extends Entity
 {
-    public string|Vlid $id;
+    public Vlid $id;
     public string $name;
 
     /**
@@ -44,6 +44,22 @@ final class EntityCastIdFixture extends Entity
     {
         return [
             'id' => new Cast(Vlid::class),
+        ];
+    }
+
+    public function getId(): string
+    {
+        return $this->id->asValue();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function internalGetCallables(): array
+    {
+        return [
+            'id' => [$this, 'getId'],
         ];
     }
 }
