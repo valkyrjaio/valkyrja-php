@@ -172,6 +172,7 @@ class Repository implements RepositoryContract
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
+        // An entity can override asStorableChangedArray() to throw, and the row is stored already.
         $original = $entity->asOriginalArray();
         $changed  = array_filter(
             $storable,
@@ -293,7 +294,7 @@ class Repository implements RepositoryContract
 
         $dated = $this->getDatedMetadata($entity);
 
-        // With no change to store, the date alone would hide that the update stores nothing.
+        // An entity with no change keeps recording, so the stamp does not turn its failing update into a success.
         if ($entity->asStorableChangedArray() !== []) {
             $this->markStored($entity);
         }
@@ -316,7 +317,7 @@ class Repository implements RepositoryContract
                 . ' and the registered metadata holds no soft delete metadata.'
             );
 
-        // The stamp must count as a change, also on an entity that recorded no value yet.
+        // The stamp must count as a change, also on an entity that still records original values.
         $this->markStored($entity);
 
         $entity->__set($softDelete->dateDeletedField, DateFactory::getFormattedDate($softDelete->format));
