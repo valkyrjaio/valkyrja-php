@@ -24,6 +24,7 @@ use Valkyrja\Orm\Manager\SqliteManager;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Repository;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityChangedOverridesFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityStringIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityWriteCountFixture;
@@ -151,6 +152,206 @@ final class RepositoryChangesTest extends TestCase
         $this->expectException(PDOException::class);
 
         $this->repository(DatedEntityFixture::class)->update($entity);
+    }
+
+    public function testUpdateStoresAValueThatReturnsToTheValueBeforeTheLastUpdate(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT)');
+        $this->pdo->exec("INSERT INTO test VALUES ('intro', 'First')");
+
+        $repository = $this->repository(EntityStringIdFixture::class);
+
+        $entity = $repository->find('intro');
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Second';
+        $repository->update($entity);
+
+        self::assertSame('Second', $this->row()['name']);
+
+        $entity->name = 'First';
+        $repository->update($entity);
+
+        self::assertSame('First', $this->row()['name']);
+    }
+
+    public function testUpdateStoresAValueOfADatedEntityThatReturnsToTheValueBeforeTheLastUpdate(): void
+    {
+        $this->createDatedRow();
+
+        $repository = $this->repository(DatedEntityFixture::class);
+
+        $entity = $repository->find(1);
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Second';
+        $repository->update($entity);
+
+        self::assertSame('Second', $this->row()['name']);
+
+        $entity->name = 'First';
+        $repository->update($entity);
+
+        self::assertSame('First', $this->row()['name']);
+    }
+
+    public function testUpdateRestoresADeletedEntity(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id INTEGER PRIMARY KEY, name TEXT, deleted_at TEXT)');
+        $this->pdo->exec("INSERT INTO test (id, name) VALUES (1, 'First')");
+
+        $repository = $this->repository(SoftDeleteEntityFixture::class);
+
+        $entity = $repository->find(1);
+
+        self::assertNotNull($entity);
+
+        $repository->delete($entity);
+
+        self::assertNotNull($this->row()['deleted_at']);
+
+        $entity->deleted_at = null;
+        $repository->update($entity);
+
+        self::assertNull($this->row()['deleted_at']);
+    }
+
+    public function testUpdateStoresANullAfterACreate(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id INTEGER PRIMARY KEY, name TEXT, deleted_at TEXT)');
+
+        $repository = $this->repository(SoftDeleteEntityFixture::class);
+
+        $entity             = new SoftDeleteEntityFixture();
+        $entity->name       = 'First';
+        $entity->deleted_at = self::OLD_DATE;
+
+        $repository->create($entity);
+
+        self::assertSame(self::OLD_DATE, $this->row()['deleted_at']);
+
+        $entity->deleted_at = null;
+        $repository->update($entity);
+
+        self::assertNull($this->row()['deleted_at']);
+    }
+
+    public function testCreateDoesNotReadTheChangedPropertiesOfTheEntity(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT, note TEXT)');
+
+        // The entity throws when it has no change, and each value here is an original value.
+        $entity = EntityChangedOverridesFixture::fromArray(['id' => 'intro', 'name' => 'First']);
+
+        $this->repository(EntityChangedOverridesFixture::class)->create($entity);
+
+        self::assertSame(['id' => 'intro', 'name' => 'First', 'note' => null], $this->row());
+    }
+
+    public function testUpdateStoresAValueThatTheEntityAddsToItsChanges(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT, note TEXT)');
+        $this->pdo->exec("INSERT INTO test VALUES ('intro', 'First', NULL)");
+
+        $repository = $this->repository(EntityChangedOverridesFixture::class);
+
+        $entity = $repository->find('intro');
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Second';
+        $repository->update($entity);
+
+        self::assertSame(['id' => 'intro', 'name' => 'Second', 'note' => 'Changed'], $this->row());
+    }
+
+    public function testAFailedUpdateKeepsTheChange(): void
+    {
+        $this->pdo->exec("CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT CHECK (name <> 'Refused'))");
+        $this->pdo->exec("INSERT INTO test VALUES ('intro', 'First')");
+
+        $repository = $this->repository(EntityStringIdFixture::class);
+
+        $entity = $repository->find('intro');
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Refused';
+
+        try {
+            $repository->update($entity);
+
+            self::fail('The database accepted a refused name');
+        } catch (PDOException) {
+        }
+
+        self::assertSame('First', $entity->getOriginalPropertyValue('name'));
+        self::assertSame(['name' => 'Refused'], $entity->asStorableChangedArray());
+    }
+
+    public function testUpdateStoresTheChangeAgainAfterARollback(): void
+    {
+        $this->createDatedRow();
+
+        $repository = $this->repository(DatedEntityFixture::class);
+
+        $entity = $repository->find(1);
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Second';
+
+        $this->pdo->beginTransaction();
+        $repository->update($entity);
+        $this->pdo->rollBack();
+
+        self::assertSame('First', $this->row()['name']);
+
+        $repository->update($entity);
+
+        self::assertSame('Second', $this->row()['name']);
+    }
+
+    public function testASecondWriteWithNoNewChangeSucceeds(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id INTEGER PRIMARY KEY, name TEXT, deleted_at TEXT)');
+        $this->pdo->exec("INSERT INTO test (id, name) VALUES (1, 'First')");
+
+        $repository = $this->repository(SoftDeleteEntityFixture::class);
+
+        $entity = $repository->find(1);
+
+        self::assertNotNull($entity);
+
+        $entity->name = 'Second';
+
+        $repository->update($entity);
+        $repository->update($entity);
+        $repository->delete($entity);
+        $repository->delete($entity);
+
+        $row = $this->row();
+
+        self::assertSame('Second', $row['name']);
+        self::assertNotNull($row['deleted_at']);
+    }
+
+    public function testUpdateOfAnEntityWithNoChangeFails(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT)');
+        $this->pdo->exec("INSERT INTO test VALUES ('intro', 'First')");
+
+        $repository = $this->repository(EntityStringIdFixture::class);
+
+        $entity = $repository->find('intro');
+
+        self::assertNotNull($entity);
+
+        $this->expectException(PDOException::class);
+
+        $repository->update($entity);
     }
 
     /**

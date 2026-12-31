@@ -29,9 +29,13 @@ use Valkyrja\Orm\Statement\Contract\StatementContract;
 use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 
+use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_slice;
 use function in_array;
+
+use const ARRAY_FILTER_USE_BOTH;
 
 /**
  * @template T of EntityContract
@@ -168,13 +172,20 @@ class Repository implements RepositoryContract
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
+        $original = $entity->asOriginalArray();
+        $changed  = array_filter(
+            $storable,
+            static fn (mixed $value, string $name): bool => ($original[$name] ?? null) !== $value,
+            ARRAY_FILTER_USE_BOTH
+        );
+
         $idField = $entity::getIdField();
 
         if (! $this->isStoredId($storable[$idField] ?? null)) {
             $entity->__set($idField, $this->manager->lastInsertId($table, $idField));
         }
 
-        $this->markStored($entity);
+        $this->markStored($entity, ...array_keys($changed));
     }
 
     /**
@@ -312,14 +323,15 @@ class Repository implements RepositoryContract
     }
 
     /**
-     * End the recording of original values on an entity, so a later write counts as a change.
+     * Mark properties of an entity as stored, so a later write to the entity counts as a change.
      *
-     * @param EntityContract $entity The entity
+     * @param EntityContract $entity        The entity
+     * @param string         ...$properties [optional] The properties that the store wrote
      */
-    protected function markStored(EntityContract $entity): void
+    protected function markStored(EntityContract $entity, string ...$properties): void
     {
         if ($entity instanceof Entity) {
-            $entity->internalMarkStored();
+            $entity->internalMarkStored(...$properties);
         }
     }
 
@@ -356,7 +368,9 @@ class Repository implements RepositoryContract
             ),
         ];
 
-        foreach ($entity->asStorableChangedArray() as $key => $value) {
+        $changed = $entity->asStorableChangedArray();
+
+        foreach ($changed as $key => $value) {
             $values[] = new Value(
                 name: $key,
                 value: $value
@@ -377,6 +391,8 @@ class Repository implements RepositoryContract
         $statement = $this->manager->prepare($query);
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$values));
+
+        $this->markStored($entity, ...array_keys($changed));
     }
 
     /**

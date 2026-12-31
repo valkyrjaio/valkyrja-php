@@ -332,4 +332,20 @@ final class EntityTest extends TestCase
         self::assertSame([], $entity->asOriginalArray());
         self::assertSame(['name' => 'First'], $entity->asStorableChangedArray());
     }
+
+    public function testInternalMarkStoredKeepsAPropertyInTheChangedArray(): void
+    {
+        $entity = EntityStringIdFixture::fromArray(['id' => 'intro', 'name' => 'First']);
+
+        self::assertSame([], $entity->asStorableChangedArray());
+
+        $entity->internalMarkStored('name');
+
+        self::assertSame(['name' => 'First'], $entity->asStorableChangedArray());
+        self::assertSame([], $entity->asChangedArray());
+        self::assertSame(['id' => 'intro', 'name' => 'First'], $entity->asOriginalArray());
+        self::assertSame(['id' => 'intro', 'name' => 'First'], $entity->asStorableArray());
+        self::assertSame(['id' => 'intro', 'name' => 'First'], $entity->asArray());
+        self::assertSame(['id' => 'intro', 'name' => 'First'], $entity->jsonSerialize());
+    }
 }

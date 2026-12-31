@@ -25,6 +25,7 @@ use Valkyrja\Type\Model\Abstract\Model;
 use Valkyrja\Type\Model\Trait\Castable;
 use Valkyrja\Type\Model\Trait\ProtectedExposable;
 
+use function array_intersect_key;
 use function array_map;
 use function array_merge;
 use function array_walk;
@@ -43,6 +44,13 @@ abstract class Entity extends Model implements EntityContract
 {
     use Castable;
     use ProtectedExposable;
+
+    /**
+     * The properties that a store wrote from this entity.
+     *
+     * @var array<string, true>
+     */
+    protected array $internalStoredProperties = [];
 
     /**
      * @inheritDoc
@@ -150,20 +158,46 @@ abstract class Entity extends Model implements EntityContract
     #[Override]
     public function asStorableChangedArray(): array
     {
-        /** @var array<non-empty-string, StorableValue> $properties */
-        $properties = $this->internalGetChangedProperties($this->asStorableArray());
+        $storable = $this->asStorableArray();
 
-        return $properties;
+        /** @var array<non-empty-string, StorableValue> $properties */
+        $properties = $this->internalGetChangedProperties($storable);
+
+        // The original value of a stored property is out of date, so an equal value can still be a change.
+        return $properties + array_intersect_key($storable, $this->internalStoredProperties);
     }
 
     /**
-     * End the recording of original values, so a later write counts as a change.
+     * Mark properties as stored, and end the recording of original values, so a later write counts as a change.
      *
      * @internal
+     *
+     * @param string ...$properties [optional] The properties that a store wrote
      */
-    public function internalMarkStored(): void
+    public function internalMarkStored(string ...$properties): void
     {
         $this->internalHaveOriginalPropertiesSet = true;
+
+        foreach ($properties as $property) {
+            $this->internalStoredProperties[$property] = true;
+        }
+    }
+
+    /**
+     * Remove internal model properties from an array of properties.
+     *
+     * @param array<string, mixed> $properties The properties
+     */
+    #[Override]
+    protected function internalRemoveInternalProperties(array &$properties): void
+    {
+        parent::internalRemoveInternalProperties($properties);
+
+        // This method replaces the method of the Exposable trait, so it removes the property of the trait too.
+        unset(
+            $properties['internalExposed'],
+            $properties['internalStoredProperties']
+        );
     }
 
     /**

@@ -77,7 +77,7 @@ public function asStorableArray(string ...$properties): array;
 public function asStorableChangedArray(): array;             // Only changed properties
 ```
 
-`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns only the properties that changed since hydration, so an update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
+`asStorableArray()` returns the storable properties as a column-to-value array, and an optional property list narrows the result. `asStorableChangedArray()` returns the properties that changed since hydration and the properties that a repository already wrote as a change of the entity, so an update writes only those columns. `getIdValue()` returns the value of the id field, and throws an `OrmUnexpectedIdValueException` when the value is not an int and not a non-empty string. `getRepository()` names the repository class that `createRepository()` resolves for the entity.
 
 ### Defining an Entity
 
@@ -445,7 +445,23 @@ $repository->update($post);
 // UPDATE posts SET title = :title WHERE id = :id
 ```
 
-For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never writes the deleted date here, so an update does not delete an entity, and an update does not restore a deleted entity.
+After a repository writes a changed property, each later update of the same entity writes that property again. A value that returns to its first value is therefore stored:
+
+```php
+$post->title = 'The first title';
+
+$repository->update($post);
+// UPDATE posts SET title = :title WHERE id = :id
+```
+
+For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null` and update the entity:
+
+```php
+$post->deleted_at = null;
+
+$repository->update($post);
+// UPDATE posts SET deleted_at = :deleted_at WHERE id = :id
+```
 
 Warning: `update()` on an entity with no changed property renders an empty `SET` list, and no driver accepts the statement:
 
