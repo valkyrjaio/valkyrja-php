@@ -16,6 +16,8 @@ use Valkyrja\Auth\Constant\UserField;
 use Valkyrja\Auth\Entity\VerifiableUser;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function property_exists;
+
 /**
  * Test the VerifiableUser entity class.
  */
@@ -41,17 +43,17 @@ final class VerifiableUserTest extends TestCase
         $user->id       = self::USER_ID;
         $user->username = self::USERNAME;
 
-        self::assertFalse($user->verified);
+        self::assertFalse($user->is_verified);
     }
 
     public function testVerifiedFieldCanBeSetToTrue(): void
     {
-        $user           = new VerifiableUser();
-        $user->id       = self::USER_ID;
-        $user->username = self::USERNAME;
-        $user->verified = true;
+        $user              = new VerifiableUser();
+        $user->id          = self::USER_ID;
+        $user->username    = self::USERNAME;
+        $user->is_verified = true;
 
-        self::assertTrue($user->verified);
+        self::assertTrue($user->is_verified);
     }
 
     public function testEmailField(): void
@@ -69,5 +71,11 @@ final class VerifiableUserTest extends TestCase
         self::assertSame(UserField::USERNAME, VerifiableUser::getUsernameField());
         self::assertSame(UserField::PASSWORD, VerifiableUser::getPasswordField());
         self::assertSame(UserField::RESET_TOKEN, VerifiableUser::getResetTokenField());
+    }
+
+    public function testEachNamedFieldIsADeclaredProperty(): void
+    {
+        self::assertTrue(property_exists(VerifiableUser::class, VerifiableUser::getEmailField()));
+        self::assertTrue(property_exists(VerifiableUser::class, VerifiableUser::getIsVerifiedField()));
     }
 }
