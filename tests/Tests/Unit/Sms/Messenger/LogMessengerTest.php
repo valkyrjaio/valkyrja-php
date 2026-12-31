@@ -12,16 +12,32 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Sms\Messenger;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
+use Valkyrja\Log\Logger\PsrLogger;
 use Valkyrja\Sms\Data\Message;
 use Valkyrja\Sms\Messenger\Contract\MessengerContract;
 use Valkyrja\Sms\Messenger\LogMessenger;
+use Valkyrja\Tests\Fixtures\Log\Logger\RecordingPsrLoggerFixture;
+use Valkyrja\Tests\Fixtures\Sms\SmsVectorFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class LogMessengerTest extends TestCase
 {
+    use VectorTrait;
+
     protected MockObject&LoggerContract $logger;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSendVectors(): array
+    {
+        return VectorLoaderFixture::provide('sms.messenger.log-messenger.send');
+    }
 
     protected function setUp(): void
     {
@@ -100,5 +116,23 @@ final class LogMessengerTest extends TestCase
         self::assertSame('+15551111111', $loggedMessages[4]);
         self::assertSame('Text:', $loggedMessages[5]);
         self::assertSame('Hello World', $loggedMessages[6]);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSendVectors')]
+    public function testSendVectors(array $case): void
+    {
+        $this->logger->expects($this->never())->method('info');
+
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{message: array{to: string, from: string, text: string, isUnicode: bool}, probes: list<string>} $input */
+            $logger = new RecordingPsrLoggerFixture();
+
+            new LogMessenger(new PsrLogger($logger))->send(SmsVectorFixture::message($input['message']));
+
+            return $logger->probe($input['probes']);
+        });
     }
 }

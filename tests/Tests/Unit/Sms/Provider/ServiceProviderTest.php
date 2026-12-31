@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Sms\Provider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
+use ReflectionClass;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\Log\Logger\NullLogger;
@@ -30,17 +32,33 @@ use Valkyrja\Sms\Messenger\NullMessenger;
 use Valkyrja\Sms\Messenger\VonageMessenger;
 use Valkyrja\Sms\Provider\SmsServiceProvider;
 use Valkyrja\Tests\Fixtures\Sms\Data\SmsConfigFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Vonage\Client;
 use Vonage\Client\Credentials\Basic;
 use Vonage\Client\Credentials\CredentialsInterface;
+
+use function array_keys;
+use function array_map;
+use function in_array;
 
 /**
  * Test the ServiceProvider.
  */
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
+    use VectorTrait;
+
     /** @inheritDoc */
     protected static string $provider = SmsServiceProvider::class;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishersVectors(): array
+    {
+        return VectorLoaderFixture::provide('sms.provider.sms-service-provider.publishers');
+    }
 
     public function testExpectedPublishers(): void
     {
@@ -208,5 +226,24 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(NullMessenger::class, $this->container->getSingleton(NullMessenger::class));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishersVectors')]
+    public function testPublishersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{key: string} $input */
+            return in_array(
+                $input['key'],
+                array_map(
+                    static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+                    array_keys(new SmsServiceProvider()->publishers())
+                ),
+                true
+            );
+        });
     }
 }
