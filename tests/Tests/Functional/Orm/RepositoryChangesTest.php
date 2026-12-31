@@ -25,6 +25,7 @@ use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Repository;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityChangedOverridesFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityContractOnlyFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityStringIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityWriteCountFixture;
@@ -265,6 +266,26 @@ final class RepositoryChangesTest extends TestCase
         $repository->update($entity);
 
         self::assertSame(['id' => 'intro', 'name' => 'Second', 'note' => 'Changed'], $this->row());
+    }
+
+    public function testCreateAndUpdateStoreAnEntityThatDoesNotExtendTheAbstractEntity(): void
+    {
+        $this->pdo->exec('CREATE TABLE test (id TEXT PRIMARY KEY, name TEXT)');
+
+        $repository = $this->repository(EntityContractOnlyFixture::class);
+
+        $entity       = new EntityContractOnlyFixture();
+        $entity->id   = 'intro';
+        $entity->name = 'First';
+
+        $repository->create($entity);
+
+        self::assertSame(['id' => 'intro', 'name' => 'First'], $this->row());
+
+        $entity->name = 'Second';
+        $repository->update($entity);
+
+        self::assertSame(['id' => 'intro', 'name' => 'Second'], $this->row());
     }
 
     public function testAFailedUpdateKeepsTheChange(): void

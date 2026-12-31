@@ -17,7 +17,7 @@ use RuntimeException;
 use Valkyrja\Orm\Entity\Abstract\Entity;
 
 /**
- * Rejects an update with no change, and adds a value to each update.
+ * Rejects an update with no change, and adds a value to an update with a change.
  */
 final class EntityChangedOverridesFixture extends Entity
 {
