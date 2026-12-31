@@ -78,6 +78,10 @@ Two writers can both find that the path holds no file, so `write` is not a lock.
 visibility setters return `false` when the path holds neither a file nor a
 directory.
 
+`LocalFlysystemFilesystem` can rename a directory and set its visibility. On S3 a
+directory is only the start of the paths of its files, so `rename` and the
+visibility setters throw for one there.
+
 `metadata`, `mimetype`, `size`, `timestamp`, and `visibility` throw an exception
 when the path holds nothing. `metadata` returns the `mimetype`, the `size`, and the
 `visibility`.

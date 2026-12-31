@@ -280,6 +280,19 @@ had data.
 
 ### Filesystem
 
+#### `S3FlysystemFilesystem` needs permission to read
+
+`write()`, `update()`, their stream forms, and the three visibility setters now ask
+S3 for the path first. S3 refuses that request when the credentials allow only a
+write, and the method then throws.
+
+Allow the credentials to read the files and to list the bucket. S3 needs the second
+permission to say that a file is missing. To write with no such permission, call
+`put()` or `putStream()`, which do not ask.
+
+`metadata()` now sends S3 one request for each value. The credentials must allow a
+read of the file and of its access control list.
+
 #### `write()` keeps an existing file, and `update()` does not create one
 
 `FilesystemContract::write()` and `writeStream()` replaced a file that existed.
@@ -302,10 +315,6 @@ $filesystem->write('report.txt', $contents);
 // After
 $filesystem->put('report.txt', $contents);
 ```
-
-`write()`, `update()`, and their stream forms now ask S3 for the file first. S3 can
-refuse that request when the credentials allow only a write, and the method then
-throws. Call `put()` or `putStream()`, which do not ask.
 
 This change also affects an application that has its own filesystem class:
 
@@ -343,9 +352,7 @@ $size = $filesystem->exists('report.txt')
 `setVisibilityPrivate()` threw a Flysystem exception for a missing path.
 They now return `false`. `metadata()` returned an empty array for every path. It
 now returns the `mimetype`, the `size`, and the `visibility`, and it throws a
-Flysystem exception for a path that holds no file, or for a request that fails. On
-S3 it sends one request for each value, and the credentials must allow a read of
-the file and of its access control list.
+Flysystem exception for a path that holds no file, or for a request that fails.
 
 This change affects an application that uses `LocalFlysystemFilesystem` or
 `S3FlysystemFilesystem`, and that calls one of these methods.
