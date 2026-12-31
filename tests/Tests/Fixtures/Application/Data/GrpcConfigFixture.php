@@ -53,7 +53,7 @@ final class GrpcConfigFixture implements GrpcConfigContract
         public readonly string $environment = 'testing',
         public readonly bool $debugMode = false,
         public readonly string $timezone = 'UTC',
-        public readonly string $key = 'some_secret_app_key',
+        public readonly string $key = '',
         public readonly string $dataPath = 'App/Provider/Data',
         public readonly string $dataNamespace = 'App\\Provider\\Data',
         public readonly string $applicationName = 'valkyrja',

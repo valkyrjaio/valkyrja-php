@@ -40,7 +40,7 @@ interface ConfigContract
     public string $timezone {
         get;
     }
-    /** @var non-empty-string */
+    /** @var string The application secret, or an empty string when no key is set */
     public string $key {
         get;
     }

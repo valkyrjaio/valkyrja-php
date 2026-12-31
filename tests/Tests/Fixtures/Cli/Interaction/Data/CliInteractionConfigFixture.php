@@ -40,7 +40,7 @@ final class CliInteractionConfigFixture extends Config implements CliInteraction
         string $environment = 'production',
         bool $debugMode = false,
         string $timezone = 'UTC',
-        string $key = 'some_secret_app_key',
+        string $key = '',
         string $dataPath = 'App/Provider/Data',
         string $dataNamespace = 'App\\Provider\\Data',
         array $providers = [
