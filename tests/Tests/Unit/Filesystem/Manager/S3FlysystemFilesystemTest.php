@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Filesystem\Manager;
 
 use League\Flysystem\FilesystemOperator;
-use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\FlysystemFilesystem;
@@ -22,57 +21,56 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class S3FlysystemFilesystemTest extends TestCase
 {
-    protected MockObject&FilesystemOperator $flysystem;
-
-    protected S3FlysystemFilesystem $filesystem;
-
-    protected function setUp(): void
-    {
-        $this->flysystem  = $this->createMock(FilesystemOperator::class);
-        $this->filesystem = new S3FlysystemFilesystem($this->flysystem);
-    }
-
     public function testInstanceOfContract(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = self::createStub(FilesystemOperator::class);
+        $filesystem = new S3FlysystemFilesystem($flysystem);
 
-        self::assertInstanceOf(FilesystemContract::class, $this->filesystem);
+        self::assertInstanceOf(FilesystemContract::class, $filesystem);
     }
 
     public function testExtendsFlysystemFilesystem(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = self::createStub(FilesystemOperator::class);
+        $filesystem = new S3FlysystemFilesystem($flysystem);
 
-        self::assertInstanceOf(FlysystemFilesystem::class, $this->filesystem);
+        self::assertInstanceOf(FlysystemFilesystem::class, $filesystem);
     }
 
     public function testGetFlysystemReturnsOperator(): void
     {
-        $this->flysystem->expects($this->never())->method('has');
+        $flysystem  = self::createStub(FilesystemOperator::class);
+        $filesystem = new S3FlysystemFilesystem($flysystem);
 
-        self::assertSame($this->flysystem, $this->filesystem->getFlysystem());
+        self::assertSame($flysystem, $filesystem->getFlysystem());
     }
 
     public function testAChangeToADirectoryReturnsFalse(): void
     {
-        $this->flysystem->method('has')->willReturn(true);
-        $this->flysystem->method('fileExists')->willReturn(false);
-        $this->flysystem->expects($this->never())->method('move');
-        $this->flysystem->expects($this->never())->method('setVisibility');
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new S3FlysystemFilesystem($flysystem);
 
-        self::assertFalse($this->filesystem->rename('dir', 'moved'));
-        self::assertFalse($this->filesystem->setVisibility('dir', Visibility::PRIVATE));
-        self::assertFalse($this->filesystem->setVisibilityPublic('dir'));
-        self::assertFalse($this->filesystem->setVisibilityPrivate('dir'));
+        $flysystem->method('has')->willReturn(true);
+        $flysystem->method('fileExists')->willReturn(false);
+        $flysystem->expects($this->never())->method('move');
+        $flysystem->expects($this->never())->method('setVisibility');
+
+        self::assertFalse($filesystem->rename('dir', 'moved'));
+        self::assertFalse($filesystem->setVisibility('dir', Visibility::PRIVATE));
+        self::assertFalse($filesystem->setVisibilityPublic('dir'));
+        self::assertFalse($filesystem->setVisibilityPrivate('dir'));
     }
 
     public function testAFileCanBeRenamedAndChangeItsVisibility(): void
     {
-        $this->flysystem->method('fileExists')->willReturn(true);
-        $this->flysystem->expects($this->once())->method('move')->with('a.txt', 'b.txt');
-        $this->flysystem->expects($this->once())->method('setVisibility')->with('a.txt', Visibility::PRIVATE->value);
+        $flysystem  = $this->createMock(FilesystemOperator::class);
+        $filesystem = new S3FlysystemFilesystem($flysystem);
 
-        self::assertTrue($this->filesystem->rename('a.txt', 'b.txt'));
-        self::assertTrue($this->filesystem->setVisibility('a.txt', Visibility::PRIVATE));
+        $flysystem->method('fileExists')->willReturn(true);
+        $flysystem->expects($this->once())->method('move')->with('a.txt', 'b.txt');
+        $flysystem->expects($this->once())->method('setVisibility')->with('a.txt', Visibility::PRIVATE->value);
+
+        self::assertTrue($filesystem->rename('a.txt', 'b.txt'));
+        self::assertTrue($filesystem->setVisibility('a.txt', Visibility::PRIVATE));
     }
 }
