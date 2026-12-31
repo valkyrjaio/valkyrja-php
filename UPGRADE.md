@@ -194,15 +194,15 @@ contract, so an application that runs them without the binding throws
 `ContainerInvalidReferenceException`.
 
 An application whose HTTP entry class extends
-`Valkyrja\Application\Entry\Abstract\App` directly extends an entry class of Http
-instead. Delete your own `run()`, or type its argument as `HttpConfigContract`:
+`Valkyrja\Application\Entry\Abstract\App` directly extends the base of the HTTP
+entry classes instead, and keeps its own `run()`:
 
 ```php
 // Before
 class AppHttp extends \Valkyrja\Application\Entry\Abstract\App
 
 // After: or Valkyrja\Http\Application\Entry\Abstract\WorkerApp for a worker
-class AppHttp extends \Valkyrja\Http\Application\Entry\App
+class AppHttp extends \Valkyrja\Http\Application\Entry\Abstract\App
 ```
 
 An application that starts through a CLI, queue or gRPC entry class, with a config
