@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Sms\Messenger;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\Log\Logger\PsrLogger;
 use Valkyrja\Sms\Data\Message;
@@ -29,8 +28,6 @@ final class LogMessengerTest extends TestCase
 {
     use VectorTrait;
 
-    protected MockObject&LoggerContract $logger;
-
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
@@ -39,21 +36,19 @@ final class LogMessengerTest extends TestCase
         return VectorLoaderFixture::provide('sms.messenger.log-messenger.send');
     }
 
-    protected function setUp(): void
-    {
-        $this->logger = $this->createMock(LoggerContract::class);
-    }
-
     public function testInstanceOfContract(): void
     {
-        $this->logger->expects($this->never())->method('info');
-        $messenger = new LogMessenger($this->logger);
+        $logger = self::createStub(LoggerContract::class);
+
+        $messenger = new LogMessenger($logger);
 
         self::assertInstanceOf(MessengerContract::class, $messenger);
     }
 
     public function testSendLogsMessageDetails(): void
     {
+        $logger = $this->createMock(LoggerContract::class);
+
         $to   = '+15551234567';
         $from = '+15559876543';
         $text = 'Test message content';
@@ -64,7 +59,7 @@ final class LogMessengerTest extends TestCase
             text: $text
         );
 
-        $this->logger
+        $logger
             ->expects($this->exactly(7))
             ->method('info')
             ->willReturnCallback(static function (string $logMessage) use ($from, $to, $text): void {
@@ -84,12 +79,14 @@ final class LogMessengerTest extends TestCase
                 $callIndex++;
             });
 
-        $messenger = new LogMessenger($this->logger);
+        $messenger = new LogMessenger($logger);
         $messenger->send($message);
     }
 
     public function testSendLogsCorrectOrder(): void
     {
+        $logger = $this->createMock(LoggerContract::class);
+
         $message = new Message(
             to: '+15551111111',
             from: '+15552222222',
@@ -98,14 +95,14 @@ final class LogMessengerTest extends TestCase
 
         $loggedMessages = [];
 
-        $this->logger
+        $logger
             ->expects($this->exactly(7))
             ->method('info')
             ->willReturnCallback(static function (string $logMessage) use (&$loggedMessages): void {
                 $loggedMessages[] = $logMessage;
             });
 
-        $messenger = new LogMessenger($this->logger);
+        $messenger = new LogMessenger($logger);
         $messenger->send($message);
 
         self::assertCount(7, $loggedMessages);
@@ -124,8 +121,6 @@ final class LogMessengerTest extends TestCase
     #[DataProvider('provideSendVectors')]
     public function testSendVectors(array $case): void
     {
-        $this->logger->expects($this->never())->method('info');
-
         self::assertVector($case, static function (mixed $input): array {
             /** @var array{message: array{to: string, from: string, text: string, isUnicode: bool}, probes: list<string>} $input */
             $logger = new RecordingPsrLoggerFixture();
