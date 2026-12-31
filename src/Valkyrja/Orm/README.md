@@ -454,6 +454,8 @@ $repository->update($post);
 // UPDATE posts SET title = :title WHERE id = :id
 ```
 
+An entity that implements the contract without the abstract `Entity` decides this in its own `asStorableChangedArray()`.
+
 For a `DatedEntityContract` entity the repository stamps the modified date before the write. The repository never stamps the deleted date here, so an update alone does not delete an entity or restore a deleted one. To restore a deleted entity, set the deleted date to `null` and update the entity:
 
 ```php

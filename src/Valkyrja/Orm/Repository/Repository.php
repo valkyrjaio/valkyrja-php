@@ -172,7 +172,7 @@ class Repository implements RepositoryContract
 
         $this->executeStatement($statement, ...$parameters->getBindValues($query, ...$set));
 
-        // An entity can override asStorableChangedArray() to throw, and the row is stored already.
+        // Not asStorableChangedArray(): an entity can override it to throw, and the row is stored already.
         $original = $entity->asOriginalArray();
         $changed  = array_filter(
             $storable,
