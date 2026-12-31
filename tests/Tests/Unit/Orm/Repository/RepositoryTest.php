@@ -36,13 +36,16 @@ use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityCustomFieldsFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\DatedEntityFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityCastIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityIntIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityNullableIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityStringIdFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\EntityUnStorableIdFixture;
+use Valkyrja\Tests\Fixtures\Orm\Entity\EntityWithAllFeaturesFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityCustomFieldFixture;
 use Valkyrja\Tests\Fixtures\Orm\Entity\SoftDeleteEntityFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Type\Vlid\Vlid;
 
 final class RepositoryTest extends TestCase
 {
@@ -58,6 +61,32 @@ final class RepositoryTest extends TestCase
 
     /** @var class-string<EntityContract> */
     protected string $entityClass;
+
+    /**
+     * @return iterable<string, array{class-string<EntityContract>, int|string}>
+     */
+    public static function applicationIdProvider(): iterable
+    {
+        yield 'text' => [EntityStringIdFixture::class, 'intro'];
+
+        yield 'int' => [EntityIntIdFixture::class, 5];
+
+        yield 'negative int' => [EntityIntIdFixture::class, -1];
+    }
+
+    /**
+     * @return iterable<string, array{class-string<EntityContract>, int|string|null, int|string}>
+     */
+    public static function emptyIdProvider(): iterable
+    {
+        yield 'null' => [EntityNullableIdFixture::class, null, '123'];
+
+        yield 'empty string' => [EntityStringIdFixture::class, '', '123'];
+
+        yield 'zero' => [EntityIntIdFixture::class, 0, 123];
+
+        yield 'zero string' => [EntityStringIdFixture::class, '0', '123'];
+    }
 
     protected function setUp(): void
     {
@@ -434,16 +463,6 @@ final class RepositoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{class-string<EntityContract>, int|string}>
-     */
-    public static function applicationIdProvider(): iterable
-    {
-        yield 'text' => [EntityStringIdFixture::class, 'intro'];
-        yield 'int' => [EntityIntIdFixture::class, 5];
-        yield 'negative int' => [EntityIntIdFixture::class, -1];
-    }
-
-    /**
      * @param class-string<EntityContract> $entityClass
      */
     #[DataProvider('emptyIdProvider')]
@@ -458,17 +477,6 @@ final class RepositoryTest extends TestCase
         self::assertSame($expected, $entity->getIdValue());
     }
 
-    /**
-     * @return iterable<string, array{class-string<EntityContract>, int|string|null, int|string}>
-     */
-    public static function emptyIdProvider(): iterable
-    {
-        yield 'null' => [EntityNullableIdFixture::class, null, '123'];
-        yield 'empty string' => [EntityStringIdFixture::class, '', '123'];
-        yield 'zero' => [EntityIntIdFixture::class, 0, 123];
-        yield 'zero string' => [EntityStringIdFixture::class, '0', '123'];
-    }
-
     public function testCreateReadsTheLastInsertIdForAnIdThatIsNotStored(): void
     {
         $this->expectInsertStatement();
@@ -478,6 +486,45 @@ final class RepositoryTest extends TestCase
         $this->repository->create($entity);
 
         self::assertSame('123', $entity->id);
+    }
+
+    public function testCreateRecordsTheApplicationIdAsUnchanged(): void
+    {
+        $this->expectInsertStatementWithNoLastInsertId();
+
+        $entity       = new EntityStringIdFixture();
+        $entity->id   = 'intro';
+        $entity->name = 'New Entity';
+
+        $this->repository->create($entity);
+
+        self::assertSame('intro', $entity->id);
+        self::assertSame(['name' => 'New Entity'], $entity->asStorableChangedArray());
+    }
+
+    public function testCreateKeepsACastId(): void
+    {
+        $this->expectInsertStatementWithNoLastInsertId();
+
+        $id           = new Vlid();
+        $entity       = new EntityCastIdFixture();
+        $entity->id   = $id;
+        $entity->name = 'New Entity';
+
+        $this->repository->create($entity);
+
+        self::assertSame($id, $entity->id);
+    }
+
+    public function testCreateKeepsTheIdOfACustomIdField(): void
+    {
+        $this->expectInsertStatementWithNoLastInsertId('entities_with_features');
+
+        $entity = EntityWithAllFeaturesFixture::fromArray(['entity_id' => 5, 'name' => 'New Entity']);
+
+        $this->repository->create($entity);
+
+        self::assertSame(5, $entity->entity_id);
     }
 
     public function testUpdateUpdatesEntity(): void
@@ -1109,9 +1156,9 @@ final class RepositoryTest extends TestCase
     /**
      * Expect the manager to prepare one INSERT statement and never to read the last insert id.
      */
-    private function expectInsertStatementWithNoLastInsertId(): void
+    private function expectInsertStatementWithNoLastInsertId(string $table = 'test'): void
     {
-        $this->expectInsertStatementOnly();
+        $this->expectInsertStatementOnly($table);
 
         $this->manager
             ->expects($this->never())
@@ -1121,7 +1168,7 @@ final class RepositoryTest extends TestCase
     /**
      * Expect the manager to prepare one INSERT statement.
      */
-    private function expectInsertStatementOnly(): void
+    private function expectInsertStatementOnly(string $table = 'test'): void
     {
         $insertBuilder = $this->createMock(InsertQueryBuilderContract::class);
 
@@ -1133,7 +1180,7 @@ final class RepositoryTest extends TestCase
         $this->queryBuilderFactory
             ->expects($this->once())
             ->method('insert')
-            ->with('test')
+            ->with($table)
             ->willReturn($insertBuilder);
 
         $this->manager
