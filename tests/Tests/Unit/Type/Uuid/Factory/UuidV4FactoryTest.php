@@ -49,6 +49,17 @@ final class UuidV4FactoryTest extends UuidTestCase
         self::assertFalse(UuidV4Factory::isValid(UuidFactory::v6()));
     }
 
+    public function testVariant(): void
+    {
+        self::assertTrue(UuidV4Factory::isValid('78cbd961-d07b-4ef9-89a7-b4ec9d1a70f0'));
+        self::assertTrue(UuidV4Factory::isValid('78cbd961-d07b-4ef9-97a7-b4ec9d1a70f0'));
+        self::assertTrue(UuidV4Factory::isValid('78cbd961-d07b-4ef9-a7a7-b4ec9d1a70f0'));
+        self::assertTrue(UuidV4Factory::isValid('78CBD961-D07B-4EF9-B7A7-B4EC9D1A70F0'));
+        self::assertFalse(UuidV4Factory::isValid('78cbd961-d07b-4ef9-07a7-b4ec9d1a70f0'));
+        self::assertFalse(UuidV4Factory::isValid('78cbd961-d07b-4ef9-77a7-b4ec9d1a70f0'));
+        self::assertFalse(UuidV4Factory::isValid('78cbd961-d07b-4ef9-c7a7-b4ec9d1a70f0'));
+    }
+
     public function testNotValidException(): void
     {
         $uuid = 'test';
