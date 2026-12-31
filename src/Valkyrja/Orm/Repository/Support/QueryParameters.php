@@ -67,7 +67,7 @@ final class QueryParameters
     {
         $this->reserveNames(false, ...$where);
 
-        return $this->nameWhere(...$where);
+        return $this->getNamedClauses(...$where);
     }
 
     /**
@@ -200,18 +200,18 @@ final class QueryParameters
     }
 
     /**
-     * Name the values of the where clauses.
+     * Get the where clauses with named values.
      *
      * @return Where[]
      */
-    private function nameWhere(Where ...$where): array
+    private function getNamedClauses(Where ...$where): array
     {
         // Name the subqueries last, so a value of the outer query keeps its own name.
         foreach ($where as $key => $clause) {
             $content = $clause->value->value;
 
             if (! $content instanceof QueryBuilderContract && $this->isPlain($clause)) {
-                $where[$key] = $this->getWhereWithValue($clause, $this->nameValue($clause->value, $content));
+                $where[$key] = $this->getWhereWithValue($clause, $this->getNamedValue($clause->value, $content));
             }
         }
 
@@ -219,7 +219,7 @@ final class QueryParameters
             $content = $clause->value->value;
 
             if ($content instanceof SqlQueryBuilder && $this->isPlain($clause)) {
-                $where[$key] = $this->getWhereWithValue($clause, $this->nameSubquery($clause->value, $content));
+                $where[$key] = $this->getWhereWithValue($clause, $this->getNamedSubquery($clause->value, $content));
             }
         }
 
@@ -227,11 +227,11 @@ final class QueryParameters
     }
 
     /**
-     * Name a value.
+     * Get a value with its name in the query.
      *
      * @param array<array-key, scalar|null>|scalar|null $content The content of the value
      */
-    private function nameValue(Value $value, array|string|float|int|bool|null $content): Value
+    private function getNamedValue(Value $value, array|string|float|int|bool|null $content): Value
     {
         $parameter = $value->name;
         $names     = $this->getParameterNames($parameter, $content);
@@ -253,15 +253,15 @@ final class QueryParameters
     }
 
     /**
-     * Name the values of a subquery.
+     * Get a value whose subquery holds named values.
      */
-    private function nameSubquery(Value $value, SqlQueryBuilder $subquery): Value
+    private function getNamedSubquery(Value $value, SqlQueryBuilder $subquery): Value
     {
         $where = $this->getSubqueryWhere($subquery);
         $named = array_map(
             fn (Where|WhereGroup $clause): Where|WhereGroup => $clause instanceof WhereGroup
-                ? $this->nameGroup($clause)
-                : $this->nameWhere($clause)[0],
+                ? $this->getNamedGroup($clause)
+                : $this->getNamedClauses($clause)[0],
             $where
         );
 
@@ -277,9 +277,9 @@ final class QueryParameters
     }
 
     /**
-     * Name the values of a where group.
+     * Get the where group with named values.
      */
-    private function nameGroup(WhereGroup $group): WhereGroup
+    private function getNamedGroup(WhereGroup $group): WhereGroup
     {
         $type = $this->getGroupType($group);
 
@@ -287,7 +287,7 @@ final class QueryParameters
             return $group;
         }
 
-        $where = $this->nameWhere(...$group->where);
+        $where = $this->getNamedClauses(...$group->where);
 
         return $where === $group->where
             ? $group
