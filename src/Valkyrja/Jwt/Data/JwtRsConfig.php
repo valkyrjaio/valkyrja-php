@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Jwt\Data;
 
+use SensitiveParameter;
 use Valkyrja\Jwt\Data\Contract\JwtRsConfigContract;
 
 class JwtRsConfig implements JwtRsConfigContract
@@ -21,6 +22,7 @@ class JwtRsConfig implements JwtRsConfigContract
      * @param non-empty-string $rsPublicKey  The public key that verifies a token
      */
     public function __construct(
+        #[SensitiveParameter]
         public readonly string $rsPrivateKey = 'private-key',
         public readonly string $rsPublicKey = 'public-key',
     ) {

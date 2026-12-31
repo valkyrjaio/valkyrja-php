@@ -12,22 +12,28 @@ declare(strict_types=1);
 
 namespace Valkyrja\Crypt\Manager;
 
+use Closure;
 use JsonException;
 use Override;
 use Random\RandomException;
 use SensitiveParameter;
 use SodiumException;
+use Throwable;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Crypt\Throwable\Contract\CryptThrowable;
 use Valkyrja\Crypt\Throwable\Exception\CryptDecodeFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptKeyToBytesException;
 use Valkyrja\Crypt\Throwable\Exception\CryptMissingKeyException;
+use Valkyrja\Crypt\Throwable\Exception\CryptSerializationFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTamperedMessageException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTruncatedMessageException;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
+use Valkyrja\Type\Array\Throwable\Exception\ArrayInvalidEncodedArrayException;
 use Valkyrja\Type\Object\Factory\ObjectFactory;
+use Valkyrja\Type\Object\Throwable\Exception\InvalidEncodedObjectException;
 
 use function bin2hex;
+use function get_debug_type;
 use function is_string;
 use function mb_strlen;
 use function mb_substr;
@@ -75,7 +81,7 @@ class SodiumCrypt implements CryptContract
      * @throws SodiumException
      */
     #[Override]
-    public function encrypt(string $message, #[SensitiveParameter] string|null $key = null): string
+    public function encrypt(#[SensitiveParameter] string $message, #[SensitiveParameter] string|null $key = null): string
     {
         $key    = $this->getKeyAsBytes($key);
         $nonce  = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
@@ -90,28 +96,26 @@ class SodiumCrypt implements CryptContract
     /**
      * @inheritDoc
      *
-     * @throws JsonException
      * @throws SodiumException
      * @throws RandomException
      */
     #[Override]
-    public function encryptArray(array $array, #[SensitiveParameter] string|null $key = null): string
+    public function encryptArray(#[SensitiveParameter] array $array, #[SensitiveParameter] string|null $key = null): string
     {
-        return $this->encrypt(ArrayFactory::toString($array), $key);
+        return $this->encrypt($this->convertJson(static fn (): string => ArrayFactory::toString($array)), $key);
     }
 
     /**
      * @inheritDoc
      *
-     * @throws JsonException
      * @throws SodiumException
      * @throws RandomException
      */
     #[Override]
-    public function encryptObject(object $object, #[SensitiveParameter] string|null $key = null): string
+    public function encryptObject(#[SensitiveParameter] object $object, #[SensitiveParameter] string|null $key = null): string
     {
         /** @var non-empty-string $objectAsString */
-        $objectAsString = ObjectFactory::toString($object);
+        $objectAsString = $this->convertJson(static fn (): string => ObjectFactory::toString($object));
 
         return $this->encrypt($objectAsString, $key);
     }
@@ -135,25 +139,54 @@ class SodiumCrypt implements CryptContract
     /**
      * @inheritDoc
      *
-     * @throws JsonException
      * @throws SodiumException
      */
     #[Override]
     public function decryptArray(string $encrypted, #[SensitiveParameter] string|null $key = null): array
     {
-        return ArrayFactory::fromString($this->decrypt($encrypted, $key));
+        $plain = $this->decrypt($encrypted, $key);
+
+        return $this->convertJson(static fn (): array => ArrayFactory::fromString($plain));
     }
 
     /**
      * @inheritDoc
      *
-     * @throws JsonException
      * @throws SodiumException
      */
     #[Override]
     public function decryptObject(string $encrypted, #[SensitiveParameter] string|null $key = null): object
     {
-        return ObjectFactory::fromString($this->decrypt($encrypted, $key));
+        $plain = $this->decrypt($encrypted, $key);
+
+        return $this->convertJson(static fn (): object => ObjectFactory::fromString($plain));
+    }
+
+    /**
+     * Convert a plain value to or from JSON.
+     *
+     * @template Result
+     *
+     * @param Closure(): Result $convert The conversion to run
+     *
+     * @throws CryptSerializationFailureException
+     *
+     * @return Result
+     */
+    protected function convertJson(#[SensitiveParameter] Closure $convert): mixed
+    {
+        try {
+            return $convert();
+        } catch (JsonException $exception) {
+            // The trace of a JsonException holds the plain value, so it is not passed on as the previous throwable
+            throw new CryptSerializationFailureException($exception->getMessage());
+        } catch (ArrayInvalidEncodedArrayException|InvalidEncodedObjectException) {
+            // The message of these two holds the plain value as well
+            throw new CryptSerializationFailureException('The decrypted message holds another type');
+        } catch (Throwable $throwable) {
+            // A JsonSerializable can throw any type, and the trace holds the plain value again
+            throw new CryptSerializationFailureException('The value threw ' . get_debug_type($throwable) . ' during serialization');
+        }
     }
 
     /**
