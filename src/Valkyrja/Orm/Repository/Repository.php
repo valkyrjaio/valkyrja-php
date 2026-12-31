@@ -23,11 +23,13 @@ use Valkyrja\Orm\Factory\DateFactory;
 use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Registry\Contract\EntityMetadataRegistryContract;
 use Valkyrja\Orm\Repository\Contract\RepositoryContract;
+use Valkyrja\Orm\Repository\Support\QueryParameters;
 use Valkyrja\Orm\Statement\Contract\StatementContract;
 use Valkyrja\Orm\Throwable\Exception\OrmExecuteException;
 use Valkyrja\Orm\Throwable\Exception\OrmUnregisteredEntityException;
 
 use function array_map;
+use function array_shift;
 
 /**
  * @template T of EntityContract
@@ -74,6 +76,9 @@ class Repository implements RepositoryContract
     #[Override]
     public function findBy(Where ...$where): EntityContract|null
     {
+        $parameters = new QueryParameters();
+        $where      = $parameters->getNamedWhere(...$where);
+
         $table  = $this->entity::getTableName();
         $select = $this->manager
             ->createQueryBuilder()
@@ -82,7 +87,7 @@ class Repository implements RepositoryContract
 
         $statement = $this->manager->prepare((string) $select);
 
-        $this->executeStatement($statement, ...$this->getWhereValues(...$where));
+        $this->executeStatement($statement, ...$parameters->getBindValues(...$this->getWhereValues(...$where)));
 
         $fetch = $statement->fetchAllEntities($this->entity);
 
@@ -108,6 +113,9 @@ class Repository implements RepositoryContract
     #[Override]
     public function allBy(Where ...$where): array
     {
+        $parameters = new QueryParameters();
+        $where      = $parameters->getNamedWhere(...$where);
+
         $table  = $this->entity::getTableName();
         $select = $this->manager
             ->createQueryBuilder()
@@ -116,7 +124,7 @@ class Repository implements RepositoryContract
 
         $statement = $this->manager->prepare((string) $select);
 
-        $this->executeStatement($statement, ...$this->getWhereValues(...$where));
+        $this->executeStatement($statement, ...$parameters->getBindValues(...$this->getWhereValues(...$where)));
 
         return $statement->fetchAllEntities($this->entity);
     }
@@ -142,6 +150,9 @@ class Repository implements RepositoryContract
             );
         }
 
+        $parameters = new QueryParameters();
+        $set        = $parameters->getNamedValues(...$set);
+
         $create = $this->manager
             ->createQueryBuilder()
             ->insert($table)
@@ -149,7 +160,7 @@ class Repository implements RepositoryContract
 
         $statement = $this->manager->prepare((string) $create);
 
-        $this->executeStatement($statement, ...$set);
+        $this->executeStatement($statement, ...$parameters->getBindValues(...$set));
 
         $id = $this->manager->lastInsertId($table, $entity::getIdField());
 
@@ -312,6 +323,12 @@ class Repository implements RepositoryContract
             );
         }
 
+        $parameters = new QueryParameters();
+        $set        = $parameters->getNamedValues($where->value, ...$set);
+
+        // The value of the where clause is first, so it always keeps its own name.
+        array_shift($set);
+
         $update = $this->manager
             ->createQueryBuilder()
             ->update($table)
@@ -320,7 +337,7 @@ class Repository implements RepositoryContract
 
         $statement = $this->manager->prepare((string) $update);
 
-        $this->executeStatement($statement, $where->value, ...$set);
+        $this->executeStatement($statement, ...$parameters->getBindValues($where->value, ...$set));
     }
 
     /**

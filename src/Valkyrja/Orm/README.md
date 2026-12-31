@@ -360,6 +360,33 @@ $published = $repository->allBy(
 
 The clauses render in order. Open the list with a `Where` or a `NotWhere`, and give each later clause a joining type (`AndWhere`, `OrWhere`). The [where clause](#where-clauses) section lists every type and states the placement rule. That section also covers `WhereGroup`, but `findBy()` and `allBy()` accept only `Where` arguments, so a grouped condition needs the [query builder](#query-builder).
 
+The repository binds every value of the clauses, so two clauses can use one column. The first value keeps the column name as its bind parameter, and the repository gives each later value a name of its own:
+
+```php
+$posts = $repository->allBy(
+    new Where(new Value('id', 1), Comparison::GREATER_THAN),
+    new AndWhere(new Value('id', 5), Comparison::LESS_THAN),
+);
+// SELECT * FROM posts WHERE id > :id AND id < :id_2
+```
+
+The repository also binds the values of a [subquery](#where-clauses):
+
+```php
+$active = $orm->createQueryBuilder()
+    ->select('authors')
+    ->withColumns('id')
+    ->withWhere(new Where(new Value('active', true)));
+
+$posts = $repository->allBy(new Where(new Value('author_id', $active), Comparison::IN));
+// SELECT * FROM posts WHERE author_id IN (SELECT id FROM authors WHERE active = :active)
+```
+
+Two cases stay with the application:
+
+- A subclass of `Where`, `WhereGroup`, or `Value` that overrides `__toString()` keeps its own parameter names. Use such a class for one value of a name only.
+- A subquery from a query builder that does not extend `SqlQueryBuilder` must hold no bind parameter, because the repository cannot read its values.
+
 ### Creating an Entity
 
 `create()` writes every storable property as an `INSERT`, reads `lastInsertId()`, and writes the new id back onto the entity.
@@ -828,7 +855,7 @@ $select = $orm->createQueryBuilder()
 //     (SELECT id FROM authors WHERE active = :active)
 ```
 
-`bindValue()` skips a subquery `Value`, so bind the subquery's own values on the statement yourself. In the example above, bind `new Value('active', true)`.
+`bindValue()` skips a subquery `Value`. When you execute the query yourself, bind the subquery's own values on the statement. In the example above, bind `new Value('active', true)`. A [repository](#retrieving-entities) binds them for you.
 
 ### The Comparison Enum
 

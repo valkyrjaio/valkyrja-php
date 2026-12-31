@@ -33,6 +33,14 @@ readonly class WhereGroup implements Stringable
     }
 
     /**
+     * Get the type of the where group.
+     */
+    public function getType(): WhereType
+    {
+        return static::TYPE;
+    }
+
+    /**
      * Get the where group as a string.
      *
      * @return non-empty-string
