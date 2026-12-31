@@ -124,6 +124,35 @@ final class InMemoryStoreTest extends TestCase
         self::assertSame(self::RESET_TOKEN, $user->reset_token);
     }
 
+    /**
+     * Test retrieving a user that is not the first user in the store.
+     */
+    public function testRetrieveUserThatIsNotTheFirst(): void
+    {
+        $otherUser           = new User();
+        $otherUser->id       = 'other';
+        $otherUser->username = 'other';
+
+        $this->store->create($otherUser);
+        $this->store->create($this->user);
+
+        self::assertTrue($this->hasRetrieveUser());
+        self::assertSame($this->user->id, $this->retrieveUser()->id);
+    }
+
+    /**
+     * Test retrieving the first match when the store holds its users by name.
+     */
+    public function testRetrieveTheFirstMatchWhateverItsKey(): void
+    {
+        $duplicateUser     = clone $this->user;
+        $duplicateUser->id = 'duplicate';
+
+        $store = new InMemoryStore(['first' => $this->user, 'second' => $duplicateUser]);
+
+        self::assertSame($this->user, $store->retrieve($this->getAuthenticationRetrieval(), User::class));
+    }
+
     public function testFailedUserRetrieval(): void
     {
         $this->expectException(AuthInvalidRetrievableUserException::class);
