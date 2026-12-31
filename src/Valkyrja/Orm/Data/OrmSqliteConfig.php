@@ -18,12 +18,12 @@ use Valkyrja\Orm\Data\Contract\OrmSqliteConfigContract;
 class OrmSqliteConfig implements OrmSqliteConfigContract
 {
     /**
-     * @param non-empty-string     $sqliteDb       The database to connect to
-     * @param non-empty-string     $sqliteHost     The host to connect to
-     * @param positive-int         $sqlitePort     The port to connect to
-     * @param non-empty-string     $sqliteUser     The user to connect as
-     * @param non-empty-string     $sqlitePassword The password to connect with
-     * @param non-empty-string     $sqliteCharset  The character set to connect with
+     * @param non-empty-string     $sqliteDb       The path of the database file, or `:memory:`
+     * @param non-empty-string     $sqliteHost     Not used by SQLite
+     * @param positive-int         $sqlitePort     Not used by SQLite
+     * @param non-empty-string     $sqliteUser     Not used by SQLite
+     * @param non-empty-string     $sqlitePassword Not used by SQLite
+     * @param non-empty-string     $sqliteCharset  Not used by SQLite
      * @param array<int, int|bool> $sqliteOptions  The options to give the PDO connection
      */
     public function __construct(
