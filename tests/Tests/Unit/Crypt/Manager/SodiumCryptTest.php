@@ -26,6 +26,7 @@ use Valkyrja\Crypt\Throwable\Exception\CryptKeyToBytesException;
 use Valkyrja\Crypt\Throwable\Exception\CryptMissingKeyException;
 use Valkyrja\Crypt\Throwable\Exception\CryptSerializationFailureException;
 use Valkyrja\Crypt\Throwable\Exception\CryptTamperedMessageException;
+use Valkyrja\Crypt\Throwable\Exception\CryptTruncatedMessageException;
 use Valkyrja\Tests\Fixtures\Crypt\Manager\ThrowingJsonSerializableFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -39,6 +40,7 @@ use function random_bytes;
 use function restore_error_handler;
 use function set_error_handler;
 use function str_repeat;
+use function substr;
 
 use const SODIUM_CRYPTO_SECRETBOX_KEYBYTES;
 
@@ -71,6 +73,18 @@ final class SodiumCryptTest extends TestCase
             'decrypt object from text'          => [$serialize, $key, static fn (SodiumCrypt $crypt): object => $crypt->decryptObject($encrypt('plain-secret'))],
             'decrypt array from a JSON string'  => [$serialize, $key, static fn (SodiumCrypt $crypt): array => $crypt->decryptArray($encrypt('"plain-secret"'))],
             'decrypt object from a JSON string' => [$serialize, $key, static fn (SodiumCrypt $crypt): object => $crypt->decryptObject($encrypt('"plain-secret"'))],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, Closure(SodiumCrypt): mixed}>
+     */
+    public static function provideSerializationFailures(): array
+    {
+        return [
+            'text that JSON cannot hold'   => ['Malformed UTF-8 characters, possibly incorrectly encoded', static fn (SodiumCrypt $crypt): string => $crypt->encryptArray(['key' => "\xB1"])],
+            'decrypt array from a string'  => ['The decrypted message holds another type', static fn (SodiumCrypt $crypt): array => $crypt->decryptArray($crypt->encrypt('"text"'))],
+            'decrypt object from a string' => ['The decrypted message holds another type', static fn (SodiumCrypt $crypt): object => $crypt->decryptObject($crypt->encrypt('"text"'))],
         ];
     }
 
@@ -168,6 +182,22 @@ final class SodiumCryptTest extends TestCase
         $this->expectException(CryptDecodeFailureException::class);
 
         @$this->crypt->decrypt('invalid-encrypted-message');
+    }
+
+    /**
+     * @throws RandomException
+     * @throws SodiumException
+     */
+    public function testAMessageThatLostItsContentIsNotValid(): void
+    {
+        // One character of content, which is the last byte of the message and two hex characters
+        $truncated = substr($this->crypt->encrypt('a'), 0, -2);
+
+        self::assertFalse($this->crypt->isValidEncryptedMessage($truncated));
+
+        $this->expectException(CryptTruncatedMessageException::class);
+
+        $this->crypt->decrypt($truncated);
     }
 
     /**
@@ -342,6 +372,18 @@ final class SodiumCryptTest extends TestCase
         } finally {
             ini_set('zend.exception_ignore_args', (string) $ignoreArgs);
         }
+    }
+
+    /**
+     * @param Closure(SodiumCrypt): mixed $call
+     */
+    #[DataProvider('provideSerializationFailures')]
+    public function testASerializationFailureSaysWhatIsWrong(string $message, Closure $call): void
+    {
+        $this->expectException(CryptSerializationFailureException::class);
+        $this->expectExceptionMessage($message);
+
+        $call($this->crypt);
     }
 
     public function testTheTypeOfASerializerFailureIsNamed(): void
