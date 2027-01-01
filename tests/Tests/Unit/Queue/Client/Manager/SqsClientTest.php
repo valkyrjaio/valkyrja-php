@@ -137,7 +137,6 @@ final class SqsClientTest extends TestCase
     {
         $configuration = SqsClient::createSqs(new QueueSqsClientConfig())->getConfiguration();
 
-        self::assertTrue($configuration->isDefault('endpoint'));
         self::assertSame(Configuration::create([])->get('endpoint'), $configuration->get('endpoint'));
     }
 

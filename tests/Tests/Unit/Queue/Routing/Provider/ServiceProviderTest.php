@@ -176,7 +176,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     }
 
     /**
-     * @param QueueRouteProviderFixture[] $providers
+     * @param QueueRouteProviderContract[] $providers
      */
     protected function application(bool $debugMode = true, array|null $providers = null): ApplicationContract
     {
