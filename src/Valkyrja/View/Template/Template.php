@@ -290,9 +290,6 @@ class Template implements TemplateContract
             return $template;
         }
 
-        // A value that the page set wins over the value that the page was rendered with, in each layout
-        $variables = array_merge($variables, $this->changedVariables, ['template' => $this]);
-
         // Begin tracking layout changes for recursive layout
         $this->trackLayoutChanges = true;
 
@@ -307,8 +304,11 @@ class Template implements TemplateContract
      */
     protected function renderLayout(string $layout, array $variables = []): string
     {
+        // The last value that a template set wins over the value that the page was rendered with
+        $layoutVariables = array_merge($variables, $this->changedVariables, ['template' => $this]);
+
         // Render the layout
-        $renderedLayout = $this->renderTemplate($layout, $variables);
+        $renderedLayout = $this->renderTemplate($layout, $layoutVariables);
 
         // Check if the layout has changed
         if ($this->trackLayoutChanges && $this->hasLayoutChanged && $this->layout !== '') {

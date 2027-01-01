@@ -571,21 +571,24 @@ final class TemplateTest extends TestCase
      */
     public function testEachOuterLayoutReceivesTheValueThatThePageSet(): void
     {
-        $renderer = self::createStub(RendererContract::class);
-        $template = new Template($renderer, 'page', ['title' => 'Constructor']);
-        $renderer->method('renderFile')->willReturnCallback(
-            static function (string $path, array $variables) use ($template): string {
-                match ($path) {
-                    'page'          => $template->setVariable('title', 'Page')->setLayout('layouts/inner'),
-                    'layouts/inner' => $template->setVariable('title', 'Layout')->setLayout('layouts/outer'),
-                    default         => null,
-                };
-
-                return $path . ': ' . $variables['title'];
-            }
+        self::assertSame(
+            'Page',
+            $this->renderInTwoLayouts(static fn (Template $template, string $title): Template => $template)
         );
+    }
 
-        self::assertSame('layouts/outer: Page', $template->render());
+    /**
+     * @throws Exception
+     */
+    public function testALayoutCanExtendTheValueForItsOuterLayout(): void
+    {
+        self::assertSame(
+            'Page - Blog',
+            $this->renderInTwoLayouts(
+                static fn (Template $template, string $title): Template => $template
+                    ->setVariable('title', "$title - Blog")
+            )
+        );
     }
 
     /**
@@ -659,5 +662,34 @@ final class TemplateTest extends TestCase
         );
 
         return $template;
+    }
+
+    /**
+     * Render a page that sets a title, and get the title that the outer layout receives.
+     *
+     * @param callable(Template, string): mixed $innerLayout The inner layout
+     *
+     * @throws Exception
+     */
+    private function renderInTwoLayouts(callable $innerLayout): string
+    {
+        $renderer = self::createStub(RendererContract::class);
+        $template = new Template($renderer, 'page', ['title' => 'Constructor']);
+        $renderer->method('renderFile')->willReturnCallback(
+            static function (string $path, array $variables) use ($template, $innerLayout): string {
+                if ($path === 'page') {
+                    $template->setVariable('title', 'Page')->setLayout('layouts/inner');
+                }
+
+                if ($path === 'layouts/inner') {
+                    $innerLayout($template, $variables['title']);
+                    $template->setLayout('layouts/outer');
+                }
+
+                return $variables['title'];
+            }
+        );
+
+        return $template->render();
     }
 }
