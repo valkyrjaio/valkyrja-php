@@ -20,8 +20,6 @@ use Valkyrja\Type\Array\Factory\ArrayFactory;
 
 class CacheSession extends Session
 {
-    protected bool $isStarted = false;
-
     /**
      * @param non-empty-string|null $sessionId   The session id
      * @param non-empty-string|null $sessionName The session id
@@ -35,8 +33,6 @@ class CacheSession extends Session
             sessionId: $sessionId,
             sessionName: $sessionName
         );
-
-        $this->isStarted = true;
     }
 
     /**
@@ -51,8 +47,8 @@ class CacheSession extends Session
 
         parent::setId($id);
 
-        // The constructor sets the id before it reads the stored values
-        if (! $this->isStarted) {
+        // With no values to move, the id names a session that start can read, so its stored values must stay
+        if ($this->data === []) {
             return;
         }
 

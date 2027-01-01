@@ -268,6 +268,35 @@ final class CacheSessionTest extends TestCase
         self::assertSame('value', $session->get('key'));
     }
 
+    public function testSetIdThenStartReadsTheStoredSession(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturnCallback(static fn (string $key): bool => $key === 'visitor-id_session');
+
+        $cache
+            ->expects($this->once())
+            ->method('get')
+            ->with('visitor-id_session')
+            ->willReturn('{"key":"value"}');
+
+        $cache
+            ->expects($this->never())
+            ->method('forget');
+
+        $cache
+            ->expects($this->never())
+            ->method('forever');
+
+        $session = new CacheSession($cache);
+        $session->setId('visitor-id');
+        $session->start();
+
+        self::assertSame(['key' => 'value'], $session->all());
+    }
+
     public function testConstructorWithSessionNameSetsName(): void
     {
         $cache = $this->createMock(CacheContract::class);
