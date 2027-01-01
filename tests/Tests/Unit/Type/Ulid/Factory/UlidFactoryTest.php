@@ -30,6 +30,7 @@ use Valkyrja\Type\Vlid\Factory\VlidV2Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 
+use function count_chars;
 use function microtime;
 use function substr;
 use function usleep;
@@ -472,5 +473,20 @@ final class UlidFactoryTest extends TestCase
         self::assertStringStartsWith('01ARYZ6S41', UlidFactory::generate($date));
         self::assertMatchesRegularExpression('/^01aryz6s41[0-9a-z]{16}$/', UlidFactory::generate($date, lowerCase: true));
         self::assertMatchesRegularExpression('/^01aryz6s41[0-9a-z]{16}$/', UlidFactory::generateLowerCase($date));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateUsesEachCharacterOfCrockfordBase32(): void
+    {
+        $characters = '';
+
+        // A new time draws new characters. One character is missing in all of them about once in 10^42 runs.
+        for ($time = 1; $time <= 200; $time++) {
+            $characters .= substr(UlidFactory::generate(new DateTime("@$time")), 10);
+        }
+
+        self::assertSame('0123456789ABCDEFGHJKMNPQRSTVWXYZ', count_chars($characters, 3));
     }
 }
