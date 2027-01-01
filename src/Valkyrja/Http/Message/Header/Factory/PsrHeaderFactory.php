@@ -34,7 +34,8 @@ abstract class PsrHeaderFactory
         $newHeaders = [];
 
         foreach ($headers as $name => $values) {
-            $newHeaders[] = new Header($name, ...$values);
+            // PHP turns a numeric name into an int key
+            $newHeaders[] = new Header((string) $name, ...$values);
         }
 
         return $newHeaders;
