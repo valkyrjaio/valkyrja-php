@@ -47,6 +47,9 @@ class PdoStatement implements StatementContract
         }
 
         if (is_array($value->value)) {
+            // An empty list renders one parameter, and nothing binds it
+            $isBound = $value->value !== [];
+
             foreach ($value->value as $key => $item) {
                 $isBound = $this->statement->bindValue(
                     param: ":$value->name$key",
@@ -55,12 +58,11 @@ class PdoStatement implements StatementContract
                 );
 
                 if (! $isBound) {
-                    return false;
+                    break;
                 }
             }
 
-            // An empty list renders one parameter, and nothing binds it
-            return $value->value !== [];
+            return $isBound;
         }
 
         return $this->statement->bindValue(
