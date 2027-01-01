@@ -132,7 +132,7 @@ class RedirectResponse extends Response implements RedirectResponseContract
         $host = $uri->getHost();
 
         // If the host matches the current request uri's host
-        return ! $host || $host === $request->getUri()->getHost();
+        return $host === '' || $host === $request->getUri()->getHost();
     }
 
     /**

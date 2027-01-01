@@ -459,6 +459,11 @@ final class UriFactoryTest extends TestCase
         UriFactory::fromString('//');
     }
 
+    public function testFromStringKeepsAZero(): void
+    {
+        self::assertSame('https://0:0@0/example.com', (string) UriFactory::fromString('https://0:0@0/example.com'));
+    }
+
     #[TestWith(['https:'])]
     #[TestWith(['https:example.com'])]
     #[TestWith(['https:/example.com'])]

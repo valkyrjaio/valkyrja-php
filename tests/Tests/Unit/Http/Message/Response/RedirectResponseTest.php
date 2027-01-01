@@ -320,6 +320,15 @@ final class RedirectResponseTest extends TestCase
         self::assertSame($url, $response5->getHeaders()->getHeaderLine(HeaderName::LOCATION));
     }
 
+    public function testBackTakesAHostOfZeroForExternal(): void
+    {
+        $response = new RedirectResponse(new Uri(path: '/'))->back(
+            new ServerRequest(headers: HeaderCollection::fromArray([new Referer('https://0/example.com')])),
+        );
+
+        self::assertSame('/', $response->getHeaders()->getHeaderLine(HeaderName::LOCATION));
+    }
+
     #[DataProvider('invalidStatusCodesProvider')]
     public function testExceptionForNonRedirectStatusCode(StatusCode $code): void
     {
