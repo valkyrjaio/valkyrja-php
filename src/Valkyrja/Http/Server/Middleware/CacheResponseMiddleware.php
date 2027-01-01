@@ -254,7 +254,11 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
      */
     protected function withAge(ResponseContract $response, string $filePath): ResponseContract
     {
-        $age = max(0, Time::get() - (int) filemtime($filePath));
+        // Another process can remove the file after this process loaded it.
+        $timestamp = @filemtime($filePath);
+        $age       = $timestamp === false
+            ? 0
+            : max(0, Time::get() - $timestamp);
 
         return $response->withHeaders(
             $response->getHeaders()->withHeader(new Header(HeaderName::AGE, (string) $age))

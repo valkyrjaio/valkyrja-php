@@ -41,6 +41,7 @@ use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Middleware\HostPathPrefixMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\RemovedCacheFileMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -653,6 +654,20 @@ final class CacheResponseMiddlewareTest extends TestCase
     public function testAClockThatRunsBehindTheFileGivesAnAgeOfZero(): void
     {
         self::assertSame('0', $this->getAgeAfter(-60));
+    }
+
+    public function testAFileThatIsRemovedAfterTheLoadGivesAnAgeOfZero(): void
+    {
+        $middleware = new RemovedCacheFileMiddlewareFixture($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/removed-file-test'));
+
+        $middleware->responseSent($request, new TextResponse('Stored'), new ResponseSentHandler());
+
+        $response = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        self::assertInstanceOf(ResponseContract::class, $response);
+        self::assertSame('Stored', (string) $response->getBody());
+        self::assertSame('0', $response->getHeaders()->getHeaderLine(HeaderName::AGE));
     }
 
     public function testAResponseThatSetsACookieIsNotStored(): void
