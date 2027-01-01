@@ -428,12 +428,23 @@ final class SessionAuthenticatorTest extends TestCase
         }
     }
 
-    public function testASignInAsksASessionWithOnlyTheContractForANewId(): void
+    public function testASessionGetsANewIdBeforeItHoldsTheUser(): void
     {
-        $this->session->expects($this->once())->method('setGeneratedId');
-        $this->session->expects($this->once())->method('set')->with(SessionItemId::AUTHENTICATED_USERS);
+        $calls = [];
+
+        $this->session->expects($this->once())->method('setGeneratedId')->willReturnCallback(
+            static function () use (&$calls): void {
+                $calls[] = 'setGeneratedId';
+            }
+        );
+        $this->session->expects($this->once())->method('set')->with(SessionItemId::AUTHENTICATED_USERS)->willReturnCallback(
+            static function () use (&$calls): void {
+                $calls[] = 'set';
+            }
+        );
 
         self::assertTrue($this->signIn($this->session)->isAuthenticated());
+        self::assertSame(['setGeneratedId', 'set'], $calls);
     }
 
     public function testAFailedSignInKeepsTheSessionId(): void

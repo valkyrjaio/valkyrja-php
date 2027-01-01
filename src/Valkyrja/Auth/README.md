@@ -361,8 +361,9 @@ Bind your class in a service provider of your application, and set it as the
 `defaultAuthenticator`.
 
 A cookie session keeps its id, because the id is the name of the cookie. A
-`PhpSession` keeps its id after the application sent the response headers. With a `CacheSession`, sign the user in
-before you send the headers, because the visitor must get the new id.
+`PhpSession` keeps its id after the application sent the response headers. With
+a `CacheSession`, sign the user in before you send the headers, because the
+visitor must get the new id.
 
 `SessionAuthenticator` serializes the `AuthenticatedUsers` object and stores it
 in the session under the `sessionItemId` key. The key is `auth.users` by
