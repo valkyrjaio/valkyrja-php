@@ -52,21 +52,21 @@ constructor defaults are generic placeholders.
 
 Every constructor argument, with its default and what it does:
 
-| Property                   | Default                                    | What it does                                                                                                                       |
-| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `namespace`                | `'App'`                                    | The application's root namespace                                                                                                   |
-| `dir`                      | `__DIR__`                                  | The application's root directory — set it explicitly                                                                               |
-| `version`                  | framework version                          | The application's version string                                                                                                   |
-| `environment`              | `'production'`                             | The environment name                                                                                                               |
-| `debugMode`                | `false`                                    | Enables the Whoops handler and fresh route collection (see [debug mode](#the-route-collection-and-debug-mode))                     |
-| `timezone`                 | `'UTC'`                                    | PHP's default timezone, set by `start()`                                                                                           |
-| `key`                      | `''`                                       | The application secret — no default, so set it                                                                                     |
-| `dataPath`                 | `'App/Provider/Data'`                      | Names the location of generated data classes; the framework does not read this property                                            |
-| `dataNamespace`            | `'App\\Provider\\Data'`                    | Names the namespace of generated data classes; the framework does not read this property                                           |
-| `applicationName`          | `'valkyrja'`                               | The application's name                                                                                                             |
-| `providers`                | `[new HttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                                                                  |
-| `callbacks`                | `[]`                                       | Callables the application runs at boot, each `callable(ApplicationContract): void`                                                 |
-| seven `*Middleware` arrays | `[]`, except the two stages with built-ins | The global pipeline, one array per stage — the defaults are in [registering middleware globally](#registering-middleware-globally) |
+| Property                 | Default                                    | What it does                                                                                                                       |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `namespace`              | `'App'`                                    | The application's root namespace                                                                                                   |
+| `dir`                    | `__DIR__`                                  | The application's root directory — set it explicitly                                                                               |
+| `version`                | framework version                          | The application's version string                                                                                                   |
+| `environment`            | `'production'`                             | The environment name                                                                                                               |
+| `debugMode`              | `false`                                    | Enables the Whoops handler and fresh route collection (see [debug mode](#the-route-collection-and-debug-mode))                     |
+| `timezone`               | `'UTC'`                                    | PHP's default timezone, set by `start()`                                                                                           |
+| `key`                    | `''`                                       | The application secret — no default, so set it                                                                                     |
+| `dataPath`               | `'App/Provider/Data'`                      | Names the location of generated data classes; the framework does not read this property                                            |
+| `dataNamespace`          | `'App\\Provider\\Data'`                    | Names the namespace of generated data classes; the framework does not read this property                                           |
+| `applicationName`        | `'valkyrja'`                               | The application's name                                                                                                             |
+| `providers`              | `[new HttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                                                                  |
+| `callbacks`              | `[]`                                       | Callables the application runs at boot, each `callable(ApplicationContract): void`                                                 |
+| the `*Middleware` arrays | `[]`, except the stages with built-ins     | The global pipeline, one array per stage — the defaults are in [registering middleware globally](#registering-middleware-globally) |
 
 Warning: the `providers` argument replaces the default list. When you pass
 your own list, include `HttpApplicationComponentProvider` in it. The
@@ -1141,7 +1141,7 @@ stays constant.
 
 ## The middleware pipeline
 
-The pipeline has seven named stages. Each stage has its own contract, and one
+The pipeline runs in named stages. Each stage has its own contract, and one
 class can implement several contracts. A middleware receives the stage handler
 as its last argument; it calls the handler to continue, or it returns a
 response to stop the pipeline early.
