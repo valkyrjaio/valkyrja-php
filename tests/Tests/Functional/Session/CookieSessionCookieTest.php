@@ -88,11 +88,7 @@ final class CookieSessionCookieTest extends TestCase
 
         $this->server = $server;
 
-        $line = (string) fgets($this->pipes[2]);
-
-        self::assertSame(1, preg_match('#http://[\d.:]+#', $line, $matches), $line);
-
-        $this->url = $matches[0] ?? '';
+        $this->url = $this->getServerUrl();
     }
 
     #[Override]
@@ -121,6 +117,25 @@ final class CookieSessionCookieTest extends TestCase
         // A cookie without an expiry lasts until the browser closes
         self::assertStringNotContainsStringIgnoringCase('expires', $matches[2] ?? '');
         self::assertSame('{"user":"one"}', $this->request('/', $matches[1] ?? '')[0]);
+    }
+
+    /**
+     * Get the url that the server prints when it starts.
+     */
+    private function getServerUrl(): string
+    {
+        $output = '';
+
+        // PHP can print a warning before the url
+        while (($line = fgets($this->pipes[2])) !== false) {
+            if (preg_match('#http://[\d.:]+#', $line, $matches) === 1) {
+                return $matches[0];
+            }
+
+            $output .= $line;
+        }
+
+        self::fail("The server did not start: $output");
     }
 
     /**
