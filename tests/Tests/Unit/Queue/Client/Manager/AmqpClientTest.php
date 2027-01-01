@@ -164,6 +164,20 @@ final class AmqpClientTest extends TestCase
         $this->client()->requeue(new Job(name: self::NAME, attempts: 2));
     }
 
+    public function testDeclareQueueDeclaresAQueueThatOtherConnectionsShare(): void
+    {
+        $this->client()->declareQueue();
+
+        $call = $this->channel->getCalls('queue_declare')[0];
+
+        // Passive asks only whether the queue exists, so it creates none
+        self::assertFalse($call[1]);
+        // A worker on another connection reads an exclusive queue never
+        self::assertFalse($call[3]);
+        // The broker deletes an auto-delete queue when the last worker stops
+        self::assertFalse($call[4]);
+    }
+
     protected function client(): AmqpClient
     {
         return new AmqpClient(connection: $this->connection, queue: self::QUEUE);

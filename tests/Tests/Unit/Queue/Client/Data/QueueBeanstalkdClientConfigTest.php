@@ -31,6 +31,7 @@ final class QueueBeanstalkdClientConfigTest extends TestCase
         self::assertSame(11300, $config->queueBeanstalkdClientPort);
         self::assertSame('default', $config->queueBeanstalkdClientTube);
         self::assertSame(60, $config->queueBeanstalkdClientTimeToRelease);
+        self::assertSame(1, $config->queueBeanstalkdClientReserveTimeout);
     }
 
     public function testCustomValuesAreStored(): void

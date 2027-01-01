@@ -438,4 +438,34 @@ final class JobTest extends TestCase
         self::assertSame([], $envelope[EnvelopeField::ATTRIBUTES]);
         self::assertSame([], $envelope[EnvelopeField::PAYLOAD]);
     }
+
+    public function testAJobMayHaveASingleAttemptAndNoDelay(): void
+    {
+        $job = new Job(name: self::NAME, attempts: 1, maxAttempts: 1, delayMs: 0, retryDelayMs: 0);
+
+        self::assertSame(1, $job->getMaxAttempts());
+        self::assertSame(0, $job->getRetryDelayMs());
+    }
+
+    public function testEachWithMethodKeepsTheOriginal(): void
+    {
+        $job      = new Job(name: self::NAME);
+        $original = new JobFactory()->toJson($job);
+
+        $job->withName('Other');
+        $job->withPayload(new Payload(['user_id' => 42]));
+        $job->withAttributes(new Attributes(['tenant' => ['acme']]));
+        $job->withProducer('other');
+        $job->withId('other-id');
+        $job->withAttempts(2);
+        $job->withMaxAttempts(9);
+        $job->withPriority(7);
+        $job->withDelayMs(100);
+        $job->withRetryDelayMs(250);
+        $job->withRetryDelayMultiplyByAttempt(true);
+        $job->withEnqueuedAtMs(1000);
+        $job->withModifiedAtMs(2000);
+
+        self::assertSame($original, new JobFactory()->toJson($job));
+    }
 }

@@ -27,6 +27,7 @@ use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Queue\Routing\Collection\RouteCollection;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
 use Valkyrja\Queue\Routing\Data\Route;
+use Valkyrja\Queue\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Queue\Routing\Dispatcher\Router;
 use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 use Valkyrja\Queue\Server\Handler\JobHandler;
@@ -295,6 +296,43 @@ final class JobHandlerTest extends TestCase
         self::assertSame(['SettlingResult', 'ResultSettled'], array_keys($seen));
         self::assertSame($job, $seen['SettlingResult']);
         self::assertSame($job, $seen['ResultSettled']);
+    }
+
+    public function testAThrowableIsNotRethrownByDefault(): void
+    {
+        $router = self::createStub(RouterContract::class);
+        $router->method('dispatch')->willThrowException(new RuntimeException('boom'));
+
+        self::assertSame(JobResult::RETRY, new JobHandler(router: $router)->handle(new Job(name: self::NAME)));
+    }
+
+    public function testEachStageFindsItsJobInTheContainer(): void
+    {
+        $arrived  = new Job(name: self::NAME);
+        $replaced = new Job(name: 'Replaced');
+        $seen     = [];
+
+        $this->jobReceivedHandler = self::createStub(JobReceivedHandler::class);
+        $this->jobReceivedHandler->method('jobReceived')->willReturnCallback(
+            function () use (&$seen, $replaced): JobContract {
+                $seen['JobReceived'] = $this->container->getSingleton(JobContract::class);
+
+                return $replaced;
+            }
+        );
+
+        $router = self::createStub(RouterContract::class);
+        $router->method('dispatch')->willReturnCallback(
+            function () use (&$seen): JobResult {
+                $seen['Router'] = $this->container->getSingleton(JobContract::class);
+
+                return JobResult::ACK;
+            }
+        );
+
+        new JobHandler(container: $this->container, router: $router, jobReceivedHandler: $this->jobReceivedHandler)->handle($arrived);
+
+        self::assertSame(['JobReceived' => $arrived, 'Router' => $replaced], $seen);
     }
 
     /**

@@ -191,4 +191,25 @@ final class AttributesTest extends TestCase
 
         Attributes::fromArray(['tenant' => new stdClass()]);
     }
+
+    public function testValuesPassedByNameBecomeAList(): void
+    {
+        $values     = ['first' => 'acme', 'second' => 'globex'];
+        $attributes = new Attributes()->withAttribute('tenant', ...$values);
+
+        self::assertSame(['acme', 'globex'], $attributes->get('tenant'));
+        self::assertSame(
+            ['acme', 'globex', 'acme', 'globex'],
+            $attributes->withAddedAttribute('tenant', ...$values)->get('tenant')
+        );
+    }
+
+    public function testWithAddedAttributeKeepsTheOriginal(): void
+    {
+        $attributes = new Attributes(['tenant' => ['acme']]);
+
+        $attributes->withAddedAttribute('tenant', 'globex');
+
+        self::assertSame(['acme'], $attributes->get('tenant'));
+    }
 }
