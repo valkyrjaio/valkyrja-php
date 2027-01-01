@@ -20,6 +20,7 @@
 
     <stubs>
         <file name="stubs/frankenphp.php" />
+        <file name="../root-and-suggested/stubs/openswoole.php" />
     </stubs>
 
     <issueHandlers>

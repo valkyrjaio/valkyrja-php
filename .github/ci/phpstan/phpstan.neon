@@ -4,6 +4,8 @@ parameters:
     level: 9
     bootstrapFiles:
         - ./autoload.php
+    scanFiles:
+        - ../root-and-suggested/stubs/openswoole.php
     paths:
         - ../../../src
 #        - tests

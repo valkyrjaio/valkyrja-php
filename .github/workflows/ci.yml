@@ -72,7 +72,6 @@ jobs:
     with:
       php-version: '8.4'
       additional-directory: '.github/ci/root-and-suggested'
-      extensions: 'openswoole'
       composer-options: '--ignore-platform-req=ext-openswoole'
       php-versions: '["8.4", "8.5", "8.6"]'
       php-version-bleeding-edge: '8.6'
