@@ -173,8 +173,9 @@ send that id to the visitor. An application that uses one fixed id sets it again
 with `setId()`.
 
 `PhpSession` is not active after `destroy()`, and it does not store a value until
-you call `start()`. It then gives the visitor a new id, unless you set one with
-`setId()` first:
+you call `start()`. It then gives the visitor a new id. To choose the id yourself,
+call `setId()` after `start()`, because PHP replaces an id that it does not know
+when `session.use_strict_mode` is on:
 
 ```php
 $session->destroy();
