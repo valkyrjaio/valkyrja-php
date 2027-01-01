@@ -103,9 +103,9 @@ application gives the visitor the new id, which `getId()` returns.
 because it is the name of the cookie. Override `generateId()` in your own class
 to make the id in another way.
 
-`setId()` takes an id of your own. When the store already holds a session under
-that id, `PhpSession` and `CacheSession` open that session and do not move the
-current values. So a `CacheSession` reads the session of a visitor from the id
+`setId()` takes an id of your own. When the store already holds a session with
+values under that id, `PhpSession` and `CacheSession` open that session and do
+not move the current values. So a `CacheSession` reads the session of a visitor from the id
 that the visitor sent:
 
 ```php

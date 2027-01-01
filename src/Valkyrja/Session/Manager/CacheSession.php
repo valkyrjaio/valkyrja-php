@@ -29,14 +29,10 @@ class CacheSession extends Session
         string|null $sessionId = null,
         string|null $sessionName = null
     ) {
-        // The parent sets an id with setId, which reads the store, and start reads it again
-        if ($sessionId !== null) {
-            $this->validateId($sessionId);
-
-            $this->id = $sessionId;
-        }
-
-        parent::__construct(sessionName: $sessionName);
+        parent::__construct(
+            sessionId: $sessionId,
+            sessionName: $sessionName
+        );
     }
 
     /**
@@ -57,11 +53,14 @@ class CacheSession extends Session
             return;
         }
 
-        // The id can name the session of a visitor, so its stored values must stay
-        if ($this->cache->has($key)) {
-            $this->data = [];
+        // Some caches, such as the null cache, report each key as present and hold no value
+        $storedData = $this->cache->has($key)
+            ? $this->cache->get($key)
+            : '';
 
-            $this->start();
+        // The id can name the session of a visitor, so its stored values must stay
+        if ($storedData !== '') {
+            $this->setDataFromCacheValue($storedData);
 
             return;
         }

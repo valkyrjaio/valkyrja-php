@@ -97,7 +97,7 @@ abstract class Session implements SessionContract
     }
 
     /**
-     * Move the session to a new random id, which getId returns.
+     * Replace the session id with a random one, when the id identifies a session.
      *
      * @throws RandomException
      */

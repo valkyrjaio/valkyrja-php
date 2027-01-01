@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Session\Manager;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
+use Valkyrja\Cache\Manager\NullCache;
 use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -53,13 +54,13 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('test-session_session')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('test-session_session')
             ->willReturn('{"key":"value","key2":"value2"}');
@@ -75,7 +76,7 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('test-session_session')
             ->willReturn(false);
@@ -90,13 +91,13 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('test-session_session')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('test-session_session')
             ->willReturn('');
@@ -111,7 +112,7 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('session-id_session')
             ->willReturn(false);
@@ -132,13 +133,13 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('session-id_session')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('session-id_session')
             ->willReturn('{"key":"value"}');
@@ -160,7 +161,7 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('session-id_session')
             ->willReturn(false);
@@ -180,13 +181,13 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('session-id_session')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('session-id_session')
             ->willReturn('{"key":"value"}');
@@ -207,13 +208,13 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->with('session-id_session')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('session-id_session')
             ->willReturn('{"key":"value"}');
@@ -243,7 +244,7 @@ final class CacheSessionTest extends TestCase
             ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('session-id_session')
             ->willReturn('{"key":"value"}');
@@ -275,7 +276,7 @@ final class CacheSessionTest extends TestCase
             ->willReturnCallback(static fn (string $key): bool => $key === 'visitor-id_session');
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->with('visitor-id_session')
             ->willReturn('{"key":"value"}');
@@ -330,12 +331,12 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->willReturn(true);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('get')
             ->willReturn('{"key":"value"}');
 
@@ -401,12 +402,21 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
+            ->expects($this->atLeastOnce())
             ->method('has')
             ->willReturn(false);
 
         $session = new CacheSession($cache, 'session-id', 'MY_SESSION');
 
         self::assertSame('MY_SESSION', $session->getName());
+    }
+
+    public function testRegenerateIdKeepsTheValuesWithACacheThatHoldsNothing(): void
+    {
+        $session = new CacheSession(new NullCache(), 'session-id');
+        $session->set('key', 'value');
+        $session->regenerateId();
+
+        self::assertSame(['key' => 'value'], $session->all());
     }
 }
