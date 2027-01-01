@@ -66,6 +66,11 @@ When enabled:
   syntax-highlighted source context, request data, and environment information.
 - **AJAX requests** (detected via the `X-Requested-With` header) receive a
   structured JSON response containing the full trace.
+- **Command line processes** print the error and its stack trace as plain text,
+  and exit with a code other than 0.
+
+RoadRunner and OpenSwoole workers are command line processes too, so the client
+does not get the error page. Read the error in the server's log.
 
 Valkyrja installs `WhoopsThrowableHandler` automatically when `debugMode: true`
 is set in your application configuration. In production, `debugMode` should

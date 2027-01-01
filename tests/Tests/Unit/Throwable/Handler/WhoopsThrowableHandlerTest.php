@@ -12,19 +12,72 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Throwable\Handler;
 
+use Override;
+use Valkyrja\Tests\Fixtures\Throwable\Handler\BrowserWhoopsThrowableHandlerFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Handler\WhoopsThrowableHandler;
+use Whoops\Handler\HandlerInterface;
+use Whoops\Handler\JsonResponseHandler;
+use Whoops\Handler\PlainTextHandler;
+use Whoops\Handler\PrettyPageHandler;
+use Whoops\Run;
 
+use function array_map;
+use function dirname;
+use function fclose;
+use function fwrite;
+use function is_array;
+use function proc_close;
+use function proc_open;
 use function restore_error_handler;
 use function restore_exception_handler;
 use function set_error_handler;
 use function set_exception_handler;
+use function stream_get_contents;
+
+use const PHP_BINARY;
 
 /**
  * Test the whoops throwable handler.
  */
 final class WhoopsThrowableHandlerTest extends TestCase
 {
+    /**
+     * Enable a handler, and get the whoops handlers that it registers.
+     *
+     * @return class-string<HandlerInterface>[]
+     */
+    private static function getHandlers(WhoopsThrowableHandler $handler): array
+    {
+        WhoopsThrowableHandler::$enabled = false;
+
+        $handler->enable();
+
+        $exceptionHandler = set_exception_handler(null);
+        restore_exception_handler();
+        restore_exception_handler();
+        restore_error_handler();
+
+        self::assertTrue(is_array($exceptionHandler));
+        self::assertInstanceOf(Run::class, $exceptionHandler[0]);
+
+        return array_map(
+            static fn (HandlerInterface $whoopsHandler): string => $whoopsHandler::class,
+            $exceptionHandler[0]->getHandlers()
+        );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        unset($_SERVER['HTTP_X_REQUESTED_WITH']);
+
+        parent::tearDown();
+    }
+
     public function testEnable(): void
     {
         $originalExceptionHandler = set_exception_handler(null);
@@ -95,5 +148,49 @@ final class WhoopsThrowableHandlerTest extends TestCase
 
         restore_exception_handler();
         restore_error_handler();
+    }
+
+    public function testEnableUsesPlainTextOnTheCommandLine(): void
+    {
+        self::assertSame([PlainTextHandler::class], self::getHandlers(new WhoopsThrowableHandler()));
+    }
+
+    public function testEnableUsesTheErrorPageInTheBrowser(): void
+    {
+        self::assertSame([PrettyPageHandler::class], self::getHandlers(new BrowserWhoopsThrowableHandlerFixture()));
+    }
+
+    public function testEnableAddsJsonForAnAjaxRequest(): void
+    {
+        $_SERVER['HTTP_X_REQUESTED_WITH'] = 'xmlhttprequest';
+
+        self::assertSame(
+            [PrettyPageHandler::class, JsonResponseHandler::class],
+            self::getHandlers(new BrowserWhoopsThrowableHandlerFixture())
+        );
+    }
+
+    public function testAnUncaughtThrowableFailsTheCommandLineProcess(): void
+    {
+        $bootstrap = dirname(__DIR__, 5) . '/.github/ci/phpunit/bootstrap.php';
+        $code      = '<?php require $argv[1];'
+            . 'new ' . WhoopsThrowableHandler::class . '()->enable(displayErrors: true);'
+            . 'throw new RuntimeException("The process failed");';
+
+        // PHP calls no exception handler for the code of `php -r`, so the script goes through stdin.
+        $process = proc_open([PHP_BINARY, '--', $bootstrap], [['pipe', 'r'], ['pipe', 'w']], $pipes);
+
+        self::assertIsResource($process);
+
+        fwrite($pipes[0], $code);
+        fclose($pipes[0]);
+
+        $output = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+
+        self::assertSame(1, proc_close($process));
+        self::assertIsString($output);
+        self::assertStringContainsString('RuntimeException: The process failed', $output);
+        self::assertStringContainsString('Stack trace:', $output);
     }
 }
