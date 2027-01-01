@@ -29,8 +29,10 @@ class UuidFactory extends UidFactory
     /** @var string */
     public const string REGEX = self::REGEX_PART . '{8}-'
         . self::REGEX_PART . '{4}-'
-        . self::REGEX_PART . '{4}-'
-        . self::REGEX_PART . '{4}-'
+        . '[1-8]'
+        . self::REGEX_PART . '{3}-'
+        . self::REGEX_VARIANT
+        . self::REGEX_PART . '{3}-'
         . self::REGEX_PART . '{12}';
 
     /** @var Version */
@@ -38,6 +40,13 @@ class UuidFactory extends UidFactory
 
     /** @var string */
     protected const string REGEX_PART = '[0-9A-Fa-f]';
+
+    /**
+     * RFC 9562 sets the variant bits to 10, so the first digit of the fourth group is 8, 9, a, or b.
+     *
+     * @var string
+     */
+    protected const string REGEX_VARIANT = '[89abAB]';
 
     /**
      * Generate v1 UUID.

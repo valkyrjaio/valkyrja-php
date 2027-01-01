@@ -40,6 +40,17 @@ final class UuidV7FactoryTest extends UuidTestCase
         self::assertFalse(UuidV7Factory::isValid(UuidFactory::v6()));
     }
 
+    public function testVariant(): void
+    {
+        foreach (['8', '9', 'a', 'B'] as $variant) {
+            self::assertTrue(UuidV7Factory::isValid("78cbd961-d07b-7ef9-{$variant}7a7-b4ec9d1a70f0"));
+        }
+
+        foreach (['0', '7', 'c', 'F'] as $variant) {
+            self::assertFalse(UuidV7Factory::isValid("78cbd961-d07b-7ef9-{$variant}7a7-b4ec9d1a70f0"));
+        }
+    }
+
     public function testNotValidException(): void
     {
         $uuid = 'test';

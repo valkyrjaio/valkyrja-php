@@ -31,8 +31,7 @@ class UuidV4Factory extends UuidFactory
         . self::REGEX_PART . '{4}-'
         . '[4]'
         . self::REGEX_PART . '{3}-'
-        // RFC 9562 sets the variant bits to 10, so the first digit of this group is 8, 9, a, or b.
-        . '[89abAB]'
+        . self::REGEX_VARIANT
         . self::REGEX_PART . '{3}-'
         . self::REGEX_PART . '{12}';
 

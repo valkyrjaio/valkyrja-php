@@ -101,6 +101,10 @@ UuidV4Factory::validate($string);  // V4 format only; throws on failure
 UuidV4Factory::isValid($string);   // bool, never throws
 ```
 
+Every pattern requires the variant that RFC 9562 sets, and the base pattern
+requires a version from 1 to 8. The nil UUID and the max UUID have neither, so
+`validate()` rejects both.
+
 `Valkyrja\Type\Uuid\Enum\Version` is an int-backed enum with the cases `V1`
 and `V3` through `V8`. Each factory exposes its case as the `VERSION`
 constant.

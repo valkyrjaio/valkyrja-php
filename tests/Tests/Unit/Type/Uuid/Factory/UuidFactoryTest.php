@@ -80,6 +80,19 @@ final class UuidFactoryTest extends UuidTestCase
         self::assertTrue(UuidFactory::isValid($uuid));
     }
 
+    public function testVersionAndVariant(): void
+    {
+        foreach (['1', '2', '3', '4', '5', '6', '7', '8'] as $version) {
+            self::assertTrue(UuidFactory::isValid("78cbd961-d07b-{$version}ef9-97a7-b4ec9d1a70f0"));
+            self::assertFalse(UuidFactory::isValid("78cbd961-d07b-{$version}ef9-77a7-b4ec9d1a70f0"));
+            self::assertFalse(UuidFactory::isValid("78cbd961-d07b-{$version}ef9-c7a7-b4ec9d1a70f0"));
+        }
+
+        foreach (['0', '9', 'a', 'F'] as $version) {
+            self::assertFalse(UuidFactory::isValid("78cbd961-d07b-{$version}ef9-97a7-b4ec9d1a70f0"));
+        }
+    }
+
     public function testNotValidException(): void
     {
         $uuid = 'test';
