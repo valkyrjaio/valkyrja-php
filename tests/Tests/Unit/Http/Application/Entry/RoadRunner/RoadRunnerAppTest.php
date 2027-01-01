@@ -225,7 +225,7 @@ final class RoadRunnerAppTest extends TestCase
         self::assertSame(['set-cookie' => ['a=1', 'b=2']], RoadRunnerAppFixture::$sentHeaders);
     }
 
-    public function testASubclassCanOverrideTheAddOfOneHeader(): void
+    public function testASubclassCanOverrideTheStepOfOneHeader(): void
     {
         RoadRunnerAppFixture::$skippedHeader = 'X-First';
 

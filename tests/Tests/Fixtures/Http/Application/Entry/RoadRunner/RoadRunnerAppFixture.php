@@ -56,7 +56,7 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
     public static array $sentHeaders = [];
 
     /**
-     * The name of a header that the entry does not add.
+     * The name of a header that the entry leaves out.
      */
     public static string|null $skippedHeader = null;
 
