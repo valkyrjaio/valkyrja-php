@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\StatusCode;
@@ -592,6 +593,7 @@ final class ResponseTest extends TestCase
         });
     }
 
+    #[RunInSeparateProcess]
     public function testSendHeadersKeepsTheStatusCode(): void
     {
         $response = new Response(statusCode: StatusCode::CREATED, headers: HeaderCollection::fromArray([new ContentType('text/html')]));
