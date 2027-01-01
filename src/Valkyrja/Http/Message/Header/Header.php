@@ -26,7 +26,6 @@ use function count;
 use function explode;
 use function implode;
 use function is_string;
-use function str_contains;
 use function strtolower;
 use function trim;
 
@@ -73,24 +72,12 @@ class Header implements HeaderContract
     #[Override]
     public static function fromValue(string $value): static
     {
-        $header         = $value;
-        $valuesAsString = '';
-        $values         = [];
+        $parts  = explode(':', $value, 2);
+        $values = isset($parts[1])
+            ? explode(',', $parts[1])
+            : [];
 
-        $deliminator = ':';
-
-        if (str_contains($header, $deliminator)) {
-            [$header, $valuesAsString] = explode($deliminator, $value, 2);
-            $values                    = [$valuesAsString];
-        }
-
-        $valueDeliminator = ',';
-
-        if (str_contains($valuesAsString, $valueDeliminator)) {
-            $values = explode($valueDeliminator, $valuesAsString);
-        }
-
-        return new static($header, ...$values);
+        return new static($parts[0], ...$values);
     }
 
     /**
