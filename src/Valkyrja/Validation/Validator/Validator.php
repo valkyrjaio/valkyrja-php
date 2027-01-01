@@ -51,6 +51,8 @@ class Validator implements ValidatorContract
     #[Override]
     public function isValid(): bool
     {
+        $this->errorMessages = [];
+
         $rules = $this->rules;
 
         foreach ($rules as $subject => $subjectRules) {

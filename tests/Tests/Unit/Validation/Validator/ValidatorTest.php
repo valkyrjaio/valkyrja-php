@@ -172,6 +172,24 @@ final class ValidatorTest extends TestCase
         self::assertStringStartsWith('username:', $errors['username']);
     }
 
+    public function testEachCallStartsWithNoFailures(): void
+    {
+        $validator = new Validator([
+            'name' => [new Required('', errorMessage: 'Name is required')],
+        ]);
+
+        self::assertFalse($validator->isValid());
+
+        $validator->setRules([
+            'name' => [new Required('John', errorMessage: 'Name is required')],
+        ]);
+
+        self::assertTrue($validator->isValid());
+        self::assertSame([], $validator->getErrorMessages());
+        self::assertFalse($validator->hasFirstErrorMessage());
+        self::assertSame('', $validator->getFirstErrorMessage());
+    }
+
     public function testEmptyRulesReturnsTrue(): void
     {
         $validator = new Validator([]);
