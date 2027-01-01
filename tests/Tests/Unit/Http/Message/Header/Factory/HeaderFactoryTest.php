@@ -384,12 +384,12 @@ final class HeaderFactoryTest extends TestCase
 
     public function testMarshalHeadersKeepsTheOriginalBeforeItsRedirect(): void
     {
-        $headers = HeaderFactory::marshalHeaders([
-            'HTTP_HOST'          => 'original.example.com',
-            'REDIRECT_HTTP_HOST' => 'redirect.example.com',
-        ]);
+        $original = ['HTTP_HOST' => 'original.example.com'];
+        $redirect = ['REDIRECT_HTTP_HOST' => 'redirect.example.com'];
 
-        self::assertSame('original.example.com', $headers['host']->getHeaderLine());
+        foreach ([$original + $redirect, $redirect + $original] as $server) {
+            self::assertSame('original.example.com', HeaderFactory::marshalHeaders($server)['host']->getHeaderLine());
+        }
     }
 
     public function testMarshalHeadersSkipsAServerVariableThatIsNotAHeader(): void
