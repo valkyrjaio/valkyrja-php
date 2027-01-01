@@ -39,6 +39,7 @@ use function constant;
 use function count;
 use function error_reporting;
 use function file_get_contents;
+use function file_put_contents;
 use function is_dir;
 use function is_file;
 use function is_string;
@@ -543,5 +544,35 @@ final class UploadedFileTest extends TestCase
                 ];
             });
         });
+    }
+
+    public function testGetStreamKeepsTheContentsOfTheFile(): void
+    {
+        $file = Directory::storagePath('/UploadedFileTest-testGetStreamKeepsTheContentsOfTheFile.txt');
+        file_put_contents($file, $contents = "test\x00\xFF\xFE\r\n");
+
+        try {
+            $uploadedFile = new UploadedFile(file: $file);
+
+            self::assertSame($contents, $uploadedFile->getStream()->getContents());
+            self::assertSame($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testMoveToKeepsTheContentsOfTheFile(): void
+    {
+        $file   = Directory::storagePath('/UploadedFileTest-testMoveToKeepsTheContentsOfTheFile.txt');
+        $target = Directory::storagePath('/UploadedFileTest-testMoveToKeepsTheContentsOfTheFile2.txt');
+        file_put_contents($file, $contents = "test\x00\xFF\xFE\r\n");
+
+        new UploadedFile(file: $file)->moveTo($target);
+
+        $moved = file_get_contents($target);
+        unlink($target);
+
+        self::assertSame($contents, $moved);
+        self::assertFileDoesNotExist($file);
     }
 }

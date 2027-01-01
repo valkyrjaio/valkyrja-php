@@ -25,6 +25,9 @@ use Valkyrja\Http\Message\Request\Psr\ServerRequest as PsrServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function file_put_contents;
+use function unlink;
+
 final class ServerRequestTest extends TestCase
 {
     public function testServerParam(): void
@@ -73,6 +76,7 @@ final class ServerRequestTest extends TestCase
     public function testUploadedFiles(): void
     {
         $file = Directory::storagePath('/serverRequestTest-testUploadedFiles.txt');
+        file_put_contents($file, 'test');
 
         $uploadedFiles = [
             new UploadedFile(file: $file),
@@ -87,6 +91,8 @@ final class ServerRequestTest extends TestCase
         ];
 
         $psrRequest2 = $psrRequest->withUploadedFiles($uploadedFiles2);
+
+        unlink($file);
 
         self::assertNotSame($psrRequest, $psrRequest2);
         self::assertCount(2, $psrRequest->getUploadedFiles());
