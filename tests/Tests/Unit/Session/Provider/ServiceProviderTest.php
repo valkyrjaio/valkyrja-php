@@ -53,6 +53,11 @@ use Valkyrja\Session\Manager\Token\Http\HeaderTokenSession;
 use Valkyrja\Session\Provider\SessionServiceProvider;
 use Valkyrja\Tests\Fixtures\Session\Data\SessionConfigFixture;
 
+use function session_destroy;
+use function session_status;
+
+use const PHP_SESSION_ACTIVE;
+
 /**
  * Test the ServiceProvider.
  */
@@ -74,6 +79,20 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->container->setSingleton(SessionPhpConfigContract::class, new SessionPhpConfig());
         $this->container->setSingleton(SessionJwtConfigContract::class, new SessionJwtConfig());
         $this->container->setSingleton(SessionTokenConfigContract::class, new SessionTokenConfig());
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function tearDown(): void
+    {
+        // A published PhpSession starts a real session, which would reach the next test
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+
+        parent::tearDown();
     }
 
     public function testExpectedPublishers(): void
