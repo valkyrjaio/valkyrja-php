@@ -1309,9 +1309,9 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Message\ErrorMessage;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
+use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 
 use function str_starts_with;
 
@@ -1378,9 +1378,9 @@ output. Use it for auditing or output transformation:
 ```php
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
+use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
 use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 
 class CommandAuditMiddleware implements RouteDispatchedMiddlewareContract
