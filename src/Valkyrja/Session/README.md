@@ -112,10 +112,11 @@ store nothing under their id, so a new id moves nothing.
 
 `generateId()` returns a random id and changes nothing. Override it in your own
 class to make the ids in another way. PHP itself makes the first id of a
-`PhpSession`, and the id after `destroy()` when `session.use_strict_mode` is on, so
-call `setGeneratedId()` after `start()` to replace them. Return an id that nobody can predict, with at least 128 bits. A `CacheSession`
-can call it in the constructor, so set what your method needs before you call the
-parent constructor.
+`PhpSession`, and the id after `destroy()` when `session.use_strict_mode` is on,
+so call `setGeneratedId()` after `start()` to replace them. Return an id that
+nobody can predict, with at least 128 bits. A `CacheSession` can call it in the
+constructor, so set what your method needs before you call the parent
+constructor.
 
 `setId()` takes an id of your own. When the store already holds a session with
 values under that id, `PhpSession` and `CacheSession` open that session and do
