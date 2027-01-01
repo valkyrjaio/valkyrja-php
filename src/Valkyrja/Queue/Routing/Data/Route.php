@@ -16,11 +16,11 @@ use Override;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Middleware\Contract\ResultSettledMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\SettlingResultMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Queue\Routing\Throwable\Exception\QueueRoutingInvalidRouteNameException;
 
 use function array_merge;

@@ -10,15 +10,15 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Queue\Middleware;
+namespace Valkyrja\Tests\Fixtures\Queue\Routing\Middleware;
 
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
-use Valkyrja\Queue\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\Trait\MiddlewareCounterTrait;
 
-final class RouteNotMatchedMiddlewareFixture implements RouteNotMatchedMiddlewareContract
+final class RouteNotMatchedMiddlewareChangedFixture implements RouteNotMatchedMiddlewareContract
 {
     use MiddlewareCounterTrait;
 
@@ -26,6 +26,7 @@ final class RouteNotMatchedMiddlewareFixture implements RouteNotMatchedMiddlewar
     {
         $this->updateCounter();
 
-        return $handler->routeNotMatched($job, $result);
+        // Return a different result without calling the handler
+        return JobResult::DEAD_LETTER;
     }
 }

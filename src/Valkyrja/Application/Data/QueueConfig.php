@@ -19,11 +19,11 @@ use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
 use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
 use Valkyrja\Queue\Middleware\Contract\JobReceivedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ResultSettledMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\SettlingResultMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ThrowableCaughtMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\RetryPolicyThrowableCaughtMiddleware;
 

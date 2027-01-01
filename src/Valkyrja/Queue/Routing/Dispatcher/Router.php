@@ -18,21 +18,21 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ResultSettledHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\SettlingResultHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\ResultSettledHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Queue\Middleware\Handler\SettlingResultHandler;
 use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Queue\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Queue\Routing\Collection\RouteCollection;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
 use Valkyrja\Queue\Routing\Dispatcher\Contract\RouterContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteNotMatchedHandler;
 
 class Router implements RouterContract
 {

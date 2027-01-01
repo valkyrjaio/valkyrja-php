@@ -20,10 +20,10 @@ use Valkyrja\Queue\Routing\Attribute\Route\Middleware;
 use Valkyrja\Queue\Routing\Attribute\Route\Name;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteMatchedMiddlewareFixture;
 
 #[Name('acme')]
 final class JobControllerFixture

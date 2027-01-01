@@ -18,16 +18,10 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\JobReceivedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ResultSettledHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\SettlingResultHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\JobReceivedHandler;
 use Valkyrja\Queue\Middleware\Handler\ResultSettledHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Queue\Middleware\Handler\SettlingResultHandler;
 use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 
@@ -47,63 +41,6 @@ class QueueMiddlewareServiceProvider implements ServiceProviderContract
         $container->setSingleton(
             JobReceivedHandlerContract::class,
             $handler = new JobReceivedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(QueueConfigContract::class);
-
-        $middleware = $config->routeMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteMatchedHandlerContract::class,
-            $handler = new RouteMatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteNotMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteNotMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(QueueConfigContract::class);
-
-        $middleware = $config->routeNotMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteNotMatchedHandlerContract::class,
-            $handler = new RouteNotMatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteDispatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteDispatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(QueueConfigContract::class);
-
-        $middleware = $config->routeDispatchedMiddleware;
-
-        $container->setSingleton(
-            RouteDispatchedHandlerContract::class,
-            $handler = new RouteDispatchedHandler($container)
         );
 
         $handler->add(...$middleware);
@@ -174,9 +111,6 @@ class QueueMiddlewareServiceProvider implements ServiceProviderContract
     {
         return [
             JobReceivedHandlerContract::class     => [self::class, 'publishJobReceivedHandler'],
-            RouteMatchedHandlerContract::class    => [self::class, 'publishRouteMatchedHandler'],
-            RouteNotMatchedHandlerContract::class => [self::class, 'publishRouteNotMatchedHandler'],
-            RouteDispatchedHandlerContract::class => [self::class, 'publishRouteDispatchedHandler'],
             ThrowableCaughtHandlerContract::class => [self::class, 'publishThrowableCaughtHandler'],
             SettlingResultHandlerContract::class  => [self::class, 'publishSettlingResultHandler'],
             ResultSettledHandlerContract::class   => [self::class, 'publishResultSettledHandler'],

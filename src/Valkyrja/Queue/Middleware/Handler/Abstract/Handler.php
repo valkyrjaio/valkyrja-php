@@ -17,12 +17,12 @@ use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Middleware\Contract\JobReceivedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ResultSettledMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\SettlingResultMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\HandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 
 use function array_merge;
 

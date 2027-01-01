@@ -10,15 +10,14 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Queue\Middleware\Handler;
+namespace Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
-use Valkyrja\Queue\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteNotMatchedHandler;
 
-final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
+final class RouteNotMatchedHandlerFixture extends RouteNotMatchedHandler
 {
     protected int $count = 0;
 
@@ -34,10 +33,10 @@ final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
      * @inheritDoc
      */
     #[Override]
-    public function routeDispatched(JobContract $job, JobResult $result, RouteContract $route): JobResult
+    public function routeNotMatched(JobContract $job, JobResult $result): JobResult
     {
         $this->count++;
 
-        return parent::routeDispatched($job, $result, $route);
+        return parent::routeNotMatched($job, $result);
     }
 }

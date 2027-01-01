@@ -10,12 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Queue\Middleware\Handler;
+namespace Valkyrja\Tests\Unit\Queue\Routing\Middleware\Handler;
 
 use Valkyrja\Queue\Message\Enum\JobResult;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\Handler\RouteNotMatchedHandlerFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteNotMatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\Handler\RouteNotMatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Unit\Queue\Middleware\Handler\HandlerTestCase;
 
 final class RouteNotMatchedHandlerTest extends HandlerTestCase
 {

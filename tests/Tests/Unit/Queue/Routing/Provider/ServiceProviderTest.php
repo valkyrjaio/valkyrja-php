@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Routing\Provider;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -28,12 +30,21 @@ use Valkyrja\Queue\Routing\Data\QueueRoutingData;
 use Valkyrja\Queue\Routing\Data\Route;
 use Valkyrja\Queue\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Queue\Routing\Dispatcher\Router;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Queue\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract;
 use Valkyrja\Queue\Routing\Provider\QueueRoutingServiceProvider;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Tests\Fixtures\Application\Provider\QueueRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Controller\JobControllerFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Controller\JobControllerInlineHandlerFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Routing\Middleware\RouteNotMatchedMiddlewareFixture;
 
 use function array_map;
 
@@ -41,6 +52,18 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 {
     /** @inheritDoc */
     protected static string $provider = QueueRoutingServiceProvider::class;
+
+    /**
+     * @return array<string, array{class-string, class-string}>
+     */
+    public static function handlerProvider(): array
+    {
+        return [
+            'route matched'     => [RouteMatchedHandlerContract::class, RouteMatchedHandler::class],
+            'route not matched' => [RouteNotMatchedHandlerContract::class, RouteNotMatchedHandler::class],
+            'route dispatched'  => [RouteDispatchedHandlerContract::class, RouteDispatchedHandler::class],
+        ];
+    }
 
     #[Override]
     protected function setUp(): void
@@ -59,6 +82,47 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(RouterContract::class, $publishers);
         self::assertArrayHasKey(RouteCollectionContract::class, $publishers);
         self::assertArrayHasKey(QueueRoutingData::class, $publishers);
+        self::assertArrayHasKey(RouteMatchedHandlerContract::class, $publishers);
+        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, $publishers);
+        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, $publishers);
+    }
+
+    /**
+     * @param class-string $contract
+     * @param class-string $concrete
+     */
+    #[DataProvider('handlerProvider')]
+    public function testPublishesHandler(string $contract, string $concrete): void
+    {
+        $this->publish($contract);
+
+        self::assertInstanceOf($concrete, $this->container->getSingleton($contract));
+    }
+
+    /**
+     * @param class-string $contract
+     * @param class-string $concrete
+     */
+    #[DataProvider('handlerProvider')]
+    public function testEachHandlerHasItsConfiguredMiddleware(string $contract, string $concrete): void
+    {
+        $middleware = [
+            RouteMatchedHandlerContract::class    => [RouteMatchedMiddlewareFixture::class],
+            RouteNotMatchedHandlerContract::class => [RouteNotMatchedMiddlewareFixture::class],
+            RouteDispatchedHandlerContract::class => [RouteDispatchedMiddlewareFixture::class],
+        ];
+
+        $this->container->setSingleton(QueueConfigContract::class, new QueueConfig(
+            routeMatchedMiddleware: $middleware[RouteMatchedHandlerContract::class],
+            routeNotMatchedMiddleware: $middleware[RouteNotMatchedHandlerContract::class],
+            routeDispatchedMiddleware: $middleware[RouteDispatchedHandlerContract::class],
+        ));
+
+        $this->publish($contract);
+
+        $handler = $this->container->getSingleton($contract);
+
+        self::assertSame($middleware[$contract], new ReflectionProperty($concrete, 'middleware')->getValue($handler));
     }
 
     public function testPublishAttributeRouteCollector(): void
@@ -173,6 +237,10 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         foreach (new QueueMiddlewareServiceProvider()->publishers() as $callback) {
             $callback($this->container);
         }
+
+        $this->publish(RouteMatchedHandlerContract::class);
+        $this->publish(RouteNotMatchedHandlerContract::class);
+        $this->publish(RouteDispatchedHandlerContract::class);
     }
 
     /**
