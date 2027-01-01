@@ -245,6 +245,18 @@ final class GuzzleClientTest extends TestCase
     }
 
     /**
+     * A client with a base URI takes a request whose URI has no host, so the request has no Host header.
+     */
+    public function testSendRequestSendsTheCookiesOfARequestWithoutAHeader(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(uri: UriFactory::fromString('/path'), cookies: CookieParamCollection::fromArray(['first' => 'one'])),
+            ['headers' => ['Cookie' => 'first=one']],
+            '/path'
+        );
+    }
+
+    /**
      * A redirect to another host does not get the cookies.
      */
     public function testSendRequestKeepsTheCookiesFromAnotherHost(): void
@@ -265,7 +277,8 @@ final class GuzzleClientTest extends TestCase
 
         $request = $handler->getLastRequest();
 
-        self::assertSame('other.example.com', $request?->getUri()->getHost());
+        self::assertNotNull($request);
+        self::assertSame('other.example.com', $request->getUri()->getHost());
         self::assertSame('', $request->getHeaderLine('Cookie'));
     }
 
@@ -274,7 +287,7 @@ final class GuzzleClientTest extends TestCase
      *
      * @param array<string, mixed> $expected The expected options
      */
-    private function assertGuzzleOptions(ServerRequest $request, array $expected): void
+    private function assertGuzzleOptions(ServerRequest $request, array $expected, string $uri = 'https://example.com/'): void
     {
         $guzzle       = $this->createMock(Client::class);
         $psr7Response = self::createStub(ResponseInterface::class);
@@ -286,7 +299,7 @@ final class GuzzleClientTest extends TestCase
         $psr7Body->method('getContents')->willReturn('');
         $guzzle->expects($this->once())
             ->method('request')
-            ->with('GET', 'https://example.com/', $expected)
+            ->with('GET', $uri, $expected)
             ->willReturn($psr7Response);
 
         new GuzzleClient(client: $guzzle, responseFactory: new ResponseFactory())->sendRequest($request);
