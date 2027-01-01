@@ -48,7 +48,7 @@ final class OpenSwooleStubTest extends TestCase
 
         foreach ($classes as $class) {
             $stub      = new ReflectionClass($class);
-            $extension = new ReflectionClass(str_replace(self::STUB_NAMESPACE, 'OpenSwoole\Http\\', $class));
+            $extension = new ReflectionClass(str_replace(self::STUB_NAMESPACE, 'OpenSwoole\\', $class));
 
             foreach ($stub->getReflectionConstants() as $constant) {
                 $name = $constant->getName();
@@ -96,7 +96,7 @@ final class OpenSwooleStubTest extends TestCase
         $file = (string) tempnam(sys_get_temp_dir(), 'openswoole-stub');
 
         // The extension declares the same class names, so the stub loads under another namespace
-        file_put_contents($file, str_replace('namespace OpenSwoole\Http;', 'namespace Valkyrja\Tests\OpenSwooleStub;', $stub));
+        file_put_contents($file, str_replace('namespace OpenSwoole', 'namespace Valkyrja\Tests\OpenSwooleStub', $stub));
 
         require $file;
 
