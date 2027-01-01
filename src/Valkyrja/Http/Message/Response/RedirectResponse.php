@@ -26,6 +26,7 @@ use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumen
 use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\Abstract\HttpUriInvalidArgumentException;
 use Valkyrja\Http\Message\Uri\Uri;
 
 class RedirectResponse extends Response implements RedirectResponseContract
@@ -115,7 +116,13 @@ class RedirectResponse extends Response implements RedirectResponseContract
     {
         $refererHeaderLine = $request->getHeaders()->getHeaderLine('Referer') ?: '/';
 
-        $refererUri = UriFactory::fromString($refererHeaderLine);
+        try {
+            $refererUri = UriFactory::fromString($refererHeaderLine);
+        } catch (HttpUriInvalidArgumentException) {
+            // A client writes the header, so an invalid one is no error of the application
+            return $this->withUri(new Uri(path: '/'));
+        }
+
         $refererUri = $this->isInternalUri($request, $refererUri)
             ? $refererUri
             : new Uri(path: '/');

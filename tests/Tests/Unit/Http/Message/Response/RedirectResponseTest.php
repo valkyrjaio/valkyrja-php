@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
@@ -320,10 +321,14 @@ final class RedirectResponseTest extends TestCase
         self::assertSame($url, $response5->getHeaders()->getHeaderLine(HeaderName::LOCATION));
     }
 
-    public function testBackTakesAHostOfZeroForExternal(): void
+    #[TestWith(['https://0/example.com'])]
+    #[TestWith(['https:/example.com'])]
+    #[TestWith(['//'])]
+    #[TestWith(['https://example.com:99999/'])]
+    public function testBackGoesToTheRootForAnExternalOrInvalidReferer(string $referer): void
     {
         $response = new RedirectResponse(new Uri(path: '/'))->back(
-            new ServerRequest(headers: HeaderCollection::fromArray([new Referer('https://0/example.com')])),
+            new ServerRequest(headers: HeaderCollection::fromArray([new Referer($referer)])),
         );
 
         self::assertSame('/', $response->getHeaders()->getHeaderLine(HeaderName::LOCATION));
