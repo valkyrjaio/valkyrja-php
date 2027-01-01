@@ -807,11 +807,11 @@ $delete = $orm->createQueryBuilder()
 //     INNER JOIN authors ON posts.author_id = authors.id WHERE banned = :banned)
 ```
 
-| Database   | Join types in a delete                                                           |
-| :--------- | :------------------------------------------------------------------------------- |
-| MySQL      | the default `JOIN`, `INNER`, `LEFT`, `RIGHT`                                     |
-| PostgreSQL | the default `JOIN`, `INNER`                                                      |
-| SQLite     | the default `JOIN`, `INNER`, `LEFT`, and from SQLite 3.39 `RIGHT`, `FULL OUTER`  |
+| Database   | Join types in a delete                                                          |
+| :--------- | :------------------------------------------------------------------------------ |
+| MySQL      | the default `JOIN`, `INNER`, `LEFT`, `RIGHT`                                    |
+| PostgreSQL | the default `JOIN`, `INNER`                                                     |
+| SQLite     | the default `JOIN`, `INNER`, `LEFT`, and from SQLite 3.39 `RIGHT`, `FULL OUTER` |
 
 With any other type, the cast to `string` throws an `OrmUnsupportedJoinException`. SQLite finds the rows by their `_rowid_`, so a delete with a join does not work on a `WITHOUT ROWID` table.
 
