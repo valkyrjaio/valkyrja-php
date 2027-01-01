@@ -51,6 +51,7 @@ final class ThrowableFactoryTest extends TestCase
             'another class'    => ['frame' => ['file' => '/orders.php', 'line' => 12, 'class' => 'Other', 'function' => 'cancel']],
             'another function' => ['frame' => ['file' => '/orders.php', 'line' => 12, 'class' => 'Orders', 'function' => 'other']],
             'no file'          => ['frame' => ['class' => 'Orders', 'function' => 'cancel']],
+            'no function'      => ['frame' => ['file' => '/orders.php', 'line' => 12, 'class' => 'Orders']],
         ];
     }
 
