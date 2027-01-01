@@ -99,9 +99,12 @@ class RedirectResponse extends Response implements RedirectResponseContract
     #[Override]
     public function secure(string $path, ServerRequestContract $request): static
     {
+        $requestUri = $request->getUri();
+
         $uri = new Uri(
             scheme: Scheme::HTTPS,
-            host: $request->getUri()->getHostPort(),
+            host: $requestUri->getHost(),
+            port: $requestUri->getPort(),
             path: $path
         );
 
