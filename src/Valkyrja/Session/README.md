@@ -168,8 +168,9 @@ sign-in does not last.
 values.
 
 With `PhpSession` and `CacheSession`, a value that you store after `destroy()`
-never goes under the ended id. `CacheSession` takes a new random id at once, so send that id to the visitor. An
-application that uses one fixed id sets it again with `setId()`.
+never goes under the ended id. `CacheSession` takes a new random id at once, so
+send that id to the visitor. An application that uses one fixed id sets it again
+with `setId()`.
 
 `PhpSession` is not active after `destroy()`, and it does not store a value until
 you call `start()`. It then gives the visitor a new id, unless you set one with
