@@ -360,4 +360,24 @@ final class ApiTest extends TestCase
 
         $this->api->jsonResponseFromArray(['test' => 'value']);
     }
+
+    public function testJsonFromObjectsWithOneObject(): void
+    {
+        $this->responseFactory->expects($this->never())->method(self::anything());
+        $this->jsonResponse->expects($this->never())->method(self::anything());
+
+        $object = new stdClass();
+
+        self::assertSame(['stdclasss' => [$object]], $this->api->jsonFromObjects($object)->getData());
+    }
+
+    public function testAnExceptionShowsNoInternalsByDefault(): void
+    {
+        $this->responseFactory->expects($this->never())->method(self::anything());
+        $this->jsonResponse->expects($this->never())->method(self::anything());
+
+        $json = new Api($this->responseFactory)->jsonFromException(new Exception('Message', 5));
+
+        self::assertSame(['code' => 5], $json->getData());
+    }
 }
