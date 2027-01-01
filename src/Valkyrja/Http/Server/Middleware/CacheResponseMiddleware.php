@@ -241,7 +241,9 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
                 return null;
             }
 
-            $headers[] = new Header($header['name'], ...array_values(array_filter($header['values'], is_string(...))));
+            $values = array_filter($header['values'], static fn (mixed $value): bool => is_string($value));
+
+            $headers[] = new Header($header['name'], ...array_values($values));
         }
 
         return $headers;
