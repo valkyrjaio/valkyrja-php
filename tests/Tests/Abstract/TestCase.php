@@ -31,7 +31,8 @@ abstract class TestCase extends ValkyrjaTestCase
     #[Override]
     protected function tearDown(): void
     {
-        $dir = Directory::storagePath();
+        // A mutated Directory::storagePath() would empty another directory, so build the path here
+        $dir = Directory::$basePath . '/' . Directory::$storagePath;
 
         /** @var string[] $files */
         $files = scandir($dir);
