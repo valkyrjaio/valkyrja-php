@@ -139,7 +139,7 @@ abstract class MarshalUriFactory
         $isRequestUriValid = static::isValidRequestUri($requestUri);
 
         if ($isRequestUriValid) {
-            return preg_replace('#^[^/:]+://[^/]+#', '', $requestUri) ?? $requestUri;
+            return preg_replace('~^[^/:]+://[^/?#]+~', '', $requestUri) ?? $requestUri;
         }
 
         return static::marshalRequestUriFromOrigPathInfo($server)

@@ -388,6 +388,15 @@ final class MarshalUriFactoryTest extends TestCase
         self::assertSame('key=value', $uri->getQuery());
     }
 
+    public function testMarshalRequestUriOfAFullUriWithAQueryAndNoPath(): void
+    {
+        $result = MarshalUriFactory::marshalRequestUri([
+            'REQUEST_URI' => 'http://example.com?next=/admin',
+        ]);
+
+        self::assertSame('?next=/admin', $result);
+    }
+
     public function testMarshalRequestUriWithFullUrl(): void
     {
         $result = MarshalUriFactory::marshalRequestUri([
