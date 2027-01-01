@@ -17,7 +17,6 @@ use Valkyrja\Http\Message\Header\Factory\HeaderFactory;
 use Valkyrja\Http\Message\Header\Value\Component\Contract\ComponentContract;
 
 use function explode;
-use function str_contains;
 use function trim;
 
 /**
@@ -39,18 +38,11 @@ class Component implements ComponentContract
     #[Override]
     public static function fromValue(string $value): static
     {
-        $token = $value;
-        $text  = '';
-
-        $deliminator = '=';
-
-        if (str_contains($value, $deliminator)) {
-            [$token, $text] = explode($deliminator, $value);
-        }
+        $parts = explode('=', $value, 2);
 
         return new static(
-            token: trim($token),
-            text: trim($text)
+            token: trim($parts[0]),
+            text: trim($parts[1] ?? '')
         );
     }
 
