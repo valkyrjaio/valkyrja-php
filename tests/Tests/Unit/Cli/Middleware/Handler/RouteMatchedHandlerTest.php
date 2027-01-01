@@ -36,7 +36,7 @@ final class RouteMatchedHandlerTest extends HandlerTestCase
      */
     public static function provideRouteMatchedVectors(): array
     {
-        return VectorLoaderFixture::provide('cli.middleware.handler.route-matched-handler.route-matched');
+        return VectorLoaderFixture::provide('cli.routing.middleware.handler.route-matched-handler.route-matched');
     }
 
     /**
