@@ -15,6 +15,8 @@ namespace Valkyrja\Http\Server\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
+use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 
 class HttpServerComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +26,10 @@ class HttpServerComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new HttpMiddlewareComponentProvider(),
+            new HttpRoutingComponentProvider(),
+        ];
     }
 
     /**

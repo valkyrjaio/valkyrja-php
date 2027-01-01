@@ -15,6 +15,8 @@ namespace Valkyrja\Http\Routing\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
+use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
 class HttpRoutingComponentProvider implements ComponentProviderContract
@@ -27,6 +29,8 @@ class HttpRoutingComponentProvider implements ComponentProviderContract
     {
         return [
             new TypeComponentProvider(),
+            new HttpMessageComponentProvider(),
+            new HttpMiddlewareComponentProvider(),
         ];
     }
 

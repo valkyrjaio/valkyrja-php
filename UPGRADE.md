@@ -84,6 +84,48 @@ public static function bindConfig(ConfigContract $config, ContainerContract $con
 }
 ```
 
+#### A component provider registers the components it depends on
+
+This change affects an application that replaces a binding of the framework with a
+service provider of its own, and that lists its component provider before a component
+provider of the framework.
+
+These component providers now name the components they depend on, and each of those
+registers first:
+
+| Component provider              | Registers first                              |
+| ------------------------------- | -------------------------------------------- |
+| `ApiComponentProvider`          | the HTTP messages                            |
+| `AuthComponentProvider`         | Session, then Orm                            |
+| `GrpcRoutingComponentProvider`  | the gRPC middleware                          |
+| `GrpcServerComponentProvider`   | the gRPC middleware and routing              |
+| `HttpClientComponentProvider`   | the HTTP messages                            |
+| `HttpRoutingComponentProvider`  | Type, the HTTP messages, the HTTP middleware |
+| `HttpServerComponentProvider`   | the HTTP middleware and routing              |
+| `QueueRoutingComponentProvider` | the Queue middleware                         |
+| `QueueServerComponentProvider`  | the Queue middleware and routing             |
+| `ViewComponentProvider`         | the HTTP messages                            |
+
+The last registration of a binding wins, so the binding of the framework now replaces
+yours without an error. List your component provider after the ones of the framework:
+
+```php
+// Before: AppComponentProvider replaces SessionContract
+new HttpConfig(providers: [
+    new HttpApplicationComponentProvider(),
+    new SessionComponentProvider(),
+    new AppComponentProvider(),
+    new AuthComponentProvider(),
+]);
+
+// After
+new HttpConfig(providers: [
+    new HttpApplicationComponentProvider(),
+    new AuthComponentProvider(),
+    new AppComponentProvider(),
+]);
+```
+
 ### Http
 
 #### The HTTP application classes move to `Valkyrja\Http\Application`

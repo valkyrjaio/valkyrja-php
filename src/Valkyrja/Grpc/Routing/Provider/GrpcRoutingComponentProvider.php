@@ -15,6 +15,7 @@ namespace Valkyrja\Grpc\Routing\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareComponentProvider;
 
 class GrpcRoutingComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +25,9 @@ class GrpcRoutingComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new GrpcMiddlewareComponentProvider(),
+        ];
     }
 
     /**

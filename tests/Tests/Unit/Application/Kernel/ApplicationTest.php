@@ -66,9 +66,11 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Provider\TypeComponentProvider;
 
 use function array_filter;
+use function array_map;
 use function count;
 use function date_default_timezone_get;
 use function date_default_timezone_set;
+use function get_class;
 
 /**
  * Test the Application service.
@@ -243,26 +245,35 @@ final class ApplicationTest extends TestCase
         self::assertSame($config->debugMode, $application->getDebugMode());
         self::assertSame($config->version, $application->getVersion());
 
-        $providers = $application->getProviders();
-        self::assertCount(18, $providers);
-        self::assertInstanceOf(ContainerComponentProvider::class, $providers[0]);
-        self::assertInstanceOf(EventComponentProvider::class, $providers[1]);
-        self::assertInstanceOf(ApplicationComponentProvider::class, $providers[2]);
-        self::assertInstanceOf(CliInteractionComponentProvider::class, $providers[3]);
-        self::assertInstanceOf(CliMiddlewareComponentProvider::class, $providers[4]);
-        self::assertInstanceOf(TypeComponentProvider::class, $providers[5]);
-        self::assertInstanceOf(CliRoutingComponentProvider::class, $providers[6]);
-        self::assertInstanceOf(CliServerComponentProvider::class, $providers[7]);
-        self::assertInstanceOf(LogComponentProvider::class, $providers[8]);
-        self::assertInstanceOf(CliApplicationComponentProvider::class, $providers[9]);
-        self::assertInstanceOf(HttpMessageComponentProvider::class, $providers[10]);
-        self::assertInstanceOf(HttpMiddlewareComponentProvider::class, $providers[11]);
-        self::assertInstanceOf(TypeComponentProvider::class, $providers[12]);
-        self::assertInstanceOf(HttpRoutingComponentProvider::class, $providers[13]);
-        self::assertInstanceOf(HttpRoutingCliComponentProvider::class, $providers[14]);
-        self::assertInstanceOf(HttpServerComponentProvider::class, $providers[15]);
-        self::assertInstanceOf(CliWithHttpApplicationComponentProvider::class, $providers[16]);
-        self::assertInstanceOf(CliComponentProviderFixture::class, $providers[17]);
+        $expected = [
+            ContainerComponentProvider::class,
+            EventComponentProvider::class,
+            ApplicationComponentProvider::class,
+            CliInteractionComponentProvider::class,
+            CliMiddlewareComponentProvider::class,
+            TypeComponentProvider::class,
+            CliRoutingComponentProvider::class,
+            CliServerComponentProvider::class,
+            LogComponentProvider::class,
+            CliApplicationComponentProvider::class,
+            HttpMessageComponentProvider::class,
+            HttpMiddlewareComponentProvider::class,
+            TypeComponentProvider::class,
+            HttpMessageComponentProvider::class,
+            HttpMiddlewareComponentProvider::class,
+            HttpRoutingComponentProvider::class,
+            HttpRoutingCliComponentProvider::class,
+            HttpMiddlewareComponentProvider::class,
+            TypeComponentProvider::class,
+            HttpMessageComponentProvider::class,
+            HttpMiddlewareComponentProvider::class,
+            HttpRoutingComponentProvider::class,
+            HttpServerComponentProvider::class,
+            CliWithHttpApplicationComponentProvider::class,
+            CliComponentProviderFixture::class,
+        ];
+
+        self::assertSame($expected, array_map(get_class(...), $application->getProviders()));
     }
 
     public function testConstructKeepsTheTimezoneOfTheProcess(): void

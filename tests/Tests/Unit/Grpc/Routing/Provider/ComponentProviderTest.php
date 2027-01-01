@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Grpc\Routing\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareComponentProvider;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingComponentProvider;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -26,7 +27,10 @@ final class ComponentProviderTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
-        self::assertEmpty(new GrpcRoutingComponentProvider()->getComponentProviders($app));
+        $providers = new GrpcRoutingComponentProvider()->getComponentProviders($app);
+
+        self::assertCount(1, $providers);
+        self::assertInstanceOf(GrpcMiddlewareComponentProvider::class, $providers[0]);
     }
 
     public function testGetContainerProvider(): void

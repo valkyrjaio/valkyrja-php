@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Auth\Provider;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Auth\Provider\AuthComponentProvider;
 use Valkyrja\Auth\Provider\AuthServiceProvider;
+use Valkyrja\Orm\Provider\OrmComponentProvider;
+use Valkyrja\Session\Provider\SessionComponentProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -26,7 +28,11 @@ final class ComponentProviderTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
-        self::assertEmpty(new AuthComponentProvider()->getComponentProviders($app));
+        $providers = new AuthComponentProvider()->getComponentProviders($app);
+
+        self::assertCount(2, $providers);
+        self::assertInstanceOf(SessionComponentProvider::class, $providers[0]);
+        self::assertInstanceOf(OrmComponentProvider::class, $providers[1]);
     }
 
     public function testGetContainerProvider(): void

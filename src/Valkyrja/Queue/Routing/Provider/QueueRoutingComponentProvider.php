@@ -15,6 +15,7 @@ namespace Valkyrja\Queue\Routing\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareComponentProvider;
 
 class QueueRoutingComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +25,9 @@ class QueueRoutingComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new QueueMiddlewareComponentProvider(),
+        ];
     }
 
     /**
