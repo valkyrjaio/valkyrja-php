@@ -68,15 +68,14 @@ abstract class RequestFactory
         StreamContract|null $stream = null,
     ): ServerRequest {
         $files ??= $_FILES;
-        $server ??= $_SERVER;
         $stream ??= new Stream(stream: PhpWrapper::input);
 
-        /** @var array<string, string> $server */
-        $server['REQUEST_METHOD'] ??= RequestMethod::GET->value;
+        /** @var array<string, string> $serverParams */
+        $serverParams = $server ?? $_SERVER;
+        $serverParams = ServerFactory::normalizeServer($serverParams);
 
-        $server  = ServerFactory::normalizeServer($server);
-        $headers = HeaderFactory::marshalHeaders($server);
-        $uri     = MarshalUriFactory::marshalUriFromServer($server, $headers);
+        $headers = HeaderFactory::marshalHeaders($serverParams);
+        $uri     = MarshalUriFactory::marshalUriFromServer($serverParams, $headers);
 
         $queryParams = $query !== null
             ? QueryParamCollection::fromArray($query)
@@ -92,14 +91,14 @@ abstract class RequestFactory
 
         return new $class(
             uri: $uri,
-            method: self::getRequestMethod($server['REQUEST_METHOD']),
+            method: self::getRequestMethod($serverParams['REQUEST_METHOD'] ?? RequestMethod::GET->value),
             body: $stream,
             headers: HeaderCollection::fromArray($headers),
-            server: ServerParamCollection::fromArray($server),
+            server: ServerParamCollection::fromArray($serverParams),
             cookies: $cookieParams,
             query: $queryParams,
             parsedBody: $parsedBody,
-            protocol: static::getProtocolVersionFromServer($server),
+            protocol: static::getProtocolVersionFromServer($serverParams),
             files: UploadedFileFactory::normalizeFiles($files),
         );
     }

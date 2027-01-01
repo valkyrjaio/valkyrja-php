@@ -81,7 +81,14 @@ final class RequestFactoryTest extends TestCase
 
     public function testFromGlobal(): void
     {
-        $request = RequestFactory::fromGlobals();
+        $server               = $_SERVER;
+        $_SERVER['HTTP_HOST'] = 'example.com';
+
+        try {
+            $request = RequestFactory::fromGlobals();
+        } finally {
+            $_SERVER = $server;
+        }
 
         self::assertNotEmpty($request->getServerParams()->getAll());
         self::assertNotEmpty($request->getHeaders()->getAll());
@@ -332,6 +339,14 @@ final class RequestFactoryTest extends TestCase
                 'xhr'           => $request->isXmlHttpRequest(),
             ];
         });
+    }
+
+    public function testFromGlobalsAddsNoServerParamForTheDefaultMethod(): void
+    {
+        $request = RequestFactory::fromGlobals(server: []);
+
+        self::assertSame(RequestMethod::GET, $request->getMethod());
+        self::assertSame([], $request->getServerParams()->getAll());
     }
 
     public function testFromGlobalsRejectsAnUnknownMethod(): void

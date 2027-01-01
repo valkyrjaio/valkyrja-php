@@ -12,21 +12,26 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory
 {
+    use Override;
     use Valkyrja\Http\Message\Request\Factory\ServerFactory;
     use Valkyrja\Tests\Unit\Abstract\TestCase;
 
     final class ServerFactoryTest extends TestCase
     {
-        public static bool $defaultAuthorizationTest   = false;
-        public static bool $lowercaseAuthorizationTest = false;
+        /** @var array<string, string> */
+        public static array $apacheRequestHeaders = [];
+
+        #[Override]
+        protected function tearDown(): void
+        {
+            self::$apacheRequestHeaders = [];
+
+            parent::tearDown();
+        }
 
         public function testNormalizeServer(): void
         {
-            self::$defaultAuthorizationTest = true;
-
             $defaultServer = ServerFactory::normalizeServer([]);
-
-            self::$defaultAuthorizationTest = false;
 
             self::assertNull($defaultServer['HTTP_AUTHORIZATION'] ?? null);
         }
@@ -40,6 +45,8 @@ namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory
 
         public function testNormalizeServerCapitalizedApacheHeaders(): void
         {
+            self::$apacheRequestHeaders = ['Host' => 'example.com', 'Authorization' => 'Authorization'];
+
             $capitalizedServer = ServerFactory::normalizeServer([]);
 
             self::assertSame('Authorization', $capitalizedServer['HTTP_AUTHORIZATION']);
@@ -47,17 +54,17 @@ namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory
 
         public function testNormalizeServerLowercaseApacheHeaders(): void
         {
-            self::$lowercaseAuthorizationTest = true;
+            self::$apacheRequestHeaders = ['Host' => 'example.com', 'authorization' => 'authorization'];
 
             $lowercaseServer = ServerFactory::normalizeServer([]);
-
-            self::$lowercaseAuthorizationTest = false;
 
             self::assertSame('authorization', $lowercaseServer['HTTP_AUTHORIZATION']);
         }
 
         public function testNormalizeServerKeepsEveryOtherValue(): void
         {
+            self::$apacheRequestHeaders = ['Host' => 'example.com', 'Authorization' => 'Authorization'];
+
             $server = ['HTTP_HOST' => 'example.com', 'REQUEST_METHOD' => 'GET'];
 
             self::assertSame(
@@ -66,11 +73,9 @@ namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory
             );
             self::assertSame([...$server, 'HTTP_AUTHORIZATION' => 'Authorization'], ServerFactory::normalizeServer($server));
 
-            self::$lowercaseAuthorizationTest = true;
+            self::$apacheRequestHeaders = ['Host' => 'example.com', 'authorization' => 'authorization'];
 
             $lowercaseServer = ServerFactory::normalizeServer($server);
-
-            self::$lowercaseAuthorizationTest = false;
 
             self::assertSame([...$server, 'HTTP_AUTHORIZATION' => 'authorization'], $lowercaseServer);
         }
@@ -82,20 +87,6 @@ namespace {
 
     function apache_request_headers(): array
     {
-        if (ServerFactoryTest::$defaultAuthorizationTest) {
-            return [];
-        }
-
-        if (ServerFactoryTest::$lowercaseAuthorizationTest) {
-            return [
-                'Host'          => 'example.com',
-                'authorization' => 'authorization',
-            ];
-        }
-
-        return [
-            'Host'          => 'example.com',
-            'Authorization' => 'Authorization',
-        ];
+        return ServerFactoryTest::$apacheRequestHeaders;
     }
 }
