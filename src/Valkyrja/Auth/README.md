@@ -238,6 +238,10 @@ $authenticator->setAuthenticatedUsers($users);
 List the class of your own collection in `sessionAllowedClasses`. The next
 request fails without it.
 
+Warning: do not sign a user in with a plain `CookieSession`. The visitor can edit
+the cookie and name another user in it. `EncryptedCookieSession` protects the
+value.
+
 A JWT session and a token session only read what the client sends, so a sign-in
 with one of them lasts for the current request.
 

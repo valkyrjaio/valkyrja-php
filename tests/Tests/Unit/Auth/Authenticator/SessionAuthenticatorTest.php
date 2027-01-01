@@ -28,11 +28,11 @@ use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueE
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
 use Valkyrja\Cache\Manager\NullCache;
+use Valkyrja\Session\Data\SessionPhpConfig;
 use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\NullSession;
 use Valkyrja\Session\Manager\PhpSession;
-use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function serialize;
@@ -389,26 +389,28 @@ final class SessionAuthenticatorTest extends TestCase
     {
         $this->getSessionWithoutMocks();
 
-        $session = new class(new NullCache(), 'session-id') extends CacheSession {
-            public bool $headersSent = false;
+        $session = new class(new SessionPhpConfig()) extends PhpSession {
+            public bool $hasSentHeaders = false;
 
             #[Override]
-            public function setId(string $id): void
+            protected function headersSent(): bool
             {
-                if ($this->headersSent) {
-                    throw new SessionIdFailureException('The session id cannot change after the headers are sent');
-                }
-
-                parent::setId($id);
+                return $this->hasSentHeaders;
             }
         };
 
-        $session->headersSent = true;
+        $id = $session->getId();
 
-        $this->signIn($session);
+        $session->hasSentHeaders = true;
 
-        self::assertTrue($this->getAuthenticator($session)->isAuthenticated());
-        self::assertSame('session-id', $session->getId());
+        try {
+            $this->signIn($session);
+
+            self::assertTrue($this->getAuthenticator($session)->isAuthenticated());
+            self::assertSame($id, $session->getId());
+        } finally {
+            $session->destroy();
+        }
     }
 
     public function testASignInReplacesTheIdOfAPhpSession(): void
