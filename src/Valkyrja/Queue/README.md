@@ -144,8 +144,10 @@ final class InvalidRecipientException extends ValkyrjaRuntimeException implement
 
 ## Writing Middleware
 
-Each stage has its own contract in `Valkyrja\Queue\Middleware\Contract`. A
-middleware class implements the contract of each stage it runs in:
+Each stage has its own contract. `Valkyrja\Queue\Routing\Middleware\Contract` holds
+the contracts of `RouteMatched`, `RouteNotMatched` and `RouteDispatched`, and
+`Valkyrja\Queue\Middleware\Contract` holds the others. A middleware class implements
+the contract of each stage it runs in:
 
 | Contract                            | Runs when                                |
 | ----------------------------------- | ---------------------------------------- |
@@ -236,14 +238,13 @@ and renders one for the wire.
 
 ## The Pipeline
 
-A job runs through seven middleware stages. Each stage has its own contract in
-`Valkyrja\Queue\Middleware\Contract`, and
+A job runs through the middleware stages. Each stage has its own contract.
 [Writing Middleware](#writing-middleware) lists each contract with the
 condition it runs under.
 
-Each stage has a matching handler contract in
-`Valkyrja\Queue\Middleware\Handler\Contract`, which holds the middleware of
-that stage and runs it in order.
+Each stage has a matching handler, which holds the middleware of that stage and
+runs it in order. The `Handler\Contract` namespace beside the contracts of the
+stage holds the contract of the handler.
 
 `Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract` runs a job through
 those stages. An entry calls `run`, which returns the outcome, and calls
@@ -254,7 +255,7 @@ separately when it has to change the outcome between them. That entry settles
 the result that `settle` returns, then passes that same result to
 `terminate`.
 
-`JobReceived`, `SettlingResult`, and `ResultSettled` always run. The other four
+`JobReceived`, `SettlingResult`, and `ResultSettled` always run. The others
 are conditional. A `JobReceived` middleware that returns an outcome
 short-circuits the pipeline, and the router never runs. The router otherwise
 chooses `RouteMatched` or `RouteNotMatched`. `RouteDispatched` runs once the
@@ -950,6 +951,9 @@ An application that uses a second client binds its own contract, which extends
 `QueueMessageServiceProvider`, `QueueMiddlewareServiceProvider`,
 `QueueRoutingServiceProvider`, `QueueServerServiceProvider`, and
 `QueueClientServiceProvider` publish the container bindings.
+
+`QueueRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
+`RouteDispatched`, and `QueueMiddlewareServiceProvider` binds the others.
 
 Each middleware stage handler is a shared singleton, so the `Router` and the
 `JobHandler` register and invoke the same instance.

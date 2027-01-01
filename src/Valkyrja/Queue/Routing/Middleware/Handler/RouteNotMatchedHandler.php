@@ -10,14 +10,14 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Queue\Middleware\Handler;
+namespace Valkyrja\Queue\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
-use Valkyrja\Queue\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Handler\Abstract\Handler;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 
 /**
  * @extends Handler<RouteNotMatchedMiddlewareContract>

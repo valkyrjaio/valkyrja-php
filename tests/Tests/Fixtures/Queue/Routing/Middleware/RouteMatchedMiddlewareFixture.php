@@ -10,23 +10,23 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Queue\Middleware;
+namespace Valkyrja\Tests\Fixtures\Queue\Routing\Middleware;
 
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
-use Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\Trait\MiddlewareCounterTrait;
 
-final class RouteDispatchedMiddlewareFixture implements RouteDispatchedMiddlewareContract
+final class RouteMatchedMiddlewareFixture implements RouteMatchedMiddlewareContract
 {
     use MiddlewareCounterTrait;
 
-    public function routeDispatched(JobContract $job, JobResult $result, RouteContract $route, RouteDispatchedHandlerContract $handler): JobResult
+    public function routeMatched(JobContract $job, RouteContract $route, RouteMatchedHandlerContract $handler): RouteContract|JobResult
     {
         $this->updateCounter();
 
-        return $handler->routeDispatched($job, $result, $route);
+        return $handler->routeMatched($job, $route);
     }
 }

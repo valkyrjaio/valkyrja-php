@@ -20,24 +20,15 @@ use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Queue\Middleware\Handler\Contract\JobReceivedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ResultSettledHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\SettlingResultHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\JobReceivedHandler;
 use Valkyrja\Queue\Middleware\Handler\ResultSettledHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Queue\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Queue\Middleware\Handler\SettlingResultHandler;
 use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareServiceProvider;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteMatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteNotMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareFixture;
 
@@ -52,13 +43,10 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public static function handlerProvider(): array
     {
         return [
-            'job received'      => [JobReceivedHandlerContract::class, JobReceivedHandler::class],
-            'route matched'     => [RouteMatchedHandlerContract::class, RouteMatchedHandler::class],
-            'route not matched' => [RouteNotMatchedHandlerContract::class, RouteNotMatchedHandler::class],
-            'route dispatched'  => [RouteDispatchedHandlerContract::class, RouteDispatchedHandler::class],
-            'throwable caught'  => [ThrowableCaughtHandlerContract::class, ThrowableCaughtHandler::class],
-            'settling result'   => [SettlingResultHandlerContract::class, SettlingResultHandler::class],
-            'result settled'    => [ResultSettledHandlerContract::class, ResultSettledHandler::class],
+            'job received'     => [JobReceivedHandlerContract::class, JobReceivedHandler::class],
+            'throwable caught' => [ThrowableCaughtHandlerContract::class, ThrowableCaughtHandler::class],
+            'settling result'  => [SettlingResultHandlerContract::class, SettlingResultHandler::class],
+            'result settled'   => [ResultSettledHandlerContract::class, ResultSettledHandler::class],
         ];
     }
 
@@ -85,7 +73,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testExpectedPublishers(): void
     {
-        self::assertCount(7, new QueueMiddlewareServiceProvider()->publishers());
+        self::assertCount(4, new QueueMiddlewareServiceProvider()->publishers());
     }
 
     /**
@@ -97,9 +85,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     {
         $middleware = [
             JobReceivedHandlerContract::class     => [JobReceivedMiddlewareFixture::class],
-            RouteMatchedHandlerContract::class    => [RouteMatchedMiddlewareFixture::class],
-            RouteNotMatchedHandlerContract::class => [RouteNotMatchedMiddlewareFixture::class],
-            RouteDispatchedHandlerContract::class => [RouteDispatchedMiddlewareFixture::class],
             ThrowableCaughtHandlerContract::class => [ThrowableCaughtMiddlewareFixture::class],
             SettlingResultHandlerContract::class  => [SettlingResultMiddlewareFixture::class],
             ResultSettledHandlerContract::class   => [ResultSettledMiddlewareFixture::class],
@@ -107,9 +92,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $this->container->setSingleton(QueueConfigContract::class, new QueueConfig(
             jobReceivedMiddleware: $middleware[JobReceivedHandlerContract::class],
-            routeMatchedMiddleware: $middleware[RouteMatchedHandlerContract::class],
-            routeNotMatchedMiddleware: $middleware[RouteNotMatchedHandlerContract::class],
-            routeDispatchedMiddleware: $middleware[RouteDispatchedHandlerContract::class],
             throwableCaughtMiddleware: $middleware[ThrowableCaughtHandlerContract::class],
             settlingResultMiddleware: $middleware[SettlingResultHandlerContract::class],
             resultSettledMiddleware: $middleware[ResultSettledHandlerContract::class],

@@ -14,10 +14,10 @@ namespace Valkyrja\Queue\Routing\Attribute\Route;
 
 use Attribute;
 use Valkyrja\Queue\Middleware\Contract\ResultSettledMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\SettlingResultMiddlewareContract;
 use Valkyrja\Queue\Middleware\Contract\ThrowableCaughtMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 class Middleware

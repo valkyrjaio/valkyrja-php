@@ -663,6 +663,50 @@ every application with a generated cache.
 3. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
+### Queue
+
+#### The route stages of the middleware move to `Valkyrja\Queue\Routing\Middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that overrides one of their publishers, and
+every application with a generated cache.
+
+1. Replace each name:
+
+   | Version 26                                                                  | Version 27                                                                          |
+   | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+   | `Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract`         | `Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract`         |
+   | `Valkyrja\Queue\Middleware\Handler\Contract\RouteMatchedHandlerContract`    | `Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract`    |
+   | `Valkyrja\Queue\Middleware\Handler\RouteMatchedHandler`                     | `Valkyrja\Queue\Routing\Middleware\Handler\RouteMatchedHandler`                     |
+   | `Valkyrja\Queue\Middleware\Contract\RouteNotMatchedMiddlewareContract`      | `Valkyrja\Queue\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract`      |
+   | `Valkyrja\Queue\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` | `Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` |
+   | `Valkyrja\Queue\Middleware\Handler\RouteNotMatchedHandler`                  | `Valkyrja\Queue\Routing\Middleware\Handler\RouteNotMatchedHandler`                  |
+   | `Valkyrja\Queue\Middleware\Contract\RouteDispatchedMiddlewareContract`      | `Valkyrja\Queue\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract`      |
+   | `Valkyrja\Queue\Middleware\Handler\Contract\RouteDispatchedHandlerContract` | `Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract` |
+   | `Valkyrja\Queue\Middleware\Handler\RouteDispatchedHandler`                  | `Valkyrja\Queue\Routing\Middleware\Handler\RouteDispatchedHandler`                  |
+
+   ```php
+   // Before
+   use Valkyrja\Queue\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Queue\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+
+   // After
+   use Valkyrja\Queue\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Queue\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+   ```
+
+2. Move an override of `publishRouteMatchedHandler()`, `publishRouteNotMatchedHandler()`
+   or `publishRouteDispatchedHandler()` from a subclass of `QueueMiddlewareServiceProvider`
+   to a subclass of `QueueRoutingServiceProvider`. Move its entry in `publishers()` with it.
+
+   Warning: an override without `#[Override]` that stays in the old subclass gives no
+   error. The application uses the framework's own handler when
+   `QueueRoutingServiceProvider` registers after that subclass.
+
+3. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Auth
 
 #### `AuthenticatorContract`, `StoreContract`, and `AuthenticationAttemptContract` declare new methods
