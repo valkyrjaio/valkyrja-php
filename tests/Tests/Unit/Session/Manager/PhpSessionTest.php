@@ -166,6 +166,54 @@ final class PhpSessionTest extends TestCase
         self::assertSame([], self::readStoredSession($previousId));
     }
 
+    public function testSetIdOpensTheSessionThatTheStoreHoldsUnderTheId(): void
+    {
+        session_id($this->newId);
+        session_start();
+        $_SESSION['user'] = 'two';
+        session_write_close();
+        session_id('');
+
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $previousId = $session->getId();
+
+        $session->setId($this->newId);
+
+        self::assertTrue($session->isActive());
+        self::assertSame($this->newId, $session->getId());
+        self::assertSame(['user' => 'two'], $session->all());
+        self::assertSame(['user' => 'two'], self::readStoredSession($this->newId));
+        self::assertSame(['user' => 'one'], self::readStoredSession($previousId));
+    }
+
+    public function testSetIdToTheCurrentIdKeepsTheSession(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+        $session->setId($id = $session->getId());
+
+        self::assertSame(['user' => 'one'], $session->all());
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
+    }
+
+    public function testRegenerateIdMovesTheValuesToARandomId(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $previousId = $session->getId();
+
+        $session->regenerateId();
+
+        $id = $session->getId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $id);
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
+        self::assertSame([], self::readStoredSession($previousId));
+    }
+
     public function testSetIdKeepsTheNewIdInStrictMode(): void
     {
         $strictMode = ini_get('session.use_strict_mode');

@@ -89,21 +89,27 @@ move the values to the new id and remove the session under the previous id, so
 an id that someone captured before the sign-in stops working:
 
 ```php
-$session->setId(bin2hex(random_bytes(32)));
+$session->regenerateId();
 $session->set('user.id', $user->id);
 ```
 
 `PhpSession` sends the visitor the new id in the session cookie. Replace the id
 before the application sends the response headers, because `PhpSession` throws
 `SessionIdFailureException` after that. `CacheSession` sends nothing, so the
-application gives the visitor the new id.
+application gives the visitor the new id, which `getId()` returns.
 
-A `CacheSession` with no values has nothing to move. Set the id that the visitor
-sent, and then start the session to read the values stored under that id:
+`regenerateId()` is a method of the framework's session classes and not of
+`SessionContract`. `CookieSession` and `EncryptedCookieSession` keep their id,
+because it is the name of the cookie. Override `generateId()` in your own class
+to make the id in another way.
+
+`setId()` takes an id of your own. When the store already holds a session under
+that id, `PhpSession` and `CacheSession` open that session and do not move the
+current values. So a `CacheSession` reads the session of a visitor from the id
+that the visitor sent:
 
 ```php
 $session->setId($visitorSessionId);
-$session->start();
 ```
 
 ### End the Session

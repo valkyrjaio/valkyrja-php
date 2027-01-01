@@ -138,7 +138,9 @@ class PhpSession extends Session
         }
 
         if ($this->isActive()) {
-            $this->moveTo($id);
+            if ($id !== $this->getId()) {
+                $this->moveTo($id);
+            }
 
             return;
         }
@@ -206,17 +208,18 @@ class PhpSession extends Session
     }
 
     /**
-     * Move the values of the active session to another id, and remove the session under the current id.
+     * Open the session that the store holds under another id, or move the active session to that id.
      *
      * @param non-empty-string $id The session id
      */
     protected function moveTo(string $id): void
     {
         $data       = $this->data;
+        $previousId = $this->getId();
         $strictMode = ini_get('session.use_strict_mode');
         $lazyWrite  = ini_get('session.lazy_write');
 
-        $this->sessionDestroy();
+        session_write_close();
 
         // Strict mode replaces an id that the store does not hold, so the first start stores it.
         // A lazy write can skip a session without values.
@@ -228,13 +231,30 @@ class PhpSession extends Session
 
             $this->start();
 
-            $this->data = $data;
+            $isStored = $this->data !== [];
+
+            if (! $isStored) {
+                $this->data = $data;
+            }
 
             session_write_close();
         } finally {
             ini_set('session.use_strict_mode', (string) $strictMode);
             ini_set('session.lazy_write', (string) $lazyWrite);
         }
+
+        if ($isStored) {
+            $this->start();
+
+            return;
+        }
+
+        session_id($previousId);
+
+        $this->start();
+        $this->sessionDestroy();
+
+        session_id($id);
 
         $this->start();
 

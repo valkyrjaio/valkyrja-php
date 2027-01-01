@@ -239,10 +239,8 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
-            ->expects($this->once())
             ->method('has')
-            ->with('session-id_session')
-            ->willReturn(true);
+            ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
 
         $cache
             ->expects($this->once())
@@ -268,7 +266,7 @@ final class CacheSessionTest extends TestCase
         self::assertSame('value', $session->get('key'));
     }
 
-    public function testSetIdThenStartReadsTheStoredSession(): void
+    public function testSetIdReadsTheStoredSession(): void
     {
         $cache = $this->createMock(CacheContract::class);
 
@@ -292,8 +290,109 @@ final class CacheSessionTest extends TestCase
 
         $session = new CacheSession($cache);
         $session->setId('visitor-id');
-        $session->start();
 
+        self::assertSame(['key' => 'value'], $session->all());
+    }
+
+    public function testSetIdOpensTheSessionThatTheStoreHoldsUnderTheId(): void
+    {
+        $stored = [
+            'session-id_session' => '{"key":"value"}',
+            'visitor-id_session' => '{"other":"visitor"}',
+        ];
+
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturnCallback(static fn (string $key): bool => isset($stored[$key]));
+
+        $cache
+            ->method('get')
+            ->willReturnCallback(static fn (string $key): string => $stored[$key]);
+
+        $cache
+            ->expects($this->never())
+            ->method('forget');
+
+        $cache
+            ->expects($this->never())
+            ->method('forever');
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->setId('visitor-id');
+
+        self::assertSame(['other' => 'visitor'], $session->all());
+    }
+
+    public function testSetIdToTheCurrentIdKeepsTheValues(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->expects($this->once())
+            ->method('has')
+            ->willReturn(true);
+
+        $cache
+            ->expects($this->once())
+            ->method('get')
+            ->willReturn('{"key":"value"}');
+
+        $cache
+            ->expects($this->never())
+            ->method('forget');
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->setId('session-id');
+
+        self::assertSame(['key' => 'value'], $session->all());
+    }
+
+    public function testSetIdWithoutValuesStoresNothing(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturn(false);
+
+        $cache
+            ->expects($this->never())
+            ->method('forget');
+
+        $cache
+            ->expects($this->never())
+            ->method('forever');
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->setId('new-id');
+
+        self::assertSame('new-id', $session->getId());
+    }
+
+    public function testRegenerateIdMovesTheSessionToARandomId(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
+
+        $cache
+            ->method('get')
+            ->willReturn('{"key":"value"}');
+
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willReturn(true);
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->regenerateId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
         self::assertSame(['key' => 'value'], $session->all());
     }
 

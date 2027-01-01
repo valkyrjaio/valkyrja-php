@@ -97,6 +97,16 @@ abstract class Session implements SessionContract
     }
 
     /**
+     * Move the session to a new random id, which getId returns.
+     *
+     * @throws RandomException
+     */
+    public function regenerateId(): void
+    {
+        $this->setId($this->generateId());
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -246,6 +256,18 @@ abstract class Session implements SessionContract
      */
     #[Override]
     abstract public function start(): void;
+
+    /**
+     * Generate a random id.
+     *
+     * @throws RandomException
+     *
+     * @return non-empty-string
+     */
+    protected function generateId(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
 
     /**
      * Validate an id.
