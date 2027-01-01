@@ -173,6 +173,21 @@ final class UriTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, Scheme, string}>
+     */
+    public static function provideSchemeChanges(): array
+    {
+        return [
+            'https to http'                   => ['https://example.com/a', Scheme::HTTP, 'http://example.com/a'],
+            'http to https'                   => ['http://example.com/a', Scheme::HTTPS, 'https://example.com/a'],
+            'https to no scheme'              => ['https://example.com/a', Scheme::EMPTY, '//example.com/a'],
+            'a standard port in the string'   => ['http://example.com:80/a', Scheme::HTTPS, 'https://example.com/a'],
+            'an explicit port stays'          => ['http://example.com:8080/a', Scheme::HTTPS, 'https://example.com:8080/a'],
+            'an explicit port without scheme' => ['//example.com:8080/a', Scheme::HTTPS, 'https://example.com:8080/a'],
+        ];
+    }
+
+    /**
      * Create a uri from the named constructor arguments of a vector input.
      *
      * @param array<string, mixed> $input
@@ -503,6 +518,12 @@ final class UriTest extends TestCase
         self::assertSame(Scheme::HTTPS, $uriHttps->getScheme());
         self::assertSame(Scheme::HTTP, $uriHttp->getScheme());
         self::assertSame(Scheme::EMPTY, $uriEmpty->getScheme());
+    }
+
+    #[DataProvider('provideSchemeChanges')]
+    public function testWithSchemeReplacesTheStandardPortOfTheEarlierScheme(string $uri, Scheme $scheme, string $expected): void
+    {
+        self::assertSame($expected, UriFactory::fromString($uri)->withScheme($scheme)->__toString());
     }
 
     public function testSetScheme(): void

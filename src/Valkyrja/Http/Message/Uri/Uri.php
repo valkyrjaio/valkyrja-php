@@ -240,7 +240,8 @@ class Uri implements UriContract
 
         $new->scheme = $scheme;
 
-        if ($this->port === 0) {
+        // The standard port of the earlier scheme does not belong to the new one
+        if ($this->port === $this->getPortFromScheme($this->scheme)) {
             $new->port = $this->getPortFromScheme($scheme);
         }
 
