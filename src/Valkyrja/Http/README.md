@@ -1566,10 +1566,10 @@ subclass from `getRoutes()`.
 It implements two contracts, and both registrations are required: the
 `RequestReceived` side reads the cache, and the `ResponseSent` side writes it.
 
-The cache key holds the path and the method of the request. List
-`CacheResponseMiddleware` after each `RequestReceived` middleware that changes
-one of them. Otherwise the read side looks for the path that arrived, and the
-write side stores under the path that was dispatched.
+List `CacheResponseMiddleware` after each `RequestReceived` middleware that changes
+or refuses a request. The cache reads the request that the earlier middleware
+returned, and a replay answers at once. No later middleware of the stage runs then,
+and no stage of the route runs. A check there refuses nobody.
 
 ```php
 use Valkyrja\Http\Application\Data\HttpConfig;
@@ -1620,65 +1620,80 @@ values, `dir`, `key`, and the rest fall back to the framework defaults. Carry
 the values from [the entry point](#configuration-and-entry-point) in the
 `parent::__construct()` call.
 
-The cache key is an MD5 hash of the request path and the request method. The
-key ignores the query string, the request headers, and the caller's identity.
-The middleware replays a cached response to every later caller of the same
-path and method. Each cache file holds the response as JSON. An entry expires
-after 1800 seconds. A response with a 5xx status code is never cached.
+### What the cache stores
 
-An existing cache file is never rewritten. The middleware stores a new response
-for a path and method only after the old entry expires and a later read deletes
-it. In debug mode the middleware still writes the cache, but it never reads it.
-A cache hit returns before route matching, so only the `SendingResponse` and
-`ResponseSent` stages still run.
+One entry answers every visitor, so a response that belongs to one visitor must stay
+out of the cache. Three protected methods decide, and an application can override each
+one:
 
-The middleware never stores a response that has a `Set-Cookie` header, because
-the cookie and the body can belong to one visitor.
+| Method                  | Default                                                                                                                                                           |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getCacheKey()`         | The method, the scheme, the host with its port, the path, and the query                                                                                           |
+| `isCacheableRequest()`  | `GET` or `HEAD`, with no `Authorization` header and with no cookie                                                                                                |
+| `isCacheableResponse()` | A status below 400 that is not 206 or 304, with no `Set-Cookie` header, no `Vary` header, and no `no-store`, `no-cache` or `private` directive in `Cache-Control` |
 
-A replayed response holds an `Age` header with the seconds since the middleware
-stored it. The middleware never stores a response that has an `Age` header, so
-a replayed response is not stored again.
-
-Warning: a response that another `RequestReceived` middleware returns is stored
-under the path that arrived, because nothing was dispatched. Override
-`shouldNotCache()` when such a response differs per host.
-
-The `ResponseSent` side always calls the next middleware, including when it
-stores no entry.
-
-Warning: `NoCacheResponseMiddleware` does not keep a response out of this
-cache. `CacheResponseMiddleware` stores every response header in the cache
-file, and it inspects only `Set-Cookie` and `Age` for the cache decision. The
-`Cache-Control`, `Pragma`, and `Expires` headers only reach the browser. To keep
-a sensitive route out of the cache, extend `CacheResponseMiddleware` and override
-`shouldNotCache()`:
+The key holds no attribute and no request header. A response that depends on one goes
+to every visitor, such as a page in the language that a middleware put in an attribute.
+Add the value to the key:
 
 ```php
 use Override;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
-use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
+
+use function is_string;
 
 class AppCacheResponseMiddleware extends CacheResponseMiddleware
 {
     #[Override]
-    protected function shouldNotCache(
-        ServerRequestContract $request,
-        ResponseContract $response
-    ): bool {
-        return $request->getUri()->getPath() === '/account'
-            || parent::shouldNotCache($request, $response);
+    protected function getCacheKey(ServerRequestContract $request): string
+    {
+        $locale = $request->getAttributes()->get('locale');
+
+        return parent::getCacheKey($request) . "\n" . (is_string($locale) ? $locale : '');
+    }
+
+    #[Override]
+    protected function isCacheableRequest(ServerRequestContract $request): bool
+    {
+        // A middleware of this route checks the visitor, and a replay skips it
+        return $request->getUri()->getPath() !== '/account'
+            && parent::isCacheableRequest($request);
     }
 }
 ```
 
-A response that is never stored is never replayed, so this one override covers
-the read side too. The container publisher covers only `CacheResponseMiddleware`
-itself. Bind the subclass in a service provider, and list the subclass in both
-middleware arrays in place of the parent.
+The container publisher covers only `CacheResponseMiddleware` itself. Bind the
+subclass in a service provider, and list the subclass in both middleware arrays in
+place of the parent.
 
-To tell the browser not to store a response, add `NoCacheResponseMiddleware`
-to that route. It sets the `Cache-Control`, `Pragma`, and `Expires` headers:
+The write side stores only the response to a request that the read side passed on.
+The read side adds the key to the attributes of that request, as
+`valkyrja.http.responseCacheKey`. The write side stores nothing when a later
+middleware changed a part of the key, or when a `RequestReceived` middleware
+answered the request.
+
+### How an entry lives
+
+- Each entry is one JSON file. A response with bytes that are not valid UTF-8, such
+  as an image or a compressed page, is sent and not stored.
+- An entry expires after 1800 seconds. Override `getTtl()` to change the time. The
+  next read deletes an expired entry, an entry that it cannot read, and an entry that
+  `isCacheableResponse()` refuses.
+- The middleware never rewrites an entry that exists.
+- A replayed response has an `Age` header with the seconds since the middleware stored
+  it. A request with a `Range` or an `If-None-Match` header gets the whole response.
+- In debug mode the middleware still writes the cache, but it never reads it.
+- A cache hit returns before route matching, so only the `SendingResponse` and
+  `ResponseSent` stages still run.
+- The `ResponseSent` side always calls the next middleware, including when it stores no
+  entry.
+
+### Keep a response out of every cache
+
+To keep a response out of the browser's cache and out of this cache, add
+`NoCacheResponseMiddleware` to that route. It sets the `Cache-Control`, `Pragma`, and
+`Expires` headers, and its `Cache-Control` holds `no-store`:
 
 ```php
 use Valkyrja\Http\Server\Middleware\SendingResponse\NoCacheResponseMiddleware;

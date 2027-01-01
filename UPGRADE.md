@@ -227,6 +227,53 @@ class AppCli extends \Valkyrja\Cli\Application\Entry\App
 }
 ```
 
+#### The response cache stores less, and its key holds more
+
+This change affects an application that lists
+`Valkyrja\Http\Server\Middleware\CacheResponseMiddleware`, and an application that
+extends it. Two queries, two hosts, or two `POST` requests shared one entry, and the
+response to one visitor went to every other one.
+
+1. Delete every file in the directory of the response cache, because the key of an entry
+   has changed.
+2. Move each override of these methods, which no longer exist:
+
+   | Version 26                                       | Version 27                                                                                    |
+   | :----------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+   | `shouldNotCache()`                               | `isCacheableRequest()` or `isCacheableResponse()`, which return `true` for what may be stored |
+   | `isValidCachedResponse()`                        | `isCacheableResponse()`, which also decides for a stored entry                                |
+   | `getHashedPath()` and `getCachePathForRequest()` | `getCacheKey()`, which returns the text that the middleware hashes                            |
+
+   ```php
+   // Before
+   protected function shouldNotCache(ServerRequestContract $request, ResponseContract $response): bool
+   {
+       return $request->getUri()->getPath() === '/account'
+           || parent::shouldNotCache($request, $response);
+   }
+
+   // After
+   protected function isCacheableRequest(ServerRequestContract $request): bool
+   {
+       return $request->getUri()->getPath() !== '/account'
+           && parent::isCacheableRequest($request);
+   }
+   ```
+
+3. Override `isCacheableRequest()` where every visitor has a cookie. The cache no longer
+   stores the response to a request with a cookie or with an `Authorization` header, and
+   it uses only `GET` and `HEAD`.
+4. Override `isCacheableResponse()` and `getCacheKey()` where the responses have a `Vary`
+   header. The cache no longer stores one.
+5. Expect a 4xx, a 206, a 304, and a response with `no-store`, `no-cache` or `private` in
+   `Cache-Control` from the handler each time.
+6. List `CacheResponseMiddleware` also after each `RequestReceived` middleware that
+   changes the host, the scheme or the query, such as one that reads the host from a
+   proxy.
+
+Warning: an override of a removed method never runs. PHP reports it only when the method
+has the `#[Override]` attribute.
+
 #### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these cases of

@@ -22,6 +22,8 @@ use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Message\Param\AttributeParamCollection;
+use Valkyrja\Http\Message\Param\CookieParamCollection;
 use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
@@ -33,6 +35,8 @@ use Valkyrja\Http\Message\Response\RedirectResponse;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Response\XmlResponse;
+use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
@@ -55,9 +59,10 @@ use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
 use function glob;
+use function hash;
+use function implode;
 use function is_file;
 use function json_encode;
-use function md5;
 use function mkdir;
 use function rmdir;
 use function sys_get_temp_dir;
@@ -68,6 +73,11 @@ final class CacheResponseMiddlewareTest extends TestCase
 {
     use MiddlewareHandlerVectorTrait;
     use VectorTrait;
+
+    /**
+     * @var non-empty-string
+     */
+    private const string KEY_ATTRIBUTE = 'valkyrja.http.responseCacheKey';
 
     /**
      * @var non-empty-string
@@ -102,6 +112,67 @@ final class CacheResponseMiddlewareTest extends TestCase
             'a name of a number'   => [['name' => 1, 'values' => ['a']]],
             'an empty name'        => [['name' => '', 'values' => ['a']]],
             'values with one text' => [['name' => 'Link', 'values' => 'a']],
+        ];
+    }
+
+    /**
+     * @return array<string, array{ServerRequest}>
+     */
+    public static function uncacheableRequestProvider(): array
+    {
+        $uri = new Uri(host: 'www.example.com', path: '/uncacheable-request-test');
+
+        return [
+            'POST'                    => [new ServerRequest(uri: $uri, method: RequestMethod::POST)],
+            'PUT'                     => [new ServerRequest(uri: $uri, method: RequestMethod::PUT)],
+            'DELETE'                  => [new ServerRequest(uri: $uri, method: RequestMethod::DELETE)],
+            'OPTIONS'                 => [new ServerRequest(uri: $uri, method: RequestMethod::OPTIONS)],
+            'an Authorization header' => [new ServerRequest(uri: $uri, headers: new HeaderCollection(new Header('Authorization', 'Bearer token')))],
+            'a cookie'                => [new ServerRequest(uri: $uri, cookies: CookieParamCollection::fromArray(['session' => ['visitor-one']]))],
+        ];
+    }
+
+    /**
+     * @return array<string, array{ResponseContract}>
+     */
+    public static function uncacheableResponseProvider(): array
+    {
+        $withHeader = static fn (string $name, string ...$values): ResponseContract => new TextResponse('Text', headers: new HeaderCollection(new Header($name, ...$values)));
+
+        return [
+            'a 206'                             => [new TextResponse('Te', StatusCode::PARTIAL_CONTENT)],
+            'a 304'                             => [new Response(statusCode: StatusCode::NOT_MODIFIED)],
+            'a 400'                             => [new TextResponse('Bad', StatusCode::BAD_REQUEST)],
+            'a 404'                             => [new TextResponse('Not found', StatusCode::NOT_FOUND)],
+            'a Set-Cookie header'               => [$withHeader('Set-Cookie', 'session=visitor-one')],
+            'a Vary header'                     => [$withHeader('Vary', 'Accept-Language')],
+            'no-store'                          => [$withHeader('Cache-Control', 'no-store')],
+            'no-cache'                          => [$withHeader('Cache-Control', 'no-cache')],
+            'private'                           => [$withHeader('Cache-Control', 'private')],
+            'a directive in upper case'         => [$withHeader('Cache-Control', 'NO-STORE')],
+            'a directive with a value'          => [$withHeader('Cache-Control', 'private="X-Name"')],
+            'a directive after another'         => [$withHeader('Cache-Control', 'max-age=60, no-store')],
+            'a directive in a value of its own' => [$withHeader('Cache-Control', 'max-age=60', 'no-store')],
+            'a body that is not valid UTF-8'    => [new Response()->withBody(self::createStream("\x89PNG\r\n\x1a\n\xff"))],
+            'a header that is not valid UTF-8'  => [$withHeader('X-Name', "caf\xe9")],
+        ];
+    }
+
+    /**
+     * @return array<string, array{Uri, RequestMethod}>
+     */
+    public static function otherKeyProvider(): array
+    {
+        $uri = self::createKeyUri();
+
+        return [
+            'another method'             => [$uri, RequestMethod::HEAD],
+            'another scheme'             => [$uri->withScheme(Scheme::HTTP), RequestMethod::GET],
+            'another host'               => [$uri->withHost('tenant.example.com'), RequestMethod::GET],
+            'another port'               => [$uri->withPort(8443), RequestMethod::GET],
+            'another path'               => [$uri->withPath('/other'), RequestMethod::GET],
+            'another query'              => [$uri->withQuery('a=1&b=3'), RequestMethod::GET],
+            'the query in another order' => [$uri->withQuery('b=2&a=1'), RequestMethod::GET],
         ];
     }
 
@@ -141,6 +212,66 @@ final class CacheResponseMiddlewareTest extends TestCase
         rmdir($directory);
     }
 
+    private static function createKeyUri(): Uri
+    {
+        return new Uri(scheme: Scheme::HTTPS, host: 'www.example.com', path: '/key-test', query: 'a=1&b=2');
+    }
+
+    private static function createStream(string $contents): Stream
+    {
+        $stream = new Stream();
+        $stream->write($contents);
+
+        return $stream;
+    }
+
+    /**
+     * Create the JSON of a stored text response.
+     */
+    private static function createEntry(string $body, StatusCode $statusCode = StatusCode::OK): string
+    {
+        return (string) json_encode([
+            'class'        => TextResponse::class,
+            'statusCode'   => $statusCode->value,
+            'reasonPhrase' => $statusCode->asPhrase(),
+            'headers'      => [],
+            'body'         => $body,
+        ]);
+    }
+
+    /**
+     * Run both halves of the middleware for a request that the cache does not answer.
+     */
+    private static function storeResponse(
+        CacheResponseMiddleware $middleware,
+        ServerRequestContract $request,
+        ResponseContract $response
+    ): ServerRequestContract {
+        $passedOn = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        self::assertInstanceOf(ServerRequestContract::class, $passedOn);
+
+        $middleware->responseSent($passedOn, $response, new ResponseSentHandler());
+
+        return $passedOn;
+    }
+
+    /**
+     * Get the cache key that a request must have.
+     */
+    private static function getCacheKey(ServerRequestContract $request): string
+    {
+        $uri = $request->getUri();
+
+        return implode("\n", [
+            $request->getMethod()->value,
+            $uri->getScheme()->value,
+            $uri->getHostPort(),
+            $uri->getPath(),
+            $uri->getQuery(),
+        ]);
+    }
+
     protected function setUp(): void
     {
         $this->filePath = Directory::storagePath('app');
@@ -162,10 +293,10 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         $beforeResponse = $beforeHandler->requestReceived($request);
 
-        $responseSentHandler->responseSent($request, $response);
-
         // Ensure the initial request doesn't get any cached response
-        self::assertInstanceOf(RequestContract::class, $beforeResponse);
+        self::assertInstanceOf(ServerRequestContract::class, $beforeResponse);
+
+        $responseSentHandler->responseSent($beforeResponse, $response);
 
         $beforeHandler = new RequestReceivedHandler($container);
         $beforeHandler->add(CacheResponseMiddleware::class);
@@ -184,12 +315,12 @@ final class CacheResponseMiddlewareTest extends TestCase
         $beforeResponseWithBadCache = $beforeHandler->requestReceived($request);
 
         // Test that a subsequent request gets a request when the cached response is not valid
-        self::assertInstanceOf(RequestContract::class, $beforeResponseWithBadCache);
+        self::assertInstanceOf(ServerRequestContract::class, $beforeResponseWithBadCache);
 
         $responseSentHandler = new ResponseSentHandler($container);
         $responseSentHandler->add(CacheResponseMiddleware::class);
 
-        $responseSentHandler->responseSent($request, $response);
+        $responseSentHandler->responseSent($beforeResponseWithBadCache, $response);
 
         $beforeHandler = new RequestReceivedHandler($container);
         $beforeHandler->add(CacheResponseMiddleware::class);
@@ -220,14 +351,13 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest();
         $response = new EmptyResponse();
 
         $beforeResponse = $middleware->requestReceived($request, $beforeHandler);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         // Ensure the initial request doesn't get any cached response
         self::assertInstanceOf(RequestContract::class, $beforeResponse);
@@ -249,7 +379,7 @@ final class CacheResponseMiddlewareTest extends TestCase
         // Test that a subsequent request gets a request when the cached response is not valid
         self::assertInstanceOf(RequestContract::class, $beforeResponseWithBadCache);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $beforeResponseAfterResponseSentAfterBadCache = $middleware->requestReceived($request, $beforeHandler);
 
@@ -274,12 +404,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/response-test'));
         $response = Response::create('Test content', StatusCode::OK);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -294,12 +423,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/empty-response-test'));
         $response = new EmptyResponse();
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -313,13 +441,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $htmlContent = '<html lang="en"><body><h1>Test</h1></body></html>';
         $request     = new ServerRequest(uri: new Uri(path: '/html-response-test'));
         $response    = new HtmlResponse($htmlContent, StatusCode::OK);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -337,13 +464,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $jsonData = ['key' => 'value', 'nested' => ['foo' => 'bar']];
         $request  = new ServerRequest(uri: new Uri(path: '/json-response-test'));
         $response = new JsonResponse($jsonData, StatusCode::OK);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -358,13 +484,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $redirectUri = new Uri(path: '/redirect-destination');
         $request     = new ServerRequest(uri: new Uri(path: '/redirect-response-test'));
         $response    = new RedirectResponse($redirectUri, StatusCode::FOUND);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -380,13 +505,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $textContent = 'Plain text content';
         $request     = new ServerRequest(uri: new Uri(path: '/text-response-test'));
         $response    = new TextResponse($textContent, StatusCode::OK);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -401,13 +525,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $xmlContent = '<?xml version="1.0"?><root><item>Test</item></root>';
         $request    = new ServerRequest(uri: new Uri(path: '/xml-response-test'));
         $response   = new XmlResponse($xmlContent, StatusCode::OK);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -422,13 +545,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $headers  = HeaderCollection::fromArray([new Header('X-Custom-Header', 'custom-value')]);
         $request  = new ServerRequest(uri: new Uri(path: '/headers-response-test'));
         $response = Response::create('Content with headers', StatusCode::OK, $headers);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -442,12 +564,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/error-response-test'));
         $response = Response::create('Server Error', StatusCode::INTERNAL_SERVER_ERROR);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -461,12 +582,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/bad-gateway-test'));
         $response = Response::create('Bad Gateway', StatusCode::BAD_GATEWAY);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -479,12 +599,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/service-unavailable-test'));
         $response = Response::create('Service Unavailable', StatusCode::SERVICE_UNAVAILABLE);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -497,12 +616,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/gateway-timeout-test'));
         $response = Response::create('Gateway Timeout', StatusCode::GATEWAY_TIMEOUT);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -515,12 +633,11 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/not-implemented-test'));
         $response = Response::create('Not Implemented', StatusCode::NOT_IMPLEMENTED);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -529,36 +646,15 @@ final class CacheResponseMiddlewareTest extends TestCase
         @unlink($this->getCachePathForRequest($request));
     }
 
-    public function test4xxResponsesAreCached(): void
-    {
-        $middleware          = new CacheResponseMiddleware($this->filePath);
-        $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
-
-        $request  = new ServerRequest(uri: new Uri(path: '/not-found-test'));
-        $response = Response::create('Not Found', StatusCode::NOT_FOUND);
-
-        $middleware->responseSent($request, $response, $responseSentHandler);
-
-        $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
-
-        // 4xx responses should be cached
-        self::assertInstanceOf(ResponseContract::class, $cachedResponse);
-        self::assertSame(StatusCode::NOT_FOUND, $cachedResponse->getStatusCode());
-
-        @unlink($this->getCachePathForRequest($request));
-    }
-
     public function test2xxResponsesAreCached(): void
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $request  = new ServerRequest(uri: new Uri(path: '/created-test'));
         $response = Response::create('Created', StatusCode::CREATED);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -573,13 +669,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
         $beforeHandler       = new RequestReceivedHandler();
-        $responseSentHandler = new ResponseSentHandler();
 
         $redirectUri = new Uri(path: '/destination');
         $request     = new ServerRequest(uri: new Uri(path: '/redirect-cached-test'));
         $response    = new RedirectResponse($redirectUri, StatusCode::MOVED_PERMANENTLY);
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         $cachedResponse = $middleware->requestReceived($request, $beforeHandler);
 
@@ -645,13 +740,12 @@ final class CacheResponseMiddlewareTest extends TestCase
     public function testCacheWriteFailureIsIgnored(): void
     {
         $middleware          = new CacheResponseMiddleware($this->filePath);
-        $responseSentHandler = new ResponseSentHandler();
 
         $request = new ServerRequest(uri: new Uri(path: '/invalid-utf8-body'));
         // An invalid UTF-8 body makes JSON serialization throw; the failure must be swallowed.
         $response = Response::create("\xB1\x31");
 
-        $middleware->responseSent($request, $response, $responseSentHandler);
+        self::storeResponse($middleware, $request, $response);
 
         // The cache write failed silently — no cache file was created.
         self::assertFalse(is_file($this->getCachePathForRequest($request)));
@@ -703,10 +797,10 @@ final class CacheResponseMiddlewareTest extends TestCase
 
             try {
                 if ($input['cached'] !== null) {
-                    $middleware->responseSent(
+                    self::storeResponse(
+                        $middleware,
                         self::createVectorRequest($input['cached']['request']),
-                        new Response(statusCode: StatusCode::from($input['cached']['status'])),
-                        new ResponseSentHandler()
+                        new Response(statusCode: StatusCode::from($input['cached']['status']))
                     );
                 }
 
@@ -753,7 +847,7 @@ final class CacheResponseMiddlewareTest extends TestCase
     {
         $plain    = new ServerRequest(uri: new Uri(host: 'www.example.com', path: '/replay-test'));
         $tenant   = $plain->withUri($plain->getUri()->withHost(HostPathPrefixMiddlewareFixture::HOST));
-        $prefixed = new ServerRequest(uri: new Uri(path: HostPathPrefixMiddlewareFixture::PREFIX . '/replay-test'));
+        $prefixed = $tenant->withUri($tenant->getUri()->withPath(HostPathPrefixMiddlewareFixture::PREFIX . '/replay-test'));
 
         $first  = $this->getResponseFromTheWholeRun($tenant);
         $second = $this->getResponseFromTheWholeRun($tenant);
@@ -785,7 +879,7 @@ final class CacheResponseMiddlewareTest extends TestCase
         $middleware = new RemovedCacheFileMiddlewareFixture($this->filePath);
         $request    = new ServerRequest(uri: new Uri(path: '/removed-file-test'));
 
-        $middleware->responseSent($request, new TextResponse('Stored'), new ResponseSentHandler());
+        self::storeResponse($middleware, $request, new TextResponse('Stored'));
 
         $response = $middleware->requestReceived($request, new RequestReceivedHandler());
 
@@ -800,13 +894,13 @@ final class CacheResponseMiddlewareTest extends TestCase
         $request    = new ServerRequest(uri: new Uri(path: '/cookie-test'));
         $response   = new TextResponse('The page of visitor one')->withCookie(new Cookie('session', 'visitor-one'));
 
-        $middleware->responseSent($request, $response, new ResponseSentHandler());
+        self::storeResponse($middleware, $request, $response);
 
         $result = $middleware->requestReceived($request, new RequestReceivedHandler());
 
         @unlink($this->getCachePathForRequest($request));
 
-        self::assertSame($request, $result);
+        self::assertNotInstanceOf(ResponseContract::class, $result);
     }
 
     public function testEachValueOfAHeaderIsKept(): void
@@ -815,11 +909,7 @@ final class CacheResponseMiddlewareTest extends TestCase
         $request    = new ServerRequest(uri: new Uri(path: '/header-values-test'));
         $header     = new Header('Link', '</a.css>; rel=preload', '</b.css>; rel=preload');
 
-        $middleware->responseSent(
-            $request,
-            new TextResponse('Linked', headers: new HeaderCollection($header)),
-            new ResponseSentHandler()
-        );
+        self::storeResponse($middleware, $request, new TextResponse('Linked', headers: new HeaderCollection($header)));
 
         $response = $middleware->requestReceived($request, new RequestReceivedHandler());
 
@@ -847,8 +937,145 @@ final class CacheResponseMiddlewareTest extends TestCase
             'body'         => 'Text',
         ]));
 
-        self::assertSame($request, $middleware->requestReceived($request, new RequestReceivedHandler()));
+        self::assertNotInstanceOf(ResponseContract::class, $middleware->requestReceived($request, new RequestReceivedHandler()));
         self::assertFileDoesNotExist($filePath);
+    }
+
+    #[DataProvider('uncacheableRequestProvider')]
+    public function testARequestThatIsNotCacheableIsNeitherStoredNorAnswered(ServerRequest $request): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $filePath   = $this->getCachePathForRequest($request);
+
+        self::assertSame($request, self::storeResponse($middleware, $request, new TextResponse('The page of visitor one')));
+        self::assertFileDoesNotExist($filePath);
+
+        // An entry with the key of the request answers it neither
+        file_put_contents($filePath, self::createEntry('The page of visitor one'));
+
+        $result = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        @unlink($filePath);
+
+        self::assertSame($request, $result);
+    }
+
+    #[DataProvider('uncacheableResponseProvider')]
+    public function testAResponseThatIsNotCacheableIsNotStored(ResponseContract $response): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/uncacheable-response-test'));
+
+        self::storeResponse($middleware, $request, $response);
+
+        self::assertFileDoesNotExist($this->getCachePathForRequest($request));
+    }
+
+    public function testAResponseWithOtherDirectivesIsStored(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/public-response-test'));
+        $header     = new Header('Cache-Control', 'public, max-age=60');
+
+        self::storeResponse($middleware, $request, new TextResponse('Public', headers: new HeaderCollection($header)));
+
+        $response = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertInstanceOf(ResponseContract::class, $response);
+    }
+
+    public function testAnEntryThatTheResponseRuleRefusesIsRemoved(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/refused-entry-test'));
+        $filePath   = $this->getCachePathForRequest($request);
+
+        file_put_contents($filePath, self::createEntry('Not found', StatusCode::NOT_FOUND));
+
+        self::assertNotInstanceOf(ResponseContract::class, $middleware->requestReceived($request, new RequestReceivedHandler()));
+        self::assertFileDoesNotExist($filePath);
+    }
+
+    #[DataProvider('otherKeyProvider')]
+    public function testEachPartOfTheKeyHasAnEntryOfItsOwn(Uri $uri, RequestMethod $method): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: self::createKeyUri());
+
+        self::storeResponse($middleware, $request, new TextResponse('The first'));
+
+        $same  = $middleware->requestReceived($request, new RequestReceivedHandler());
+        $other = $middleware->requestReceived(new ServerRequest(uri: $uri, method: $method), new RequestReceivedHandler());
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertInstanceOf(ResponseContract::class, $same);
+        self::assertNotInstanceOf(ResponseContract::class, $other);
+    }
+
+    public function testARangeOrAConditionalRequestGetsTheWholeStoredResponse(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/whole-response-test'));
+        $headers    = new HeaderCollection(new Header('Range', 'bytes=0-1'), new Header('If-None-Match', '"tag"'));
+
+        self::storeResponse($middleware, $request, new TextResponse('The whole text'));
+
+        $response = $middleware->requestReceived($request->withHeaders($headers), new RequestReceivedHandler());
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertInstanceOf(ResponseContract::class, $response);
+        self::assertSame(StatusCode::OK, $response->getStatusCode());
+        self::assertSame('The whole text', (string) $response->getBody());
+    }
+
+    public function testTheReadHalfAddsTheKeyAndKeepsTheOtherAttributes(): void
+    {
+        $request = new ServerRequest(
+            uri: self::createKeyUri(),
+            attributes: AttributeParamCollection::fromArray(['locale' => 'en'])
+        );
+
+        foreach ([false, true] as $debug) {
+            $result = new CacheResponseMiddleware($this->filePath, $debug)->requestReceived($request, new RequestReceivedHandler());
+
+            self::assertInstanceOf(ServerRequestContract::class, $result);
+            self::assertSame(
+                ['locale' => 'en', self::KEY_ATTRIBUTE => "GET\nhttps\nwww.example.com\n/key-test\na=1&b=2"],
+                $result->getAttributes()->getAll()
+            );
+        }
+    }
+
+    public function testAResponseWithoutTheKeyOfItsOwnRequestIsNotStored(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $arrived    = new ServerRequest(uri: self::createKeyUri());
+        $passedOn   = $middleware->requestReceived($arrived, new RequestReceivedHandler());
+
+        self::assertInstanceOf(ServerRequestContract::class, $passedOn);
+
+        // A later middleware of the stage changed the host
+        $changed = $passedOn->withUri(self::createKeyUri()->withHost('tenant.example.com'));
+
+        foreach ([$arrived, $changed] as $request) {
+            $middleware->responseSent($request, new TextResponse('Text'), new ResponseSentHandler());
+
+            self::assertFileDoesNotExist($this->getCachePathForRequest($request));
+        }
+    }
+
+    public function testAFailedWriteReportsNoErrorAndLeavesNoEntry(): void
+    {
+        $directory = $this->filePath . '/no-such-directory';
+        $request   = new ServerRequest(uri: new Uri(path: '/failed-write-test'));
+
+        self::storeResponse(new CacheResponseMiddleware($directory), $request, new TextResponse('Text'));
+
+        self::assertDirectoryDoesNotExist($directory);
     }
 
     /**
@@ -859,7 +1086,7 @@ final class CacheResponseMiddlewareTest extends TestCase
         $middleware = new CacheResponseMiddleware($this->filePath);
         $request    = new ServerRequest(uri: new Uri(path: '/age-test'));
 
-        $middleware->responseSent($request, new TextResponse('Aged'), new ResponseSentHandler());
+        self::storeResponse($middleware, $request, new TextResponse('Aged'));
 
         Time::freeze((int) filemtime($this->getCachePathForRequest($request)) + $seconds);
 
@@ -919,7 +1146,9 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         ResponseSentMiddlewareFixture::resetCounter();
 
-        $responseSentHandler->responseSent($request, $response);
+        $attributes = $request->getAttributes()->withAdded([self::KEY_ATTRIBUTE => self::getCacheKey($request)]);
+
+        $responseSentHandler->responseSent($request->withAttributes($attributes), $response);
 
         self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
     }
@@ -927,8 +1156,8 @@ final class CacheResponseMiddlewareTest extends TestCase
     /**
      * Get the cache path for a request.
      */
-    protected function getCachePathForRequest(ServerRequest $request): string
+    protected function getCachePathForRequest(ServerRequestContract $request): string
     {
-        return $this->filePath . '/' . md5($request->getUri()->getPath() . $request->getMethod()->value);
+        return $this->filePath . '/' . hash('sha256', self::getCacheKey($request));
     }
 }
