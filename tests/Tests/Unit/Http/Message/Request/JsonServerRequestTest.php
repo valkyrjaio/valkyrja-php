@@ -64,6 +64,24 @@ final class JsonServerRequestTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function provideContentTypes(): array
+    {
+        return [
+            'json'                        => ['application/json', true],
+            'json with a parameter'       => ['application/json; charset=utf-8', true],
+            'json with a space before ;'  => ['application/json ;charset=utf-8', true],
+            'json in another case'        => ['Application/JSON', true],
+            'json patch'                  => ['application/json-patch+json', false],
+            'problem details'             => ['application/problem+json', false],
+            'json as a parameter'         => ['multipart/related; type="application/json"', false],
+            'text'                        => ['text/plain', false],
+            'empty'                       => ['', false],
+        ];
+    }
+
+    /**
      * Build a json server request from the vector input.
      *
      * @param array<string, mixed> $input The vector input
@@ -245,6 +263,14 @@ final class JsonServerRequestTest extends TestCase
 
         self::assertSame('fire', $request7->getParsedJson()->get('test3'));
         self::assertSame('pie', $request8->getParsedJson()->get('test3'));
+    }
+
+    #[DataProvider('provideContentTypes')]
+    public function testOnlyTheJsonMediaTypeIsParsed(string $contentType, bool $isParsed): void
+    {
+        $request = self::vectorJsonServerRequest(['body' => '{"test":"foo"}', 'contentType' => $contentType]);
+
+        self::assertSame($isParsed ? ['test' => 'foo'] : [], $request->getParsedJson()->getAll());
     }
 
     /**

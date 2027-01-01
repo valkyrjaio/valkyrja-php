@@ -738,7 +738,8 @@ headers (`getHeaders()`), and the body stream (`getBody()`).
 ### JSON requests
 
 `JsonServerRequest` extends `ServerRequest` and parses a JSON body into its
-own collection. `RequestFactory::jsonFromGlobals()` builds the
+own collection. It parses a body with the media type `application/json`. To
+parse another one, override `isJson()`. `RequestFactory::jsonFromGlobals()` builds the
 `JsonServerRequest`. `Http::run()` always calls
 `RequestFactory::fromGlobals()` instead, and no config option changes that
 call. To serve JSON requests, extend `Http` and override `getRequest()`:
