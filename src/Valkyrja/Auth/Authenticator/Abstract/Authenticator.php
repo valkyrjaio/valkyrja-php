@@ -70,10 +70,11 @@ abstract class Authenticator implements AuthenticatorContract
         $id = $this->authenticatedUsers->getCurrent();
 
         // The authenticated users can change apart from this class
-        if ($this->currentId !== $id) {
-            $this->current   = null;
-            $this->currentId = $id;
+        if ($this->currentId !== $id && $this->current?->getIdValue() !== $id) {
+            $this->current = null;
         }
+
+        $this->currentId = $id;
 
         return $this->current ??= $this->store->retrieve(
             retrieval: new RetrievalById($id),
@@ -90,10 +91,11 @@ abstract class Authenticator implements AuthenticatorContract
         $id = $this->authenticatedUsers->getImpersonated();
 
         // The authenticated users can change apart from this class
-        if ($this->impersonatedId !== $id) {
-            $this->impersonated   = null;
-            $this->impersonatedId = $id;
+        if ($this->impersonatedId !== $id && $this->impersonated?->getIdValue() !== $id) {
+            $this->impersonated = null;
         }
+
+        $this->impersonatedId = $id;
 
         return $this->impersonated ??= $this->store->retrieve(
             retrieval: new RetrievalById($id),

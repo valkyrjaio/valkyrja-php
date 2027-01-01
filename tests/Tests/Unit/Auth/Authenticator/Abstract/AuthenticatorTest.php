@@ -15,7 +15,9 @@ namespace Valkyrja\Tests\Unit\Auth\Authenticator\Abstract;
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Auth\Data\Attempt\AuthenticationAttempt;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
+use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
+use Valkyrja\Auth\Entity\Contract\UserContract;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
@@ -400,15 +402,28 @@ final class AuthenticatorTest extends TestCase
         self::assertSame(self::USER_ID, $authenticator->getImpersonated()->getIdValue());
     }
 
+    public function testAnEarlierUserCanBecomeCurrentAgainAfterASignIn(): void
+    {
+        $authenticator = $this->authenticatorWithTwoUsers(new AuthenticatedUsers(self::USER_ID));
+
+        self::assertSame(self::USER_ID, $authenticator->getAuthenticated()->getIdValue());
+
+        $authenticator->authenticate(new AuthenticationAttempt(new RetrievalById(self::USER_ID_2), self::PASSWORD));
+        $authenticator->getAuthenticatedUsers()->setCurrent(self::USER_ID);
+
+        self::assertSame(self::USER_ID, $authenticator->getAuthenticated()->getIdValue());
+    }
+
     public function testTheUserIsReadOnceWhenTheIdHasAnotherTypeThanTheEntity(): void
     {
-        $this->user->id = 5;
+        $user = self::createStub(UserContract::class);
+        $user->method('getIdValue')->willReturn(5);
         $this->authenticator->setAuthenticatedUsers(new AuthenticatedUsers('5', '5'));
 
         // Once for the current user, and once for the impersonated user
         $this->store->expects($this->exactly(2))
             ->method('retrieve')
-            ->willReturn($this->user);
+            ->willReturn($user);
         $this->hasher->expects($this->never())->method(self::anything());
 
         $this->authenticator->getAuthenticated();
@@ -430,9 +445,12 @@ final class AuthenticatorTest extends TestCase
         $otherUser->username = 'otheruser';
         $otherUser->password = 'password';
 
+        $hasher = self::createStub(PasswordHasherContract::class);
+        $hasher->method('confirmPassword')->willReturn(true);
+
         return new AuthenticatorFixture(
             store: new InMemoryStore([$this->user, $otherUser]),
-            hasher: $this->hasher,
+            hasher: $hasher,
             entity: User::class,
             authenticatedUsers: $authenticatedUsers,
         );
