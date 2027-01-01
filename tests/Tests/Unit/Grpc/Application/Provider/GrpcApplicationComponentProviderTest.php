@@ -10,11 +10,11 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Provider;
+namespace Valkyrja\Tests\Unit\Grpc\Application\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\ApplicationComponentProvider;
-use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
+use Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareComponentProvider;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingComponentProvider;
 use Valkyrja\Grpc\Server\Provider\GrpcServerComponentProvider;

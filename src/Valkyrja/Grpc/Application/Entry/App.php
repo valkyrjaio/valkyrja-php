@@ -10,16 +10,16 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Entry;
+namespace Valkyrja\Grpc\Application\Entry;
 
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Entry\Abstract\App as AbstractApp;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Server\Handler\Contract\ServiceHandlerContract;
 
-class Grpc extends App
+class App extends AbstractApp
 {
     /**
      * Bootstrap the application from the given gRPC configuration.

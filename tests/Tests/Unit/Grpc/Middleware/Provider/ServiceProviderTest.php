@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Grpc\Middleware\Provider;
 
 use ReflectionProperty;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Grpc\Middleware\Handler\CallReceivedHandler;
 use Valkyrja\Grpc\Middleware\Handler\Contract\CallReceivedHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\ResponseSentHandlerContract;

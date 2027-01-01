@@ -91,8 +91,9 @@ from your configuration. An unknown timezone id throws
 **4. Application instantiation.** A new container is created. The container,
 along with your configuration object, is passed to a new application instance:
 `Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP,
-`Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI, and
-`Valkyrja\Application\Kernel\Valkyrja` for queue and gRPC. This instance is
+`Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI,
+`Valkyrja\Grpc\Application\Kernel\Valkyrja` for gRPC, and
+`Valkyrja\Application\Kernel\Valkyrja` for queue. This instance is
 the application — it holds the container, exposes the configuration, and coordinates
 component loading.
 

@@ -19,9 +19,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Data\GrpcConfig;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\App;
@@ -59,7 +57,8 @@ use Valkyrja\Event\Collector\Contract\ListenerCollectorContract;
 use Valkyrja\Event\Data\EventData;
 use Valkyrja\Event\Dispatcher\Contract\EventDispatcherContract;
 use Valkyrja\Event\Provider\EventComponentProvider;
-use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract as GrpcApplicationContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Data\GrpcConfig;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
@@ -129,14 +128,6 @@ final class AppTest extends TestCase
     public static function provideStartVectors(): array
     {
         return VectorLoaderFixture::provide('application.entry.abstract.app.start');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
-    public static function provideGrpcStartVectors(): array
-    {
-        return VectorLoaderFixture::provide('grpc.application.entry.app.start');
     }
 
     /**
@@ -218,7 +209,6 @@ final class AppTest extends TestCase
                     'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
                     'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
                     'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
-                    'grpcApplicationContract'       => self::bindsVectorObject($container, GrpcApplicationContract::class, $application),
                     'queueApplicationContract'      => self::bindsVectorObject($container, QueueApplicationContract::class, $application),
                     'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
                     'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
@@ -569,7 +559,7 @@ final class AppTest extends TestCase
         self::assertSame($config, $application->getContainer()->getSingleton(HttpConfig::class));
     }
 
-    public function testBootstrapServicesRegistersGrpcConfigContract(): void
+    public function testBootstrapServicesLeavesTheGrpcConfigContractToTheGrpcEntry(): void
     {
         App::directory(Directory::$basePath);
 
@@ -577,8 +567,8 @@ final class AppTest extends TestCase
 
         $application = App::app($config);
 
-        self::assertTrue($application->getContainer()->has(GrpcConfigContract::class));
-        self::assertSame($config, $application->getContainer()->getSingleton(GrpcConfigContract::class));
+        self::assertFalse($application->getContainer()->has(GrpcConfigContract::class));
+        self::assertSame($config, $application->getContainer()->getSingleton(GrpcConfig::class));
     }
 
     /**
@@ -666,15 +656,6 @@ final class AppTest extends TestCase
      */
     #[DataProvider('provideStartVectors')]
     public function testStartVectors(array $case): void
-    {
-        self::assertStartVector($case);
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideGrpcStartVectors')]
-    public function testGrpcStartVectors(array $case): void
     {
         self::assertStartVector($case);
     }

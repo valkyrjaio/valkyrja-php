@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider\Tree\Abstract;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Grpc\Application\Provider\Contract\ComponentProviderContract as GrpcComponentProviderContract;
 use Valkyrja\Http\Application\Provider\Contract\ComponentProviderContract as HttpComponentProviderContract;
 use Valkyrja\Tests\Fixtures\Application\Provider\Tree\ProviderTreeFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\Tree\TreeCliRouteProviderFixture;
@@ -29,7 +30,7 @@ use function array_map;
 /**
  * A component provider of the provider-tree vector fixture; the concrete class names the provider id.
  */
-abstract class TreeComponentProviderFixture implements ComponentProviderContract, HttpComponentProviderContract
+abstract class TreeComponentProviderFixture implements ComponentProviderContract, GrpcComponentProviderContract, HttpComponentProviderContract
 {
     /**
      * @param ProviderTreeFixture $tree The tree the provider reads its lists from

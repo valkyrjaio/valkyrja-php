@@ -13,12 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Functional\Grpc;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Data\GrpcConfig;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Entry\Grpc;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Data\GrpcConfig;
+use Valkyrja\Grpc\Application\Entry\App;
+use Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Grpc\Message\Call\ServiceCall;
 use Valkyrja\Grpc\Message\Cancellation\CancellationToken;
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
@@ -67,7 +67,7 @@ final class GrpcWiringTest extends TestCase
 
     public function testHandlesAUnaryCallEndToEnd(): void
     {
-        $response = Grpc::handle(
+        $response = App::handle(
             $this->config(),
             ServiceCall::unary('/pkg.Greeter/SayHello', 'ping')
         );
@@ -78,7 +78,7 @@ final class GrpcWiringTest extends TestCase
 
     public function testAnUnknownMethodIsUnimplemented(): void
     {
-        $response = Grpc::handle(
+        $response = App::handle(
             $this->config(),
             ServiceCall::unary('/pkg.Greeter/Nope', 'ping')
         );
@@ -88,7 +88,7 @@ final class GrpcWiringTest extends TestCase
 
     public function testDispatchesAPreBuiltRoute(): void
     {
-        $response = Grpc::handle(
+        $response = App::handle(
             $this->config(),
             ServiceCall::unary(GrpcRouteProviderWithRoutesFixture::METHOD, 'ping')
         );
@@ -139,7 +139,7 @@ final class GrpcWiringTest extends TestCase
         // A cancelled call never matches a route, so per-route middleware is never registered.
         // Only middleware the config schedules globally can show that the two always-run stages
         // still fire.
-        $app = Grpc::bootstrap($this->config(
+        $app = App::bootstrap($this->config(
             sendingResponseMiddleware: [AllMiddlewareFixture::class],
             responseSentMiddleware: [AllMiddlewareFixture::class],
         ));
@@ -173,7 +173,7 @@ final class GrpcWiringTest extends TestCase
     {
         CounterControllerFixture::reset();
 
-        $response = Grpc::handle(
+        $response = App::handle(
             $this->config(),
             ServiceCall::unary('/pkg.Counter/Count', 'go')
         );
@@ -243,6 +243,6 @@ final class GrpcWiringTest extends TestCase
 
     private function bootstrap(): ApplicationContract
     {
-        return Grpc::bootstrap($this->config());
+        return App::bootstrap($this->config());
     }
 }

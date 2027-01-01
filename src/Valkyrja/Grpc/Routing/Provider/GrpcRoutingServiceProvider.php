@@ -13,12 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Grpc\Routing\Provider;
 
 use Override;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;

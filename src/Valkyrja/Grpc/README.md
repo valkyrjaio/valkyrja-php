@@ -438,7 +438,9 @@ new GrpcConfig(
 
 `GrpcConfig` declares every property as a promoted readonly argument, so a
 subclass cannot replace one. Pass the named argument, or write your own class
-against `GrpcConfigContract`.
+against `GrpcConfigContract`. The [Grpc Application README](Application/README.md)
+covers the config, the component provider, and the entry classes of a gRPC
+application.
 
 Middleware runs in registration order, and the framework removes no repeat.
 Scheduling one class twice at a stage runs it twice.
@@ -521,7 +523,7 @@ nothing leaves every default in place.
 | `responseSentMiddleware`    | the middleware at `ResponseSent`        | none               |
 
 ```php
-Grpc::bootstrap(new GrpcConfig(
+App::bootstrap(new GrpcConfig(
     dir:                    __DIR__,
     maxInboundMessages:     200,
     routeMatchedMiddleware: [AppAuthMiddleware::class],

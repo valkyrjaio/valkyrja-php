@@ -10,8 +10,9 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Data\Contract;
+namespace Valkyrja\Grpc\Application\Data\Contract;
 
+use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Grpc\Middleware\Contract\CallReceivedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ResponseSentMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\SendingResponseMiddlewareContract;
