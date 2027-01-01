@@ -69,4 +69,16 @@ final class UuidV4FactoryTest extends UuidTestCase
 
         UuidV4Factory::validate($uuid);
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateIsRandomExceptForTheVersionAndTheVariant(): void
+    {
+        self::assertGeneratedBits(
+            static fn (): string => UuidV4Factory::generate(),
+            changes: 'ffffffff-ffff-0fff-3fff-ffffffffffff',
+            fixed: '00000000-0000-4000-8000-000000000000'
+        );
+    }
 }

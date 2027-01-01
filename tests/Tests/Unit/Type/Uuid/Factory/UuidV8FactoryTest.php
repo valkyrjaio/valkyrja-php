@@ -19,6 +19,8 @@ use Valkyrja\Type\Uuid\Factory\UuidFactory;
 use Valkyrja\Type\Uuid\Factory\UuidV8Factory;
 use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV8Exception;
 
+use function substr;
+
 final class UuidV8FactoryTest extends UuidTestCase
 {
     protected const Version VERSION = Version::V8;
@@ -69,5 +71,42 @@ final class UuidV8FactoryTest extends UuidTestCase
         $uuid = UuidV8Factory::generate();
 
         self::assertTrue(UuidV8Factory::isValid($uuid));
+    }
+
+    /**
+     * The time starts with its highest digits, so the UUIDs sort by time.
+     *
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheTime(): void
+    {
+        self::assertGeneratedTime(
+            static fn (): string => UuidV8Factory::generate(),
+            static fn (string $uuid): string => substr($uuid, 0, 8) . substr($uuid, 9, 4) . substr($uuid, 15, 3)
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateKeepsTheNode(): void
+    {
+        $uuid = UuidV8Factory::generate('aabbccddeeff');
+
+        self::assertTrue(UuidV8Factory::isValid($uuid));
+        self::assertStringEndsWith('-aabbccddeeff', $uuid);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateDrawsARandomSequenceAndNode(): void
+    {
+        self::assertGeneratedBits(
+            // The time is not random, so it is left out
+            static fn (): string => '00000000-0000-0000' . substr(UuidV8Factory::generate(), 18),
+            changes: '00000000-0000-0000-3fff-feffffffffff',
+            fixed: '00000000-0000-0000-8000-010000000000'
+        );
     }
 }
