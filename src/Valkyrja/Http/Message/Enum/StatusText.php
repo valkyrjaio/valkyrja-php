@@ -78,6 +78,6 @@ enum StatusText: string
     case VARIANT_ALSO_NEGOTIATES         = 'Variant Also Negotiates';
     case INSUFFICIENT_STORAGE            = 'Insufficient Storage';
     case LOOP_DETECTED                   = 'Loop Detected';
-    case NOT_EXTENDED_OBSOLETED          = 'Not Extended';
+    case NOT_EXTENDED                    = 'Not Extended';
     case NETWORK_AUTHENTICATION_REQUIRED = 'Network Authentication Required';
 }

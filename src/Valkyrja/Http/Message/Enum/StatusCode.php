@@ -78,7 +78,7 @@ enum StatusCode: int
     case VARIANT_ALSO_NEGOTIATES         = 506;
     case INSUFFICIENT_STORAGE            = 507;
     case LOOP_DETECTED                   = 508;
-    case NOT_EXTENDED_OBSOLETED          = 510;
+    case NOT_EXTENDED                    = 510;
     case NETWORK_AUTHENTICATION_REQUIRED = 511;
 
     /**
