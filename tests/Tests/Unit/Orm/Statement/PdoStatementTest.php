@@ -119,6 +119,33 @@ final class PdoStatementTest extends TestCase
         self::assertTrue($result);
     }
 
+    public function testBindValueWithArrayValueStopsAtAnItemThatDoesNotBind(): void
+    {
+        $params = [];
+
+        $this->pdoStatement
+            ->expects($this->exactly(2))
+            ->method('bindValue')
+            ->willReturnCallback(static function (string $param) use (&$params): bool {
+                $params[] = $param;
+
+                return $param !== ':ids1';
+            });
+
+        self::assertFalse($this->statement->bindValue(new Value('ids', [1, 2, 3])));
+        self::assertSame([':ids0', ':ids1'], $params);
+    }
+
+    public function testBindValueWithAnEmptyArrayBindsNothing(): void
+    {
+        $value = new Value('ids', []);
+
+        $this->pdoStatement->expects($this->never())->method('bindValue');
+
+        self::assertSame('(:ids)', (string) $value);
+        self::assertFalse($this->statement->bindValue($value));
+    }
+
     public function testBindValueWithQueryBuilderReturnsTrue(): void
     {
         $queryBuilder = self::createStub(QueryBuilderContract::class);
