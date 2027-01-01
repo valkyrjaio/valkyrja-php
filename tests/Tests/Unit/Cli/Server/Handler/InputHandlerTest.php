@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Cli\Server\Handler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Valkyrja\Application\Directory\Directory;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Entry\App;
 use Valkyrja\Cli\Interaction\Data\CliInteractionConfig;
 use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
@@ -31,16 +33,19 @@ use Valkyrja\Cli\Interaction\Output\StreamOutput;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
+use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
+use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Cli\Server\Handler\InputHandler;
 use Valkyrja\Cli\Server\Support\Exiter;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Input\InputRaisingCommandNameFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Output\OutputRaisingExitCodeFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\StageInputMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Cli\Server\Handler\InputHandlerUnwritableReportFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
@@ -52,6 +57,7 @@ use function array_keys;
 use function array_map;
 use function array_slice;
 use function fopen;
+use function ob_end_clean;
 use function ob_get_clean;
 use function ob_start;
 
@@ -65,6 +71,14 @@ final class InputHandlerTest extends TestCase
     public static function provideHandleVectors(): array
     {
         return VectorLoaderFixture::provide('cli.server.handler.input-handler.handle');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRunVectors(): array
+    {
+        return VectorLoaderFixture::provide('cli.server.handler.input-handler.run');
     }
 
     public function testHandle(): void
@@ -1176,6 +1190,50 @@ final class InputHandlerTest extends TestCase
             $exitCode = $output->getExitCode();
 
             return ['exitCode' => $exitCode instanceof ExitCode ? $exitCode->name : $exitCode];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRunVectors')]
+    public function testRunVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            $input      = (array) $input;
+            $middleware = new StageInputMiddlewareFixture($input['arrival']);
+            $stage      = [StageInputMiddlewareFixture::class];
+            $collection = new RouteCollection();
+
+            if ($input['route'] !== 'missing') {
+                $collection->add(RouteVectorFixture::route('run', match ($input['route']) {
+                    'answers' => static fn (): OutputContract => new Output(),
+                    'throws'  => static fn (): OutputContract => throw new RuntimeException('The handler failed'),
+                }));
+            }
+
+            $container = App::app(new CliConfig(
+                inputReceivedMiddleware: $stage,
+                routeMatchedMiddleware: $stage,
+                routeNotMatchedMiddleware: $stage,
+                routeDispatchedMiddleware: $stage,
+                throwableCaughtMiddleware: $stage,
+                processExitingMiddleware: $stage,
+            ))->getContainer();
+            $container->setSingleton(StageInputMiddlewareFixture::class, $middleware);
+            $container->setSingleton(RouteCollectionContract::class, $collection);
+
+            Exiter::freeze();
+            ob_start();
+
+            try {
+                $container->getSingleton(InputHandlerContract::class)->run(new Input(caller: 'arrived', commandName: 'run'));
+            } finally {
+                ob_end_clean();
+                Exiter::unfreeze();
+            }
+
+            return $middleware->getCallers();
         });
     }
 
