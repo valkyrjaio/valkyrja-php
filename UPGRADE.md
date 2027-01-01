@@ -570,13 +570,6 @@ app/bin/cli version -s
 app/bin/cli version --short
 ```
 
-#### Generate the data of the CLI application again
-
-This change affects a CLI application that runs with generated data. Do it after every
-other entry of this section. The generated data holds the services and the commands of
-the component providers that the config listed when you generated it. With old data,
-the services of a new provider are missing, and its commands are absent or fail.
-
 #### The route stages of the middleware move to `Valkyrja\Cli\Routing\Middleware`
 
 This change affects an application that has middleware for `RouteMatched`,
@@ -618,6 +611,13 @@ every application with a generated cache.
 
 3. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
+
+#### Generate the data of the CLI application again
+
+This change affects a CLI application that runs with generated data. Do it after every
+other entry of this section. The generated data holds the services and the commands of
+the component providers that the config listed when you generated it. With old data,
+the services of a new provider are missing, and its commands are absent or fail.
 
 ### Auth
 
