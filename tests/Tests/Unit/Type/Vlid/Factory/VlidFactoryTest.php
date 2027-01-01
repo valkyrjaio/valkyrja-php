@@ -26,6 +26,7 @@ use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidException;
 
+use function str_repeat;
 use function strlen;
 
 final class VlidFactoryTest extends VlidTestCase
@@ -114,6 +115,19 @@ final class VlidFactoryTest extends VlidTestCase
         $this->ensureVersionInGeneratedString(Version::V4, $lvlid);
         self::assertTrue(VlidFactory::isValid($vlid));
         self::assertTrue(VlidFactory::isValid($lvlid));
+    }
+
+    public function testTheVersionSetsTheLength(): void
+    {
+        $lengths = [1 => 12, 2 => 16, 3 => 8, 4 => 4];
+
+        foreach ($lengths as $version => $versionLength) {
+            foreach ($lengths as $length) {
+                $vlid = '04YHJMN6F5XHM' . $version . str_repeat('Z', $length);
+
+                self::assertSame($length === $versionLength, VlidFactory::isValid($vlid));
+            }
+        }
     }
 
     public function testNotValidException(): void

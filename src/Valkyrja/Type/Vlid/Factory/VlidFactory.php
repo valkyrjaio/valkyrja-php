@@ -34,11 +34,12 @@ class VlidFactory extends UlidFactory
     /** @var string */
     public const string REGEX = '[0-7]'
         . '[' . self::VALID_CHARACTERS . ']{12}'
-        . '[1-4]'
-        . '[' . self::VALID_CHARACTERS . ']{4}'
-        . '([' . self::VALID_CHARACTERS . ']{4})?'
-        . '([' . self::VALID_CHARACTERS . ']{4})?'
-        . '([' . self::VALID_CHARACTERS . ']{4})?';
+        . '(?:'
+        . '1[' . self::VALID_CHARACTERS . ']{12}'
+        . '|2[' . self::VALID_CHARACTERS . ']{16}'
+        . '|3[' . self::VALID_CHARACTERS . ']{8}'
+        . '|4[' . self::VALID_CHARACTERS . ']{4}'
+        . ')';
 
     /** @var Version */
     public const Version VERSION = Version::V1;

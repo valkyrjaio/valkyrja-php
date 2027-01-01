@@ -103,7 +103,8 @@ VlidV1Factory::validate($string); // V1 only; throws InvalidVlidV1Exception
 VlidFactory::isValid($string);    // bool, never throws
 ```
 
-Validation is case-insensitive, so a lowercase VLID validates.
+Validation is case-insensitive, so a lowercase VLID validates. The version digit
+sets the length, so the base factory rejects a V1 digit in an 18-character value.
 
 ## Using a VLID in a Model Cast
 
