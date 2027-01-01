@@ -136,4 +136,18 @@ abstract class WorkerHttp extends App
         // Subclasses may force-resolve expensive shared services here, e.g.:
         $app->getContainer()->getSingleton(RouteCollectionContract::class);
     }
+
+    /**
+     * Get the request that was dispatched.
+     *
+     * @param ContainerContract     $container The container of the request
+     * @param ServerRequestContract $request   The request the worker received
+     */
+    protected static function getDispatchedRequest(ContainerContract $container, ServerRequestContract $request): ServerRequestContract
+    {
+        // RequestReceived middleware can replace the request, and the container holds the one the router got.
+        return $container->isSingleton(ServerRequestContract::class)
+            ? $container->getSingleton(ServerRequestContract::class)
+            : $request;
+    }
 }

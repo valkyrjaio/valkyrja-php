@@ -22,11 +22,16 @@ use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
+use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner\RoadRunnerHttpSmokeFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -64,8 +69,6 @@ final class RoadRunnerHttpTest extends TestCase
 
     public function testHandleRoadRunnerRequestDispatchesAndReturnsResponse(): void
     {
-        $data = $this->workerApp->getContainer()->getData();
-
         $request = RequestFactory::fromGlobals(
             server: [
                 'REQUEST_URI'    => '/roadrunner',
@@ -73,7 +76,7 @@ final class RoadRunnerHttpTest extends TestCase
             ]
         );
 
-        $response = RoadRunnerHttp::handleRoadRunnerRequest($this->workerApp, $data, $request);
+        $response = $this->handleRequest($request);
 
         self::assertInstanceOf(ResponseContract::class, $response);
         self::assertSame('RoadRunner route', (string) $response->getBody());
@@ -94,5 +97,72 @@ final class RoadRunnerHttpTest extends TestCase
 
         self::assertSame(StatusCode::OK->value, RoadRunnerHttpSmokeFixture::$sentStatus);
         self::assertSame('RoadRunner route', RoadRunnerHttpSmokeFixture::$sentBody);
+    }
+
+    public function testTheLaterStagesGetTheRequestThatWasDispatched(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: [
+                'REQUEST_URI'    => '/roadrunner',
+                'REQUEST_METHOD' => 'GET',
+            ]
+        );
+        $replaced = clone $request;
+        $seen     = [];
+
+        $requestReceived = self::createStub(RequestReceivedHandlerContract::class);
+        $requestReceived->method('requestReceived')->willReturn($replaced);
+
+        $sendingResponse = self::createStub(SendingResponseHandlerContract::class);
+        $sendingResponse->method('sendingResponse')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use (&$seen): ResponseContract {
+                $seen[] = $request;
+
+                return $response;
+            }
+        );
+
+        $responseSent = self::createStub(ResponseSentHandlerContract::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request) use (&$seen): void {
+                $seen[] = $request;
+            }
+        );
+
+        $container = $this->workerApp->getContainer();
+        $container->setSingleton(RequestReceivedHandlerContract::class, $requestReceived);
+        $container->setSingleton(SendingResponseHandlerContract::class, $sendingResponse);
+        $container->setSingleton(ResponseSentHandlerContract::class, $responseSent);
+
+        $this->handleRequest($request);
+
+        self::assertSame([$replaced, $replaced], $seen);
+    }
+
+    public function testTheSendingResponseStageGetsTheRequestThatArrivedWhenTheHandlerBindsNone(): void
+    {
+        $request  = RequestFactory::fromGlobals(server: ['REQUEST_URI' => '/roadrunner', 'REQUEST_METHOD' => 'GET']);
+        $response = new TextResponse('test');
+
+        $handler = self::createStub(RequestHandlerContract::class);
+        $handler->method('handle')->willReturn($response);
+
+        $sendingResponse = $this->createMock(SendingResponseHandlerContract::class);
+        $sendingResponse
+            ->expects($this->once())
+            ->method('sendingResponse')
+            ->with(self::identicalTo($request), $response)
+            ->willReturn($response);
+
+        $container = $this->workerApp->getContainer();
+        $container->setSingleton(RequestHandlerContract::class, $handler);
+        $container->setSingleton(SendingResponseHandlerContract::class, $sendingResponse);
+
+        self::assertSame($response, $this->handleRequest($request));
+    }
+
+    private function handleRequest(ServerRequestContract $request): ResponseContract
+    {
+        return RoadRunnerHttp::handleRoadRunnerRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
     }
 }

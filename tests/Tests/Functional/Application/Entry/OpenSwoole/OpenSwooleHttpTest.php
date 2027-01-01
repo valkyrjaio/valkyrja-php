@@ -21,9 +21,13 @@ use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Application\Entry\OpenSwoole\OpenSwooleHttpSmokeFixture;
@@ -69,8 +73,6 @@ final class OpenSwooleHttpTest extends TestCase
 
     public function testHandleSwooleRequestDispatchesAndReturnsResponse(): void
     {
-        $data = $this->workerApp->getContainer()->getData();
-
         $request = RequestFactory::fromGlobals(
             server: [
                 'REQUEST_URI'    => '/swoole',
@@ -78,7 +80,7 @@ final class OpenSwooleHttpTest extends TestCase
             ]
         );
 
-        $response = OpenSwooleHttp::handleSwooleRequest($this->workerApp, $data, $request);
+        $response = $this->handleRequest($request);
 
         self::assertInstanceOf(ResponseContract::class, $response);
         self::assertSame('Swoole route', (string) $response->getBody());
@@ -100,5 +102,50 @@ final class OpenSwooleHttpTest extends TestCase
 
         self::assertSame(StatusCode::OK->value, OpenSwooleHttpSmokeFixture::$sentStatus);
         self::assertSame('Swoole route', OpenSwooleHttpSmokeFixture::$sentBody);
+    }
+
+    public function testTheLaterStagesGetTheRequestThatWasDispatched(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: [
+                'REQUEST_URI'    => '/swoole',
+                'REQUEST_METHOD' => 'GET',
+            ]
+        );
+        $replaced = clone $request;
+        $seen     = [];
+
+        $requestReceived = self::createStub(RequestReceivedHandlerContract::class);
+        $requestReceived->method('requestReceived')->willReturn($replaced);
+
+        $sendingResponse = self::createStub(SendingResponseHandlerContract::class);
+        $sendingResponse->method('sendingResponse')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use (&$seen): ResponseContract {
+                $seen[] = $request;
+
+                return $response;
+            }
+        );
+
+        $responseSent = self::createStub(ResponseSentHandlerContract::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request) use (&$seen): void {
+                $seen[] = $request;
+            }
+        );
+
+        $container = $this->workerApp->getContainer();
+        $container->setSingleton(RequestReceivedHandlerContract::class, $requestReceived);
+        $container->setSingleton(SendingResponseHandlerContract::class, $sendingResponse);
+        $container->setSingleton(ResponseSentHandlerContract::class, $responseSent);
+
+        $this->handleRequest($request);
+
+        self::assertSame([$replaced, $replaced], $seen);
+    }
+
+    private function handleRequest(ServerRequestContract $request): ResponseContract
+    {
+        return OpenSwooleHttp::handleSwooleRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
     }
 }

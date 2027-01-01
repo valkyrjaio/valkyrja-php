@@ -81,7 +81,7 @@ class RequestHandler implements RequestHandlerContract
 
             try {
                 // A middleware runs here, so the stage belongs under a guard of its own.
-                $response = $this->throwableCaughtHandler->throwableCaught($request, $response, $throwable);
+                $response = $this->throwableCaughtHandler->throwableCaught($this->getDispatchedRequest($request), $response, $throwable);
             } catch (Throwable) {
                 // The error response stands, because the assignment above never ran.
             }
@@ -114,7 +114,7 @@ class RequestHandler implements RequestHandlerContract
     public function terminate(ServerRequestContract $request, ResponseContract $response): void
     {
         // Dispatch the response sent middleware
-        $this->responseSentHandler->responseSent($request, $response);
+        $this->responseSentHandler->responseSent($this->getDispatchedRequest($request), $response);
     }
 
     /**
@@ -128,7 +128,7 @@ class RequestHandler implements RequestHandlerContract
         // Handle the request, dispatch the after request middleware
         $response = $this->handle($request);
         // Dispatch the sending middleware
-        $response = $this->sendingResponseHandler->sendingResponse($request, $response);
+        $response = $this->sendingResponseHandler->sendingResponse($this->getDispatchedRequest($request), $response);
 
         // Set the returned response in the container
         $this->container->setSingleton(ResponseContract::class, $response);
@@ -137,6 +137,19 @@ class RequestHandler implements RequestHandlerContract
         $this->send($response);
         // Terminate the application
         $this->terminate($request, $response);
+    }
+
+    /**
+     * Get the request that was dispatched.
+     *
+     * @param ServerRequestContract $request The request the caller passed in
+     */
+    protected function getDispatchedRequest(ServerRequestContract $request): ServerRequestContract
+    {
+        // RequestReceived middleware can replace the request, and the container holds the one the router got.
+        return $this->container->isSingleton(ServerRequestContract::class)
+            ? $this->container->getSingleton(ServerRequestContract::class)
+            : $request;
     }
 
     /**
