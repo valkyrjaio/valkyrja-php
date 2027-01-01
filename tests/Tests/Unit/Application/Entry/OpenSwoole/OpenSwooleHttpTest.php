@@ -198,6 +198,7 @@ final class OpenSwooleHttpTest extends TestCase
         $headers = new HeaderCollection(
             new Header('Vary', 'Accept', 'Origin'),
             new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+            new Header('X-Last', 'last'),
         );
 
         OpenSwooleHttpFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
@@ -212,6 +213,7 @@ final class OpenSwooleHttpTest extends TestCase
                         'b=2; path=/; httponly; samesite=lax',
                     ],
                 ],
+                ['name' => 'X-Last', 'value' => 'last'],
             ],
             OpenSwooleHttpFixture::$sentHeaders
         );

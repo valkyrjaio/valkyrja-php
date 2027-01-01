@@ -234,6 +234,7 @@ final class RoadRunnerHttpTest extends TestCase
         $headers = new HeaderCollection(
             new Header('Vary', 'Accept', 'Origin'),
             new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+            new Header('X-Last', 'last'),
         );
 
         RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new TextResponse('body')->withHeaders($headers));
@@ -245,6 +246,7 @@ final class RoadRunnerHttpTest extends TestCase
                     'a=1; path=/; httponly; samesite=lax',
                     'b=2; path=/; httponly; samesite=lax',
                 ],
+                'X-Last'     => ['last'],
             ],
             RoadRunnerHttpFixture::$sentHeaders
         );
