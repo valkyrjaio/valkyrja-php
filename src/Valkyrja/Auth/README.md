@@ -247,6 +247,9 @@ if ($hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue())
 }
 ```
 
+`retrieve()` throws `AuthInvalidRetrievableUserException` when no user matches.
+Answer it in the same way as a wrong password.
+
 When the code is right, sign in the user that your session holds:
 
 ```php
