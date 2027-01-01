@@ -187,4 +187,22 @@ final class LogCacheTest extends TestCase
 
         new LogCache($this->logger, 'app:')->putMany(['key1' => 'value1', '2' => 'value2'], 10);
     }
+
+    public function testIncrementAndDecrementChangeTheValueByOneByDefault(): void
+    {
+        $this->logger->expects($this->exactly(2))->method('info');
+
+        self::assertSame(1, $this->cache->increment('key'));
+        self::assertSame(1, $this->cache->decrement('key'));
+    }
+
+    public function testLogsTheKeyWithItsPrefix(): void
+    {
+        $this->logger
+            ->expects($this->once())
+            ->method('info')
+            ->with(self::stringContains('my-prefix:test-key'));
+
+        new LogCache($this->logger, 'my-prefix:')->has('test-key');
+    }
 }

@@ -187,7 +187,14 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback = new CacheServiceProvider()->publishers()[Client::class];
         $callback($this->container);
 
-        self::assertInstanceOf(Client::class, $this->container->getSingleton(Client::class));
+        $client = $this->container->getSingleton(Client::class);
+
+        self::assertInstanceOf(Client::class, $client);
+
+        $parameters = $client->getConnection()->getParameters();
+
+        self::assertSame('redis.test', $parameters->host);
+        self::assertSame(6380, $parameters->port);
     }
 
     /**

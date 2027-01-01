@@ -233,4 +233,21 @@ final class RedisCacheTest extends TestCase
             $sent
         );
     }
+
+    public function testIncrementAndDecrementChangeTheValueByOneByDefault(): void
+    {
+        $this->client
+            ->expects($this->once())
+            ->method('incrby')
+            ->with($this->prefix . 'my-key', 1)
+            ->willReturn(2);
+        $this->client
+            ->expects($this->once())
+            ->method('decrby')
+            ->with($this->prefix . 'my-key', 1)
+            ->willReturn(1);
+
+        self::assertSame(2, $this->cache->increment('my-key'));
+        self::assertSame(1, $this->cache->decrement('my-key'));
+    }
 }
