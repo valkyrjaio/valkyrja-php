@@ -875,6 +875,10 @@ position, and a write leaves the position at the end. Rewind a stream after a
 write before you read it back. `Response::sendBody()` rewinds a seekable body
 itself, before it sends the contents and after. It sends the rest of a body that
 cannot seek, such as a pipe, from the current position.
+The OpenSwoole entry, the RoadRunner entry, the Guzzle client, and
+`PsrStreamFactory` also rewind a seekable body before they read it, and read the
+rest of a body that cannot seek. Of these, only `PsrStreamFactory` rewinds the
+body after.
 
 ### Building a request in a test
 

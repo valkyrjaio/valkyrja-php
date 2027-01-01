@@ -24,9 +24,17 @@ abstract class PsrStreamFactory
      */
     public static function fromPsr(StreamInterface $stream): StreamContract
     {
-        $stream->rewind();
+        $isSeekable = $stream->isSeekable();
+
+        if ($isSeekable) {
+            $stream->rewind();
+        }
+
         $contents = $stream->getContents();
-        $stream->rewind();
+
+        if ($isSeekable) {
+            $stream->rewind();
+        }
 
         $valkyrjaStream = new Stream(PhpWrapper::temp);
         $valkyrjaStream->write($contents);

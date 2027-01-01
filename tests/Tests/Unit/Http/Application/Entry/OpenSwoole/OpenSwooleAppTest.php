@@ -35,9 +35,12 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response as FrameworkResponse;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
+use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\OpenSwooleAppFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -325,5 +328,25 @@ final class OpenSwooleAppTest extends TestCase
         $this->expectExceptionObject($throwable);
 
         OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), new Response());
+    }
+
+    public function testEmitSwooleResponseSendsTheWholeBodyAfterAWrite(): void
+    {
+        $body = new Stream();
+        $body->write('test');
+
+        OpenSwooleAppFixture::emitSwooleResponse(new FrameworkResponse($body), new Response());
+
+        self::assertSame('test', OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testEmitSwooleResponseSendsTheRestOfABodyThatCannotSeek(): void
+    {
+        $body = new UnseekableStreamExceptionFixture('data:,test', Mode::READ);
+        $body->read(1);
+
+        OpenSwooleAppFixture::emitSwooleResponse(new FrameworkResponse($body), new Response());
+
+        self::assertSame('est', OpenSwooleAppFixture::$sentBody);
     }
 }

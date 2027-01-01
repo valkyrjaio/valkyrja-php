@@ -34,10 +34,13 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
+use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -309,5 +312,25 @@ final class RoadRunnerAppTest extends TestCase
         $this->expectExceptionObject($throwable);
 
         RoadRunnerAppFixture::run(new HttpConfig());
+    }
+
+    public function testRespondToWorkerSendsTheWholeBodyAfterAWrite(): void
+    {
+        $body = new Stream();
+        $body->write('test');
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new Response($body));
+
+        self::assertSame('test', RoadRunnerAppFixture::$sentBody);
+    }
+
+    public function testRespondToWorkerSendsTheRestOfABodyThatCannotSeek(): void
+    {
+        $body = new UnseekableStreamExceptionFixture('data:,test', Mode::READ);
+        $body->read(1);
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new Response($body));
+
+        self::assertSame('est', RoadRunnerAppFixture::$sentBody);
     }
 }
