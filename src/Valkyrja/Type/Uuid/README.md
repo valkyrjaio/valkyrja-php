@@ -70,9 +70,8 @@ Generation notes:
   it is. A shorter decimal number is written as hexadecimal. A node string that
   is not hexadecimal is hashed, and a random 16-byte node is drawn when none is
   given. A hashed or random node has the multicast bit set, so it never equals
-  a MAC address. The factory never reads a
-  MAC address. V6, V7, and V8 build on the V1 algorithm and accept the same
-  optional node.
+  the address of a network card. The factory never reads a MAC address. V6, V7,
+  and V8 build on the V1 algorithm and accept the same optional node.
 - **V3 and V5** are deterministic: the same namespace and name always
   produce the same UUID. The namespace must be a valid UUID of any version;
   an invalid namespace throws `InvalidUuidException`.
