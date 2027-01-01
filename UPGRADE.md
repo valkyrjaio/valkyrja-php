@@ -345,6 +345,43 @@ while they build the request. They did not answer 400 for the two exceptions of 
    }
    ```
 
+#### The route stages of the middleware move to `Valkyrja\Http\Routing\Middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that overrides one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                 | Version 27                                                                         |
+   | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+   | `Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract`         | `Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract`         |
+   | `Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract`    | `Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract`    |
+   | `Valkyrja\Http\Middleware\Handler\RouteMatchedHandler`                     | `Valkyrja\Http\Routing\Middleware\Handler\RouteMatchedHandler`                     |
+   | `Valkyrja\Http\Middleware\Contract\RouteNotMatchedMiddlewareContract`      | `Valkyrja\Http\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract`      |
+   | `Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` | `Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` |
+   | `Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler`                  | `Valkyrja\Http\Routing\Middleware\Handler\RouteNotMatchedHandler`                  |
+   | `Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract`      | `Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract`      |
+   | `Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract` | `Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract` |
+   | `Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler`                  | `Valkyrja\Http\Routing\Middleware\Handler\RouteDispatchedHandler`                  |
+
+   ```php
+   // Before
+   use Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+
+   // After
+   use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+   ```
+
+2. Move an override of `publishRouteMatchedHandler()`, `publishRouteNotMatchedHandler()`
+   or `publishRouteDispatchedHandler()` from a subclass of `HttpMiddlewareServiceProvider`
+   to a subclass of `HttpRoutingServiceProvider`. `HttpMiddlewareServiceProvider` no
+   longer has these methods.
+3. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Cli
 
 #### The CLI application classes move to `Valkyrja\Cli\Application`

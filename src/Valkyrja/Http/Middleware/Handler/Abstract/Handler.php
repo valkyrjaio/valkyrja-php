@@ -17,12 +17,12 @@ use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Middleware\Contract\RequestReceivedMiddlewareContract;
 use Valkyrja\Http\Middleware\Contract\ResponseSentMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Http\Middleware\Contract\SendingResponseMiddlewareContract;
 use Valkyrja\Http\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Http\Middleware\Handler\Contract\HandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 
 use function array_merge;
 

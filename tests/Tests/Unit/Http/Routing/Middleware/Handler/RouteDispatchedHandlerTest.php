@@ -10,20 +10,21 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Http\Middleware\Handler;
+namespace Valkyrja\Tests\Unit\Http\Routing\Middleware\Handler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
-use Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Http\Routing\Data\Route;
-use Valkyrja\Tests\Fixtures\Http\Middleware\Handler\RouteDispatchedHandlerFixture;
-use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Middleware\Handler\RouteDispatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Middleware\RouteDispatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Middleware\RouteDispatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Http\Middleware\Handler\HandlerTestCase;
 
 /**
  * Test the route dispatched handler.

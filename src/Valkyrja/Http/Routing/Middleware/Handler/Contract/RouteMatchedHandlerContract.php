@@ -10,17 +10,20 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Http\Middleware\Contract;
+namespace Valkyrja\Http\Routing\Middleware\Handler\Contract;
 
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 
-interface RouteMatchedMiddlewareContract
+/**
+ * @extends HandlerContract<RouteMatchedMiddlewareContract>
+ */
+interface RouteMatchedHandlerContract extends HandlerContract
 {
     /**
      * Middleware handler for after a route has been matched but before it has been dispatched.
      */
-    public function routeMatched(ServerRequestContract $request, RouteContract $route, RouteMatchedHandlerContract $handler): RouteContract|ResponseContract;
+    public function routeMatched(ServerRequestContract $request, RouteContract $route): RouteContract|ResponseContract;
 }

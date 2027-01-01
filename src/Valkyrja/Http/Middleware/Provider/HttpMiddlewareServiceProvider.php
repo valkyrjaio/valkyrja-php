@@ -18,16 +18,10 @@ use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
-use Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 
@@ -53,25 +47,6 @@ class HttpMiddlewareServiceProvider implements ServiceProviderContract
     }
 
     /**
-     * Publish the RouteDispatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteDispatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(HttpConfigContract::class);
-
-        $middleware = $config->routeDispatchedMiddleware;
-
-        $container->setSingleton(
-            RouteDispatchedHandlerContract::class,
-            $handler = new RouteDispatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
      * Publish the ThrowableCaughtHandler service.
      *
      * @param ContainerContract $container The container
@@ -85,44 +60,6 @@ class HttpMiddlewareServiceProvider implements ServiceProviderContract
         $container->setSingleton(
             ThrowableCaughtHandlerContract::class,
             $handler = new ThrowableCaughtHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(HttpConfigContract::class);
-
-        $middleware = $config->routeMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteMatchedHandlerContract::class,
-            $handler = new RouteMatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteNotMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteNotMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(HttpConfigContract::class);
-
-        $middleware = $config->routeNotMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteNotMatchedHandlerContract::class,
-            $handler = new RouteNotMatchedHandler($container)
         );
 
         $handler->add(...$middleware);
@@ -175,9 +112,6 @@ class HttpMiddlewareServiceProvider implements ServiceProviderContract
         return [
             RequestReceivedHandlerContract::class => [self::class, 'publishRequestReceivedHandler'],
             ThrowableCaughtHandlerContract::class => [self::class, 'publishThrowableCaughtHandler'],
-            RouteMatchedHandlerContract::class    => [self::class, 'publishRouteMatchedHandler'],
-            RouteNotMatchedHandlerContract::class => [self::class, 'publishRouteNotMatchedHandler'],
-            RouteDispatchedHandlerContract::class => [self::class, 'publishRouteDispatchedHandler'],
             SendingResponseHandlerContract::class => [self::class, 'publishSendingResponseHandler'],
             ResponseSentHandlerContract::class    => [self::class, 'publishResponseSentHandler'],
         ];

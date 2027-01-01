@@ -11,9 +11,10 @@ The component has six parts:
 
 - **`Http\Message`** — the request, response, URI, stream, header, and file
   classes.
-- **`Http\Routing`** — the route attributes, the collector, the matcher, and
-  the URL generator.
-- **`Http\Middleware`** — the seven stage contracts and their handlers.
+- **`Http\Routing`** — the route attributes, the collector, the matcher, the URL
+  generator, and the contracts and the handlers of the three route stages.
+- **`Http\Middleware`** — the contracts and the handlers of the other four
+  stages of the pipeline.
 - **`Http\Server`** — the request handler, the entry point services, and the
   built-in middleware.
 - **`Http\Struct`** — enum-based request validation and response shaping.
@@ -1221,8 +1222,8 @@ use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\RedirectResponse;
 use Valkyrja\Http\Message\Uri\Uri;
-use Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 
 class AuthMiddleware implements RouteMatchedMiddlewareContract
@@ -1258,8 +1259,8 @@ use Override;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\JsonResponse;
-use Valkyrja\Http\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 
 class JsonNotFoundMiddleware implements RouteNotMatchedMiddlewareContract
 {
@@ -1289,8 +1290,8 @@ use Override;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 
 class RouteNameHeaderMiddleware implements RouteDispatchedMiddlewareContract

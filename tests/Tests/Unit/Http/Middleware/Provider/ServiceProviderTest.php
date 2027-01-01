@@ -19,16 +19,10 @@ use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
-use Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
@@ -61,9 +55,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     {
         self::assertArrayHasKey(RequestReceivedHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
         self::assertArrayHasKey(ThrowableCaughtHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteMatchedHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
         self::assertArrayHasKey(SendingResponseHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
         self::assertArrayHasKey(ResponseSentHandlerContract::class, new HttpMiddlewareServiceProvider()->publishers());
     }
@@ -99,37 +90,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertSame($config->requestReceivedMiddleware, $middleware);
     }
 
-    public function testPublishRouteDispatchedHandler(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteDispatchedHandler::class,
-            $this->container->getSingleton(RouteDispatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteDispatchedHandlerWithConfig(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeDispatchedMiddleware: ['test']));
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteDispatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteDispatchedHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame($config->routeDispatchedMiddleware, $middleware);
-    }
-
     public function testPublishThrowableCaughtHandler(): void
     {
         $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
@@ -159,68 +119,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $middleware = $reflection->getValue($handler);
 
         self::assertSame($config->throwableCaughtMiddleware, $middleware);
-    }
-
-    public function testPublishRouteMatchedHandler(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteMatchedHandler::class,
-            $this->container->getSingleton(RouteMatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteMatchedHandlerWithConfig(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeMatchedMiddleware: ['test']));
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteMatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteMatchedHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame($config->routeMatchedMiddleware, $middleware);
-    }
-
-    public function testPublishRouteNotMatchedHandler(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteNotMatchedHandler::class,
-            $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteNotMatchedHandlerWithConfig(): void
-    {
-        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeNotMatchedMiddleware: ['test']));
-
-        $callback = new HttpMiddlewareServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteNotMatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame($config->routeNotMatchedMiddleware, $middleware);
     }
 
     public function testPublishSendingResponseHandler(): void
