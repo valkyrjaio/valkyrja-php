@@ -137,7 +137,7 @@ class Request implements RequestContract
             return $new;
         }
 
-        if (! $uri->getHost()) {
+        if ($uri->getHost() === '') {
             return $new;
         }
 
@@ -191,7 +191,7 @@ class Request implements RequestContract
      */
     protected function addHostHeaderFromUri(): void
     {
-        if (! $this->headers->has(HeaderName::HOST) && $this->uri->getHost()) {
+        if (! $this->headers->has(HeaderName::HOST) && $this->uri->getHost() !== '') {
             $header = new Header(HeaderName::HOST, $this->getHostFromUri());
 
             $this->headers = $this->headers->withHeader($header);

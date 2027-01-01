@@ -198,7 +198,7 @@ class Uri implements UriContract
         $hostPort = $this->getHostPort();
         $scheme   = $this->scheme;
 
-        return $hostPort && $scheme !== Scheme::EMPTY
+        return $hostPort !== '' && $scheme !== Scheme::EMPTY
             ? $scheme->value . '://' . $hostPort
             : $hostPort;
     }
