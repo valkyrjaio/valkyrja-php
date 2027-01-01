@@ -80,11 +80,7 @@ final class OpenSwooleAppTest extends TestCase
             ]
         );
 
-<<<<<<< HEAD:tests/Tests/Functional/Http/Application/Entry/OpenSwoole/OpenSwooleAppTest.php
-        $response = OpenSwooleApp::handleSwooleRequest($this->workerApp, $data, $request);
-=======
         $response = $this->handleRequest($request);
->>>>>>> 3ca966b29 ([Http] fix: Give the later stages the request that was dispatched (#1556)):tests/Tests/Functional/Application/Entry/OpenSwoole/OpenSwooleHttpTest.php
 
         self::assertInstanceOf(ResponseContract::class, $response);
         self::assertSame('Swoole route', (string) $response->getBody());
@@ -150,6 +146,6 @@ final class OpenSwooleAppTest extends TestCase
 
     private function handleRequest(ServerRequestContract $request): ResponseContract
     {
-        return OpenSwooleHttp::handleSwooleRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
+        return OpenSwooleApp::handleSwooleRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
     }
 }

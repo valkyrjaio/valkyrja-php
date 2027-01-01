@@ -31,12 +31,8 @@ use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
-<<<<<<< HEAD:tests/Tests/Functional/Http/Application/Entry/RoadRunner/RoadRunnerAppTest.php
-use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppSmokeFixture;
-=======
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
-use Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner\RoadRunnerHttpSmokeFixture;
->>>>>>> 3ca966b29 ([Http] fix: Give the later stages the request that was dispatched (#1556)):tests/Tests/Functional/Application/Entry/RoadRunner/RoadRunnerHttpTest.php
+use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppSmokeFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
 /**
@@ -80,11 +76,7 @@ final class RoadRunnerAppTest extends TestCase
             ]
         );
 
-<<<<<<< HEAD:tests/Tests/Functional/Http/Application/Entry/RoadRunner/RoadRunnerAppTest.php
-        $response = RoadRunnerApp::handleRoadRunnerRequest($this->workerApp, $data, $request);
-=======
         $response = $this->handleRequest($request);
->>>>>>> 3ca966b29 ([Http] fix: Give the later stages the request that was dispatched (#1556)):tests/Tests/Functional/Application/Entry/RoadRunner/RoadRunnerHttpTest.php
 
         self::assertInstanceOf(ResponseContract::class, $response);
         self::assertSame('RoadRunner route', (string) $response->getBody());
@@ -171,6 +163,6 @@ final class RoadRunnerAppTest extends TestCase
 
     private function handleRequest(ServerRequestContract $request): ResponseContract
     {
-        return RoadRunnerHttp::handleRoadRunnerRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
+        return RoadRunnerApp::handleRoadRunnerRequest($this->workerApp, $this->workerApp->getContainer()->getData(), $request);
     }
 }
