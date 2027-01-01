@@ -915,6 +915,9 @@ unrelated errors.
 2. After bootstrap, the entry class registers a `WhoopsThrowableHandler` as the
    `ThrowableHandlerContract` singleton and enables it.
 
+`InternalQueue` does neither, because the host application owns the exception
+handler of the process.
+
 `debugMode: true` also makes the framework load the routes and the events from the
 providers, and ignore their generated data classes. Some components read the value
 too. For example, Orka compiles each view template again.
