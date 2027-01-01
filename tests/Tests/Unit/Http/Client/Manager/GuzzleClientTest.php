@@ -14,6 +14,9 @@ namespace Valkyrja\Tests\Unit\Http\Client\Manager;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use PHPUnit\Framework\MockObject\Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
@@ -196,6 +199,25 @@ final class GuzzleClientTest extends TestCase
             ),
             ['headers' => ['Host' => 'example.com']]
         );
+    }
+
+    /**
+     * Each cookie of the request reaches the server.
+     */
+    public function testSendRequestSendsEachCookie(): void
+    {
+        $handler = new MockHandler([new PsrResponse()]);
+        $client  = new GuzzleClient(
+            client: new Client(['handler' => HandlerStack::create($handler)]),
+            responseFactory: new ResponseFactory()
+        );
+
+        $client->sendRequest(new ServerRequest(
+            uri: UriFactory::fromString('https://example.com/'),
+            cookies: CookieParamCollection::fromArray(['first' => 'one', 'second' => 'two']),
+        ));
+
+        self::assertSame('first=one; second=two', $handler->getLastRequest()?->getHeaderLine('Cookie'));
     }
 
     /**

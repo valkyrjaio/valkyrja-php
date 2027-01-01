@@ -109,6 +109,8 @@ class GuzzleClient implements ClientContract
 
                 $guzzleCookie->setName((string) $name);
                 $guzzleCookie->setValue($values[0]);
+                // Guzzle sends no cookie without a domain
+                $guzzleCookie->setDomain($request->getUri()->getHost());
 
                 $jar->setCookie($guzzleCookie);
             }
