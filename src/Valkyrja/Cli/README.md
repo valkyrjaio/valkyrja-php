@@ -1538,7 +1538,8 @@ php myapp list                      # every command
 php myapp list -n=user              # only the `user:` namespace (--namespace)
 php myapp help --command=list       # help for one command
 php myapp list --help               # the same help page
-php myapp version                   # the version number
+php myapp version                   # the version information with the banner
+php myapp version --short           # the version number only
 php myapp list:bash myapp           # command names for bash completion
 ```
 
@@ -1556,6 +1557,11 @@ the first two; the interaction options set the output flags:
 | `--quiet`          | `-q`  | Writes nothing while the exit code is `ExitCode::SUCCESS` or the integer `0`. Reads no answer from stdin |
 | `--silent`         | `-s`  | Writes nothing. Reads no answer from stdin                                                               |
 | `--no-interaction` | `-N`  | Reads no answer from stdin                                                                               |
+
+An option of your own command must not take a short name that a global option has in your
+config, because that short name must mean the same thing on every command. Your config must
+not give a global option a short name that a command has already, such as `-n` of `list` or
+`-p` of `version`. A short name is case-sensitive, so your command can use `-n`, but not `-N`.
 
 ## Lifecycle
 
