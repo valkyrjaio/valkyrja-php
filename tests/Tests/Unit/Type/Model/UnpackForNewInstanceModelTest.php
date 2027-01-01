@@ -33,4 +33,14 @@ final class UnpackForNewInstanceModelTest extends TestCase
         self::assertSame($public, $model->public);
         self::assertSame($protected, $model->protected);
     }
+
+    public function testConstructUnpackingRecordsTheOriginalValues(): void
+    {
+        $properties = ['public' => 'test', 'protected' => 'test2'];
+
+        $model = UnpackForNewInstanceModelFixture::fromArray($properties);
+
+        self::assertSame($properties, $model->asOriginalArray());
+        self::assertSame([], $model->asChangedArray());
+    }
 }

@@ -68,4 +68,17 @@ final class TrueTest extends TestCase
 
         self::assertSame(json_encode(self::VALUE, JSON_THROW_ON_ERROR), json_encode($type, JSON_THROW_ON_ERROR));
     }
+
+    public function testModifyReceivesTheValue(): void
+    {
+        $received = null;
+
+        new TrueT()->modify(static function (bool $subject) use (&$received): bool {
+            $received = $subject;
+
+            return $subject;
+        });
+
+        self::assertSame(self::VALUE, $received);
+    }
 }

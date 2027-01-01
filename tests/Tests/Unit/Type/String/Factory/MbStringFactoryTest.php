@@ -50,4 +50,11 @@ final class MbStringFactoryTest extends TestCase
         self::assertSame('SOME WORDS', MbStringFactory::toUpperCase(self::VALUE));
         self::assertSame('LOWERCASE', MbStringFactory::toUpperCase('lowercase'));
     }
+
+    public function testMultibyteCharacters(): void
+    {
+        self::assertSame('Ärger', MbStringFactory::substr('Ärgernis', 0, 5));
+        self::assertSame('ärger', MbStringFactory::toLowerCase('ÄRGER'));
+        self::assertSame('ÄRGER', MbStringFactory::toUpperCase('ärger'));
+    }
 }

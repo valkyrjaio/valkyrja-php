@@ -262,4 +262,11 @@ final class CollectionTest extends TestCase
 
         self::assertSame(json_encode($this->valueAlt, JSON_THROW_ON_ERROR), (string) $this->class);
     }
+
+    public function testMagicSetStoresTheValue(): void
+    {
+        $this->class->foo = 'test';
+
+        self::assertSame('test', $this->class->get('foo'));
+    }
 }

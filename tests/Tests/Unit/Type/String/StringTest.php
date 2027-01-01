@@ -17,6 +17,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\String\StringT;
 
 use function json_encode;
+use function str_repeat;
 
 final class StringTest extends TestCase
 {
@@ -298,5 +299,12 @@ final class StringTest extends TestCase
         self::assertFalse($lowercase->isUppercase());
         self::assertFalse($capitalized->isUppercase());
         self::assertTrue($uppercase->isUppercase());
+    }
+
+    public function testMinAndMaxDefaults(): void
+    {
+        self::assertTrue(new StringT('')->min());
+        self::assertTrue(new StringT(str_repeat('a', 256))->max());
+        self::assertFalse(new StringT(str_repeat('a', 257))->max());
     }
 }

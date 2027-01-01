@@ -226,4 +226,15 @@ final class IndexableModelTest extends TestCase
         self::assertSame([], $model->asArray());
         self::assertSame($expectedMutatedAsArray, $mutatedModel->asArray());
     }
+
+    public function testGetMappedArrayFromIndexedArrayIsSortedByIndex(): void
+    {
+        self::assertSame(
+            [ModelFixture::PUBLIC => 'one', ModelFixture::NULLABLE => 'four'],
+            IndexableModelFixture::getMappedArrayFromIndexedArray([
+                IndexableModelFixture::NULLABLE_INDEX => 'four',
+                IndexableModelFixture::PUBLIC_INDEX   => 'one',
+            ])
+        );
+    }
 }
