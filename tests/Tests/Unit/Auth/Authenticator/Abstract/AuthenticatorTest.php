@@ -400,6 +400,23 @@ final class AuthenticatorTest extends TestCase
         self::assertSame(self::USER_ID, $authenticator->getImpersonated()->getIdValue());
     }
 
+    public function testTheUserIsReadOnceWhenTheIdHasAnotherTypeThanTheEntity(): void
+    {
+        $this->user->id = 5;
+        $this->authenticator->setAuthenticatedUsers(new AuthenticatedUsers('5', '5'));
+
+        // Once for the current user, and once for the impersonated user
+        $this->store->expects($this->exactly(2))
+            ->method('retrieve')
+            ->willReturn($this->user);
+        $this->hasher->expects($this->never())->method(self::anything());
+
+        $this->authenticator->getAuthenticated();
+        $this->authenticator->getAuthenticated();
+        $this->authenticator->getImpersonated();
+        $this->authenticator->getImpersonated();
+    }
+
     /**
      * Get an authenticator with a store that holds two users.
      */
