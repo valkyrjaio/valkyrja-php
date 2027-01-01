@@ -43,6 +43,13 @@ class VlidFactory extends UlidFactory
     /** @var Version */
     public const Version VERSION = Version::V1;
 
+    /**
+     * The last timestamp that the time of a VLID can hold.
+     *
+     * @var int
+     */
+    protected const int MAX_TIMESTAMP = 92233720367;
+
     /** @var string */
     protected const string FORMAT = '%013s%01s%04s%04s%04s';
 
@@ -52,8 +59,30 @@ class VlidFactory extends UlidFactory
     /** @var string */
     protected static string $time = '';
 
+    /** @var bool */
+    protected static bool $isTimeFromDateTime = false;
+
     /** @var array<int, int> */
     protected static array $randomBytes = [];
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function generate(DateTimeInterface|null $dateTime = null, bool $lowerCase = false): string
+    {
+        // A current time never continues from the time of a given date, which can be in the future
+        if ($dateTime === null && static::$isTimeFromDateTime) {
+            static::$time = '';
+        }
+
+        $vlid = parent::generate($dateTime, $lowerCase);
+
+        // A rejected date does not replace the time, so it does not reach this line
+        static::$isTimeFromDateTime = $dateTime !== null;
+
+        return $vlid;
+    }
 
     /**
      * Generate a VLID v1.
@@ -130,7 +159,12 @@ class VlidFactory extends UlidFactory
     #[Override]
     protected static function getTimeFromDateTime(DateTimeInterface $dateTime): string
     {
-        return $dateTime->format('Uu');
+        if ($dateTime->getTimestamp() > static::MAX_TIMESTAMP) {
+            throw new InvalidArgumentException('The date must not be after October 7 of the year 4892.');
+        }
+
+        // microtime() has eight decimals, and a date has six
+        return $dateTime->format('Uu') . '00';
     }
 
     /**
