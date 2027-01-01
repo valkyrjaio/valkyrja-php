@@ -172,6 +172,15 @@ final class AmqpQueueTest extends TestCase
         self::assertSame([['delivery-1', false, false]], $this->channel->getCalls('basic_nack'));
     }
 
+    public function testAJsonBodyThatIsNotAJobIsRejectedWithoutRequeue(): void
+    {
+        $this->channel->next = $this->delivery([EnvelopeField::NAME => '']);
+
+        self::assertNull(AmqpQueueFixture::receive());
+
+        self::assertSame([['delivery-1', false, false]], $this->channel->getCalls('basic_nack'));
+    }
+
     public function testReceiveReturnsNullWhenNothingIsWaiting(): void
     {
         self::assertNull(AmqpQueueFixture::receive());
