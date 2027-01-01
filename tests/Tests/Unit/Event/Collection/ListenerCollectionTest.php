@@ -622,4 +622,19 @@ final class ListenerCollectionTest extends TestCase
     {
         self::assertVector($case, static fn (mixed $input): array => self::runCollectionSteps($input));
     }
+
+    public function testGetEventsWithListenersReturnsEveryEvent(): void
+    {
+        $first  = new Listener(eventId: EventFixture::class, name: 'first', handler: static fn () => null);
+        $second = new Listener(eventId: self::class, name: 'second', handler: static fn () => null);
+
+        $collection = new ListenerCollection();
+        $collection->addListener($first);
+        $collection->addListener($second);
+
+        self::assertSame(
+            [EventFixture::class => ['first' => $first], self::class => ['second' => $second]],
+            $collection->getEventsWithListeners()
+        );
+    }
 }

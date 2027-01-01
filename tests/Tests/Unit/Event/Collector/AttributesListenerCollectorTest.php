@@ -16,6 +16,7 @@ use Valkyrja\Attribute\Collector\Collector;
 use Valkyrja\Event\Collector\AttributeListenerCollector;
 use Valkyrja\Event\Data\Contract\ListenerContract;
 use Valkyrja\Tests\Fixtures\Event\Attribute\Attributed2Fixture;
+use Valkyrja\Tests\Fixtures\Event\Attribute\AttributedClassFixture;
 use Valkyrja\Tests\Fixtures\Event\Attribute\AttributedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -95,5 +96,13 @@ final class AttributesListenerCollectorTest extends TestCase
         self::assertSame(self::VALUE2, $attributes[3]->getEventId());
         self::assertSame(self::VALUE1, $attributes[4]->getEventId());
         self::assertSame(self::VALUE2, $attributes[5]->getEventId());
+    }
+
+    public function testGetListenersReadsTheHandlerOfAClass(): void
+    {
+        $listeners = $this->class->getListeners(AttributedClassFixture::class);
+
+        self::assertCount(1, $listeners);
+        self::assertSame([AttributedClassFixture::class, 'handle'], $listeners[0]->getHandler());
     }
 }
