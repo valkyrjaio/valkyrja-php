@@ -419,6 +419,70 @@ final class PhpSessionTest extends TestCase
         self::assertSame([], self::readStoredSession($id));
     }
 
+    public function testStartAfterDestroyGivesTheSessionANewId(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        $session    = new class($this->cookieConfig) extends PhpSession {
+            public string|false $createdId = false;
+
+            #[Override]
+            protected function sessionCreateId(): string|false
+            {
+                return $this->createdId = parent::sessionCreateId();
+            }
+        };
+
+        $session->destroy();
+        ini_set('session.use_strict_mode', '0');
+
+        try {
+            $session->start();
+
+            self::assertNotSame('', $session->getId());
+            self::assertSame($session->createdId, $session->getId());
+        } finally {
+            $session->destroy();
+            ini_set('session.use_strict_mode', (string) $strictMode);
+        }
+    }
+
+    public function testStartAfterDestroyThrowsWhenNoIdCanBeCreated(): void
+    {
+        $session = new class($this->cookieConfig) extends PhpSession {
+            #[Override]
+            protected function sessionCreateId(): false
+            {
+                return false;
+            }
+        };
+
+        $session->destroy();
+
+        $this->expectException(SessionIdFailureException::class);
+        $this->expectExceptionMessage('Creation of a session id failed');
+
+        $session->start();
+    }
+
+    public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        $session    = new PhpSession($this->cookieConfig);
+
+        $session->destroy();
+        ini_set('session.use_strict_mode', '0');
+
+        try {
+            $session->setId('chosen-id');
+            $session->start();
+
+            self::assertSame('chosen-id', $session->getId());
+        } finally {
+            $session->destroy();
+            ini_set('session.use_strict_mode', (string) $strictMode);
+        }
+    }
+
     public function testDestroyOfASessionThatDidNotStartRemovesTheValues(): void
     {
         $session = new PhpSessionWithHeadersSentFixture($this->cookieConfig);

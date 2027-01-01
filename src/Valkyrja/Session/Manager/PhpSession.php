@@ -26,6 +26,7 @@ use function headers_sent;
 use function ini_get;
 use function ini_set;
 use function preg_match;
+use function session_create_id;
 use function session_destroy;
 use function session_id;
 use function session_name;
@@ -45,6 +46,11 @@ class PhpSession extends Session
      * A weak reference would free the manager, and the session that it left open would then look like a new one.
      */
     protected static self|null $holder = null;
+
+    /**
+     * Whether the manager ended its session and started no other one since.
+     */
+    private bool $isDestroyed = false;
 
     /**
      * @param non-empty-string|null $sessionId   The session id, which the manager validates and does not use
@@ -101,11 +107,24 @@ class PhpSession extends Session
             'samesite' => $this->cookieConfig->phpCookieSameSite->value,
         ]);
 
+        if ($this->isDestroyed && session_id() === '') {
+            // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
+            $sessionId = $this->sessionCreateId();
+
+            if ($sessionId === false) {
+                throw new SessionIdFailureException('Creation of a session id failed');
+            }
+
+            session_id($sessionId);
+        }
+
         // If the session failed to start
         if (! $this->sessionStart()) {
             // Throw a new exception
             throw new SessionStartFailureException('The session failed to start');
         }
+
+        $this->isDestroyed = false;
 
         $this->holdActiveSession();
     }
@@ -204,6 +223,8 @@ class PhpSession extends Session
 
         if ($this->isActive()) {
             $this->sessionDestroy();
+
+            $this->isDestroyed = true;
         }
     }
 
@@ -308,6 +329,14 @@ class PhpSession extends Session
     protected function sessionId(): string|false
     {
         return session_id();
+    }
+
+    /**
+     * Create a session id.
+     */
+    protected function sessionCreateId(): string|false
+    {
+        return session_create_id();
     }
 
     /**

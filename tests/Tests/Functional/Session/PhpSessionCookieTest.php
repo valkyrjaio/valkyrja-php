@@ -82,6 +82,7 @@ final class PhpSessionCookieTest extends TestCase
             match (\$_SERVER['REQUEST_URI']) {
                 '/sign-in'  => \$session->setId($newId) ?? \$session->set('role', 'admin'),
                 '/sign-out' => \$session->destroy(),
+                '/restart'  => [\$session->destroy(), ini_set('session.use_strict_mode', '0'), \$session->start(), \$session->set('user', 'two')],
                 '/visit'    => \$session->set('user', 'one'),
                 default     => null,
             };
@@ -155,6 +156,20 @@ final class PhpSessionCookieTest extends TestCase
         self::assertSame('{"user":"one"}', $this->request('/', $id)[0]);
         self::assertSame('[]', $this->request('/sign-out', $id)[0]);
         self::assertSame('[]', $this->request('/', $id)[0]);
+    }
+
+    public function testASessionAfterASignOutGetsANewIdWithoutStrictMode(): void
+    {
+        [, $ids]    = $this->request('/visit');
+        $previousId = $ids[0] ?? '';
+
+        [$body, $newIds] = $this->request('/restart', $previousId);
+
+        self::assertSame('{"user":"two"}', $body);
+        self::assertCount(1, $newIds);
+        self::assertNotSame($previousId, $newIds[0] ?? '');
+        self::assertSame('{"user":"two"}', $this->request('/', $newIds[0] ?? '')[0]);
+        self::assertSame('[]', $this->request('/', $previousId)[0]);
     }
 
     /**
