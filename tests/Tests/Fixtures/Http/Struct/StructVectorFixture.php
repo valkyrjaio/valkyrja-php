@@ -40,7 +40,7 @@ use const JSON_THROW_ON_ERROR;
 final class StructVectorFixture
 {
     /**
-     * Get the path of a struct fixture in the architecture checkout that the vectors come from.
+     * Get the path of a struct fixture in the Forseti checkout that the vectors come from.
      */
     public static function fixturePath(string $name): string
     {
