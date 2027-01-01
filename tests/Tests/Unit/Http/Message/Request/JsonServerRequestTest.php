@@ -34,6 +34,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function json_encode;
+use function str_repeat;
 
 use const ARRAY_FILTER_USE_KEY;
 use const JSON_THROW_ON_ERROR;
@@ -91,6 +92,7 @@ final class JsonServerRequestTest extends TestCase
     {
         $invalid  = 'The body is not valid JSON';
         $noObject = 'The JSON body must be an object or an array';
+        $tooDeep  = 'The JSON body must not nest more than 512 levels';
 
         return [
             'a text'                 => ['not json', $invalid],
@@ -102,6 +104,8 @@ final class JsonServerRequestTest extends TestCase
             'true'                   => ['true', $noObject],
             'false'                  => ['false', $noObject],
             'null'                   => ['null', $noObject],
+            '513 arrays'             => [str_repeat('[', 513) . str_repeat(']', 513), $tooDeep],
+            '513 objects'            => [str_repeat('{"a":', 513) . '1' . str_repeat('}', 513), $tooDeep],
         ];
     }
 
@@ -316,6 +320,15 @@ final class JsonServerRequestTest extends TestCase
         $this->expectExceptionObject(new HttpRequestInvalidJsonBodyException($message));
 
         self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
+    }
+
+    public function testABodyOf512LevelsIsParsed(): void
+    {
+        $body    = '{"a":1,"b":' . str_repeat('[', 511) . str_repeat(']', 511) . '}';
+        $request = self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
+
+        self::assertSame(1, $request->getParsedJson()->get('a'));
+        self::assertInstanceOf(ParsedJsonParamCollection::class, $request->getParsedJson()->get('b'));
     }
 
     public function testTheExceptionOfAnInvalidJsonBodyHoldsTheReason(): void

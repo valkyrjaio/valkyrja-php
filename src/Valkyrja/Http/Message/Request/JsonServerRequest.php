@@ -46,10 +46,13 @@ use function json_decode;
 use function strtolower;
 use function trim;
 
+use const JSON_ERROR_DEPTH;
 use const JSON_THROW_ON_ERROR;
 
 class JsonServerRequest extends ServerRequest implements JsonServerRequestContract
 {
+    protected const int MAX_DEPTH = 512;
+
     protected bool $hadParsedBody = true;
 
     /**
@@ -138,10 +141,15 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
     protected function parseJson(string $contents): ParsedJsonParamCollectionContract
     {
         try {
+            // json_decode() rejects a body that nests as many levels as its depth
             /** @var scalar|array<array-key, mixed>|null $parsed */
-            $parsed = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+            $parsed = json_decode($contents, true, static::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw new HttpRequestInvalidJsonBodyException('The body is not valid JSON', previous: $exception);
+            $message = $exception->getCode() === JSON_ERROR_DEPTH
+                ? 'The JSON body must not nest more than ' . ((string) static::MAX_DEPTH) . ' levels'
+                : 'The body is not valid JSON';
+
+            throw new HttpRequestInvalidJsonBodyException($message, previous: $exception);
         }
 
         if (! is_array($parsed)) {
