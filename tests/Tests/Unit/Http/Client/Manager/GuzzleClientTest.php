@@ -32,8 +32,10 @@ use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Factory\ResponseFactory;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -299,6 +301,20 @@ final class GuzzleClientTest extends TestCase
             [
                 'headers' => ['Host' => 'example.com'],
                 'body'    => '0',
+            ]
+        );
+    }
+
+    public function testSendRequestSendsTheRestOfABodyThatCannotSeek(): void
+    {
+        $body = new UnseekableStreamExceptionFixture('data:,test', Mode::READ);
+        $body->read(1);
+
+        $this->assertGuzzleOptions(
+            new ServerRequest(uri: UriFactory::fromString('https://example.com/'), body: $body),
+            [
+                'headers' => ['Host' => 'example.com'],
+                'body'    => 'est',
             ]
         );
     }

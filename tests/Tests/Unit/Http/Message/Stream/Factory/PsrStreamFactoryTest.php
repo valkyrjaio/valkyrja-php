@@ -18,6 +18,7 @@ use Valkyrja\Http\Message\Stream\Factory\PsrStreamFactory;
 use Valkyrja\Http\Message\Stream\Psr\Stream as PsrStream;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\Psr\StreamEmptyModeFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class PsrStreamFactoryTest extends TestCase
@@ -60,9 +61,18 @@ final class PsrStreamFactoryTest extends TestCase
         self::assertSame('w+b', $streamFromWindows->getMetadataItem('mode'));
 
         self::assertSame('test', $streamFromPsr->getContents());
+        self::assertSame(0, $psrStream->tell());
         self::assertSame('', $streamFromNullMode->getContents());
         self::assertSame('binarySafe', $streamFromBinarySafe->getContents());
         self::assertSame('noModeTranslation', $streamFromNoTranslation->getContents());
         self::assertSame('windows', $streamFromWindows->getContents());
+    }
+
+    public function testFromPsrReadsTheRestOfAStreamThatCannotSeek(): void
+    {
+        $stream = new UnseekableStreamExceptionFixture('data:,test', Mode::READ);
+        $stream->read(1);
+
+        self::assertSame('est', PsrStreamFactory::fromPsr(new PsrStream($stream))->getContents());
     }
 }
