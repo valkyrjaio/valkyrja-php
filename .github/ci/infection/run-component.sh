@@ -26,10 +26,18 @@ shift
 
 infection_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$infection_dir/../../.." && pwd)"
+
+# The name becomes part of a path that this script deletes
+if [[ ! "$component" =~ ^[A-Za-z]+$ || ! -d "$root/src/Valkyrja/$component" ]]; then
+  echo "$component is not a component of src/Valkyrja." >&2
+  exit 1
+fi
+
 build="${MUTATION_BUILD:-$infection_dir/build}/$component"
 
 rm -rf "$build"
 mkdir -p "$build"
+build="$(cd "$build" && pwd)"
 
 directories=''
 for kind in Unit Functional; do
@@ -44,15 +52,16 @@ if [[ -z "$directories" ]]; then
   exit 0
 fi
 
+# Bash 5.2 reads an unquoted `&` in a replacement as the matched text
 render() {
   local content
   content="$(<"$1")"
-  content="${content//@INFECTION_DIR@/$infection_dir}"
-  content="${content//@ROOT@/$root}"
-  content="${content//@BUILD@/$build}"
-  content="${content//@COMPONENT@/$component}"
-  content="${content//@TIMEOUT@/${MUTATION_TIMEOUT:-60}}"
-  content="${content//@TEST_DIRECTORIES@/$directories}"
+  content=${content//@INFECTION_DIR@/"$infection_dir"}
+  content=${content//@ROOT@/"$root"}
+  content=${content//@BUILD@/"$build"}
+  content=${content//@COMPONENT@/"$component"}
+  content=${content//@TIMEOUT@/"${MUTATION_TIMEOUT:-60}"}
+  content=${content//@TEST_DIRECTORIES@/"$directories"}
   printf '%s\n' "$content"
 }
 
