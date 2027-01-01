@@ -16,6 +16,7 @@ use Override;
 use RuntimeException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Queue\Client\Manager\Contract\InternalClientContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Job;
@@ -27,15 +28,19 @@ use Valkyrja\Queue\Routing\Collection\RouteCollection;
 use Valkyrja\Queue\Routing\Data\Contract\RouteContract;
 use Valkyrja\Queue\Routing\Data\Route;
 use Valkyrja\Queue\Routing\Dispatcher\Router;
+use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 use Valkyrja\Queue\Server\Handler\JobHandler;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\RetryPolicyThrowableCaughtMiddleware;
 use Valkyrja\Queue\Server\Throwable\Exception\QueueServerWorkerShutdownException;
+use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
 
 final class JobHandlerTest extends TestCase
 {
@@ -257,6 +262,41 @@ final class JobHandlerTest extends TestCase
         self::assertSame($container, $received);
     }
 
+    public function testTheLaterStagesGetTheJobThatWasDispatched(): void
+    {
+        $this->collection->add($this->route(static fn (): JobResult => JobResult::ACK));
+
+        $replaced = new Job(name: self::NAME);
+        $seen     = $this->runAndRecordTheStages(new Job(name: self::NAME), $replaced);
+
+        self::assertSame(['SettlingResult', 'ResultSettled'], array_keys($seen));
+        self::assertSame($replaced, $seen['SettlingResult']);
+        self::assertSame($replaced, $seen['ResultSettled']);
+    }
+
+    public function testTheThrowableCaughtStageGetsTheJobThatWasDispatched(): void
+    {
+        $this->collection->add($this->route(static fn (): JobResult => throw new RuntimeException('boom')));
+
+        $replaced = new Job(name: self::NAME);
+        $seen     = $this->runAndRecordTheStages(new Job(name: self::NAME), $replaced);
+
+        self::assertSame(['ThrowableCaught', 'SettlingResult', 'ResultSettled'], array_keys($seen));
+        self::assertSame($replaced, $seen['ThrowableCaught']);
+        self::assertSame($replaced, $seen['SettlingResult']);
+        self::assertSame($replaced, $seen['ResultSettled']);
+    }
+
+    public function testTheLaterStagesGetTheJobThatArrivedWhenNothingWasDispatched(): void
+    {
+        $job  = new Job(name: self::NAME);
+        $seen = $this->runAndRecordTheStages($job, JobResult::FAIL);
+
+        self::assertSame(['SettlingResult', 'ResultSettled'], array_keys($seen));
+        self::assertSame($job, $seen['SettlingResult']);
+        self::assertSame($job, $seen['ResultSettled']);
+    }
+
     /**
      * @param callable(ContainerContract, RouteContract):JobResult $handler
      */
@@ -280,5 +320,60 @@ final class JobHandlerTest extends TestCase
             resultSettledHandler: $this->resultSettledHandler,
             debug: $debug,
         );
+    }
+
+    /**
+     * Take a job through every step, and get the job that each later stage received.
+     *
+     * @param JobContract|JobResult $received What the JobReceived stage returns
+     *
+     * @return array<string, JobContract>
+     */
+    protected function runAndRecordTheStages(JobContract $job, JobContract|JobResult $received): array
+    {
+        $seen = [];
+
+        $jobReceived = self::createStub(JobReceivedHandler::class);
+        $jobReceived->method('jobReceived')->willReturn($received);
+
+        $throwableCaught = self::createStub(ThrowableCaughtHandler::class);
+        $throwableCaught->method('throwableCaught')->willReturnCallback(
+            static function (JobContract $job, JobResult $result) use (&$seen): JobResult {
+                $seen['ThrowableCaught'] = $job;
+
+                return $result;
+            }
+        );
+
+        $settlingResult = self::createStub(SettlingResultHandler::class);
+        $settlingResult->method('settlingResult')->willReturnCallback(
+            static function (JobContract $job, JobResult $result) use (&$seen): JobResult {
+                $seen['SettlingResult'] = $job;
+
+                return $result;
+            }
+        );
+
+        $resultSettled = self::createStub(ResultSettledHandler::class);
+        $resultSettled->method('resultSettled')->willReturnCallback(
+            static function (JobContract $job) use (&$seen): void {
+                $seen['ResultSettled'] = $job;
+            }
+        );
+
+        $this->jobReceivedHandler     = $jobReceived;
+        $this->throwableCaughtHandler = $throwableCaught;
+        $this->settlingResultHandler  = $settlingResult;
+        $this->resultSettledHandler   = $resultSettled;
+
+        $this->container->setSingleton(JobHandlerContract::class, $this->handler());
+
+        // The entry takes the job through every step, and the client settles the job that arrived.
+        $client = $this->createMock(InternalClientContract::class);
+        $client->expects($this->once())->method('settle')->with(self::identicalTo($job));
+
+        InternalQueueFixture::handleJob($this->container, $job, $client);
+
+        return $seen;
     }
 }
