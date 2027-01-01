@@ -34,6 +34,7 @@ use function strlen;
 use function strtolower;
 use function strtoupper;
 use function substr;
+use function time;
 
 final class VlidFactoryTest extends VlidTestCase
 {
@@ -258,6 +259,23 @@ final class VlidFactoryTest extends VlidTestCase
             static fn (DateTimeInterface $dateTime): string => $factory::generate($dateTime),
             length: 13
         );
+    }
+
+    /**
+     * The time of a VLID starts with the seconds since 1970.
+     *
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheCurrentSecond(): void
+    {
+        $before = time();
+        $vlid   = VlidFactory::generate();
+        $after  = time();
+
+        $second = (int) substr((string) self::toNumber(substr($vlid, 0, 13)), 0, 10);
+
+        self::assertGreaterThanOrEqual($before, $second);
+        self::assertLessThanOrEqual($after, $second);
     }
 
     /**
