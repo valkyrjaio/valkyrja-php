@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Throwable\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Throwable;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaInvalidArgumentExceptionFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
@@ -19,42 +20,102 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Factory\ThrowableFactory;
 
 use function array_map;
+use function ini_get;
+use function ini_set;
 
 final class ThrowableFactoryTest extends TestCase
 {
-    public function testGetTraceCode(): void
+    private string $ignoreArguments;
+
+    /**
+     * @return array<string, array{ignoreArguments: string}>
+     */
+    public static function provideIgnoreArguments(): array
     {
-        $exception  = new ValkyrjaRuntimeExceptionFixture();
-        $exception2 = new ValkyrjaRuntimeExceptionFixture();
-        $exception3 = new ValkyrjaRuntimeExceptionFixture('Custom message');
-
-        $traceCode  = ThrowableFactory::getTraceCode($exception);
-        $traceCode2 = ThrowableFactory::getTraceCode($exception2);
-        $traceCode3 = ThrowableFactory::getTraceCode($exception3);
-
-        self::assertSame($traceCode, $traceCode2);
-        self::assertSame($traceCode, $traceCode3);
-        self::assertSame($traceCode2, $traceCode3);
+        return [
+            'the trace holds the arguments'      => ['ignoreArguments' => '0'],
+            'the trace leaves out the arguments' => ['ignoreArguments' => '1'],
+        ];
     }
 
-    public function testGetTraceCodeDiffersForAnotherClassWithTheSameTrace(): void
+    protected function setUp(): void
     {
-        $throwables = array_map(
+        $this->ignoreArguments = (string) ini_get('zend.exception_ignore_args');
+    }
+
+    protected function tearDown(): void
+    {
+        ini_set('zend.exception_ignore_args', $this->ignoreArguments);
+
+        parent::tearDown();
+    }
+
+    #[DataProvider('provideIgnoreArguments')]
+    public function testGetTraceCodeIsTheSameForOtherArguments(string $ignoreArguments): void
+    {
+        ini_set('zend.exception_ignore_args', $ignoreArguments);
+
+        [$first, $second] = array_map($this->getThrowable(...), ['4821', '9137']);
+
+        self::assertSame($ignoreArguments === '1', $first->getTraceAsString() === $second->getTraceAsString());
+        self::assertSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
+    }
+
+    #[DataProvider('provideIgnoreArguments')]
+    public function testGetTraceCodeDiffersForAnotherType(string $ignoreArguments): void
+    {
+        ini_set('zend.exception_ignore_args', $ignoreArguments);
+
+        [$first, $second] = array_map(
             static fn (string $class): Throwable => new $class(),
             [ValkyrjaRuntimeExceptionFixture::class, ValkyrjaInvalidArgumentExceptionFixture::class]
         );
 
-        self::assertSame($throwables[0]->getTraceAsString(), $throwables[1]->getTraceAsString());
-        self::assertNotSame(ThrowableFactory::getTraceCode($throwables[0]), ThrowableFactory::getTraceCode($throwables[1]));
+        self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
     }
 
-    public function testGetTraceCodeDiffersForAnotherTrace(): void
+    #[DataProvider('provideIgnoreArguments')]
+    public function testGetTraceCodeDiffersForAnotherLineOfTheSameFunction(string $ignoreArguments): void
     {
-        $create = static fn (): Throwable => new ValkyrjaRuntimeExceptionFixture();
+        ini_set('zend.exception_ignore_args', $ignoreArguments);
 
-        self::assertNotSame(
-            ThrowableFactory::getTraceCode($create()),
-            ThrowableFactory::getTraceCode(new ValkyrjaRuntimeExceptionFixture())
+        [$first, $second] = array_map(
+            static fn (bool $isFirst): Throwable => $isFirst
+                ? new ValkyrjaRuntimeExceptionFixture()
+                : new ValkyrjaRuntimeExceptionFixture(),
+            [true, false]
         );
+
+        self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
+    }
+
+    #[DataProvider('provideIgnoreArguments')]
+    public function testGetTraceCodeDiffersForAnotherLineOfTheCall(string $ignoreArguments): void
+    {
+        ini_set('zend.exception_ignore_args', $ignoreArguments);
+
+        $first  = $this->getThrowable('4821');
+        $second = $this->getThrowable('4821');
+
+        self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
+    }
+
+    #[DataProvider('provideIgnoreArguments')]
+    public function testGetTraceCodeDiffersForAnotherFunction(string $ignoreArguments): void
+    {
+        ini_set('zend.exception_ignore_args', $ignoreArguments);
+
+        $create           = static fn (): Throwable => new ValkyrjaRuntimeExceptionFixture();
+        [$first, $second] = array_map(
+            static fn (string $function): Throwable => $function($create, []),
+            ['call_user_func', 'call_user_func_array']
+        );
+
+        self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
+    }
+
+    private function getThrowable(string $argument): Throwable
+    {
+        return new ValkyrjaRuntimeExceptionFixture("Order $argument failed");
     }
 }

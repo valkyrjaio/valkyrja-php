@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Throwable\Exception;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+
 /**
  * Test the runtime exception class.
  */
@@ -22,9 +24,10 @@ final class ValkyrjaRuntimeExceptionTest extends TestCase
 {
     public function testGetTraceCode(): void
     {
-        $exception  = new ValkyrjaRuntimeExceptionFixture();
-        $exception2 = new ValkyrjaRuntimeExceptionFixture();
-        $exception3 = new ValkyrjaRuntimeExceptionFixture('Custom message');
+        [$exception, $exception2, $exception3] = array_map(
+            static fn (string $message): ValkyrjaRuntimeExceptionFixture => new ValkyrjaRuntimeExceptionFixture($message),
+            ['', '', 'Custom message']
+        );
 
         $traceCode  = $exception->getTraceCode();
         $traceCode2 = $exception2->getTraceCode();

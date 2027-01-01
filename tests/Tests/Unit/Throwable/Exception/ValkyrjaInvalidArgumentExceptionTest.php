@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Throwable\Exception;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaInvalidArgumentExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+
 /**
  * Test the invalid argument exception class.
  */
@@ -22,9 +24,10 @@ final class ValkyrjaInvalidArgumentExceptionTest extends TestCase
 {
     public function testGetTraceCode(): void
     {
-        $exception  = new ValkyrjaInvalidArgumentExceptionFixture();
-        $exception2 = new ValkyrjaInvalidArgumentExceptionFixture();
-        $exception3 = new ValkyrjaInvalidArgumentExceptionFixture('Custom message');
+        [$exception, $exception2, $exception3] = array_map(
+            static fn (string $message): ValkyrjaInvalidArgumentExceptionFixture => new ValkyrjaInvalidArgumentExceptionFixture($message),
+            ['', '', 'Custom message']
+        );
 
         $traceCode  = $exception->getTraceCode();
         $traceCode2 = $exception2->getTraceCode();
