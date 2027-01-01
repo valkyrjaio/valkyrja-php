@@ -21,6 +21,7 @@ use function hexdec;
 use function microtime;
 use function str_repeat;
 use function str_replace;
+use function substr;
 
 abstract class UuidTestCase extends TestCase
 {
@@ -34,14 +35,28 @@ abstract class UuidTestCase extends TestCase
     protected static function assertGeneratedBits(callable $generate, string $changes, string $fixed): void
     {
         $first   = self::toBytes($generate(0));
+        $mask    = self::toBytes($changes);
         $changed = str_repeat("\0", 16);
+        $copies  = [];
 
         // A random bit stays the same in all of them about once in 10^60 runs
         for ($i = 1; $i <= 200; $i++) {
-            $changed |= $first ^ self::toBytes($generate($i));
+            $bytes = self::toBytes($generate($i));
+            $changed |= $first ^ $bytes;
+
+            for ($offset = 1; $offset < 16; $offset++) {
+                // The bits that differ between each byte and the byte at the offset after it
+                $copies[$offset] = ($copies[$offset] ?? '') | (substr($bytes, $offset) ^ substr($bytes, 0, -$offset));
+            }
         }
 
-        self::assertSame(bin2hex(self::toBytes($changes)), bin2hex($changed));
+        foreach ($copies as $offset => $differences) {
+            $shared = substr($mask, $offset) & substr($mask, 0, -$offset);
+
+            self::assertSame(bin2hex($shared), bin2hex($differences & $shared), "No byte copies the byte $offset before it");
+        }
+
+        self::assertSame(bin2hex($mask), bin2hex($changed));
         self::assertSame(bin2hex(self::toBytes($fixed)), bin2hex($first & ~$changed));
     }
 
