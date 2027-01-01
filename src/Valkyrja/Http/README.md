@@ -782,9 +782,10 @@ return RequestFactory::fromGlobals(class: JsonPatchServerRequest::class);
 ```
 
 Warning: the constructor throws `HttpRequestInvalidJsonBodyException` for a body that
-is not valid JSON, and for JSON that is not an object or an array, such as `null` or
-`5`. An empty body gives an empty collection. `App` and the worker entry classes answer
-with the status code 400 when they get the exception while they build the request, and
+is not valid JSON, for JSON that is not an object or an array, such as `null` or `5`,
+and for JSON that nests more than 512 levels. An empty body gives an empty collection.
+`App` and the worker entry classes answer with the status code 400 when they get the
+exception while they build the request, and
 [`getInvalidRequestResponse()`](Application/README.md) changes that response. Code that
 builds the request outside an entry class catches the exception itself.
 

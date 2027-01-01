@@ -25,6 +25,11 @@
         </report>
     </coverage>
 
+    <php>
+        <!-- The develop mode of Xdebug stops a test that reads a JSON body of 512 levels -->
+        <ini name="xdebug.max_nesting_level" value="-1"/>
+    </php>
+
     <testsuites>
         <testsuite name="Valkyrja Framework Test Suite">
             <directory suffix="Test.php">../../../tests</directory>

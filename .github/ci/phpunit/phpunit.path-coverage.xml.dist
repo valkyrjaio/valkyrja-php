@@ -37,6 +37,11 @@
          executionOrder="default"
          resolveDependencies="true"
 >
+    <php>
+        <!-- The develop mode of Xdebug stops a test that reads a JSON body of 512 levels -->
+        <ini name="xdebug.max_nesting_level" value="-1"/>
+    </php>
+
     <testsuites>
         <testsuite name="Api">
             <directory suffix="Test.php">../../../tests/Tests/Unit/Api</directory>

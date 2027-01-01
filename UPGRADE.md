@@ -322,6 +322,7 @@ This change affects an application that builds a `JsonServerRequest`, for exampl
 | Not valid JSON                                          | Throws `JsonException`                     |
 | `null`, a string, a boolean, or a number other than `0` | Throws `ArrayInvalidEncodedArrayException` |
 | `0`                                                     | Gives an empty collection                  |
+| JSON that nests more than 512 levels                    | Throws `JsonException`                     |
 
 The entry classes of Http answer with the status code 400 when they get the new exception
 while they build the request. They did not answer 400 for the two exceptions of version 26.

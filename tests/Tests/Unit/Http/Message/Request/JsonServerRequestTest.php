@@ -19,6 +19,7 @@ use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Param\Contract\ParsedJsonParamCollectionContract;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -26,6 +27,7 @@ use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Fixtures\Http\Message\Request\JsonPatchServerRequestFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Request\ShallowJsonServerRequestFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -34,6 +36,8 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function json_encode;
+use function max;
+use function str_repeat;
 
 use const ARRAY_FILTER_USE_KEY;
 use const JSON_THROW_ON_ERROR;
@@ -48,6 +52,14 @@ final class JsonServerRequestTest extends TestCase
     public static function provideConstructVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.request.json-server-request.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetParsedJsonVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.get-parsed-json');
     }
 
     /**
@@ -91,6 +103,7 @@ final class JsonServerRequestTest extends TestCase
     {
         $invalid  = 'The body is not valid JSON';
         $noObject = 'The JSON body must be an object or an array';
+        $tooDeep  = 'The JSON body must not nest more than 512 levels';
 
         return [
             'a text'                 => ['not json', $invalid],
@@ -102,6 +115,8 @@ final class JsonServerRequestTest extends TestCase
             'true'                   => ['true', $noObject],
             'false'                  => ['false', $noObject],
             'null'                   => ['null', $noObject],
+            '513 arrays'             => [str_repeat('[', 513) . str_repeat(']', 513), $tooDeep],
+            '513 objects'            => [str_repeat('{"a":', 513) . '1' . str_repeat('}', 513), $tooDeep],
         ];
     }
 
@@ -140,6 +155,22 @@ final class JsonServerRequestTest extends TestCase
         }
 
         return new JsonServerRequest(...$args);
+    }
+
+    /**
+     * Count the levels that a collection nests, with the collection itself as the first.
+     */
+    private static function countLevels(ParsedJsonParamCollectionContract $collection): int
+    {
+        $levels = [0];
+
+        foreach ($collection->getAll() as $param) {
+            if ($param instanceof ParsedJsonParamCollectionContract) {
+                $levels[] = self::countLevels($param);
+            }
+        }
+
+        return 1 + max($levels);
     }
 
     /**
@@ -318,6 +349,28 @@ final class JsonServerRequestTest extends TestCase
         self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
     }
 
+    public function testABodyOf512LevelsIsParsed(): void
+    {
+        $body    = '{"a":' . str_repeat('[', 511) . str_repeat(']', 511) . '}';
+        $request = self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
+
+        self::assertSame(512, self::countLevels($request->getParsedJson()));
+    }
+
+    public function testASubclassCanChangeTheDepthLimit(): void
+    {
+        $headers = new HeaderCollection(new Header(HeaderName::CONTENT_TYPE, 'application/json'));
+        $request = new ShallowJsonServerRequestFixture(body: self::vectorStream('[[]]'), headers: $headers);
+
+        self::assertSame(2, self::countLevels($request->getParsedJson()));
+
+        $this->expectExceptionObject(
+            new HttpRequestInvalidJsonBodyException('The JSON body must not nest more than 2 levels')
+        );
+
+        new ShallowJsonServerRequestFixture(body: self::vectorStream('[[[]]]'), headers: $headers);
+    }
+
     public function testTheExceptionOfAnInvalidJsonBodyHoldsTheReason(): void
     {
         try {
@@ -365,6 +418,18 @@ final class JsonServerRequestTest extends TestCase
                 'parsedBody' => $request->getParsedBody()->getAll(),
             ];
         });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetParsedJsonVectors')]
+    public function testGetParsedJsonVectors(array $case): void
+    {
+        self::assertVector(
+            $case,
+            static fn (array $input): int => self::countLevels(self::vectorJsonServerRequest($input)->getParsedJson())
+        );
     }
 
     /**
