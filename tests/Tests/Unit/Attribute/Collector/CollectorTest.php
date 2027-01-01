@@ -19,6 +19,8 @@ use Valkyrja\Tests\Fixtures\Attribute\AttributedFixture;
 use Valkyrja\Tests\Fixtures\Attribute\AttributeFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_map;
+
 /**
  * Test the Collector service.
  */
@@ -393,6 +395,37 @@ final class CollectorTest extends TestCase
     }
 
     /**
+     * @throws ReflectionException
+     */
+    public function testTheGivenFlagsReplaceTheDefaultFlags(): void
+    {
+        $closure = #[AttributeFixture(1)]
+            #[AttributeClassChildFixture(2, 'two')]
+            static function (
+                #[AttributeFixture(3)]
+                #[AttributeClassChildFixture(4, 'four')]
+                string $first,
+                #[AttributeFixture(5)]
+                string $second
+            ): void {
+            };
+
+        #[AttributeFixture(6)]
+        #[AttributeClassChildFixture(7, 'seven')]
+        function testFlagsFunction(): void
+        {
+        }
+
+        // Without the flag for descendants, only the class itself matches
+        self::assertCount(2, $this->attributes->forClass(AttributedFixture::class, AttributeFixture::class, 0));
+        self::assertCount(14, $this->attributes->forClassMembers(AttributedFixture::class, AttributeFixture::class, 0));
+        self::assertSame([1], $this->getCounters($this->attributes->forClosure($closure, AttributeFixture::class, 0)));
+        self::assertSame([3, 5], $this->getCounters($this->attributes->forClosureParameters($closure, AttributeFixture::class, 0)));
+        self::assertSame([3, 4, 5], $this->getCounters($this->attributes->forClosureParameters($closure, AttributeFixture::class)));
+        self::assertSame([6], $this->getCounters($this->attributes->forFunction(__NAMESPACE__ . '\\testFlagsFunction', AttributeFixture::class, 0)));
+    }
+
+    /**
      * Tests for the const member.
      *
      * @param AttributeFixture|AttributeClassChildFixture ...$attributes The attributes
@@ -534,5 +567,20 @@ final class CollectorTest extends TestCase
         self::assertSame($value2, $attribute2->counter);
         self::assertSame($value3, $attribute3->counter);
         self::assertSame($value4, $attribute3->test);
+    }
+
+    /**
+     * Get the counter of each attribute.
+     *
+     * @param object[] $attributes The attributes
+     *
+     * @return int[]
+     */
+    private function getCounters(array $attributes): array
+    {
+        return array_map(
+            static fn (object $attribute): int => $attribute instanceof AttributeFixture ? $attribute->counter : 0,
+            $attributes
+        );
     }
 }
