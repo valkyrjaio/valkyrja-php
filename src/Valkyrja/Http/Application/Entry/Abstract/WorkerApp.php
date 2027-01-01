@@ -24,8 +24,10 @@ use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Server\Support\CollectedCookies;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 abstract class WorkerApp extends App
@@ -128,6 +130,32 @@ abstract class WorkerApp extends App
     {
         // Subclasses may force-resolve expensive shared services here, e.g.:
         $app->getContainer()->getSingleton(RouteCollectionContract::class);
+    }
+
+    /**
+     * Get the response to a request, for an entry that sends the response itself.
+     *
+     * @param ContainerContract     $container The container of the request
+     * @param ServerRequestContract $request   The request the worker received
+     */
+    protected static function getResponse(ContainerContract $container, ServerRequestContract $request): ResponseContract
+    {
+        $handler  = $container->getSingleton(RequestHandlerContract::class);
+        $response = $handler->handle($request);
+
+        try {
+            $sendingResponseHandler = $container->getSingleton(SendingResponseHandlerContract::class);
+            $response               = $sendingResponseHandler->sendingResponse(static::getDispatchedRequest($container, $request), $response);
+        } finally {
+            // A stage that failed leaves the response of handle(), which gets the cookies too
+            $response = CollectedCookies::addTo($container, $response);
+
+            $container->setSingleton(ResponseContract::class, $response);
+
+            $handler->terminate($request, $response);
+        }
+
+        return $response;
     }
 
     /**

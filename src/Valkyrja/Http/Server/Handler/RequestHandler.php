@@ -32,7 +32,10 @@ use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Routing\Dispatcher\Router;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Collection\ResponseCookieCollection;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Server\Support\CollectedCookies;
 
 use function count;
 use function fastcgi_finish_request;
@@ -74,6 +77,9 @@ class RequestHandler implements RequestHandlerContract
     #[Override]
     public function handle(ServerRequestContract $request): ResponseContract
     {
+        // Each request gets a collection of its own, so no cookie reaches another visitor
+        $this->container->setSingleton(ResponseCookieCollectionContract::class, new ResponseCookieCollection());
+
         try {
             $response = $this->dispatchRouter($request);
         } catch (Throwable $throwable) {
@@ -127,16 +133,25 @@ class RequestHandler implements RequestHandlerContract
     {
         // Handle the request, dispatch the after request middleware
         $response = $this->handle($request);
-        // Dispatch the sending middleware
-        $response = $this->sendingResponseHandler->sendingResponse($this->getDispatchedRequest($request), $response);
 
-        // Set the returned response in the container
-        $this->container->setSingleton(ResponseContract::class, $response);
+        try {
+            try {
+                // Dispatch the sending middleware
+                $response = $this->sendingResponseHandler->sendingResponse($this->getDispatchedRequest($request), $response);
+            } finally {
+                // A stage that failed leaves the response of handle(), which gets the cookies too
+                $response = CollectedCookies::addTo($this->container, $response);
 
-        // Send the response
-        $this->send($response);
-        // Terminate the application
-        $this->terminate($request, $response);
+                // Set the returned response in the container
+                $this->container->setSingleton(ResponseContract::class, $response);
+            }
+
+            // Send the response
+            $this->send($response);
+        } finally {
+            // Terminate the application
+            $this->terminate($request, $response);
+        }
     }
 
     /**

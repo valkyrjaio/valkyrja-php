@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\RoadRunner;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
@@ -39,19 +40,34 @@ use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ClosureMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_keys;
+use function preg_match_all;
 
 /**
  * Test the RoadRunnerApp entry point.
  */
 final class RoadRunnerAppTest extends TestCase
 {
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function provideSendingStages(): array
+    {
+        return [
+            'a stage that passes' => [false],
+            'a stage that fails'  => [true],
+        ];
+    }
+
     protected function setUp(): void
     {
         RoadRunnerAppFixture::reset();
@@ -259,6 +275,99 @@ final class RoadRunnerAppTest extends TestCase
         RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new TextResponse('body')->withHeaders($headers));
 
         self::assertSame(['X-Second' => ['2']], RoadRunnerAppFixture::$sentHeaders);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testEachResponseHoldsTheCookiesThatItsRequestCollected(): void
+    {
+        $app       = RoadRunnerApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
+        $container = $app->getContainer();
+        $visitor   = 0;
+
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container) use (&$visitor): ResponseContract {
+                $visitor++;
+                $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('visitor', "$visitor"));
+
+                return new Response();
+            },
+        ));
+
+        $data = $container->getData();
+
+        foreach (['1', '2'] as $expected) {
+            $response = RoadRunnerApp::handleRoadRunnerRequest($app, $data, new ServerRequest());
+
+            self::assertSame(1, preg_match_all('/visitor=(\d)/', $response->getHeaders()->getHeaderLine('Set-Cookie'), $matches));
+            self::assertSame([$expected], $matches[1]);
+        }
+
+        self::assertFalse($container->isSingleton(ResponseCookieCollectionContract::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[DataProvider('provideSendingStages')]
+    public function testTheLastStageGetsTheCollectedCookies(bool $fails): void
+    {
+        $app       = RoadRunnerApp::bootstrap(new HttpConfig(
+            dir: Directory::$basePath,
+            sendingResponseMiddleware: [ClosureMiddlewareFixture::class],
+            responseSentMiddleware: [ClosureMiddlewareFixture::class],
+        ));
+        $container = $app->getContainer();
+        $last      = null;
+        $failure   = new RuntimeException('The stage failed');
+
+        $container->setSingleton(ClosureMiddlewareFixture::class, new ClosureMiddlewareFixture(
+            received: static fn (): null => null,
+            sending: static fn (): null => $fails ? throw $failure : null,
+            sent: static function (ResponseContract $response) use (&$last): void {
+                $last = $response;
+            },
+        ));
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container): ResponseContract {
+                $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('visitor', '1'));
+
+                return new Response();
+            },
+        ));
+
+        $caught = null;
+
+        try {
+            RoadRunnerApp::handleRoadRunnerRequest($app, $container->getData(), new ServerRequest());
+        } catch (RuntimeException $exception) {
+            $caught = $exception;
+        }
+
+        self::assertSame($fails ? $failure : null, $caught);
+        self::assertInstanceOf(ResponseContract::class, $last);
+        self::assertSame(1, preg_match_all('/visitor=1/', $last->getHeaders()->getHeaderLine('Set-Cookie')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testAHandlerWithoutACookieCollectionKeepsItsResponse(): void
+    {
+        $response = new Response();
+        $handler  = self::createStub(RequestHandlerContract::class);
+        $handler->method('handle')->willReturn($response);
+
+        $app       = RoadRunnerApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
+        $container = $app->getContainer();
+        $container->setSingleton(RequestHandlerContract::class, $handler);
+
+        self::assertSame($response, RoadRunnerApp::handleRoadRunnerRequest($app, $container->getData(), new ServerRequest()));
     }
 
     /**

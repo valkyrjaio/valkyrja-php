@@ -1043,6 +1043,41 @@ $response = $response->withCookie($cookie);
 pass the same cookie to `withoutCookie()`. The method applies `delete: true`
 and sends the deletion header.
 
+Some code sets a cookie and has no access to the response. Such code adds the
+cookie to the response cookie collection of the request:
+
+```php
+use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+
+// $container is the container of the request, and not the parent container of a worker
+$cookies = $container->getSingleton(ResponseCookieCollectionContract::class);
+$cookies->add(new Cookie(name: 'theme', value: 'dark'));
+```
+
+A cookie replaces an earlier one in the collection with the same name, domain and
+path. The cookies go on the response after the `SendingResponse` stage, behind the
+cookies that the response has. A client keeps the later one of two cookies with the
+same name, domain and path, so the collected cookie wins.
+
+`RequestHandler::handle()` sets a new, empty collection on the container for each
+request. No service provider binds the collection, so code that runs before
+`handle()` finds none. Code that calls `handle()` and not `run()` must add the
+cookies to the response itself:
+
+```php
+use Valkyrja\Http\Server\Support\CollectedCookies;
+
+$response = CollectedCookies::addTo($container, $response);
+```
+
+Warning: never send a cookie with `setcookie()` when the container holds a
+collection. OpenSwoole and RoadRunner send only the response object, so the cookie
+gets lost.
+
+Warning: a cookie that a `ResponseSent` middleware adds reaches nobody, because the
+collected cookies are on the response already.
+
 ## Structs
 
 ### Request structs
@@ -1415,7 +1450,9 @@ register the middleware by default. Attach the middleware to a route, as
 
 `ResponseSentMiddlewareContract` runs after the client received the response.
 The middleware returns nothing, and the client sees no effect. This stage is
-therefore the place for deferred work:
+therefore the place for deferred work. The stage also runs when the
+`SendingResponse` stage or the delivery throws, so the client may have received
+nothing:
 
 ```php
 use Override;
@@ -1438,7 +1475,7 @@ class AuditLogMiddleware implements ResponseSentMiddlewareContract
         ResponseContract $response,
         ResponseSentHandlerContract $handler
     ): void {
-        $this->logger->info('Answered ' . $request->getUri()->getPath(), [
+        $this->logger->info('Handled ' . $request->getUri()->getPath(), [
             'status' => $response->getStatusCode()->code(),
         ]);
 
@@ -1906,7 +1943,15 @@ if (is_array($parsedBody)) {
 
 `Http\Server\Psr\RequestHandler` bridges PSR-15. Its `handle()` method converts
 the incoming PSR-7 request, runs it through the Valkyrja request handler, and
-returns the response in a PSR-7 wrapper.
+returns the response in a PSR-7 wrapper. Give the bridge the container of the
+request handler. Without the container, the response loses each cookie of the
+[response cookie collection](#setting-cookies):
+
+```php
+use Valkyrja\Http\Server\Psr\RequestHandler as PsrRequestHandler;
+
+$psrHandler = new PsrRequestHandler($requestHandler, $container);
+```
 
 ## Request lifecycle
 

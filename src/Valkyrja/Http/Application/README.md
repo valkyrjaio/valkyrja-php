@@ -401,8 +401,10 @@ parent, `getHttpProviders()` included.
 response. `OpenSwooleApp` and `RoadRunnerApp` mirror the same pipeline but
 return the framework response, because their runtimes emit it: each dispatches
 through the child's request handler, applies the sending-response middleware,
-sets the response as the child's `ResponseContract` singleton, and terminates
-the handler before the runtime writes the response out.
+adds the [collected cookies](../README.md#setting-cookies), sets the response as
+the child's `ResponseContract` singleton, and terminates the handler before the
+runtime writes the response out. The handler terminates also when the
+sending-response middleware throws.
 
 ### Customizing the Parent
 
