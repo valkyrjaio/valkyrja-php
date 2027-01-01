@@ -143,6 +143,13 @@ final class JsonRequestStructTest extends TestCase
         });
     }
 
+    public function testExtraDataThrowsWhenRequestIsNotJsonServerRequest(): void
+    {
+        $this->expectException(HttpStructJsonServerRequestExpectedException::class);
+
+        JsonRequestStructEnum::determineIfRequestContainsExtraData(new ServerRequest());
+    }
+
     private function request(array $json): JsonServerRequest
     {
         return new JsonServerRequest(
