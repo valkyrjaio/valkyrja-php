@@ -1143,7 +1143,7 @@ response to stop the pipeline early.
 
 `RequestReceivedMiddlewareContract` runs on every request before route
 matching. Return a modified request to continue, or a response to short-circuit
-the pipeline:
+the pipeline. Every later stage receives the modified request:
 
 ```php
 use Override;
@@ -1564,6 +1564,11 @@ subclass from `getRoutes()`.
 `CacheResponseMiddleware` stores full responses on disk and replays them.
 It implements two contracts, and both registrations are required: the
 `RequestReceived` side reads the cache, and the `ResponseSent` side writes it.
+
+The cache key holds the path and the method of the request. List
+`CacheResponseMiddleware` after each `RequestReceived` middleware that changes
+one of them. Otherwise the two sides use a different key, and the cache never
+answers.
 
 ```php
 use Valkyrja\Http\Application\Data\HttpConfig;

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Server\Handler;
 
+use Closure;
 use Exception;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +29,7 @@ use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
+use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
@@ -45,6 +47,7 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_keys;
 use function ob_get_clean;
 use function ob_start;
 
@@ -638,5 +641,116 @@ final class RequestHandlerTest extends TestCase
 
         self::assertSame($response, $handler->dispatchRoute(new ServerRequest(), $route));
         self::assertSame($container, $received);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testTheLaterStagesGetTheRequestThatWasDispatched(): void
+    {
+        $request  = new ServerRequest();
+        $replaced = new ServerRequest();
+        $seen     = [];
+
+        $handler = $this->handlerThatRecordsTheStages($seen, static fn (): Response => new Response(), $replaced);
+
+        $handler->run($request);
+
+        self::assertSame(['SendingResponse', 'ResponseSent'], array_keys($seen));
+        self::assertSame($replaced, $seen['SendingResponse']);
+        self::assertSame($replaced, $seen['ResponseSent']);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testTheThrowableCaughtStageGetsTheRequestThatWasDispatched(): void
+    {
+        $request  = new ServerRequest();
+        $replaced = new ServerRequest();
+        $seen     = [];
+
+        $handler = $this->handlerThatRecordsTheStages($seen, static fn (): Response => throw new Exception('test'), $replaced);
+
+        $handler->run($request);
+
+        self::assertSame(['ThrowableCaught', 'SendingResponse', 'ResponseSent'], array_keys($seen));
+        self::assertSame($replaced, $seen['ThrowableCaught']);
+        self::assertSame($replaced, $seen['SendingResponse']);
+        self::assertSame($replaced, $seen['ResponseSent']);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testTheLaterStagesGetTheRequestThatArrivedWhenNothingWasDispatched(): void
+    {
+        $request = new ServerRequest();
+        $seen    = [];
+
+        $handler = $this->handlerThatRecordsTheStages($seen, static fn (): Response => throw new Exception('test'), new Response());
+
+        $handler->run($request);
+
+        self::assertSame(['SendingResponse', 'ResponseSent'], array_keys($seen));
+        self::assertSame($request, $seen['SendingResponse']);
+        self::assertSame($request, $seen['ResponseSent']);
+    }
+
+    public function testTerminateWithoutHandleGetsTheGivenRequest(): void
+    {
+        $request = new ServerRequest();
+        $seen    = [];
+
+        $handler = $this->handlerThatRecordsTheStages($seen, static fn (): Response => new Response(), $request);
+
+        $handler->terminate($request, new Response());
+
+        self::assertSame(['ResponseSent' => $request], $seen);
+    }
+
+    /**
+     * Get a request handler whose stage handlers record the request that they receive.
+     *
+     * @param array<string, ServerRequestContract> $seen     The request that each stage received
+     * @param Closure():Response                   $dispatch What the router does
+     * @param ServerRequest|Response               $received What the RequestReceived stage returns
+     */
+    private function handlerThatRecordsTheStages(array &$seen, Closure $dispatch, ServerRequest|Response $received): RequestHandler
+    {
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback($dispatch);
+
+        $requestReceived = self::createStub(RequestReceivedHandler::class);
+        $requestReceived->method('requestReceived')->willReturn($received);
+
+        $record = static function (string $stage) use (&$seen): Closure {
+            return static function (ServerRequestContract $request) use (&$seen, $stage): ResponseContract {
+                $seen[$stage] = $request;
+
+                return new Response();
+            };
+        };
+
+        $throwableCaught = self::createStub(ThrowableCaughtHandler::class);
+        $throwableCaught->method('throwableCaught')->willReturnCallback($record('ThrowableCaught'));
+
+        $sendingResponse = self::createStub(SendingResponseHandler::class);
+        $sendingResponse->method('sendingResponse')->willReturnCallback($record('SendingResponse'));
+
+        $responseSent = self::createStub(ResponseSentHandlerContract::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request) use (&$seen): void {
+                $seen['ResponseSent'] = $request;
+            }
+        );
+
+        return new RequestHandler(
+            router: $router,
+            requestReceivedHandler: $requestReceived,
+            throwableCaughtHandler: $throwableCaught,
+            sendingResponseHandler: $sendingResponse,
+            responseSentHandler: $responseSent,
+        );
     }
 }
