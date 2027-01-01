@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Auth\Store;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Auth\Constant\UserField;
+use Valkyrja\Auth\Data\Retrieval\Contract\RetrievalContract;
 use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByIdAndUsername;
 use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
@@ -97,6 +98,25 @@ final class InMemoryStoreTest extends TestCase
         self::assertSame($this->user->username, $user->username);
         self::assertSame($this->user->password, $user->password);
         self::assertSame($this->user->reset_token, $user->reset_token);
+    }
+
+    public function testAChangeAfterCreateIsNotStored(): void
+    {
+        $this->store->create($this->user);
+
+        $this->user->password = 'changed';
+
+        self::assertNotSame('changed', $this->retrieveUser()->password);
+    }
+
+    public function testARetrievalWithoutFieldsFindsNobody(): void
+    {
+        $this->store->create($this->user);
+
+        $retrieval = self::createStub(RetrievalContract::class);
+        $retrieval->method('getRetrievalFields')->willReturn([]);
+
+        self::assertFalse($this->store->hasRetrievable($retrieval, User::class));
     }
 
     /**
