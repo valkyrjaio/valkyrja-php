@@ -165,10 +165,29 @@ sign-in does not last.
 
 `destroy()` ends the session when a visitor signs out. `PhpSession` and
 `CacheSession` also remove the stored session, and `clear()` keeps it with no
-values. Call `start()` before you store a value after `destroy()`, because
-`PhpSession` does not store a value while no session is active. `start()` of a
-`PhpSession` then gives the visitor a new id, unless you set one with `setId()`
-first.
+values.
+
+A value that you store after `destroy()` never goes under the ended id.
+`CacheSession` takes a new random id at once, so send that id to the visitor. An
+application that uses one fixed id sets it again with `setId()`.
+
+`PhpSession` is not active after `destroy()`, and it does not store a value until
+you call `start()`. It then gives the visitor a new id, unless you set one with
+`setId()` first:
+
+```php
+$session->destroy();
+
+if (! $session->isActive()) {
+    $session->start();
+}
+
+$session->set('notice', 'You are signed out.');
+```
+
+Warning: do not call `start()` on an active session after `destroy()`. A cookie,
+token, or JWT session then reads the values of the request again, with the user
+who signed out.
 
 ## Configuration
 

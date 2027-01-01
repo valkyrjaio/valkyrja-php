@@ -366,6 +366,32 @@ final class CacheSessionTest extends TestCase
         self::assertSame(['key' => 'value'], $session->all());
     }
 
+    public function testAValueAfterDestroyGoesUnderANewId(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->destroy();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
+
+        $session->set('user', 'two');
+
+        self::assertSame([$session->getId() . '_session' => '{"user":"two"}'], $cache->items);
+    }
+
+    public function testAnApplicationCanKeepItsIdAfterDestroy(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'fixed-id');
+        $session->set('user', 'one');
+        $session->destroy();
+        $session->setId('fixed-id');
+        $session->set('user', 'two');
+
+        self::assertSame(['fixed-id_session' => '{"user":"two"}'], $cache->items);
+    }
+
     public function testConstructorWithSessionNameSetsName(): void
     {
         $cache = $this->createMock(CacheContract::class);

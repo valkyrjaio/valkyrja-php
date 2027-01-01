@@ -141,6 +141,8 @@ class CacheSession extends Session
 
     /**
      * @inheritDoc
+     *
+     * @throws RandomException
      */
     #[Override]
     public function destroy(): void
@@ -149,6 +151,9 @@ class CacheSession extends Session
 
         $this->cache->forget($this->getCacheSessionId());
         $this->storedId = null;
+
+        // Someone who captured the ended id must not find the values of a later visitor under it
+        $this->id = $this->createRandomId();
     }
 
     /**
