@@ -95,13 +95,23 @@ $session->set('user.id', $user->id);
 
 `PhpSession` sends the visitor the new id in the session cookie. Replace the id
 before the application sends the response headers, because `PhpSession` throws
-`SessionIdFailureException` after that.
+`SessionIdFailureException` after that. `CacheSession` sends nothing, so the
+application gives the visitor the new id.
+
+A `CacheSession` with no values has nothing to move. Set the id that the visitor
+sent, and then start the session to read the values stored under that id:
+
+```php
+$session->setId($visitorSessionId);
+$session->start();
+```
 
 ### End the Session
 
 `destroy()` ends the session when a visitor signs out. `PhpSession` and
 `CacheSession` also remove the stored session, and `clear()` keeps it with no
-values.
+values. Call `start()` before you store a value after `destroy()`, because
+`PhpSession` does not store a value while no session is active.
 
 ## Configuration
 

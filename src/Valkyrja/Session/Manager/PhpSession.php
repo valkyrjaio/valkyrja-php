@@ -39,6 +39,11 @@ use const PHP_SESSION_ACTIVE;
 class PhpSession extends Session
 {
     /**
+     * The id of the active session that a manager in this process holds already.
+     */
+    protected static string|null $heldId = null;
+
+    /**
      * @param non-empty-string|null $sessionId   The session id
      * @param non-empty-string|null $sessionName The session id
      */
@@ -63,7 +68,10 @@ class PhpSession extends Session
     {
         // If the session is already active
         if ($this->isActive()) {
-            $this->data = &$_SESSION;
+            // A worker can keep the session of the previous visitor active, and the next visitor must not read it
+            if (session_id() !== self::$heldId) {
+                $this->holdActiveSession();
+            }
 
             return;
         }
@@ -88,8 +96,7 @@ class PhpSession extends Session
             throw new SessionStartFailureException('The session failed to start');
         }
 
-        // Set the data
-        $this->data = &$_SESSION;
+        $this->holdActiveSession();
     }
 
     /**
@@ -215,6 +222,19 @@ class PhpSession extends Session
         }
 
         $this->start();
+
+        // The store can fail to write, and it returns copies of the objects that the caller holds
+        $this->data = $data;
+    }
+
+    /**
+     * Connect the values to the active session.
+     */
+    protected function holdActiveSession(): void
+    {
+        $this->data = &$_SESSION;
+
+        self::$heldId = (string) session_id();
     }
 
     /**

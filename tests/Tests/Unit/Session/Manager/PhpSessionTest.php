@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Session\Manager;
 
+use ArrayObject;
 use Override;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -226,6 +227,41 @@ final class PhpSessionTest extends TestCase
         $session->set('role', 'admin');
 
         self::assertSame(['user' => 'one', 'role' => 'admin'], $_SESSION);
+    }
+
+    public function testStartDoesNotReadTheActiveSessionOfAPreviousManager(): void
+    {
+        $previous = new PhpSession($this->cookieConfig);
+        $previous->set('user', 'one');
+
+        $session = new PhpSession($this->cookieConfig);
+
+        self::assertSame([], $session->all());
+        self::assertSame('one', $previous->get('user'));
+    }
+
+    public function testStartDoesNotReadTheSessionThatAPreviousManagerMoved(): void
+    {
+        $previous = new PhpSession($this->cookieConfig);
+        $previous->set('user', 'one');
+        $previous->setId('new-id');
+
+        $session = new PhpSession($this->cookieConfig);
+
+        self::assertSame([], $session->all());
+    }
+
+    public function testSetIdKeepsTheObjectsThatTheCallerHolds(): void
+    {
+        $cart    = new ArrayObject(['book']);
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('cart', $cart);
+
+        $session->setId('new-id');
+        $cart->append('pen');
+
+        self::assertSame($cart, $session->get('cart'));
+        self::assertEquals(['cart' => new ArrayObject(['book', 'pen'])], self::readStoredSession('new-id'));
     }
 
     public function testDestroyEndsTheSessionAndRemovesItFromTheStore(): void
