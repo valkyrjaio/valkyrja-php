@@ -149,11 +149,13 @@ class CacheSession extends Session
     {
         parent::destroy();
 
-        $this->cache->forget($this->getCacheSessionId());
-        $this->storedId = null;
+        $key = $this->getCacheSessionId();
 
-        // Someone who captured the ended id must not find the values of a later visitor under it
-        $this->id = $this->createRandomId();
+        // The id changes first, so a cache that fails does not leave the session under the ended id
+        $this->storedId = null;
+        $this->id       = $this->createRandomId();
+
+        $this->cache->forget($key);
     }
 
     /**

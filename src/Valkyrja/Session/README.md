@@ -167,8 +167,8 @@ sign-in does not last.
 `CacheSession` also remove the stored session, and `clear()` keeps it with no
 values.
 
-A value that you store after `destroy()` never goes under the ended id.
-`CacheSession` takes a new random id at once, so send that id to the visitor. An
+With `PhpSession` and `CacheSession`, a value that you store after `destroy()`
+never goes under the ended id. `CacheSession` takes a new random id at once, so send that id to the visitor. An
 application that uses one fixed id sets it again with `setId()`.
 
 `PhpSession` is not active after `destroy()`, and it does not store a value until

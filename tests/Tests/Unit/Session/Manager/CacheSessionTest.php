@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Session\Manager;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cache\Manager\NullCache;
 use Valkyrja\Session\Manager\CacheSession;
@@ -378,6 +379,25 @@ final class CacheSessionTest extends TestCase
         $session->set('user', 'two');
 
         self::assertSame([$session->getId() . '_session' => '{"user":"two"}'], $cache->items);
+    }
+
+    public function testDestroyEndsTheIdWhenTheCacheFails(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willThrowException(new RuntimeException('The cache failed'));
+
+        $session = new CacheSession($cache, 'session-id');
+
+        try {
+            $session->destroy();
+            self::fail('The failure of the cache must reach the caller');
+        } catch (RuntimeException) {
+            self::assertNotSame('session-id', $session->getId());
+        }
     }
 
     public function testAnApplicationCanKeepItsIdAfterDestroy(): void
