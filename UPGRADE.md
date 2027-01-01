@@ -663,6 +663,39 @@ every application with a generated cache.
 3. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
+#### `ServiceCallContract` holds no route
+
+This change affects an application that calls `getRoute()`, `hasRoute()` or `withRoute()`
+on a call, or that gives a route to the constructor of `ServiceCall`. It also affects an
+application that has its own implementation of `ServiceCallContract` or its own service
+handler, or that calls the router directly.
+
+A handler and the middleware of the route stages receive the route as an argument, and
+the container holds it.
+
+1. Use the route argument in a handler, and in `RouteMatched` and `RouteDispatched`
+   middleware.
+2. In other code, take the route from the container:
+
+   ```php
+   // Before
+   $route = $call->getRoute();
+
+   // After
+   $route = $container->has(RouteContract::class)
+       ? $container->getSingleton(RouteContract::class)
+       : null;
+   ```
+
+3. Remove the route argument from each `new ServiceCall(…)`. The `sink` argument moves
+   one place forward.
+4. Remove `getRoute()`, `hasRoute()` and `withRoute()` from your own implementation of
+   `ServiceCallContract`. PHP does not load a class that has `#[Override]` on a method
+   that the contract no longer declares.
+5. To change the route, return another route from `RouteMatched` middleware.
+6. Bind `ServiceCallContract` yourself before you call `dispatch()` or `dispatchRoute()` on
+   the router directly. Only the service handler binds the call.
+
 ### Queue
 
 #### The route stages of the middleware move to `Valkyrja\Queue\Routing\Middleware`

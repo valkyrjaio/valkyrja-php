@@ -125,8 +125,8 @@ class ServiceHandler implements ServiceHandlerContract
     /**
      * Get the call as the pipeline last left it.
      *
-     * The router attaches the route to a clone, so a stage handed the caller's own call would read
-     * no route at all.
+     * CallReceived middleware can replace the call, so a stage handed the caller's own call would
+     * read the call that the middleware discarded.
      *
      * @param ServiceCallContract $call The call the caller passed in
      */
