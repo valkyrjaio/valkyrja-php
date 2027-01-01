@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Server\Middleware;
 
 use JsonException;
-use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Directory\Directory;
@@ -41,6 +40,7 @@ use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
+use Valkyrja\Tests\Fixtures\Http\Middleware\HeadersFromPhpCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\HostPathPrefixMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RemovedCacheFileMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
@@ -706,26 +706,9 @@ final class CacheResponseMiddlewareTest extends TestCase
     #[DataProvider('headersFromPhpProvider')]
     public function testACookieThatPhpSendsKeepsTheResponseOutOfTheCache(array $headers, bool $isStored): void
     {
-        $middleware = new class($this->filePath, $headers) extends CacheResponseMiddleware {
-            /**
-             * @param non-empty-string $filePath
-             * @param list<string>     $headersFromPhp
-             */
-            public function __construct(
-                string $filePath,
-                private readonly array $headersFromPhp,
-            ) {
-                parent::__construct($filePath);
-            }
-
-            #[Override]
-            protected function getHeadersFromPhp(): array
-            {
-                return $this->headersFromPhp;
-            }
-        };
-        $request = new ServerRequest(uri: new Uri(path: '/cookie-from-php-test'));
-        $path    = $this->getCachePathForRequest($request);
+        $middleware = new HeadersFromPhpCacheMiddlewareFixture($this->filePath, $headers);
+        $request    = new ServerRequest(uri: new Uri(path: '/cookie-from-php-test'));
+        $path       = $this->getCachePathForRequest($request);
 
         $middleware->responseSent($request, new TextResponse('A page'), new ResponseSentHandler());
 

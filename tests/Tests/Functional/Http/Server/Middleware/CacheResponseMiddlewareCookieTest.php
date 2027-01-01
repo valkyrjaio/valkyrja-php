@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Functional\Http\Server\Middleware;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Crypt\Manager\SodiumCrypt;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\TextResponse;
@@ -22,6 +23,7 @@ use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Session\Data\SessionPhpConfig;
 use Valkyrja\Session\Manager\Cookie\CookieSession;
+use Valkyrja\Session\Manager\Cookie\EncryptedCookieSession;
 use Valkyrja\Session\Manager\PhpSession;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -66,9 +68,11 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
     public static function pageProvider(): array
     {
         return [
-            'a page without a session' => ['/', true],
-            'a cookie session'         => ['/cookie-session', false],
-            'a php session'            => ['/php-session', false],
+            'a page without a cookie'     => ['/', true],
+            'a cookie session'            => ['/cookie-session', false],
+            'an encrypted cookie session' => ['/encrypted-cookie-session', false],
+            'a php session'               => ['/php-session', false],
+            'a cookie of the application' => ['/setcookie', false],
         ];
     }
 
@@ -82,17 +86,19 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
         mkdir("$this->directory/store", recursive: true);
         mkdir("$this->directory/cache");
 
-        $autoload      = var_export(dirname(__DIR__, 6) . '/vendor/autoload.php', true);
-        $cache         = var_export("$this->directory/cache", true);
-        $factory       = RequestFactory::class;
-        $middleware    = CacheResponseMiddleware::class;
-        $received      = RequestReceivedHandler::class;
-        $sent          = ResponseSentHandler::class;
-        $contract      = ResponseContract::class;
-        $response      = TextResponse::class;
-        $cookieSession = CookieSession::class;
-        $phpSession    = PhpSession::class;
-        $phpConfig     = SessionPhpConfig::class;
+        $autoload         = var_export(dirname(__DIR__, 6) . '/vendor/autoload.php', true);
+        $cache            = var_export("$this->directory/cache", true);
+        $factory          = RequestFactory::class;
+        $middleware       = CacheResponseMiddleware::class;
+        $received         = RequestReceivedHandler::class;
+        $sent             = ResponseSentHandler::class;
+        $contract         = ResponseContract::class;
+        $response         = TextResponse::class;
+        $cookieSession    = CookieSession::class;
+        $encryptedSession = EncryptedCookieSession::class;
+        $crypt            = SodiumCrypt::class;
+        $phpSession       = PhpSession::class;
+        $phpConfig        = SessionPhpConfig::class;
 
         file_put_contents("$this->directory/index.php", <<<PHP
             <?php
@@ -110,14 +116,22 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
 
             \$token   = bin2hex(random_bytes(8));
             \$session = match (\$_SERVER['REQUEST_URI']) {
-                '/cookie-session' => new $cookieSession(\$request, 'session'),
-                '/php-session'    => new $phpSession(new $phpConfig()),
-                default           => null,
+                '/cookie-session'           => new $cookieSession(\$request, 'session'),
+                '/encrypted-cookie-session' => new $encryptedSession(new $crypt(str_repeat('a', 64)), \$request, 'session'),
+                '/php-session'              => new $phpSession(new $phpConfig()),
+                default                     => null,
             };
             \$session?->set('token', \$token);
 
+            if (\$_SERVER['REQUEST_URI'] === '/setcookie') {
+                setcookie('token', \$token);
+            }
+
             \$response = new $response(\$token);
             \$response->send();
+
+            // The cache must see a cookie that PHP sent already
+            headers_sent() || throw new LogicException('The headers must be sent before the cache runs');
 
             \$middleware->responseSent(\$request, \$response, new $sent());
             PHP);
@@ -171,7 +185,7 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
     }
 
     #[DataProvider('pageProvider')]
-    public function testAVisitorNeverGetsThePageOfAnotherSession(string $path, bool $isShared): void
+    public function testOnlyAPageWithoutACookieGoesToTheNextVisitor(string $path, bool $isShared): void
     {
         $first  = (string) file_get_contents($this->url . $path);
         $second = (string) file_get_contents($this->url . $path);
