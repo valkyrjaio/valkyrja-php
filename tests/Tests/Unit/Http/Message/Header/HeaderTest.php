@@ -223,6 +223,13 @@ final class HeaderTest extends TestCase
         self::assertSame('a, b', $header->getHeaderLine());
     }
 
+    public function testConstructorKeepsTheWhitespaceOfAValue(): void
+    {
+        $header = new Header(HeaderName::HOST, ' a ', '  ');
+
+        self::assertSame([' a ', '  '], $header->getValues());
+    }
+
     public function testFromValue(): void
     {
         $header  = Header::fromValue(HeaderName::HOST);

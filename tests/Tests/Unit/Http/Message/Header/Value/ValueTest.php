@@ -177,6 +177,13 @@ final class ValueTest extends TestCase
         self::assertSame('a; b', $value->__toString());
     }
 
+    public function testConstructorKeepsTheWhitespaceOfAComponent(): void
+    {
+        $value = new Value(' a ', '  ');
+
+        self::assertSame([' a ', '  '], $value->getComponents());
+    }
+
     public function testFromValue(): void
     {
         $value  = Value::fromValue('');
