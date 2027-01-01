@@ -699,7 +699,7 @@ $insert = $orm->createQueryBuilder()
 // INSERT INTO posts (title, status) VALUES (:title, :status)
 ```
 
-An insert cannot hold a join. With a join, the cast to `string` throws an `OrmUnsupportedJoinException`.
+An insert cannot hold a join or a where. With a join, the cast to `string` throws an `OrmUnsupportedJoinException`. With a where, it throws an `OrmUnsupportedWhereException`.
 
 ### Update
 
@@ -1347,6 +1347,7 @@ The exceptions you meet in normal use:
 | `OrmInvalidColumnNumberException`         | `getColumnMeta()` receives a column number the result does not hold      |
 | `OrmUnsupportedCountException`            | `getCount()` reads a count that is not an int and not a string           |
 | `OrmUnsupportedJoinException`             | a statement has a join that it cannot hold on its database               |
+| `OrmUnsupportedWhereException`            | an insert has a where                                                    |
 | `OrmInvalidMigrationFileException`        | a `SqlFileMigration` file path does not read                             |
 | `OrmMigrationExecutionException`          | a `SqlFileMigration` statement fails                                     |
 
