@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Http\Application\Entry\OpenSwoole;
 use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use RuntimeException;
 use Throwable;
@@ -43,6 +44,7 @@ use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\OpenSwooleAppFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ClosureMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -61,6 +63,17 @@ use function preg_match_all;
 #[RunTestsInSeparateProcesses]
 final class OpenSwooleAppTest extends TestCase
 {
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function provideSendingStages(): array
+    {
+        return [
+            'a stage that passes' => [false],
+            'a stage that fails'  => [true],
+        ];
+    }
+
     protected function setUp(): void
     {
         if (! extension_loaded('openswoole')) {
@@ -273,6 +286,51 @@ final class OpenSwooleAppTest extends TestCase
         }
 
         self::assertFalse($container->isSingleton(ResponseCookieCollectionContract::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[DataProvider('provideSendingStages')]
+    public function testTheLastStageGetsTheCollectedCookies(bool $fails): void
+    {
+        $app       = OpenSwooleApp::bootstrap(new HttpConfig(
+            dir: Directory::$basePath,
+            sendingResponseMiddleware: [ClosureMiddlewareFixture::class],
+            responseSentMiddleware: [ClosureMiddlewareFixture::class],
+        ));
+        $container = $app->getContainer();
+        $last      = null;
+        $failure   = new RuntimeException('The stage failed');
+
+        $container->setSingleton(ClosureMiddlewareFixture::class, new ClosureMiddlewareFixture(
+            received: static fn (): null => null,
+            sending: static fn (): null => $fails ? throw $failure : null,
+            sent: static function (ResponseContract $response) use (&$last): void {
+                $last = $response;
+            },
+        ));
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container): ResponseContract {
+                $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('visitor', '1'));
+
+                return new FrameworkResponse();
+            },
+        ));
+
+        $caught = null;
+
+        try {
+            OpenSwooleApp::handleSwooleRequest($app, $container->getData(), new ServerRequest());
+        } catch (RuntimeException $exception) {
+            $caught = $exception;
+        }
+
+        self::assertSame($fails ? $failure : null, $caught);
+        self::assertInstanceOf(ResponseContract::class, $last);
+        self::assertSame(1, preg_match_all('/visitor=1/', $last->getHeaders()->getHeaderLine('Set-Cookie')));
     }
 
     /**

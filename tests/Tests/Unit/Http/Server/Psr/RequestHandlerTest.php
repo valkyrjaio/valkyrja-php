@@ -15,12 +15,14 @@ namespace Valkyrja\Tests\Unit\Http\Server\Psr;
 use PHPUnit\Framework\MockObject\Exception;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Psr\ServerRequest as PsrServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Routing\Dispatcher\Router;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Psr\RequestHandler as PsrRequestHandler;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -67,5 +69,24 @@ final class RequestHandlerTest extends TestCase
 
         self::assertSame($value, (string) $handledResponse->getBody());
         self::assertSame($response, $container->get(ResponseContract::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testHandleAddsTheCollectedCookies(): void
+    {
+        $container = new Container();
+        $router    = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback(static function () use ($container): ResponseContract {
+            $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('theme', 'dark'));
+
+            return new Response();
+        });
+
+        $response = new PsrRequestHandler(new RequestHandler(container: $container, router: $router), $container)
+            ->handle(new PsrServerRequest(request: new ServerRequest()));
+
+        self::assertStringStartsWith('theme=dark;', $response->getHeaderLine('Set-Cookie'));
     }
 }

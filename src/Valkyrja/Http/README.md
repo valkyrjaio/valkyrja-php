@@ -1050,7 +1050,7 @@ cookie to the response cookie collection of the request:
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 
-// $container is the container of the request
+// $container is the container of the request, and not the parent container of a worker
 $cookies = $container->getSingleton(ResponseCookieCollectionContract::class);
 $cookies->add(new Cookie(name: 'theme', value: 'dark'));
 ```
@@ -1062,11 +1062,21 @@ same name, domain and path, so the collected cookie wins.
 
 `RequestHandler::handle()` sets a new, empty collection on the container for each
 request. No service provider binds the collection, so code that runs before
-`handle()` finds none. An entry class that calls `handle()` and not `run()` must add
-the cookies to the response itself. `OpenSwooleApp` and `RoadRunnerApp` do that.
+`handle()` finds none. Code that calls `handle()` and not `run()` must add the
+cookies to the response itself:
+
+```php
+use Valkyrja\Http\Server\Support\CollectedCookies;
+
+$response = CollectedCookies::addTo($container, $response);
+```
+
+Warning: never send a cookie with `setcookie()` when the container holds a
+collection. OpenSwoole and RoadRunner send only the response object, so the cookie
+gets lost.
 
 Warning: a cookie that a `ResponseSent` middleware adds reaches nobody, because the
-client has the response already.
+collected cookies are on the response already.
 
 ## Structs
 
@@ -1931,7 +1941,15 @@ if (is_array($parsedBody)) {
 
 `Http\Server\Psr\RequestHandler` bridges PSR-15. Its `handle()` method converts
 the incoming PSR-7 request, runs it through the Valkyrja request handler, and
-returns the response in a PSR-7 wrapper.
+returns the response in a PSR-7 wrapper. Give the bridge the container of the
+request handler. Without the container, the response loses each cookie of the
+[response cookie collection](#setting-cookies):
+
+```php
+use Valkyrja\Http\Server\Psr\RequestHandler as PsrRequestHandler;
+
+$psrHandler = new PsrRequestHandler($requestHandler, $container);
+```
 
 ## Request lifecycle
 

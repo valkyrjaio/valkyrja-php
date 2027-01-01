@@ -28,8 +28,6 @@ use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Stream\Support\StreamPosition;
-use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
-use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 use function array_map;
@@ -158,18 +156,7 @@ class RoadRunnerApp extends WorkerApp
 
         static::bootstrapChildContainer($childApp, $childContainer);
 
-        $handler  = $childContainer->getSingleton(RequestHandlerContract::class);
-        $response = $handler->handle($request);
-
-        $sendingResponseHandler = $childContainer->getSingleton(SendingResponseHandlerContract::class);
-        $response               = $sendingResponseHandler->sendingResponse(static::getDispatchedRequest($childContainer, $request), $response);
-        $response               = static::getResponseWithCollectedCookies($childContainer, $response);
-
-        $childContainer->setSingleton(ResponseContract::class, $response);
-
-        $handler->terminate($request, $response);
-
-        return $response;
+        return static::getResponse($childContainer, $request);
     }
 
     /**

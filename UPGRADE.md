@@ -274,6 +274,33 @@ response to one visitor went to every other one.
 Warning: an override of a removed method never runs. PHP reports it only when the method
 has the `#[Override]` attribute.
 
+#### The request handler adds the cookies of the response cookie collection
+
+This change affects an application that has its own request handler, or that
+overrides `handle()` or `run()` of `RequestHandler`. It also affects an entry class
+that calls `handle()` itself.
+
+`handle()` sets a new response cookie collection on the container before the
+`RequestReceived` stage. `run()` adds its cookies to the response after the
+`SendingResponse` stage. Do the same in your own code:
+
+```php
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Collection\ResponseCookieCollection;
+use Valkyrja\Http\Server\Support\CollectedCookies;
+
+// In handle(), before the first stage
+$container->setSingleton(ResponseCookieCollectionContract::class, new ResponseCookieCollection());
+
+// After the SendingResponse stage, and before the response is sent
+$response = CollectedCookies::addTo($container, $response);
+```
+
+`run()` also calls `terminate()` now when the `SendingResponse` stage or the delivery
+throws, and the throwable then leaves `run()`. A `ResponseSent` middleware therefore
+runs for a response that the client did not get. Add the collected cookies to that
+response too. Otherwise the response cache can store a page of one visitor.
+
 #### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these cases of
