@@ -16,7 +16,10 @@ use PHPUnit\Framework\MockObject\Exception;
 use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Extension\DebugExtension;
+use Twig\Loader\FilesystemLoader;
 use Valkyrja\Application\Data\Contract\ConfigContract;
+use Valkyrja\Application\Directory\Directory;
+use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
@@ -40,6 +43,9 @@ use Valkyrja\View\Renderer\NullRenderer;
 use Valkyrja\View\Renderer\OrkaRenderer;
 use Valkyrja\View\Renderer\PhpRenderer;
 use Valkyrja\View\Renderer\TwigRenderer;
+
+use function md5;
+use function unlink;
 
 /**
  * Test the ServiceProvider.
@@ -193,15 +199,26 @@ final class ServiceProviderTest extends ServiceProviderTestCase
             ViewOrkaConfigContract::class,
             new ViewOrkaConfig(
                 orkaPath: '/storage',
-                orkaCoreReplacements: [OrkaReplacement::LAYOUT],
-                orkaReplacements: [OrkaReplacement::DEBUG],
+                orkaPaths: ['@custom' => TestPath::APP_DIR . '/templates/orka/custom'],
+                orkaCoreReplacements: [OrkaReplacement::UNESCAPED],
+                orkaReplacements: [OrkaReplacement::ESCAPED],
             )
         );
 
         $callback = new ViewServiceProvider()->publishers()[OrkaRenderer::class];
         $callback($this->container);
 
-        self::assertInstanceOf(OrkaRenderer::class, $this->container->getSingleton(OrkaRenderer::class));
+        $renderer = $this->container->getSingleton(OrkaRenderer::class);
+
+        self::assertInstanceOf(OrkaRenderer::class, $renderer);
+
+        $cachedPath = Directory::storagePath('views/') . '/' . md5('@custom/variables');
+
+        try {
+            self::assertSame("&lt;b&gt; <b>\n", $renderer->createTemplate('@custom/variables', ['html' => '<b>'])->render());
+        } finally {
+            unlink($cachedPath);
+        }
     }
 
     /**
@@ -243,14 +260,24 @@ final class ServiceProviderTest extends ServiceProviderTestCase
             new ViewTwigConfig(
                 twigPaths: ['namespace' => TestPath::APP_DIR . '/storage'],
                 twigExtensions: [DebugExtension::class],
-                twigCompiledPath: '/storage',
+                twigCompiledPath: '/compiled',
             )
         );
 
         $callback = new ViewServiceProvider()->publishers()[Environment::class];
         $callback($this->container);
 
-        self::assertInstanceOf(Environment::class, $this->container->getSingleton(Environment::class));
+        $twig = $this->container->getSingleton(Environment::class);
+
+        self::assertInstanceOf(Environment::class, $twig);
+
+        $loader = $twig->getLoader();
+
+        self::assertInstanceOf(FilesystemLoader::class, $loader);
+        self::assertSame([TestPath::APP_DIR . '/storage'], $loader->getPaths('namespace'));
+        self::assertTrue($twig->hasExtension(DebugExtension::class));
+        self::assertSame(Directory::basePath(path: '/compiled'), $twig->getCache());
+        self::assertFalse($twig->isDebug());
     }
 
     /**
@@ -289,5 +316,21 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         ViewServiceProvider::publishRenderer($this->container);
 
         self::assertInstanceOf(NullRenderer::class, $this->container->getSingleton(RendererContract::class));
+    }
+
+    /**
+     * @throws LoaderError
+     */
+    public function testTwigRunsInDebugModeWithTheApplication(): void
+    {
+        $application = self::createStub(ApplicationContract::class);
+        $application->method('getDebugMode')->willReturn(true);
+
+        $this->container->setSingleton(ApplicationContract::class, $application);
+        $this->container->setSingleton(ViewTwigConfigContract::class, new ViewTwigConfig());
+
+        ViewServiceProvider::publishTwigEnvironment($this->container);
+
+        self::assertTrue($this->container->getSingleton(Environment::class)->isDebug());
     }
 }
