@@ -26,7 +26,6 @@ final class StatusCodeTest extends TestCase
 {
     use VectorTrait;
 
-    /** The name of each case that an earlier revision of the vectors names otherwise. */
     private const array RENAMED_CASES = [
         'I_AM_A_TEAPOT'        => 'IM_A_TEAPOT',
         'PAYLOAD_TOO_LARGE'    => 'CONTENT_TOO_LARGE',
