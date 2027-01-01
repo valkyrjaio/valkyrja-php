@@ -591,6 +591,38 @@ final class ContainerTest extends TestCase
         );
     }
 
+    public function testSetFromDataKeepsWhatTheContainerHeld(): void
+    {
+        $this->container->register(new PublishingProviderFixture());
+        $this->container->bindSingleton(SingletonFixture::class, [SingletonFixture::class, 'make']);
+        $this->container->bindAlias('alias', SingletonFixture::class);
+
+        $this->container->setFromData(new ContainerData());
+
+        self::assertTrue($this->container->isDeferred(ProvidedFixture::class));
+        self::assertTrue($this->container->isSingletonBinding(SingletonFixture::class));
+        self::assertTrue($this->container->isService(SingletonFixture::class));
+        self::assertTrue($this->container->isAlias('alias'));
+    }
+
+    public function testGetServicePublishesADeferredService(): void
+    {
+        $this->container->setFromData(new ContainerData(
+            callbacks: [ServiceFixture::class => static function (ContainerContract $container): void {
+                $container->bind(ServiceFixture::class, [ServiceFixture::class, 'make']);
+            }],
+        ));
+
+        self::assertInstanceOf(ServiceFixture::class, $this->container->getService(ServiceFixture::class));
+    }
+
+    public function testGetSingletonPublishesADeferredSingleton(): void
+    {
+        $this->container->register(new PublishingProviderFixture());
+
+        self::assertInstanceOf(ProvidedFixture::class, $this->container->getSingleton(ProvidedFixture::class));
+    }
+
     public function testConstructWithData(): void
     {
         $container = $this->container;

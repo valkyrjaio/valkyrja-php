@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Container\Manager;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Container;
@@ -913,6 +914,31 @@ final class ChildContainerTest extends TestCase
         // The child holds no callback, so it leaves the publish to the parent
         self::assertInstanceOf(ProvidedFixture::class, $child->getAliased('providedAlias'));
         self::assertTrue($this->parent->isPublished(ProvidedFixture::class));
+    }
+
+    public function testGetAliasedAsksTheFactoryAgainAfterAFailure(): void
+    {
+        $calls = 0;
+
+        $this->parent->bindSingleton(SingletonFixture::class, static function () use (&$calls): SingletonFixture {
+            if (++$calls === 1) {
+                throw new RuntimeException('The factory failed');
+            }
+
+            return new SingletonFixture();
+        });
+        $this->parent->bindAlias('alias', SingletonFixture::class);
+        $this->child = $this->createChild();
+
+        try {
+            $this->child->getAliased('alias');
+
+            self::fail('The first call must throw the error of the factory');
+        } catch (RuntimeException $exception) {
+            self::assertSame('The factory failed', $exception->getMessage());
+        }
+
+        self::assertInstanceOf(SingletonFixture::class, $this->child->getAliased('alias'));
     }
 
     public function testGetAliasedReachesTheChildBindingWhenTheParentNeverBuiltTheSingleton(): void
