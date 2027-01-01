@@ -197,7 +197,7 @@ class Repository implements RepositoryContract
     #[Override]
     public function update(EntityContract $entity): void
     {
-        $this->stampDateModified($entity);
+        $this->stampUpdatedAt($entity);
 
         $this->updateChangedProperties($entity);
     }
@@ -211,7 +211,7 @@ class Repository implements RepositoryContract
     public function delete(EntityContract $entity): void
     {
         if ($entity instanceof SoftDeleteEntityContract) {
-            $this->stampDateDeleted($entity);
+            $this->stampDeletedAt($entity);
 
             $this->updateChangedProperties($entity);
 
@@ -275,8 +275,8 @@ class Repository implements RepositoryContract
         $dated = $this->getDatedMetadata($entity);
         $date  = DateFactory::getFormattedDate($dated->format);
 
-        $entity->__set($dated->dateCreatedField, $date);
-        $entity->__set($dated->dateModifiedField, $date);
+        $entity->__set($dated->createdAtField, $date);
+        $entity->__set($dated->updatedAtField, $date);
     }
 
     /**
@@ -286,7 +286,7 @@ class Repository implements RepositoryContract
      *
      * @throws OrmUnregisteredEntityException When the registry holds no dated metadata for the entity
      */
-    protected function stampDateModified(EntityContract $entity): void
+    protected function stampUpdatedAt(EntityContract $entity): void
     {
         if (! $entity instanceof DatedEntityContract) {
             return;
@@ -299,7 +299,7 @@ class Repository implements RepositoryContract
             $this->markStored($entity);
         }
 
-        $entity->__set($dated->dateModifiedField, DateFactory::getFormattedDate($dated->format));
+        $entity->__set($dated->updatedAtField, DateFactory::getFormattedDate($dated->format));
     }
 
     /**
@@ -309,7 +309,7 @@ class Repository implements RepositoryContract
      *
      * @throws OrmUnregisteredEntityException When the registry holds no soft delete metadata for the entity
      */
-    protected function stampDateDeleted(SoftDeleteEntityContract $entity): void
+    protected function stampDeletedAt(SoftDeleteEntityContract $entity): void
     {
         $softDelete = $this->registry->get($entity::class)->softDelete
             ?? throw new OrmUnregisteredEntityException(
@@ -320,7 +320,7 @@ class Repository implements RepositoryContract
         // The stamp must count as a change, also on an entity that still records original values.
         $this->markStored($entity);
 
-        $entity->__set($softDelete->dateDeletedField, DateFactory::getFormattedDate($softDelete->format));
+        $entity->__set($softDelete->deletedAtField, DateFactory::getFormattedDate($softDelete->format));
     }
 
     /**

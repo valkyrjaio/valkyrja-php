@@ -1412,6 +1412,53 @@ a 404 when no other route matches the path.
    new Parameter(name: 'id', regex: '[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}');
    ```
 
+### Orm
+
+#### `DatedMetadata` and `SoftDeleteMetadata` have new names for their settings
+
+This change affects an application that names one of these arguments, or that reads one
+of these properties. The default names of the columns do not change.
+
+| Class                | Name in version 26  | Name in version 27 |
+| -------------------- | ------------------- | ------------------ |
+| `DatedMetadata`      | `dateCreatedField`  | `createdAtField`   |
+| `DatedMetadata`      | `dateModifiedField` | `updatedAtField`   |
+| `SoftDeleteMetadata` | `dateDeletedField`  | `deletedAtField`   |
+
+Replace each name:
+
+```php
+// Before
+new DatedMetadata(dateCreatedField: 'date_created', dateModifiedField: 'date_modified');
+new SoftDeleteMetadata(dateDeletedField: 'date_deleted');
+
+// After
+new DatedMetadata(createdAtField: 'date_created', updatedAtField: 'date_modified');
+new SoftDeleteMetadata(deletedAtField: 'date_deleted');
+```
+
+#### `Repository` has new names for two methods
+
+This change affects an application with a class that extends
+`Valkyrja\Orm\Repository\Repository` and that overrides or calls one of these methods.
+Rename each one:
+
+| Name in version 26    | Name in version 27 |
+| --------------------- | ------------------ |
+| `stampDateModified()` | `stampUpdatedAt()` |
+| `stampDateDeleted()`  | `stampDeletedAt()` |
+
+```php
+// Before
+protected function stampDateModified(EntityContract $entity): void
+
+// After
+protected function stampUpdatedAt(EntityContract $entity): void
+```
+
+Warning: PHP reports no error for an old override that has no `#[Override]` attribute.
+The override never runs.
+
 ### Validation
 
 #### The `Email` rule moves to the rules for text

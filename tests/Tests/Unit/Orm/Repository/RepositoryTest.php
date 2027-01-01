@@ -709,8 +709,8 @@ final class RepositoryTest extends TestCase
             new EntityMetadata(
                 dated: new DatedMetadata(
                     format: DateFormat::MICROSECOND,
-                    dateCreatedField: 'date_created',
-                    dateModifiedField: 'date_modified'
+                    createdAtField: 'date_created',
+                    updatedAtField: 'date_modified'
                 )
             )
         );
@@ -833,7 +833,7 @@ final class RepositoryTest extends TestCase
             new EntityMetadata(
                 softDelete: new SoftDeleteMetadata(
                     format: DateFormat::MILLISECOND,
-                    dateDeletedField: 'date_deleted'
+                    deletedAtField: 'date_deleted'
                 )
             )
         );
