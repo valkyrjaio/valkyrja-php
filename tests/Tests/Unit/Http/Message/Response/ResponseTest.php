@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\StatusCode;
@@ -23,6 +24,7 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
@@ -37,6 +39,7 @@ use function array_key_exists;
 use function array_map;
 use function array_values;
 use function file_put_contents;
+use function http_response_code;
 use function ob_get_clean;
 use function ob_start;
 use function strtolower;
@@ -589,5 +592,33 @@ final class ResponseTest extends TestCase
                 Time::unfreeze();
             }
         });
+    }
+
+    #[RunInSeparateProcess]
+    public function testSendHeadersKeepsTheStatusCode(): void
+    {
+        $response = new Response(statusCode: StatusCode::CREATED, headers: HeaderCollection::fromArray([new ContentType('text/html')]));
+
+        $response->sendHttpLine();
+
+        self::assertSame(StatusCode::CREATED->value, http_response_code());
+
+        $response->sendHeaders();
+
+        self::assertSame(StatusCode::CREATED->value, http_response_code());
+    }
+
+    public function testSendBodyMovesTheContentOutOfTheInnerOutputBuffer(): void
+    {
+        ob_start();
+        ob_start();
+
+        new TextResponse('test')->sendBody();
+
+        $inner = ob_get_clean();
+        $outer = ob_get_clean();
+
+        self::assertSame('', $inner);
+        self::assertSame('test', $outer);
     }
 }

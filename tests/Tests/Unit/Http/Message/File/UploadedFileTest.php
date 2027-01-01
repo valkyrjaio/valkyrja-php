@@ -48,6 +48,7 @@ use function restore_error_handler;
 use function rmdir;
 use function scandir;
 use function set_error_handler;
+use function str_repeat;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -574,5 +575,53 @@ final class UploadedFileTest extends TestCase
 
         self::assertSame($contents, $moved);
         self::assertFileDoesNotExist($file);
+    }
+
+    public function testMoveToWritesTheWholeContent(): void
+    {
+        $file    = Directory::storagePath('/UploadedFileTest-testMoveToWritesTheWholeContent.txt');
+        $content = str_repeat('0123456789', 1000);
+
+        $stream = new Stream();
+        $stream->write($content);
+
+        new UploadedFile(stream: $stream)->moveTo($file);
+
+        $moved = file_get_contents($file);
+        unlink($file);
+
+        self::assertSame($content, $moved);
+    }
+
+    public function testMoveToWithAnUploadErrorCreatesNoFile(): void
+    {
+        $file = Directory::storagePath('/UploadedFileTest-testMoveToWithAnUploadErrorCreatesNoFile.txt');
+
+        try {
+            new UploadedFile(stream: new Stream(), uploadError: UploadError::PARTIAL)->moveTo($file);
+
+            self::fail('A file with an upload error must not move');
+        } catch (UploadedFileUploadErrorException) {
+            self::assertFileDoesNotExist($file);
+        }
+    }
+
+    public function testASecondMoveToCreatesNoFile(): void
+    {
+        $file  = Directory::storagePath('/UploadedFileTest-testASecondMoveToCreatesNoFile.txt');
+        $file2 = Directory::storagePath('/UploadedFileTest-testASecondMoveToCreatesNoFile2.txt');
+
+        $uploadedFile = new UploadedFile(stream: new Stream());
+        $uploadedFile->moveTo($file);
+
+        unlink($file);
+
+        try {
+            $uploadedFile->moveTo($file2);
+
+            self::fail('A moved file must not move again');
+        } catch (UploadedFileAlreadyMovedException) {
+            self::assertFileDoesNotExist($file2);
+        }
     }
 }

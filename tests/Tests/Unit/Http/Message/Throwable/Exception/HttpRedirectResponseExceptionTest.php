@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Throwable\Exception\HttpRedirectResponseException;
@@ -140,5 +141,13 @@ final class HttpRedirectResponseExceptionTest extends TestCase
                 'response' => self::projectVectorExceptionResponse($exception->getResponse()),
             ];
         });
+    }
+
+    public function testTheResponseHasTheProvidedHeaders(): void
+    {
+        $exception = new HttpRedirectResponseException(headers: HeaderCollection::fromArray([new Header('Retry-After', '120')]));
+
+        self::assertSame('120', $exception->getHeaders()->getHeaderLine('Retry-After'));
+        self::assertSame('120', $exception->getResponse()?->getHeaders()->getHeaderLine('Retry-After'));
     }
 }

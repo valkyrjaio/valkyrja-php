@@ -55,6 +55,25 @@ namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory
 
             self::assertSame('authorization', $lowercaseServer['HTTP_AUTHORIZATION']);
         }
+
+        public function testNormalizeServerKeepsEveryOtherValue(): void
+        {
+            $server = ['HTTP_HOST' => 'example.com', 'REQUEST_METHOD' => 'GET'];
+
+            self::assertSame(
+                [...$server, 'HTTP_AUTHORIZATION' => 'already_set'],
+                ServerFactory::normalizeServer([...$server, 'HTTP_AUTHORIZATION' => 'already_set'])
+            );
+            self::assertSame([...$server, 'HTTP_AUTHORIZATION' => 'Authorization'], ServerFactory::normalizeServer($server));
+
+            self::$lowercaseAuthorizationTest = true;
+
+            $lowercaseServer = ServerFactory::normalizeServer($server);
+
+            self::$lowercaseAuthorizationTest = false;
+
+            self::assertSame([...$server, 'HTTP_AUTHORIZATION' => 'authorization'], $lowercaseServer);
+        }
     }
 }
 
@@ -69,11 +88,13 @@ namespace {
 
         if (ServerFactoryTest::$lowercaseAuthorizationTest) {
             return [
+                'Host'          => 'example.com',
                 'authorization' => 'authorization',
             ];
         }
 
         return [
+            'Host'          => 'example.com',
             'Authorization' => 'Authorization',
         ];
     }

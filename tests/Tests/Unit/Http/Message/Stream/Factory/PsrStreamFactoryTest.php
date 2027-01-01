@@ -65,4 +65,14 @@ final class PsrStreamFactoryTest extends TestCase
         self::assertSame('noModeTranslation', $streamFromNoTranslation->getContents());
         self::assertSame('windows', $streamFromWindows->getContents());
     }
+
+    public function testFromPsrLeavesTheOriginalStreamAtTheStart(): void
+    {
+        $psrStream = new PsrStream(new Stream());
+        $psrStream->write('test');
+
+        PsrStreamFactory::fromPsr($psrStream);
+
+        self::assertSame('test', $psrStream->getContents());
+    }
 }

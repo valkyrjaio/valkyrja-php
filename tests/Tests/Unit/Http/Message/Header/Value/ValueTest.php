@@ -27,6 +27,7 @@ use function array_merge;
 use function array_values;
 use function implode;
 use function is_array;
+use function iterator_to_array;
 use function json_encode;
 use function strval;
 
@@ -413,5 +414,19 @@ final class ValueTest extends TestCase
 
         self::assertNotSame($original, $updated);
         self::assertSame('original; added', $updated->__toString());
+    }
+
+    public function testIterationReturnsEachComponentInOrder(): void
+    {
+        $value = new Value('test', 'foo', 'bar');
+
+        self::assertSame(['test', 'foo', 'bar'], iterator_to_array($value));
+        // A second iteration starts from the first component again
+        self::assertSame(['test', 'foo', 'bar'], iterator_to_array($value));
+    }
+
+    public function testToStringTrimsEachComponent(): void
+    {
+        self::assertSame('text/html; charset=utf-8', new Value('text/html ', ' charset=utf-8')->__toString());
     }
 }

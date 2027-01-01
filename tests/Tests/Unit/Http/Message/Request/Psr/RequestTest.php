@@ -190,4 +190,14 @@ final class RequestTest extends TestCase
 
         self::assertSame(ProtocolVersion::V2->value, $psrRequest->getProtocolVersion());
     }
+
+    public function testWithUriReplacesTheHostHeader(): void
+    {
+        $request    = new Request(headers: new HeaderCollection(new Header('Host', 'www.example.com')));
+        $psrRequest = new PsrRequest($request);
+        $psrUri     = new PsrUri(new Uri(host: 'localhost'));
+
+        self::assertSame('localhost', $psrRequest->withUri($psrUri)->getHeaderLine('Host'));
+        self::assertSame('www.example.com', $psrRequest->withUri($psrUri, true)->getHeaderLine('Host'));
+    }
 }

@@ -381,4 +381,19 @@ final class HeaderFactoryTest extends TestCase
 
         HeaderFactory::assertValidHeader('test');
     }
+
+    public function testMarshalHeadersKeepsTheOriginalBeforeItsRedirect(): void
+    {
+        $original = ['HTTP_HOST' => 'original.example.com'];
+        $redirect = ['REDIRECT_HTTP_HOST' => 'redirect.example.com'];
+
+        foreach ([$original + $redirect, $redirect + $original] as $server) {
+            self::assertSame('original.example.com', HeaderFactory::marshalHeaders($server)['host']->getHeaderLine());
+        }
+    }
+
+    public function testMarshalHeadersSkipsAServerVariableThatIsNotAHeader(): void
+    {
+        self::assertSame([], HeaderFactory::marshalHeaders(['SERVER_NAME' => 'example.com']));
+    }
 }

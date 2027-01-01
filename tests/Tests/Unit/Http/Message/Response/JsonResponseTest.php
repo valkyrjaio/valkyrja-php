@@ -391,4 +391,16 @@ final class JsonResponseTest extends TestCase
             'body'
         ));
     }
+
+    public function testTheDefaultEncodingEscapesHtmlAndKeepsSlashes(): void
+    {
+        $data     = ['html' => '<a href="/b">&\'</a>'];
+        $expected = '{"html":"\u003Ca href=\u0022/b\u0022\u003E\u0026\u0027\u003C/a\u003E"}';
+
+        $response = new JsonResponse($data);
+
+        self::assertSame($expected, $response->getBody()->getContents());
+        self::assertSame($expected, $response->withJsonAsBody($data)->getBody()->getContents());
+        self::assertSame($expected, $response->withCallback('test')->withoutCallback()->getBody()->getContents());
+    }
 }
