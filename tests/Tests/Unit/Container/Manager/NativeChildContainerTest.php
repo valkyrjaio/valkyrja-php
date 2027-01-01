@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Container\Manager;
 
+use RuntimeException;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -583,8 +584,8 @@ final class NativeChildContainerTest extends TestCase
         // The parent holds 'middle' as an instance, so it never reaches the rest
         $this->parent->bindAlias('outer', 'middle');
         $this->parent->setSingleton('middle', $shared = new SingletonFixture());
-        $this->parent->bindAlias('middle', ServiceFixture::class);
-        $this->parent->bind(ServiceFixture::class, [ServiceFixture::class, 'make']);
+        $this->parent->bindAlias('middle', SingletonFixture::class);
+        $this->parent->bindSingleton(SingletonFixture::class, [SingletonFixture::class, 'make']);
 
         self::assertSame($shared, $this->child->getAliased('outer'));
     }
@@ -831,5 +832,48 @@ final class NativeChildContainerTest extends TestCase
         $this->parent->get(ProvidedFixture::class);
 
         self::assertFalse($this->child->isDeferred(ProvidedFixture::class));
+    }
+
+    public function testThePublisherOfTheChildComesBeforeThePublisherOfTheParent(): void
+    {
+        $this->parent->setFromData(new ContainerData(
+            callbacks: [SingletonFixture::class => static function (ContainerContract $container): void {
+                $container->setSingleton(SingletonFixture::class, new SingletonFixture());
+            }],
+        ));
+        $this->child->setFromData(new ContainerData(
+            callbacks: [SingletonFixture::class => static function (ContainerContract $container) use (&$own): void {
+                $container->setSingleton(SingletonFixture::class, $own = new SingletonFixture());
+            }],
+        ));
+
+        $singleton = $this->child->get(SingletonFixture::class);
+
+        self::assertNotNull($own);
+        self::assertSame($own, $singleton);
+    }
+
+    public function testGetAliasedAsksTheFactoryAgainAfterAFailure(): void
+    {
+        $calls = 0;
+
+        $this->parent->bindSingleton(SingletonFixture::class, static function () use (&$calls): SingletonFixture {
+            if (++$calls === 1) {
+                throw new RuntimeException('The factory failed');
+            }
+
+            return new SingletonFixture();
+        });
+        $this->parent->bindAlias('alias', SingletonFixture::class);
+
+        try {
+            $this->child->getAliased('alias');
+
+            self::fail('The first call must throw the error of the factory');
+        } catch (RuntimeException $exception) {
+            self::assertSame('The factory failed', $exception->getMessage());
+        }
+
+        self::assertInstanceOf(SingletonFixture::class, $this->child->getAliased('alias'));
     }
 }
