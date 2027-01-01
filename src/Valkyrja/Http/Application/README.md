@@ -291,7 +291,9 @@ class AppSwooleApp extends OpenSwooleApp
 
 `run()` turns off the `http_parse_cookie` setting of the server, also of a server from
 an override. The framework reads the cookies from the raw `Cookie` header, and
-OpenSwoole removes that header when it parses the cookies itself.
+OpenSwoole removes that header when it parses the cookies itself. Over HTTP/2,
+OpenSwoole ignores the setting, so the class builds the header from the parsed
+cookies there. Only the last cookie of a repeated name then arrives.
 
 Override `onStart()` to run code when the server starts. The class converts
 each OpenSwoole request into a framework request, dispatches it through an

@@ -38,6 +38,8 @@ class Server
 
 class Request
 {
+    public $cookie;
+
     public $header;
 
     public $server;

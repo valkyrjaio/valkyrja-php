@@ -136,6 +136,27 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame(['name' => ['Jane']], $request->getParsedBody()->getAll());
     }
 
+    public function testGetRequestFromSwooleRequestReadsTheParsedCookiesWithoutTheHeader(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->cookie = ['session' => 'a b+c;d=%"', 'a.b' => 'e', '7' => ''];
+
+        $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
+
+        self::assertSame(['session' => ['a b+c;d=%"'], 'a.b' => ['e'], 7 => ['']], $request->getCookieParams()->getAll());
+    }
+
+    public function testGetRequestFromSwooleRequestPrefersTheCookieHeader(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->header = ['cookie' => 'session=one; session=two'];
+        $swooleRequest->cookie = ['session' => 'two'];
+
+        $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
+
+        self::assertSame(['session' => ['one', 'two']], $request->getCookieParams()->getAll());
+    }
+
     public function testEmitSwooleResponseWritesStatusHeadersAndBody(): void
     {
         $response = new TextResponse('Hello Swoole', StatusCode::ACCEPTED);
