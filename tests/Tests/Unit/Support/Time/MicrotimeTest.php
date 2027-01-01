@@ -22,6 +22,7 @@ use function usleep;
  */
 final class MicrotimeTest extends TestCase
 {
+    // A change that starts every CI job
     public function testFreezeWithCurrentTime(): void
     {
         $time = Microtime::get();

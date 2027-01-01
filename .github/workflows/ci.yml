@@ -68,7 +68,7 @@ jobs:
   # as `CI / Tools / <Tool> / …`.
   tools:
     name: Tools
-    uses: valkyrjaio/.github/.github/workflows/_php-ci-tools.yml@6d2df22a45feb61ce2f036e93a0a5c48ddfb7fec
+    uses: valkyrjaio/.github/.github/workflows/_php-ci-tools.yml@a22adfc6ee19abb508e4afefa101a444912e84fa
     with:
       php-version: '8.4'
       additional-directory: '.github/ci/root-and-suggested'
