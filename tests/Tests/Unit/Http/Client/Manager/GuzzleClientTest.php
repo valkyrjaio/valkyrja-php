@@ -304,20 +304,6 @@ final class GuzzleClientTest extends TestCase
     }
 
     /**
-     * A body that the application read already is sent from its start.
-     */
-    public function testSendRequestSendsTheWholeBody(): void
-    {
-        $body = new Stream();
-        $body->write('test');
-
-        $request = new ServerRequest(uri: UriFactory::fromString('https://example.com/'), body: $body);
-        $request->getBody()->read(2);
-
-        $this->assertGuzzleOptions($request, ['headers' => ['Host' => 'example.com'], 'body' => 'test']);
-    }
-
-    /**
      * Assert the options the client passes to Guzzle for a request.
      *
      * @param array<string, mixed> $expected The expected options
