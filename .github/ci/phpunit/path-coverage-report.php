@@ -13,8 +13,10 @@ declare(strict_types=1);
 /*
  * Reports and (optionally) asserts merged line/branch coverage.
  *
- * Reads the merged serialized coverage produced by `phpcov merge --php`, prints a
- * line/branch summary, and exits non-zero when a required threshold is not met.
+ * Computes the line and branch totals from the shard files, prints a summary, and
+ * exits non-zero when a required threshold is not met. The coverage produced by
+ * `phpcov merge --php` supplies only the base path and the number of files that were
+ * never loaded.
  * Thresholds come from the environment so the same script serves both the local
  * "report only" run and a CI gate:
  *

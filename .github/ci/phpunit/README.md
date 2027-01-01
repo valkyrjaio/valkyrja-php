@@ -46,7 +46,7 @@ the `Http` shard as the floor at ~171s.
    at the CPU count, each writing its own serialized `.cov`.
 3. **`phpcov`** merges the shard files into a single coverage set.
 4. **`path-coverage-report.php`** prints the merged line and branch totals and
-   asserts the thresholds. It reads the shard files, not the merged file.
+   asserts the thresholds. It computes both totals from the shard files.
 
 Every shard shares the identical `<source>` denominator (all of `src`), and the
 merged report is the union of all shards, so a shard cannot quietly drop classes
@@ -123,7 +123,7 @@ reported.** Read the source before you write a test for a gap:
 - **Exhaustive `match` fall-through** — a `match` without a `default` arm holds
   an `UnhandledMatchError` branch. No test can reach that branch when the arms
   cover every case. The branch can share a line range with the last arm, and the
-  report then does not list it.
+  report then does not list it. Make the last arm `default` to remove the branch.
 
 ### Branch coverage is a 100% target, path coverage is not
 
@@ -131,5 +131,5 @@ The report fails below 100% branch coverage. Set `REQUIRE_BRANCH` to a lower
 number to change the threshold for one run.
 
 Path coverage counts every distinct route through a function, which grows
-combinatorially; the suite sits around 42%. Treat it as information only. The
-report does not show it, because paths cannot be merged across shards.
+combinatorially. Treat it as information only. The report does not show it,
+because paths cannot be merged across shards.
