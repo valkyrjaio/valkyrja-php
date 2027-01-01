@@ -43,6 +43,7 @@ class CacheSession extends Session
     #[Override]
     public function setId(string $id): void
     {
+        $previousId  = $this->getId();
         $previousKey = $this->getCacheSessionId();
 
         parent::setId($id);
@@ -65,12 +66,17 @@ class CacheSession extends Session
             return;
         }
 
-        if ($this->data === []) {
+        if ($this->data !== []) {
+            $this->cache->forget($previousKey);
+            $this->updateCacheSession();
+
             return;
         }
 
-        $this->cache->forget($previousKey);
-        $this->updateCacheSession();
+        // A cleared session is still stored, but every manager without an id shares the empty id
+        if ($previousId !== '') {
+            $this->cache->forget($previousKey);
+        }
     }
 
     /**

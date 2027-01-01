@@ -355,7 +355,7 @@ final class CacheSessionTest extends TestCase
         self::assertSame(['key' => 'value'], $session->all());
     }
 
-    public function testSetIdWithoutValuesStoresNothing(): void
+    public function testSetIdOfASessionWithoutAnIdKeepsTheEntryOfTheEmptyId(): void
     {
         $cache = $this->createMock(CacheContract::class);
 
@@ -366,6 +366,26 @@ final class CacheSessionTest extends TestCase
         $cache
             ->expects($this->never())
             ->method('forget');
+
+        $session = new CacheSession($cache);
+        $session->setId('new-id');
+
+        self::assertSame('new-id', $session->getId());
+    }
+
+    public function testSetIdWithoutValuesRemovesThePreviousSessionAndStoresNothing(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturn(false);
+
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willReturn(true);
 
         $cache
             ->expects($this->never())

@@ -100,8 +100,9 @@ application gives the visitor the new id, which `getId()` returns.
 
 `regenerateId()` is a method of the framework's session classes and not of
 `SessionContract`. `CookieSession` and `EncryptedCookieSession` keep their id,
-because it is the name of the cookie. Override `generateId()` in your own class
-to make the id in another way.
+because it is the name of the cookie. The log, null, token, and JWT sessions
+store nothing under their id, so a new id changes only what `getId()` returns.
+Override `generateId()` in your own class to make the id in another way.
 
 `setId()` takes an id of your own. When the store already holds a session with
 values under that id, `PhpSession` and `CacheSession` open that session and do
