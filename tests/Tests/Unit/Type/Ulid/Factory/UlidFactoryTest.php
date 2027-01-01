@@ -13,10 +13,13 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Type\Ulid\Factory;
 
 use DateTime;
+use DateTimeInterface;
 use Exception;
 use InvalidArgumentException;
 use Override;
 use Valkyrja\Tests\Fixtures\Type\Ulid\FixedRandomUlidFactoryFixture;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\MaxRandomBytesTrait;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\UlidAssertionsTrait;
 use Valkyrja\Tests\Fixtures\Type\Ulid\UlidFactoryFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -27,10 +30,15 @@ use Valkyrja\Type\Vlid\Factory\VlidV2Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 
+use function microtime;
+use function sprintf;
 use function substr;
+use function usleep;
 
 final class UlidFactoryTest extends TestCase
 {
+    use UlidAssertionsTrait;
+
     #[Override]
     protected function setUp(): void
     {
@@ -363,5 +371,124 @@ final class UlidFactoryTest extends TestCase
 
         // The parts are 0xA1234, 0xB5678, 0xC9ABC and 0xDDEF0: four words, and the last word split over their high bits
         self::assertSame('M4HMPNKRS6NWVQQG', substr($ulid, 10));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testEachBitAfterTheTimeIsRandom(): void
+    {
+        self::assertEachBitIsRandom(
+            static fn (DateTimeInterface $dateTime): string => UlidFactory::generate($dateTime),
+            position: 10
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testTheTimeMovesOnAfterTheLastRandomValue(): void
+    {
+        $factory = new class extends UlidFactory {
+            use MaxRandomBytesTrait;
+        };
+
+        self::assertTheTimeMovesOnAfterTheLastRandomValue(
+            static fn (DateTimeInterface $dateTime): string => $factory::generate($dateTime),
+            length: 10
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheTimeOfADate(): void
+    {
+        self::assertStringStartsWith('01ARYZ6S41', UlidFactory::generate(new DateTime('@1469918176.385')));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheCurrentTime(): void
+    {
+        // A wrong digit of the microsecond can match by chance, but not every time
+        for ($i = 0; $i < 5; $i++) {
+            UlidFactoryFixture::reset();
+
+            $before = microtime(true);
+            $ulid   = UlidFactoryFixture::generate();
+            $after  = microtime(true);
+
+            $time = self::toNumber(substr($ulid, 0, 10));
+
+            self::assertGreaterThanOrEqual((int) ($before * 1000) - 1, $time);
+            self::assertLessThanOrEqual((int) ($after * 1000) + 1, $time);
+
+            usleep(1300);
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateInTheSameMillisecondAddsOneToTheRandomValue(): void
+    {
+        $date = new DateTime('@1469918176.385');
+
+        UlidFactoryFixture::generate($date);
+        UlidFactoryFixture::setRandomBytes([1 => 1, 2, 3, UlidFactory::MAX_PART]);
+
+        self::assertSame('01ARYZ6S410001000200040000', UlidFactoryFixture::generate($date));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateStaysSortedWhenTheClockGoesBack(): void
+    {
+        $first = UlidFactoryFixture::generate(new DateTime('@4102444800'));
+        UlidFactoryFixture::setRandomBytes([1 => 1, 2, 3, 4]);
+
+        self::assertSame(substr($first, 0, 10) . '0001000200030005', UlidFactoryFixture::generate());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheTimeOfAnEarlierDate(): void
+    {
+        UlidFactoryFixture::generate(new DateTime('@4102444800'));
+
+        self::assertStringStartsWith('01ARYZ6S41', UlidFactoryFixture::generate(new DateTime('@1469918176.385')));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateIsInUpperCaseUnlessLowerCaseIsAskedFor(): void
+    {
+        $date = new DateTime('@1469918176.385');
+
+        self::assertStringStartsWith('01ARYZ6S41', UlidFactory::generate($date));
+        self::assertMatchesRegularExpression('/^01aryz6s41[0-9a-z]{16}$/', UlidFactory::generate($date, lowerCase: true));
+        self::assertMatchesRegularExpression('/^01aryz6s41[0-9a-z]{16}$/', UlidFactory::generateLowerCase($date));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateWritesTheCharactersOfCrockfordBase32InOrder(): void
+    {
+        $characters = '';
+
+        // The last character of the time part holds the values 0 to 31
+        for ($time = 0; $time < 32; $time++) {
+            $date = new DateTime(sprintf('1970-01-01 00:00:00.%03d UTC', $time));
+
+            $characters .= UlidFactory::generate($date)[9];
+        }
+
+        self::assertSame('0123456789ABCDEFGHJKMNPQRSTVWXYZ', $characters);
     }
 }
