@@ -107,6 +107,20 @@ final class RequestTest extends TestCase
         self::assertSame('/path?arg=value', $request5->getRequestTarget());
     }
 
+    public function testRequestTargetOfAQueryWithNoPathStartsWithASlash(): void
+    {
+        $request = new Request(uri: UriFactory::fromString('https://www.example.com?arg=value'));
+
+        self::assertSame('/?arg=value', $request->getRequestTarget());
+    }
+
+    public function testRequestTargetKeepsAQueryOfZero(): void
+    {
+        $request = new Request(uri: new Uri(path: '/path', query: '0'));
+
+        self::assertSame('/path?0', $request->getRequestTarget());
+    }
+
     public function testInvalidRequestTarget(): void
     {
         $this->expectException(HttpRequestInvalidRequestTargetException::class);
