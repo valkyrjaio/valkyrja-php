@@ -95,4 +95,17 @@ final class UuidV6FactoryTest extends UuidTestCase
         self::assertTrue(UuidV6Factory::isValid($uuid));
         self::assertStringEndsWith('-aabbccddeeff', $uuid);
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateDrawsARandomSequenceAndNode(): void
+    {
+        self::assertGeneratedBits(
+            // The time is not random, so it is left out
+            static fn (): string => '00000000-0000-0000' . substr(UuidV6Factory::generate(), 18),
+            changes: '00000000-0000-0000-3fff-feffffffffff',
+            fixed: '00000000-0000-0000-8000-010000000000'
+        );
+    }
 }
