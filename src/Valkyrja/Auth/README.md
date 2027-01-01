@@ -324,11 +324,115 @@ Additional user capability contracts can be composed as needed:
 
 ## Session Storage
 
+`authenticate()` replaces the session id with a random one, so an id that someone
+captured before the sign-in does not open the session of the user. `PhpSession`
+sends the visitor the new id in its cookie. An application that carries the id
+itself, as it does with `CacheSession`, sends the new id after the sign-in:
+
+```php
+use Valkyrja\Http\Message\Header\Header;
+
+$authenticator->authenticate($attempt);
+
+return $response->withHeaders(
+    $response->getHeaders()->withHeader(new Header('X-Session-Id', $session->getId()))
+);
+```
+
+An application with a `CacheSession` and a fixed `sessionId` must keep that id,
+because the next request cannot know a random one. Override
+`setGeneratedSessionId()`:
+
+```php
+use Override;
+use Valkyrja\Auth\Authenticator\SessionAuthenticator;
+
+class AppAuthenticator extends SessionAuthenticator
+{
+    #[Override]
+    protected function setGeneratedSessionId(): void
+    {
+        // Every request of this application opens the session with the fixed id.
+    }
+}
+```
+
+Bind your class in a service provider of your application, and set it as the
+`defaultAuthenticator`.
+
+Only `PhpSession`, `CacheSession`, and the classes that extend them get a new id.
+Every other session keeps its id, and so does a `PhpSession` after the
+application sent the response headers. With a `CacheSession`, sign the user in
+before you send the headers, because the visitor must get the new id.
+
 `SessionAuthenticator` serializes the `AuthenticatedUsers` object and stores it
 in the session under the `sessionItemId` key. The key is `auth.users` by
 default. On construction, the authenticator reads and deserializes this value.
 It accepts only the classes in `sessionAllowedClasses`, which prevents unsafe
 deserialization.
+
+It writes the value when a user authenticates or unauthenticates, and when the
+application calls `setAuthenticatedUsers()`. A change that the application makes
+to the collection itself lasts only for the current request. Set the collection
+back to keep it:
+
+```php
+$users = $authenticator->getAuthenticatedUsers();
+$users->setImpersonated($customerId);
+
+$authenticator->setAuthenticatedUsers($users);
+```
+
+`authenticate()` signs the user in for the next requests too, so call it after the
+last check. When your application asks for a second factor, check the password
+without a sign-in first:
+
+```php
+$user = $store->retrieve($attempt->getRetrieval(), User::class);
+
+if ($hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue())) {
+    $session->set('pending.user', $user->getIdValue());
+}
+```
+
+`retrieve()` throws `AuthInvalidRetrievableUserException` when no user matches.
+Answer it in the same way as a wrong password.
+
+When the code is right, sign in the user that your session holds:
+
+```php
+$userId = $session->get('pending.user');
+
+$session->remove('pending.user');
+$session->setId(bin2hex(random_bytes(32)));
+
+$authenticator->setAuthenticatedUsers(new AuthenticatedUsers($userId));
+```
+
+Replace the id only with a `PhpSession`, before you send the response headers, or
+with a `CacheSession` whose id your application carries. Another session keeps its
+id.
+
+Warning: do not call `authenticate()` and then `unauthenticate()` in its place. A
+cookie session sends a cookie for each write, and the first one still holds the
+signed-in user.
+
+To sign everyone in the session out, call the `destroy()` of the session.
+`unauthenticate()` removes one user, and another user that the session holds then
+becomes the current one. The user stays signed in when the application removes
+only a session key of its own.
+
+List the class of your own collection in `sessionAllowedClasses`. The next
+request fails without it.
+
+Warning: do not sign a user in with a plain `CookieSession`, and do not read a
+signed-in user from a `HeaderTokenSession` or an `OptionTokenSession`. Nothing
+protects their values, so a visitor can name another user in them. Use
+`EncryptedCookieSession`, `EncryptedHeaderTokenSession`,
+`EncryptedOptionTokenSession`, or a JWT session with `FirebaseJwt`.
+
+A JWT session and a token session only read what the client sends, so a sign-in
+with one of them lasts for the current request.
 
 The `auth.passwordConfirmedTimestamp` session key is also reserved for
 password-confirmation flows.
