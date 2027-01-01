@@ -227,6 +227,35 @@ final class RouteTest extends TestCase
         );
     }
 
+    public function testEachWithMethodKeepsTheOriginal(): void
+    {
+        $handler = static fn (): JobResult => JobResult::ACK;
+        $route   = new Route(name: self::NAME, description: self::DESCRIPTION, handler: $handler);
+
+        $route->withName('Other');
+        $route->withDescription('Other');
+        $route->withHandler(static fn (): JobResult => JobResult::FAIL);
+        $route->withRouteMatchedMiddleware(RouteMatchedMiddlewareFixture::class);
+        $route->withAddedRouteMatchedMiddleware(RouteMatchedMiddlewareFixture::class);
+        $route->withRouteDispatchedMiddleware(RouteDispatchedMiddlewareFixture::class);
+        $route->withAddedRouteDispatchedMiddleware(RouteDispatchedMiddlewareFixture::class);
+        $route->withThrowableCaughtMiddleware(ThrowableCaughtMiddlewareFixture::class);
+        $route->withAddedThrowableCaughtMiddleware(ThrowableCaughtMiddlewareFixture::class);
+        $route->withSettlingResultMiddleware(SettlingResultMiddlewareFixture::class);
+        $route->withAddedSettlingResultMiddleware(SettlingResultMiddlewareFixture::class);
+        $route->withResultSettledMiddleware(ResultSettledMiddlewareFixture::class);
+        $route->withAddedResultSettledMiddleware(ResultSettledMiddlewareFixture::class);
+
+        self::assertSame(self::NAME, $route->getName());
+        self::assertSame(self::DESCRIPTION, $route->getDescription());
+        self::assertSame($handler, $route->getHandler());
+        self::assertSame([], $route->getRouteMatchedMiddleware());
+        self::assertSame([], $route->getRouteDispatchedMiddleware());
+        self::assertSame([], $route->getThrowableCaughtMiddleware());
+        self::assertSame([], $route->getSettlingResultMiddleware());
+        self::assertSame([], $route->getResultSettledMiddleware());
+    }
+
     protected function route(): Route
     {
         return new Route(

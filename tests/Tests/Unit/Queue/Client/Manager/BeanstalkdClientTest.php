@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Client\Manager;
 
 use Override;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Queue\Client\Manager\BeanstalkdClient;
 use Valkyrja\Queue\Client\Throwable\Exception\QueueClientRedeliveryNotSupportedException;
 use Valkyrja\Queue\Message\Constant\EnvelopeField;
@@ -160,6 +161,14 @@ final class BeanstalkdClientTest extends TestCase
         $this->expectException(QueueClientRedeliveryNotSupportedException::class);
 
         $this->client()->requeue(new Job(name: self::NAME, attempts: 2));
+    }
+
+    #[TestWith([1000, 1])]
+    #[TestWith([1001, 2])]
+    #[TestWith([1500, 2])]
+    public function testAPartOfASecondRoundsUp(int $delayMs, int $seconds): void
+    {
+        self::assertSame($seconds, BeanstalkdClient::getDelaySeconds($delayMs));
     }
 
     protected function client(): BeanstalkdClient

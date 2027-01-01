@@ -135,6 +135,24 @@ final class SyncClientTest extends TestCase
         }
     }
 
+    public function testAJobRunsAfterAnEarlierJobFailed(): void
+    {
+        $client = $this->client();
+        $job    = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
+
+        try {
+            $client->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_FAIL));
+
+            self::fail('A sync push must report a job that failed.');
+        } catch (QueueClientSyncJobFailedException) {
+            // The failure of this job must not reach the next push
+        }
+
+        $client->push($job);
+
+        self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
+    }
+
     protected function client(): SyncClient
     {
         return new SyncClient(entry: InternalQueueFixture::class);

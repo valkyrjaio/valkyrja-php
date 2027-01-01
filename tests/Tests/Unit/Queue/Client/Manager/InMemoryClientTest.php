@@ -15,10 +15,13 @@ namespace Valkyrja\Tests\Unit\Queue\Client\Manager;
 use Override;
 use Valkyrja\Queue\Client\Manager\InMemoryClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
+use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
 use Valkyrja\Support\Time\Microtime;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
 
 final class InMemoryClientTest extends TestCase
 {
@@ -165,5 +168,17 @@ final class InMemoryClientTest extends TestCase
         $client->push(new JobFactory()->create(self::NAME));
 
         self::assertSame(0, $client->getPushed()[0]->getEnqueuedAtMs());
+    }
+
+    public function testDrainReturnsEveryBufferedJobInOrder(): void
+    {
+        $client = new InMemoryClient();
+        $client->push(new JobFactory()->create('First'));
+        $client->push(new JobFactory()->create('Second'));
+
+        $names = array_map(static fn (JobContract $job): string => $job->getName(), $client->drain());
+
+        self::assertSame(['First', 'Second'], $names);
+        self::assertSame([], $client->getBuffered());
     }
 }

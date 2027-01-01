@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Queue\Middleware\Provider;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
@@ -32,6 +33,13 @@ use Valkyrja\Queue\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Queue\Middleware\Handler\SettlingResultHandler;
 use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareServiceProvider;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareFixture;
 
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
@@ -78,5 +86,40 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testExpectedPublishers(): void
     {
         self::assertCount(7, new QueueMiddlewareServiceProvider()->publishers());
+    }
+
+    /**
+     * @param class-string $contract
+     * @param class-string $concrete
+     */
+    #[DataProvider('handlerProvider')]
+    public function testEachHandlerHasItsConfiguredMiddleware(string $contract, string $concrete): void
+    {
+        $middleware = [
+            JobReceivedHandlerContract::class     => [JobReceivedMiddlewareFixture::class],
+            RouteMatchedHandlerContract::class    => [RouteMatchedMiddlewareFixture::class],
+            RouteNotMatchedHandlerContract::class => [RouteNotMatchedMiddlewareFixture::class],
+            RouteDispatchedHandlerContract::class => [RouteDispatchedMiddlewareFixture::class],
+            ThrowableCaughtHandlerContract::class => [ThrowableCaughtMiddlewareFixture::class],
+            SettlingResultHandlerContract::class  => [SettlingResultMiddlewareFixture::class],
+            ResultSettledHandlerContract::class   => [ResultSettledMiddlewareFixture::class],
+        ];
+
+        $this->container->setSingleton(QueueConfigContract::class, new QueueConfig(
+            jobReceivedMiddleware: $middleware[JobReceivedHandlerContract::class],
+            routeMatchedMiddleware: $middleware[RouteMatchedHandlerContract::class],
+            routeNotMatchedMiddleware: $middleware[RouteNotMatchedHandlerContract::class],
+            routeDispatchedMiddleware: $middleware[RouteDispatchedHandlerContract::class],
+            throwableCaughtMiddleware: $middleware[ThrowableCaughtHandlerContract::class],
+            settlingResultMiddleware: $middleware[SettlingResultHandlerContract::class],
+            resultSettledMiddleware: $middleware[ResultSettledHandlerContract::class],
+        ));
+
+        $callback = new QueueMiddlewareServiceProvider()->publishers()[$contract];
+        $callback($this->container);
+
+        $handler = $this->container->getSingleton($contract);
+
+        self::assertSame($middleware[$contract], new ReflectionProperty($concrete, 'middleware')->getValue($handler));
     }
 }

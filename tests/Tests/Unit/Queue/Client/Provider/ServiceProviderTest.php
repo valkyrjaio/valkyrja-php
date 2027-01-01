@@ -12,9 +12,12 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Queue\Client\Provider;
 
+use Google\Cloud\PubSub\Topic;
 use Override;
 use PHPUnit\Framework\MockObject\Exception;
+use Predis\Client;
 use Predis\ClientInterface;
+use ReflectionProperty;
 use Valkyrja\Application\Constant\ApplicationInfo;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Orm\Manager\Contract\ManagerContract;
@@ -492,15 +495,49 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $credentials);
 
         try {
-            $this->container->setSingleton(QueuePubSubClientConfigContract::class, new QueuePubSubClientConfig());
+            $this->container->setSingleton(
+                QueuePubSubClientConfigContract::class,
+                new QueuePubSubClientConfig(queuePubSubClientProjectId: 'project-test', queuePubSubClientTopic: 'topic-test')
+            );
 
             $this->publish(PubSubClient::class);
 
             self::assertInstanceOf(PubSubClient::class, $this->container->getSingleton(PubSubClient::class));
+
+            $topic = new ReflectionProperty(PubSubClient::class, 'topic')->getValue($this->container->getSingleton(PubSubClient::class));
+
+            self::assertInstanceOf(Topic::class, $topic);
+            self::assertSame('projects/project-test/topics/topic-test', $topic->name());
         } finally {
             putenv($previous === false ? 'GOOGLE_APPLICATION_CREDENTIALS' : 'GOOGLE_APPLICATION_CREDENTIALS=' . $previous);
             unlink($credentials);
         }
+    }
+
+    public function testTheRedisClientUsesItsConfig(): void
+    {
+        $this->container->setSingleton(
+            QueueRedisClientConfigContract::class,
+            new QueueRedisClientConfig(
+                queueRedisClientHost: 'redis.test',
+                queueRedisClientPort: 6380,
+                queueRedisClientPrefix: 'app:',
+                queueRedisClientQueue: 'jobs',
+            )
+        );
+
+        $this->publish(RedisClient::class);
+
+        $client = $this->container->getSingleton(RedisClient::class);
+        $redis  = new ReflectionProperty(RedisClient::class, 'redis')->getValue($client);
+
+        self::assertInstanceOf(Client::class, $redis);
+
+        $parameters = $redis->getConnection()->getParameters();
+
+        self::assertSame('redis.test', $parameters->host);
+        self::assertSame(6380, $parameters->port);
+        self::assertSame('app:jobs', new ReflectionProperty(RedisClient::class, 'queue')->getValue($client));
     }
 
     /**

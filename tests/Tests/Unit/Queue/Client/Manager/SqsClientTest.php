@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Queue\Client\Manager;
 
+use AsyncAws\Core\Configuration;
 use Override;
+use Valkyrja\Queue\Client\Data\QueueSqsClientConfig;
 use Valkyrja\Queue\Client\Manager\SqsClient;
 use Valkyrja\Queue\Client\Throwable\Exception\QueueClientRedeliveryNotSupportedException;
 use Valkyrja\Queue\Message\Constant\EnvelopeField;
@@ -114,6 +116,29 @@ final class SqsClientTest extends TestCase
         $this->expectException(QueueClientRedeliveryNotSupportedException::class);
 
         $this->client()->requeue(new Job(name: self::NAME, attempts: 2));
+    }
+
+    public function testCreateSqsUsesEachConfiguredValue(): void
+    {
+        $configuration = SqsClient::createSqs(new QueueSqsClientConfig(
+            queueSqsClientRegion: 'eu-west-1',
+            queueSqsClientEndpoint: 'https://sqs.test',
+            queueSqsClientAccessKeyId: 'key-id',
+            queueSqsClientAccessKeySecret: 'key-secret',
+        ))->getConfiguration();
+
+        self::assertSame('eu-west-1', $configuration->get('region'));
+        self::assertSame('https://sqs.test', $configuration->get('endpoint'));
+        self::assertSame('key-id', $configuration->get('accessKeyId'));
+        self::assertSame('key-secret', $configuration->get('accessKeySecret'));
+    }
+
+    public function testCreateSqsLeavesAValueWithoutConfigurationToTheSdk(): void
+    {
+        $configuration = SqsClient::createSqs(new QueueSqsClientConfig())->getConfiguration();
+
+        self::assertTrue($configuration->isDefault('endpoint'));
+        self::assertSame(Configuration::create([])->get('endpoint'), $configuration->get('endpoint'));
     }
 
     protected function client(): SqsClient

@@ -575,4 +575,11 @@ final class JobFactoryTest extends TestCase
 
         $this->factory->fromArray(['name' => 'SendWelcomeEmail', 'attributes' => ['' => ['v']]]);
     }
+
+    public function testFromArrayKeepsASingleAttempt(): void
+    {
+        $job = $this->factory->fromArray([EnvelopeField::NAME => self::NAME, EnvelopeField::MAX_ATTEMPTS => 1]);
+
+        self::assertSame(1, $job->getMaxAttempts());
+    }
 }
