@@ -22,7 +22,8 @@ public function __construct(mixed $subject, string $errorMessage)
 ```
 
 The abstract base provides `validate()`, which calls `isValid()` and throws a
-`ValidationException` on failure. Concrete rules implement `isValid(): bool`.
+`ValidationRuleFailureException` on failure. Concrete rules implement
+`isValid(): bool`.
 
 ### Available Rules
 
@@ -94,7 +95,7 @@ rules grouped by subject key and runs them all at once:
 
 ```php
 public function setRules(array $rules): void;
-public function validateRules(): bool;
+public function isValid(): bool;
 public function getErrorMessages(): array;
 public function hasFirstErrorMessage(): bool;
 public function getFirstErrorMessage(): string;
@@ -102,9 +103,13 @@ public function getFirstErrorMessage(): string;
 
 Rules are passed to `setRules()` as an array of `string => RuleContract[]`
 pairs, where the string key is a descriptor for the subject. The error
-messages array uses that key. `validateRules()` iterates every rule, catches
-`ValidationException`, and collects the failures. It returns `true` if all
-rules passed and `false` if any failed.
+messages array uses that key. `isValid()` of the validator iterates every rule,
+catches `ValidationRuleFailureException`, and collects the failures. It returns
+`true` if all rules passed and `false` if any failed.
+
+Warning: a validator keeps the error messages of an earlier `isValid()` call, so a
+second call still returns `false` after a failure. Build a new `Validator` for a
+second set of values.
 
 ## A Complete Example
 
@@ -133,7 +138,7 @@ $validator->setRules([
     ],
 ]);
 
-if (! $validator->validateRules()) {
+if (! $validator->isValid()) {
     $errors = $validator->getErrorMessages();
     // ['email' => '...', 'name' => '...']
 }

@@ -17,11 +17,6 @@ use Valkyrja\Validation\Rule\Contract\RuleContract;
 interface ValidatorContract
 {
     /**
-     * Validate a set of rules.
-     */
-    public function validateRules(): bool;
-
-    /**
      * Set the rules to validate.
      *
      * <code>
@@ -41,6 +36,11 @@ interface ValidatorContract
      * @param array<non-empty-string, RuleContract[]> $rules The rules
      */
     public function setRules(array $rules): void;
+
+    /**
+     * Determine if every subject passes its rules.
+     */
+    public function isValid(): bool;
 
     /**
      * Get the error messages.

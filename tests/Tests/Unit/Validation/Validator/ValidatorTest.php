@@ -33,7 +33,7 @@ final class ValidatorTest extends TestCase
             'name' => [new Required('John', errorMessage: 'Name is required')],
         ]);
 
-        self::assertTrue($validator->validateRules());
+        self::assertTrue($validator->isValid());
         self::assertEmpty($validator->getErrorMessages());
     }
 
@@ -43,7 +43,7 @@ final class ValidatorTest extends TestCase
             'name' => [new Required('', errorMessage: 'Name is required')],
         ]);
 
-        self::assertFalse($validator->validateRules());
+        self::assertFalse($validator->isValid());
         self::assertNotEmpty($validator->getErrorMessages());
     }
 
@@ -57,7 +57,7 @@ final class ValidatorTest extends TestCase
 
         $validator->setRules($rules);
 
-        self::assertTrue($validator->validateRules());
+        self::assertTrue($validator->isValid());
         self::assertEmpty($validator->getErrorMessages());
     }
 
@@ -71,7 +71,7 @@ final class ValidatorTest extends TestCase
 
         $validator->setRules($rules);
 
-        self::assertFalse($validator->validateRules());
+        self::assertFalse($validator->isValid());
         self::assertNotEmpty($validator->getErrorMessages());
     }
 
@@ -85,7 +85,7 @@ final class ValidatorTest extends TestCase
 
         $validator->setRules($rules);
 
-        self::assertTrue($validator->validateRules());
+        self::assertTrue($validator->isValid());
     }
 
     public function testGetErrorMessages(): void
@@ -95,7 +95,7 @@ final class ValidatorTest extends TestCase
             'email' => [new Required(null, errorMessage: 'Email is required')],
         ]);
 
-        $validator->validateRules();
+        $validator->isValid();
 
         $errors = $validator->getErrorMessages();
 
@@ -111,7 +111,7 @@ final class ValidatorTest extends TestCase
             'email' => [new Required(null, errorMessage: 'Email is required')],
         ]);
 
-        $validator->validateRules();
+        $validator->isValid();
 
         $firstError = $validator->getFirstErrorMessage();
 
@@ -125,7 +125,7 @@ final class ValidatorTest extends TestCase
             'name' => [new Required('John', errorMessage: 'Name is required')],
         ]);
 
-        $validator->validateRules();
+        $validator->isValid();
 
         self::assertFalse($validator->hasFirstErrorMessage());
         self::assertSame('', $validator->getFirstErrorMessage());
@@ -140,7 +140,7 @@ final class ValidatorTest extends TestCase
             ],
         ]);
 
-        self::assertTrue($validator->validateRules());
+        self::assertTrue($validator->isValid());
     }
 
     public function testMultipleRulesPerSubjectWithFailure(): void
@@ -152,7 +152,7 @@ final class ValidatorTest extends TestCase
             ],
         ]);
 
-        self::assertFalse($validator->validateRules());
+        self::assertFalse($validator->isValid());
 
         // Only one error per subject (first failure)
         $errors = $validator->getErrorMessages();
@@ -165,7 +165,7 @@ final class ValidatorTest extends TestCase
             'username' => [new Required('', errorMessage: 'Username is required')],
         ]);
 
-        $validator->validateRules();
+        $validator->isValid();
 
         $errors = $validator->getErrorMessages();
 
@@ -176,7 +176,7 @@ final class ValidatorTest extends TestCase
     {
         $validator = new Validator([]);
 
-        self::assertTrue($validator->validateRules());
+        self::assertTrue($validator->isValid());
         self::assertEmpty($validator->getErrorMessages());
     }
 }

@@ -146,17 +146,17 @@ final class RequestStructTest extends TestCase
         $validateBody  = ParsedBodyRequestStructEnum::validate($request);
         $validateJson  = JsonRequestStructEnum::validate($request);
 
-        self::assertTrue($validateQuery->validateRules());
-        self::assertTrue($validateBody->validateRules());
-        self::assertTrue($validateJson->validateRules());
+        self::assertTrue($validateQuery->isValid());
+        self::assertTrue($validateBody->isValid());
+        self::assertTrue($validateJson->isValid());
 
         $validateQuery2 = QueryRequestStructEnum::validate($request2);
         $validateBody2  = ParsedBodyRequestStructEnum::validate($request2);
         $validateJson2  = JsonRequestStructEnum::validate($request2);
 
-        self::assertFalse($validateQuery2->validateRules());
-        self::assertFalse($validateBody2->validateRules());
-        self::assertFalse($validateJson2->validateRules());
+        self::assertFalse($validateQuery2->isValid());
+        self::assertFalse($validateBody2->isValid());
+        self::assertFalse($validateJson2->isValid());
     }
 
     /**
@@ -252,17 +252,17 @@ final class RequestStructTest extends TestCase
         $validateBody  = IndexedParsedBodyRequestStructEnum::validate($request);
         $validateJson  = IndexedJsonRequestStructEnum::validate($request);
 
-        self::assertTrue($validateQuery->validateRules());
-        self::assertTrue($validateBody->validateRules());
-        self::assertTrue($validateJson->validateRules());
+        self::assertTrue($validateQuery->isValid());
+        self::assertTrue($validateBody->isValid());
+        self::assertTrue($validateJson->isValid());
 
         $validateQuery2 = IndexedQueryRequestStructEnum::validate($request2);
         $validateBody2  = IndexedParsedBodyRequestStructEnum::validate($request2);
         $validateJson2  = IndexedJsonRequestStructEnum::validate($request2);
 
-        self::assertFalse($validateQuery2->validateRules());
-        self::assertFalse($validateBody2->validateRules());
-        self::assertFalse($validateJson2->validateRules());
+        self::assertFalse($validateQuery2->isValid());
+        self::assertFalse($validateBody2->isValid());
+        self::assertFalse($validateJson2->isValid());
     }
 
     public function testJsonRequestStructException(): void

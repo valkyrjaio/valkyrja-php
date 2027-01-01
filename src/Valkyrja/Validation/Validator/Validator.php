@@ -40,7 +40,16 @@ class Validator implements ValidatorContract
      * @inheritDoc
      */
     #[Override]
-    public function validateRules(): bool
+    public function setRules(array $rules): void
+    {
+        $this->rules = $rules;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function isValid(): bool
     {
         $rules = $this->rules;
 
@@ -51,15 +60,6 @@ class Validator implements ValidatorContract
         }
 
         return empty($this->errorMessages);
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function setRules(array $rules): void
-    {
-        $this->rules = $rules;
     }
 
     /**
