@@ -305,16 +305,16 @@
         },
         {
             "name": "valkyrja/ci-phpcodesniffer",
-            "version": "v26.3.120",
+            "version": "v26.3.121",
             "source": {
                 "type": "git",
                 "url": "https://github.com/valkyrjaio/ci-phpcodesniffer-php.git",
-                "reference": "fbc32eaecd77a288d04ed2162661778eea26b806"
+                "reference": "a19ddb10d1df6a562cc07312719f3324961f528d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcodesniffer-php/zipball/fbc32eaecd77a288d04ed2162661778eea26b806",
-                "reference": "fbc32eaecd77a288d04ed2162661778eea26b806",
+                "url": "https://api.github.com/repos/valkyrjaio/ci-phpcodesniffer-php/zipball/a19ddb10d1df6a562cc07312719f3324961f528d",
+                "reference": "a19ddb10d1df6a562cc07312719f3324961f528d",
                 "shasum": ""
             },
             "require": {
@@ -347,10 +347,10 @@
             ],
             "support": {
                 "issues": "https://github.com/valkyrjaio/ci-phpcodesniffer-php/issues",
-                "source": "https://github.com/valkyrjaio/ci-phpcodesniffer-php/tree/v26.3.120"
+                "source": "https://github.com/valkyrjaio/ci-phpcodesniffer-php/tree/v26.3.121"
             },
-            "time": "2026-12-31T18:39:34+00:00",
-            "published-time": "2026-12-31T18:39:43+00:00"
+            "time": "2027-01-01T18:43:39+00:00",
+            "published-time": "2027-01-01T18:43:49+00:00"
         }
     ],
     "aliases": [],
