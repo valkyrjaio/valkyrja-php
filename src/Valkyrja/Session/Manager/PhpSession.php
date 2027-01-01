@@ -287,6 +287,8 @@ class PhpSession extends Session
 
     /**
      * Replace the id of the session that the manager ended, unless the application set one.
+     *
+     * @throws RandomException
      */
     protected function replaceEndedSessionId(): void
     {
