@@ -258,10 +258,11 @@ short-circuits the pipeline, and the router never runs. The router otherwise
 chooses `RouteMatched` or `RouteNotMatched`. `RouteDispatched` runs once the
 handler returns, and `ThrowableCaught` runs when any earlier stage throws.
 
-A `ThrowableCaught` middleware can itself throw. The outcome is then `RETRY`, or
-`DEAD_LETTER` when the job has no attempt left, and `SettlingResult` and
-`ResultSettled` still run. The handler does not report the second throwable, so
-catch and report a failure inside the middleware when you need a record of it.
+A `ThrowableCaught` middleware can itself throw. The handler then takes the
+outcome that `RetryPolicyThrowableCaughtMiddleware` gives the first throwable,
+and `SettlingResult` and `ResultSettled` still run. The handler does not report
+the second throwable, so catch and report a failure inside the middleware when
+you need a record of it.
 
 A `JobReceived` middleware can return another job. Every later stage receives
 that job. The processor settles the job that arrived, so a retry does not store
@@ -269,9 +270,10 @@ the change of the middleware. Build the other job with the `with*` methods of
 the job, so that it keeps its attempt count.
 
 The outcome is one of four `JobResult` cases: `ACK`, `RETRY`, `FAIL`, or
-`DEAD_LETTER`. A `ThrowableCaught` middleware dead-letters a throwable that
-carries `Valkyrja\Queue\Throwable\Contract\QueueNonRetryableThrowable`, rather
-than retrying it.
+`DEAD_LETTER`. `RetryPolicyThrowableCaughtMiddleware` returns `FAIL` for a
+throwable that carries
+`Valkyrja\Queue\Throwable\Contract\QueueNonRetryableThrowable`, rather than
+retrying it.
 
 Route middleware is appended and never deduplicated. A middleware registered
 twice runs twice.
