@@ -227,19 +227,20 @@ class AppCli extends \Valkyrja\Cli\Application\Entry\App
 }
 ```
 
-#### Three status codes have their current names
+#### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these cases of
 `Valkyrja\Http\Message\Enum\StatusCode` or `Valkyrja\Http\Message\Enum\StatusText`.
 It also affects an application, a client or a test that compares the reason phrase.
 
-| Code | Version 26             | Version 27              | Source of the current name |
-| :--- | :--------------------- | :---------------------- | :------------------------- |
-| 413  | `PAYLOAD_TOO_LARGE`    | `CONTENT_TOO_LARGE`     | RFC 9110, section 15.5.14  |
-| 418  | `I_AM_A_TEAPOT`        | `IM_A_TEAPOT`           | RFC 2324, section 2.3.2    |
-| 422  | `UNPROCESSABLE_ENTITY` | `UNPROCESSABLE_CONTENT` | RFC 9110, section 15.5.21  |
+| Code | Version 26               | Version 27              | Source of the current name |
+| :--- | :----------------------- | :---------------------- | :------------------------- |
+| 413  | `PAYLOAD_TOO_LARGE`      | `CONTENT_TOO_LARGE`     | RFC 9110, section 15.5.14  |
+| 418  | `I_AM_A_TEAPOT`          | `IM_A_TEAPOT`           | RFC 2324, section 2.3.2    |
+| 422  | `UNPROCESSABLE_ENTITY`   | `UNPROCESSABLE_CONTENT` | RFC 9110, section 15.5.21  |
+| 510  | `NOT_EXTENDED_OBSOLETED` | `NOT_EXTENDED`          | RFC 2774, section 7        |
 
-The reason phrases change too:
+The reason phrases of 413, 418 and 422 change too:
 
 | Code | Version 26             | Version 27              |
 | :--- | :--------------------- | :---------------------- |
@@ -249,7 +250,8 @@ The reason phrases change too:
 
 The version 26 names of 413 and 422 come from RFC 7231, section 6.5.11, and from
 RFC 4918, section 11.2. RFC 9110 gives these codes the current names. RFC 9110 lists 418
-as unused, so its name is the phrase of RFC 2324. The numbers do not change.
+as unused, so its name is the phrase of RFC 2324. In the IANA registry, "OBSOLETED" is a
+remark on 510 and not a part of its name. The numbers do not change.
 
 1. Replace each name.
 2. Replace a phrase that your code compares. Compare the number instead where you can.

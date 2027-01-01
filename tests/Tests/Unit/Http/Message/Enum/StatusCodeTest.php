@@ -27,9 +27,10 @@ final class StatusCodeTest extends TestCase
     use VectorTrait;
 
     private const array RENAMED_CASES = [
-        'I_AM_A_TEAPOT'        => 'IM_A_TEAPOT',
-        'PAYLOAD_TOO_LARGE'    => 'CONTENT_TOO_LARGE',
-        'UNPROCESSABLE_ENTITY' => 'UNPROCESSABLE_CONTENT',
+        'I_AM_A_TEAPOT'          => 'IM_A_TEAPOT',
+        'NOT_EXTENDED_OBSOLETED' => 'NOT_EXTENDED',
+        'PAYLOAD_TOO_LARGE'      => 'CONTENT_TOO_LARGE',
+        'UNPROCESSABLE_ENTITY'   => 'UNPROCESSABLE_CONTENT',
     ];
 
     /**
