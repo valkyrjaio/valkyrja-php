@@ -41,11 +41,8 @@ class ThrowableFactory
      */
     protected static function getFrameAsString(array $frame): string
     {
-        $file     = $frame['file'] ?? '';
-        $line     = $frame['line'] ?? '';
-        $class    = $frame['class'] ?? '';
-        $function = $frame['function'] ?? '';
+        unset($frame['args'], $frame['type']);
 
-        return "$file:$line $class::$function";
+        return implode(':', $frame);
     }
 }
