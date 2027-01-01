@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Enum\UploadError;
@@ -25,6 +24,7 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -102,6 +102,8 @@ final class RequestFactoryTest extends TestCase
         $httpV1_1 = RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/1.1']);
         $httpV2   = RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/2']);
         $httpV3   = RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/3']);
+        $httpV2_0 = RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/2.0']);
+        $httpV3_0 = RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/3.0']);
 
         self::assertSame(expected: ProtocolVersion::V1_1, actual: $default->getProtocolVersion());
         self::assertSame(expected: ProtocolVersion::V1, actual: $v1->getProtocolVersion());
@@ -112,6 +114,8 @@ final class RequestFactoryTest extends TestCase
         self::assertSame(expected: ProtocolVersion::V1_1, actual: $httpV1_1->getProtocolVersion());
         self::assertSame(expected: ProtocolVersion::V2, actual: $httpV2->getProtocolVersion());
         self::assertSame(expected: ProtocolVersion::V3, actual: $httpV3->getProtocolVersion());
+        self::assertSame(expected: ProtocolVersion::V2, actual: $httpV2_0->getProtocolVersion());
+        self::assertSame(expected: ProtocolVersion::V3, actual: $httpV3_0->getProtocolVersion());
     }
 
     public function testRequestMethod(): void
@@ -275,7 +279,7 @@ final class RequestFactoryTest extends TestCase
 
     public function testProtocolVersionInvalidValue(): void
     {
-        $this->expectException(UnexpectedValueException::class);
+        $this->expectException(HttpMessageInvalidProtocolVersionException::class);
 
         RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/invalid']);
     }

@@ -52,7 +52,7 @@ class Request implements RequestInterface
     {
         $new = clone $this;
 
-        $new->request = $this->request->withProtocolVersion(ProtocolVersion::from($version));
+        $new->request = $this->request->withProtocolVersion(ProtocolVersion::fromVersion($version));
 
         return $new;
     }

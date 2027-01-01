@@ -144,4 +144,11 @@ final class ResponseTest extends TestCase
         self::assertSame($status2->value, $psrResponse2->getStatusCode());
         self::assertSame($value, $psrResponse2->getReasonPhrase());
     }
+
+    public function testWithProtocolVersionAcceptsAMinorVersionOfZero(): void
+    {
+        $psrResponse = new PsrResponse(new Response())->withProtocolVersion('2.0');
+
+        self::assertSame(ProtocolVersion::V2->value, $psrResponse->getProtocolVersion());
+    }
 }

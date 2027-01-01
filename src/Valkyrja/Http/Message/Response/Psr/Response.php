@@ -50,7 +50,7 @@ class Response implements ResponseInterface
     {
         $new = clone $this;
 
-        $new->response = $this->response->withProtocolVersion(ProtocolVersion::from($version));
+        $new->response = $this->response->withProtocolVersion(ProtocolVersion::fromVersion($version));
 
         return $new;
     }
