@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\RoadRunner;
 
+use RuntimeException;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
 use Spiral\RoadRunner\WorkerInterface;
@@ -30,6 +31,7 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixture;
@@ -219,5 +221,29 @@ final class RoadRunnerAppTest extends TestCase
         self::assertSame('RR body', RoadRunnerAppFixture::$sentBody);
         self::assertSame(['1'], RoadRunnerAppFixture::$sentHeaders['X-First'] ?? null);
         self::assertSame(['2'], RoadRunnerAppFixture::$sentHeaders['X-Second'] ?? null);
+    }
+
+    public function testARequestThatIsNotValidGetsA400AndTheLoopGoesOn(): void
+    {
+        RoadRunnerAppFixture::$requests         = [new Request(), new Request(), null];
+        RoadRunnerAppFixture::$requestThrowable = new HttpUriInvalidPortException('Invalid port');
+
+        RoadRunnerAppFixture::run(new HttpConfig());
+
+        self::assertSame(2, RoadRunnerAppFixture::$getRequestFromRoadRunnerRequestCallCount);
+        self::assertSame(0, RoadRunnerAppFixture::$handleRoadRunnerRequestCallCount);
+        self::assertSame(StatusCode::BAD_REQUEST->value, RoadRunnerAppFixture::$sentStatus);
+        self::assertSame([], RoadRunnerAppFixture::$sentHeaders);
+        self::assertSame('', RoadRunnerAppFixture::$sentBody);
+    }
+
+    public function testAnErrorThatIsNotAboutTheRequestLeavesTheLoop(): void
+    {
+        RoadRunnerAppFixture::$requests         = [new Request()];
+        RoadRunnerAppFixture::$requestThrowable = $throwable = new RuntimeException('Failure');
+
+        $this->expectExceptionObject($throwable);
+
+        RoadRunnerAppFixture::run(new HttpConfig());
     }
 }

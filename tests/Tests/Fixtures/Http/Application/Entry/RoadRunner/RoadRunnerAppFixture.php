@@ -15,6 +15,12 @@ namespace Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner;
 use Override;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
+<<<<<<< HEAD:tests/Tests/Fixtures/Http/Application/Entry/RoadRunner/RoadRunnerAppFixture.php
+=======
+use Throwable;
+use Valkyrja\Application\Data\Contract\HttpConfigContract;
+use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
+>>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Fixtures/Application/Entry/RoadRunner/RoadRunnerHttpFixture.php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
@@ -44,6 +50,8 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
 
     public static int $getRequestFromRoadRunnerRequestCallCount = 0;
 
+    public static Throwable|null $requestThrowable = null;
+
     public static int|null $sentStatus = null;
 
     public static string|null $sentBody = null;
@@ -61,6 +69,7 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
         self::$requests                                 = [];
         self::$waitForRequestCallCount                  = 0;
         self::$getRequestFromRoadRunnerRequestCallCount = 0;
+        self::$requestThrowable                         = null;
         self::$sentStatus                               = null;
         self::$sentBody                                 = null;
         self::$sentHeaders                              = [];
@@ -98,6 +107,10 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
     public static function getRequestFromRoadRunnerRequest(Request $roadRunnerRequest): ServerRequestContract
     {
         self::$getRequestFromRoadRunnerRequestCallCount++;
+
+        if (self::$requestThrowable !== null) {
+            throw self::$requestThrowable;
+        }
 
         return new ServerRequest();
     }

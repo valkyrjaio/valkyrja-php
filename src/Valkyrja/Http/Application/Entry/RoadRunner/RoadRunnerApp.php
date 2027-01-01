@@ -27,6 +27,7 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 use function array_values;
 use function implode;
@@ -60,7 +61,13 @@ class RoadRunnerApp extends WorkerApp
                 break;
             }
 
-            $request = static::getRequestFromRoadRunnerRequest($roadRunnerRequest);
+            try {
+                $request = static::getRequestFromRoadRunnerRequest($roadRunnerRequest);
+            } catch (HttpInvalidArgumentException $exception) {
+                static::respondToWorker($worker, static::getInvalidRequestResponse($exception));
+
+                continue;
+            }
 
             $response = static::handleRoadRunnerRequest($app, $data, $request);
 
