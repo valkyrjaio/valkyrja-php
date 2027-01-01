@@ -20,18 +20,29 @@ use Valkyrja\Session\Data\SessionPhpConfig;
 use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\PhpSession;
+use Valkyrja\Session\Throwable\Exception\SessionDestroyFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
+use Valkyrja\Tests\Fixtures\Session\FailingDestroySessionHandlerFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithAlreadyActiveFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingGetIdFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingGetNameFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingStartFixture;
+use Valkyrja\Tests\Fixtures\Session\PhpSessionWithHeadersSentFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function ini_get;
+use function ini_set;
+use function restore_error_handler;
 use function session_destroy;
+use function session_id;
+use function session_set_save_handler;
+use function session_start;
 use function session_status;
+use function session_write_close;
+use function set_error_handler;
 use function str_repeat;
 
 use const PHP_SESSION_ACTIVE;
@@ -103,7 +114,146 @@ final class PhpSessionTest extends TestCase
         self::assertSame(PHP_SESSION_ACTIVE, session_status());
     }
 
-    public function testConstructorWithSessionIdAndName(): void
+    /**
+     * Read the values that the session store holds under an id.
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function readStoredSession(string $id): array
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        session_id($id);
+        session_start();
+
+        $data = $_SESSION;
+
+        session_destroy();
+
+        return $data;
+    }
+
+    public function testSetIdMovesTheValuesToTheNewId(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $previousId = $session->getId();
+
+        $session->setId('new-session-id');
+        $session->set('role', 'admin');
+
+        self::assertTrue($session->isActive());
+        self::assertSame('new-session-id', $session->getId());
+        self::assertSame(['user' => 'one', 'role' => 'admin'], $session->all());
+        self::assertSame(['user' => 'one', 'role' => 'admin'], self::readStoredSession('new-session-id'));
+        self::assertSame([], self::readStoredSession($previousId));
+    }
+
+    public function testSetIdKeepsTheNewIdInStrictMode(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        ini_set('session.use_strict_mode', '1');
+
+        try {
+            $session = new PhpSession($this->cookieConfig);
+            $session->set('user', 'one');
+            $session->setId('new-session-id');
+
+            self::assertSame('new-session-id', $session->getId());
+            self::assertSame(['user' => 'one'], $session->all());
+            self::assertSame('1', ini_get('session.use_strict_mode'));
+        } finally {
+            session_destroy();
+            ini_set('session.use_strict_mode', (string) $strictMode);
+        }
+    }
+
+    public function testSetIdBeforeTheStartNamesTheSessionThatStarts(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->destroy();
+
+        $session->setId('new-session-id');
+
+        self::assertFalse($session->isActive());
+
+        $session->start();
+
+        self::assertSame('new-session-id', $session->getId());
+    }
+
+    public function testSetIdThrowsWhenTheHeadersAreSent(): void
+    {
+        $session = new PhpSessionWithHeadersSentFixture($this->cookieConfig);
+
+        $this->expectException(SessionIdFailureException::class);
+
+        $session->setId('new-session-id');
+    }
+
+    public function testSetIdThrowsWhenTheStoreKeepsThePreviousSession(): void
+    {
+        session_set_save_handler(new FailingDestroySessionHandlerFixture());
+
+        // PHP warns about the failure too
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $session = new PhpSession($this->cookieConfig);
+
+            $this->expectException(SessionDestroyFailureException::class);
+
+            $session->setId('new-session-id');
+        } finally {
+            restore_error_handler();
+            session_write_close();
+            ini_set('session.save_handler', 'files');
+        }
+    }
+
+    public function testStartReadsASessionThatIsActiveAlready(): void
+    {
+        session_start();
+        $_SESSION['user'] = 'one';
+
+        $session = new PhpSession($this->cookieConfig);
+
+        self::assertSame('one', $session->get('user'));
+
+        $session->set('role', 'admin');
+
+        self::assertSame(['user' => 'one', 'role' => 'admin'], $_SESSION);
+    }
+
+    public function testDestroyEndsTheSessionAndRemovesItFromTheStore(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $id = $session->getId();
+
+        $session->destroy();
+
+        self::assertFalse($session->isActive());
+        self::assertSame('', $session->getId());
+        self::assertSame([], $session->all());
+        self::assertSame([], self::readStoredSession($id));
+    }
+
+    public function testDestroyOfASessionThatDidNotStartRemovesTheValues(): void
+    {
+        $session = new PhpSessionWithHeadersSentFixture($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $session->destroy();
+
+        self::assertSame([], $session->all());
+    }
+
+    public function testConstructorIgnoresTheSessionId(): void
     {
         $session = new PhpSession($this->cookieConfig, 'test-session-id', 'MY_SESSION');
 

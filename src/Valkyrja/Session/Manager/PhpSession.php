@@ -15,19 +15,24 @@ namespace Valkyrja\Session\Manager;
 use Override;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
+use Valkyrja\Session\Throwable\Exception\SessionDestroyFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
 
 use function headers_sent;
+use function ini_get;
+use function ini_set;
 use function preg_match;
+use function session_destroy;
 use function session_id;
 use function session_name;
 use function session_set_cookie_params;
 use function session_start;
 use function session_status;
 use function session_unset;
+use function session_write_close;
 
 use const PHP_SESSION_ACTIVE;
 
@@ -42,10 +47,12 @@ class PhpSession extends Session
         string|null $sessionId = null,
         string|null $sessionName = null,
     ) {
-        parent::__construct(
-            sessionId: $sessionId,
-            sessionName: $sessionName
-        );
+        // The runtime gives each visitor an id, and one configured id would give every visitor the same session
+        if ($sessionId !== null) {
+            $this->validateId($sessionId);
+        }
+
+        parent::__construct(sessionName: $sessionName);
     }
 
     /**
@@ -55,8 +62,13 @@ class PhpSession extends Session
     public function start(): void
     {
         // If the session is already active
-        if ($this->isActive() || $this->headersSent()) {
-            // No need to reactivate
+        if ($this->isActive()) {
+            $this->data = &$_SESSION;
+
+            return;
+        }
+
+        if ($this->headersSent()) {
             return;
         }
 
@@ -103,7 +115,17 @@ class PhpSession extends Session
     {
         parent::setId($id);
 
-        $this->sessionId();
+        if ($this->headersSent()) {
+            throw new SessionIdFailureException('The session id cannot change after the headers are sent');
+        }
+
+        if ($this->isActive()) {
+            $this->moveTo($id);
+
+            return;
+        }
+
+        session_id($id);
     }
 
     /**
@@ -160,7 +182,49 @@ class PhpSession extends Session
     {
         parent::destroy();
 
-        session_unset();
+        if ($this->isActive()) {
+            $this->sessionDestroy();
+        }
+    }
+
+    /**
+     * Move the values of the active session to another id, and remove the session under the current id.
+     *
+     * @param non-empty-string $id The session id
+     */
+    protected function moveTo(string $id): void
+    {
+        $data       = $this->data;
+        $strictMode = ini_get('session.use_strict_mode');
+
+        $this->sessionDestroy();
+
+        // Strict mode replaces an id that the store does not hold, so the first start stores it
+        ini_set('session.use_strict_mode', '0');
+
+        try {
+            session_id($id);
+
+            $this->start();
+
+            $this->data = $data;
+
+            session_write_close();
+        } finally {
+            ini_set('session.use_strict_mode', (string) $strictMode);
+        }
+
+        $this->start();
+    }
+
+    /**
+     * Destroy the active session.
+     */
+    protected function sessionDestroy(): void
+    {
+        if (! session_destroy()) {
+            throw new SessionDestroyFailureException('The session failed to end');
+        }
     }
 
     /**

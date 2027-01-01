@@ -82,6 +82,27 @@ contexts:
 The active implementation is resolved from the container as `SessionContract`.
 Configure the default through `SessionConfigContract`.
 
+### Replace the Session Id
+
+Replace the session id when a visitor signs in. `PhpSession` and `CacheSession`
+move the values to the new id and remove the session under the previous id, so
+an id that someone captured before the sign-in stops working:
+
+```php
+$session->setId(bin2hex(random_bytes(32)));
+$session->set('user.id', $user->id);
+```
+
+`PhpSession` sends the visitor the new id in the session cookie. Replace the id
+before the application sends the response headers, because `PhpSession` throws
+`SessionIdFailureException` after that.
+
+### End the Session
+
+`destroy()` ends the session when a visitor signs out. `PhpSession` and
+`CacheSession` also remove the stored session, and `clear()` keeps it with no
+values.
+
 ## Configuration
 
 The component reads five config contracts. Your application config class
@@ -98,6 +119,9 @@ Every session manager reads these settings.
 | `defaultSession` | `PhpSession::class` | Implementation bound to `SessionContract` |
 | `sessionId`      | `null`              | The session id                            |
 | `sessionName`    | `null`              | The session name                          |
+
+`PhpSession` does not use `sessionId`. PHP gives each visitor an id of their own,
+and one configured id would give every visitor the same session.
 
 ### `SessionPhpConfigContract`
 

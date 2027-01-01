@@ -202,7 +202,7 @@ final class CacheSessionTest extends TestCase
         self::assertSame([], $session->all());
     }
 
-    public function testDestroyUpdatesCacheSession(): void
+    public function testDestroyRemovesTheStoredSession(): void
     {
         $cache = $this->createMock(CacheContract::class);
 
@@ -220,13 +220,52 @@ final class CacheSessionTest extends TestCase
 
         $cache
             ->expects($this->once())
-            ->method('forever')
-            ->with('session-id_session', '[]');
+            ->method('forget')
+            ->with('session-id_session')
+            ->willReturn(true);
+
+        $cache
+            ->expects($this->never())
+            ->method('forever');
 
         $session = new CacheSession($cache, 'session-id');
         $session->destroy();
 
         self::assertSame([], $session->all());
+    }
+
+    public function testSetIdMovesTheStoredSessionToTheNewId(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->expects($this->once())
+            ->method('has')
+            ->with('session-id_session')
+            ->willReturn(true);
+
+        $cache
+            ->expects($this->once())
+            ->method('get')
+            ->with('session-id_session')
+            ->willReturn('{"key":"value"}');
+
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willReturn(true);
+
+        $cache
+            ->expects($this->once())
+            ->method('forever')
+            ->with('new-id_session', '{"key":"value"}');
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->setId('new-id');
+
+        self::assertSame('new-id', $session->getId());
+        self::assertSame('value', $session->get('key'));
     }
 
     public function testConstructorWithSessionNameSetsName(): void
