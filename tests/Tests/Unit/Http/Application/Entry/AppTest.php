@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Application\Entry;
 
 use Override;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use TypeError;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
@@ -31,7 +30,6 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 /**
  * Test the Http entry point.
  */
-#[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
     public function testRunThrowsWhenBaseConfigPassed(): void

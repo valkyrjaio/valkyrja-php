@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\StatusCode;
@@ -40,7 +39,6 @@ use function ob_start;
 use function strtolower;
 use function strval;
 
-#[RunTestsInSeparateProcesses]
 final class ResponseTest extends TestCase
 {
     use VectorTrait;

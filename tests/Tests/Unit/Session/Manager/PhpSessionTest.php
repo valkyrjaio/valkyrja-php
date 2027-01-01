@@ -13,8 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Session\Manager;
 
 use Override;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Session\Data\SessionPhpConfig;
 use Valkyrja\Session\Manager\Abstract\Session;
@@ -36,8 +34,6 @@ use function str_repeat;
 
 use const PHP_SESSION_ACTIVE;
 
-#[RunTestsInSeparateProcesses]
-#[PreserveGlobalState(false)]
 final class PhpSessionTest extends TestCase
 {
     protected SessionPhpConfig $cookieConfig;

@@ -14,7 +14,6 @@ namespace Valkyrja\Tests\Unit\Http\Server\Middleware;
 
 use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Constant\HeaderName;
@@ -57,7 +56,6 @@ use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
 
-#[RunTestsInSeparateProcesses]
 final class CacheResponseMiddlewareTest extends TestCase
 {
     use MiddlewareHandlerVectorTrait;
