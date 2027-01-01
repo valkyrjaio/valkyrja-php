@@ -221,7 +221,7 @@ final class CacheResponseMiddlewareTest extends TestCase
     /**
      * Get the request that the write half receives in a response-sent vector.
      *
-     * @param array{request: VectorRequest, readHalf?: bool, changes?: array<string, string>, ...} $input The input of the case
+     * @param array{request: VectorRequest, readHalf?: bool, changes?: array{scheme?: string, host?: string, port?: int<0, max>, path?: string, query?: string}, ...} $input The input of the case
      */
     private static function getRequestForTheWriteHalf(CacheResponseMiddleware $middleware, array $input): ServerRequestContract
     {
@@ -852,7 +852,7 @@ final class CacheResponseMiddlewareTest extends TestCase
     public function testResponseSentVectors(array $case): void
     {
         self::assertVector($case, static function (mixed $input): array {
-            /** @var array{request: VectorRequest, readHalf?: bool, changes?: array<string, string>, cached?: VectorEntry, debug?: bool, status: int, headers?: array<string, string>, body?: string|array{hex: string}} $input */
+            /** @var array{request: VectorRequest, readHalf?: bool, changes?: array{scheme?: string, host?: string, port?: int<0, max>, path?: string, query?: string}, cached?: VectorEntry, debug?: bool, status: int, headers?: array<string, string>, body?: string|array{hex: string}} $input */
             $directory  = self::createVectorCacheDirectory();
             $recorder   = new MiddlewareRunRecorderFixture();
             $middleware = new CacheResponseMiddleware($directory, $input['debug'] ?? false);
@@ -868,12 +868,14 @@ final class CacheResponseMiddlewareTest extends TestCase
                     new ResponseSentHandler(self::createVectorMiddlewareContainer($recorder), FirstMiddlewareFixture::class)
                 );
 
+                // The read half below removes an entry that it refuses, so this comes first
+                $stored = self::getVectorCacheFiles($directory) !== [];
                 $served = new CacheResponseMiddleware($directory)
                     ->requestReceived(self::createVectorRequest($input['request']), new RequestReceivedHandler());
 
                 return [
                     'nextRan'   => $recorder->ran !== [],
-                    'stored'    => self::getVectorCacheFiles($directory) !== [],
+                    'stored'    => $stored,
                     'entryBody' => $served instanceof ResponseContract ? (string) $served->getBody() : null,
                 ];
             } finally {
