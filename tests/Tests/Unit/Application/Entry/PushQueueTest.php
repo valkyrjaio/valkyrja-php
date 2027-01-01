@@ -39,8 +39,8 @@ final class PushQueueTest extends TestCase
         return [
             'ack deletes'             => [JobResult::ACK, StatusCode::NO_CONTENT],
             'retry redelivers'        => [JobResult::RETRY, StatusCode::SERVICE_UNAVAILABLE],
-            'fail is terminal'        => [JobResult::FAIL, StatusCode::UNPROCESSABLE_ENTITY],
-            'dead letter is terminal' => [JobResult::DEAD_LETTER, StatusCode::UNPROCESSABLE_ENTITY],
+            'fail is terminal'        => [JobResult::FAIL, StatusCode::UNPROCESSABLE_CONTENT],
+            'dead letter is terminal' => [JobResult::DEAD_LETTER, StatusCode::UNPROCESSABLE_CONTENT],
         ];
     }
 

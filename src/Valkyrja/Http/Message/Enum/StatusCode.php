@@ -53,14 +53,14 @@ enum StatusCode: int
     case GONE                            = 410;
     case LENGTH_REQUIRED                 = 411;
     case PRECONDITION_FAILED             = 412;
-    case PAYLOAD_TOO_LARGE               = 413;
+    case CONTENT_TOO_LARGE               = 413;
     case URI_TOO_LONG                    = 414;
     case UNSUPPORTED_MEDIA_TYPE          = 415;
     case RANGE_NOT_SATISFIABLE           = 416;
     case EXPECTATION_FAILED              = 417;
-    case I_AM_A_TEAPOT                   = 418;
+    case IM_A_TEAPOT                     = 418;
     case MISDIRECTED_REQUEST             = 421;
-    case UNPROCESSABLE_ENTITY            = 422;
+    case UNPROCESSABLE_CONTENT           = 422;
     case LOCKED                          = 423;
     case FAILED_DEPENDENCY               = 424;
     case TOO_EARLY                       = 425;

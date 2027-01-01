@@ -53,14 +53,14 @@ enum StatusText: string
     case GONE                            = 'Gone';
     case LENGTH_REQUIRED                 = 'Length Required';
     case PRECONDITION_FAILED             = 'Precondition Failed';
-    case PAYLOAD_TOO_LARGE               = 'Content Too Large';
+    case CONTENT_TOO_LARGE               = 'Content Too Large';
     case URI_TOO_LONG                    = 'URI Too Long';
     case UNSUPPORTED_MEDIA_TYPE          = 'Unsupported Media Type';
     case RANGE_NOT_SATISFIABLE           = 'Range Not Satisfiable';
     case EXPECTATION_FAILED              = 'Expectation Failed';
-    case I_AM_A_TEAPOT                   = 'I\'m a teapot';
+    case IM_A_TEAPOT                     = 'I\'m a teapot';
     case MISDIRECTED_REQUEST             = 'Misdirected Request';
-    case UNPROCESSABLE_ENTITY            = 'Unprocessable Content';
+    case UNPROCESSABLE_CONTENT           = 'Unprocessable Content';
     case LOCKED                          = 'Locked';
     case FAILED_DEPENDENCY               = 'Failed Dependency';
     case TOO_EARLY                       = 'Too Early';

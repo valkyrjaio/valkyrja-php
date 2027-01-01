@@ -102,7 +102,7 @@ class PushQueue extends App
                 JobResult::RETRY                        => StatusCode::SERVICE_UNAVAILABLE,
                 // A terminal failure is still non-2xx, but the processor's own
                 // dead-letter policy is what ends the chain
-                JobResult::FAIL, JobResult::DEAD_LETTER => StatusCode::UNPROCESSABLE_ENTITY,
+                JobResult::FAIL, JobResult::DEAD_LETTER => StatusCode::UNPROCESSABLE_CONTENT,
             }
         );
     }

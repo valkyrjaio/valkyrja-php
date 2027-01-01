@@ -48,7 +48,7 @@ final class RouterTest extends TestCase
 
     public static function dispatch(): ResponseContract
     {
-        return new Response(statusCode: StatusCode::I_AM_A_TEAPOT);
+        return new Response(statusCode: StatusCode::IM_A_TEAPOT);
     }
 
     public static function invalidDispatch(): string
@@ -264,7 +264,7 @@ final class RouterTest extends TestCase
 
         $response = $router->dispatch(request: $request);
 
-        self::assertSame(StatusCode::I_AM_A_TEAPOT, $response->getStatusCode());
+        self::assertSame(StatusCode::IM_A_TEAPOT, $response->getStatusCode());
     }
 
     /**
