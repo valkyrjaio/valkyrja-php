@@ -205,6 +205,13 @@ final class SqsQueueTest extends TestCase
         self::assertSame(4, $job->getAttempts());
     }
 
+    public function testTheFirstReceiveIsTheFirstAttempt(): void
+    {
+        $this->seed(new Job(name: self::NAME, attempts: 3), ['ApproximateReceiveCount' => '1']);
+
+        self::assertSame(1, SqsQueueFixture::receive()?->getAttempts());
+    }
+
     public function testAnAbsentReceiveCountLeavesTheEnvelopeAlone(): void
     {
         $this->seed(new Job(name: self::NAME, attempts: 2));
