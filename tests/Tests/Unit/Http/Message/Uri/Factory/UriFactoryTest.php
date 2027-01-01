@@ -444,6 +444,30 @@ final class UriFactoryTest extends TestCase
         self::assertSame('', $uriWithEmptyPath->getPath());
     }
 
+    public function testFromStringTakesASchemeInAnyCase(): void
+    {
+        $uri     = UriFactory::fromString('HTTPS://example.com/a');
+        $uriHttp = UriFactory::fromString('Http://example.com/a');
+
+        self::assertSame(Scheme::HTTPS, $uri->getScheme());
+        self::assertSame('example.com', $uri->getHost());
+        self::assertSame('/a', $uri->getPath());
+        self::assertSame(Scheme::HTTP, $uriHttp->getScheme());
+        self::assertSame('example.com', $uriHttp->getHost());
+    }
+
+    public function testFromStringTakesAHostThatStartsLikeAScheme(): void
+    {
+        $uri      = UriFactory::fromString('httpbin.org/a');
+        $uriUpper = UriFactory::fromString('HTTPBIN.org:8080/a');
+
+        self::assertSame(Scheme::EMPTY, $uri->getScheme());
+        self::assertSame('httpbin.org', $uri->getHost());
+        self::assertSame('/a', $uri->getPath());
+        self::assertSame('httpbin.org', $uriUpper->getHost());
+        self::assertSame(8080, $uriUpper->getPort());
+    }
+
     public function testFromStringWithJustPath(): void
     {
         $uri = UriFactory::fromString('/');
