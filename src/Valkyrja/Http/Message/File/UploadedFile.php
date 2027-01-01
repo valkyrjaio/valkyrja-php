@@ -303,7 +303,7 @@ class UploadedFile implements UploadedFileContract
      */
     protected function openStream(string $filename)
     {
-        return fopen($filename, 'wb+');
+        return @fopen($filename, 'wb+');
     }
 
     /**
