@@ -79,6 +79,11 @@ contexts:
 | `LogSession`   | Logs all session operations                |
 | `NullSession`  | No-op session for testing                  |
 
+Warning: `PhpSession`, `CookieSession`, and `EncryptedCookieSession` do not work
+in OpenSwoole and RoadRunner, because a cookie that PHP itself sends does not
+reach the visitor there. Use `CacheSession` in these runtimes, and carry its id
+in the response.
+
 The active implementation is resolved from the container as `SessionContract`.
 Configure the default through `SessionConfigContract`.
 
@@ -104,18 +109,57 @@ their id, so a new id moves nothing.
 
 When the store already holds a session with values under the id, `setId()` of
 `PhpSession` and `CacheSession` opens that session and does not move the current
-values. `CacheSession` also opens a stored session without values. So a
-`CacheSession` reads the session of a visitor from the id that the visitor sent:
-
-```php
-$session->setId($visitorSessionId);
-```
+values. `CacheSession` also opens a stored session without values.
 
 Warning: never pass an id from a request to the `setId()` of a `PhpSession`. PHP
 reads the id of the visitor from the session cookie itself. With an id that
 someone else chose, that person can open the session of the visitor. A
 `CacheSession` has no other way to learn the id, so replace the id when the
 visitor signs in.
+
+### Carry the Id of a `CacheSession`
+
+`CacheSession` uses the id that it gets, and it makes a random one when it gets
+none. An empty string counts as none. It never sends the id, because a visitor,
+a command, a queue job, and a gRPC call each carry an id a different way. The
+application gives the id to the visitor, for example in a cookie or a header,
+and passes in the id that the visitor sends back:
+
+```php
+$session = new CacheSession($cache, $request->getHeaders()->getHeaderLine('X-Session-Id'));
+```
+
+The session opens the entry of any id that it gets. A visitor who guesses the id
+of another session opens that session, so use ids that nobody can guess for
+commands and jobs too.
+
+Use `setId()` for a session that the container created. It opens the session
+that the cache holds under that id, and it drops the current values. Call it
+before you store a value:
+
+```php
+$session->setId($visitorSessionId);
+```
+
+When the cache holds no session under the id, `setId()` moves the current values
+to it. A new session gets no entry in the cache until it holds a value.
+
+Warning: an entry stays in the cache until something removes it. With random ids,
+each abandoned session leaves one, so set a lifetime. The cache then removes a
+session that nobody used for that many seconds, here for one day:
+
+```php
+$session = new CacheSession($cache, $visitorSessionId, lifetime: 86400);
+```
+
+With a lifetime, each request that opens the session stores it again. A request
+that opens it at the moment of a sign-out can therefore bring it back.
+
+The service provider sets no lifetime. Bind `CacheSession` in a service provider
+of your application to use one everywhere.
+
+Warning: without the id of the visitor, each request gets a new session, and a
+sign-in does not last.
 
 ### End the Session
 
@@ -143,6 +187,9 @@ Every session manager reads these settings.
 
 `PhpSession` does not use `sessionId`. PHP gives each visitor an id of their own,
 and one configured id would give every visitor the same session.
+
+Warning: a fixed `sessionId` gives every visitor the same `CacheSession`. Leave
+it `null` in an application that has visitors, and carry the id of each visitor.
 
 Use one `PhpSession` for each request, as the container does. A second one closes
 the session of the first and gives the visitor a new session.
