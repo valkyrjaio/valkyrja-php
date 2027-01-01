@@ -333,7 +333,7 @@ final class RouterTest extends TestCase
         });
     }
 
-    public function testTheLaterStagesRunTheMiddlewareOfTheRoute(): void
+    public function testDispatchRouteGivesTheMiddlewareOfTheRouteToEachLaterStage(): void
     {
         $routeDispatchedHandler = $this->createMock(RouteDispatchedHandlerContract::class);
         $throwableCaughtHandler = $this->createMock(ThrowableCaughtHandlerContract::class);

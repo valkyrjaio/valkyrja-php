@@ -248,8 +248,11 @@ final class AttributeRouteCollectorTest extends TestCase
     {
         $routes = new AttributeRouteCollector()->getRoutes(ControllerWithRequestMethodFixture::class);
 
-        self::assertTrue($routes[0]->hasRequestMethod(RequestMethod::POST));
-        self::assertTrue($routes[0]->hasRequestMethod(RequestMethod::PUT));
+        // The attribute adds to the default methods of a route
+        foreach ([RequestMethod::HEAD, RequestMethod::GET, RequestMethod::POST, RequestMethod::PUT] as $method) {
+            self::assertTrue($routes[0]->hasRequestMethod($method));
+        }
+
         self::assertFalse($routes[0]->hasRequestMethod(RequestMethod::DELETE));
     }
 }

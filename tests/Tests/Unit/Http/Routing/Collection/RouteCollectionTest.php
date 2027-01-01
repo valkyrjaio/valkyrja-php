@@ -813,5 +813,13 @@ final class RouteCollectionTest extends TestCase
             [self::DYNAMIC_ROUTE_REGEX => self::DYNAMIC_ROUTE_NAME],
             $collection->getRegexes(RequestMethod::ANY)
         );
+        self::assertSame(
+            self::ROUTE_NAME,
+            $collection->getByPath(self::ROUTE_PATH, RequestMethod::ANY)->getName()
+        );
+        self::assertSame(
+            self::DYNAMIC_ROUTE_NAME,
+            $collection->getByRegex(self::DYNAMIC_ROUTE_REGEX, RequestMethod::ANY)->getName()
+        );
     }
 }
