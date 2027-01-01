@@ -15,7 +15,6 @@ namespace Valkyrja\Tests\Unit\Cli\Application\Entry;
 use LogicException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use TypeError;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
@@ -41,7 +40,6 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 /**
  * Test the Cli entry point.
  */
-#[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
     use VectorTrait;

@@ -14,7 +14,6 @@ namespace Valkyrja\Tests\Unit\Http\Application\Entry\Abstract;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Application\Data\Contract\ConfigContract;
@@ -37,7 +36,6 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 /**
  * Test the boot steps that every Http entry point shares.
  */
-#[RunTestsInSeparateProcesses]
 final class AppTest extends TestCase
 {
     use VectorTrait;

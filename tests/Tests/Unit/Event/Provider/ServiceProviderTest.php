@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Event\Provider;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\MockObject\Exception;
 use ReflectionClass;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -40,7 +39,6 @@ use function is_array;
 /**
  * Test the ServiceProvider.
  */
-#[RunTestsInSeparateProcesses]
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
     use VectorTrait;
