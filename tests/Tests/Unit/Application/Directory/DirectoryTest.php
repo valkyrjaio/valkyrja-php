@@ -190,6 +190,9 @@ final class DirectoryTest extends TestCase
             'frameworkStoragePath' => Directory::$frameworkStoragePath,
             'cacheStoragePath'     => Directory::$cacheStoragePath,
         ];
+
+        // A parallel run gives each process another storage path, and the tests expect the default
+        Directory::$storagePath = 'storage';
     }
 
     /**
@@ -364,8 +367,7 @@ final class DirectoryTest extends TestCase
     #[DataProvider('providePaths')]
     public function testEachPathIsInsideTheBasePath(Closure $path, string $expected): void
     {
-        Directory::$basePath    = '/srv/app';
-        Directory::$storagePath = 'storage';
+        Directory::$basePath = '/srv/app';
 
         self::assertSame($expected, $path(null));
         self::assertSame($expected . '/file.txt', $path('file.txt'));
