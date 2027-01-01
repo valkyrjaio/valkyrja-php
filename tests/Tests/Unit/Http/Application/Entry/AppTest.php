@@ -13,30 +13,23 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Application\Entry;
 
 use Override;
-<<<<<<< HEAD:tests/Tests/Unit/Http/Application/Entry/AppTest.php
-=======
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use RuntimeException;
 use Throwable;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Unit/Application/Entry/HttpTest.php
 use TypeError;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
-<<<<<<< HEAD:tests/Tests/Unit/Http/Application/Entry/AppTest.php
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Http\Application\Kernel\Contract\ApplicationContract as HttpApplicationContract;
 use Valkyrja\Http\Application\Kernel\Valkyrja;
-=======
 use Valkyrja\Http\Message\Enum\StatusCode;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Unit/Application/Entry/HttpTest.php
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
-use Valkyrja\Tests\Fixtures\Application\Entry\InvalidRequestHttpFixture;
+use Valkyrja\Tests\Fixtures\Http\Application\Entry\InvalidRequestAppFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -144,10 +137,10 @@ final class AppTest extends TestCase
 
         $this->setUpInvalidRequest($handler, new HttpUriInvalidPortException('Invalid port'));
 
-        InvalidRequestHttpFixture::run(new HttpConfig());
+        InvalidRequestAppFixture::run(new HttpConfig());
 
-        self::assertSame(StatusCode::BAD_REQUEST->value, InvalidRequestHttpFixture::$invalidRequestResponse->responseCode);
-        self::assertSame(['HTTP/1.1 400 Bad Request', true], InvalidRequestHttpFixture::$invalidRequestResponse->sentHeaders);
+        self::assertSame(StatusCode::BAD_REQUEST->value, InvalidRequestAppFixture::$invalidRequestResponse->responseCode);
+        self::assertSame(['HTTP/1.1 400 Bad Request', true], InvalidRequestAppFixture::$invalidRequestResponse->sentHeaders);
     }
 
     public function testAnErrorThatIsNotAboutTheRequestStillShows(): void
@@ -158,7 +151,7 @@ final class AppTest extends TestCase
 
         $this->expectExceptionObject($throwable);
 
-        InvalidRequestHttpFixture::run(new HttpConfig());
+        InvalidRequestAppFixture::run(new HttpConfig());
     }
 
     /**
@@ -172,7 +165,7 @@ final class AppTest extends TestCase
         $app = self::createStub(ApplicationContract::class);
         $app->method('getContainer')->willReturn($container);
 
-        InvalidRequestHttpFixture::$app              = $app;
-        InvalidRequestHttpFixture::$requestThrowable = $throwable;
+        InvalidRequestAppFixture::$app              = $app;
+        InvalidRequestAppFixture::$requestThrowable = $throwable;
     }
 }

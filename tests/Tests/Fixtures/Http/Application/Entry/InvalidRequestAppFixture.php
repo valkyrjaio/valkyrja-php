@@ -10,12 +10,12 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Application\Entry;
+namespace Valkyrja\Tests\Fixtures\Http\Application\Entry;
 
 use Override;
 use Throwable;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Application\Entry\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -23,9 +23,9 @@ use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
 
 /**
- * Runs Http with a request that cannot be read, and records the response that it sends.
+ * Runs App with a request that cannot be read, and records the response that it sends.
  */
-final class InvalidRequestHttpFixture extends Http
+final class InvalidRequestAppFixture extends App
 {
     public static ApplicationContract $app;
 

@@ -14,12 +14,7 @@ namespace Valkyrja\Tests\Fixtures\Http\Application\Entry\FrankenPhp;
 
 use Override;
 use RuntimeException;
-<<<<<<< HEAD:tests/Tests/Fixtures/Http/Application/Entry/FrankenPhp/FrankenPhpAppFixture.php
-=======
 use Throwable;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
-use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Fixtures/Application/Entry/FrankenPhp/FrankenPhpHttpFixture.php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;

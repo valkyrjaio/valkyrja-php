@@ -16,12 +16,7 @@ use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use Override;
-<<<<<<< HEAD:tests/Tests/Fixtures/Http/Application/Entry/OpenSwoole/OpenSwooleAppFixture.php
-=======
 use Throwable;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
-use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Fixtures/Application/Entry/OpenSwoole/OpenSwooleHttpFixture.php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;

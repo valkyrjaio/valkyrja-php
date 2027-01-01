@@ -16,13 +16,10 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
-<<<<<<< HEAD:src/Valkyrja/Http/Application/Entry/Abstract/WorkerApp.php
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Kernel\ChildApplication;
 use Valkyrja\Http\Application\Kernel\Contract\ApplicationContract as HttpApplicationContract;
-=======
 use Valkyrja\Http\Message\Enum\StatusCode;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):src/Valkyrja/Application/Entry/Abstract/WorkerHttp.php
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;

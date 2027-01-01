@@ -15,12 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner;
 use Override;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
-<<<<<<< HEAD:tests/Tests/Fixtures/Http/Application/Entry/RoadRunner/RoadRunnerAppFixture.php
-=======
 use Throwable;
-use Valkyrja\Application\Data\Contract\HttpConfigContract;
-use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):tests/Tests/Fixtures/Application/Entry/RoadRunner/RoadRunnerHttpFixture.php
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;

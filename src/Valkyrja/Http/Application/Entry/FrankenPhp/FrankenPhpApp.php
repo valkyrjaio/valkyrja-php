@@ -13,14 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Http\Application\Entry\FrankenPhp;
 
 use Throwable;
-<<<<<<< HEAD:src/Valkyrja/Http/Application/Entry/FrankenPhp/FrankenPhpApp.php
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
-=======
-use Valkyrja\Application\Data\HttpConfig;
-use Valkyrja\Application\Entry\Abstract\WorkerHttp;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
->>>>>>> df2a386a4 ([Application] fix: Answer 400 to a request that is not valid (#1582)):src/Valkyrja/Application/Entry/FrankenPhp/FrankenPhpHttp.php
 
 use function frankenphp_handle_request;
 use function gc_collect_cycles;
