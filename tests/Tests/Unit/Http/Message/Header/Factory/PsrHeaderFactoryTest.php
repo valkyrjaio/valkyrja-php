@@ -203,4 +203,12 @@ final class PsrHeaderFactoryTest extends TestCase
         self::assertCount(0, $values);
         self::assertSame([], $values);
     }
+
+    public function testFromPsrWithANumericName(): void
+    {
+        $headers = PsrHeaderFactory::fromPsr(['123' => ['a']]);
+
+        self::assertSame('123', $headers[0]->getName());
+        self::assertSame('a', $headers[0]->getHeaderLine());
+    }
 }

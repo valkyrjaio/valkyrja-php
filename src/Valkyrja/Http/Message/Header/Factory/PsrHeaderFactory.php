@@ -25,7 +25,7 @@ abstract class PsrHeaderFactory
     /**
      * Convert psr headers to valkyrja headers.
      *
-     * @param array<string, string[]> $headers The psr headers
+     * @param array<array-key, string[]> $headers The psr headers
      *
      * @return HeaderContract[]
      */
@@ -34,7 +34,8 @@ abstract class PsrHeaderFactory
         $newHeaders = [];
 
         foreach ($headers as $name => $values) {
-            $newHeaders[] = new Header($name, ...$values);
+            // PHP turns a numeric name into an int key
+            $newHeaders[] = new Header((string) $name, ...$values);
         }
 
         return $newHeaders;
@@ -43,7 +44,7 @@ abstract class PsrHeaderFactory
     /**
      * Conver valkyrja headers to psr headers.
      *
-     * @return array<string, string[]>
+     * @return array<array-key, string[]>
      */
     public static function toPsr(HeaderCollectionContract $headers): array
     {

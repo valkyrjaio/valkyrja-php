@@ -639,4 +639,18 @@ final class HeaderCollectionTest extends TestCase
         self::assertNotSame($this->headerData, $unchanged);
         self::assertTrue($unchanged->has(HeaderName::HOST));
     }
+
+    public function testANumericHeaderNameAfterAnotherHeader(): void
+    {
+        $headers = HeaderCollection::fromArray([
+            'host' => new Header('host', 'localhost'),
+            '123'  => new Header('123', 'a'),
+        ]);
+
+        self::assertSame('localhost', $headers->getHeaderLine('host'));
+        self::assertSame('a', $headers->getHeaderLine('123'));
+        self::assertCount(1, $headers->getOnly('123'));
+        self::assertCount(1, $headers->getAllExcept('123'));
+        self::assertFalse($headers->withoutHeader('123')->has('123'));
+    }
 }
