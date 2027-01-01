@@ -14,23 +14,34 @@ namespace Valkyrja\Session\Manager;
 
 use JsonException;
 use Override;
+use Random\RandomException;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
 
+use function bin2hex;
+use function random_bytes;
+
 class CacheSession extends Session
 {
     /**
-     * @param non-empty-string|null $sessionId   The session id
+     * The id that the cache holds an entry for.
+     */
+    private string|null $storedId = null;
+
+    /**
+     * @param string|null           $sessionId   The session id, or null or an empty string for a random one
      * @param non-empty-string|null $sessionName The session id
+     * @param positive-int|null     $lifetime    The seconds that an unused session stays in the cache, or null for no end
      */
     public function __construct(
         protected CacheContract $cache,
         string|null $sessionId = null,
-        string|null $sessionName = null
+        string|null $sessionName = null,
+        private int|null $lifetime = null
     ) {
         parent::__construct(
-            sessionId: $sessionId,
+            sessionId: $sessionId === '' ? null : $sessionId,
             sessionName: $sessionName
         );
     }
@@ -38,69 +49,51 @@ class CacheSession extends Session
     /**
      * @inheritDoc
      *
+     * @param string $id The session id, or an empty string for a random one
+     *
      * @throws JsonException
+     * @throws RandomException
      */
     #[Override]
     public function setId(string $id): void
     {
-        $previousId  = $this->getId();
+        $previousId  = $this->id;
         $previousKey = $this->getCacheSessionId();
 
-        parent::setId($id);
+        parent::setId($id === '' ? $this->createRandomId() : $id);
 
-        $key = $this->getCacheSessionId();
-
-        if ($key === $previousKey) {
+        // The constructor sets the id first, and then starts the session
+        if ($previousId === '' || $previousKey === $this->getCacheSessionId()) {
             return;
         }
 
-        // Some caches, such as the null cache, report each key as present and hold no value
-        $storedData = $this->cache->has($key)
-            ? $this->cache->get($key)
-            : '';
+        $hasStoredValues = $this->storedId !== null || $this->data !== [];
 
-        // The id can name the session of a visitor, so its stored values must stay
-        if ($storedData !== '') {
-            $this->setDataFromCacheValue($storedData);
-
+        // The id can name the session of a visitor, which the current values must not replace
+        if ($this->loadCacheSession() || ! $hasStoredValues) {
             return;
         }
 
-        if ($this->data !== []) {
-            $this->cache->forget($previousKey);
-            $this->updateCacheSession();
-
-            return;
-        }
-
-        // A cleared session is still stored, but every manager without an id shares the empty id
-        if ($previousId !== '') {
-            $this->cache->forget($previousKey);
-        }
+        $this->cache->forget($previousKey);
+        $this->storedId = null;
+        $this->updateCacheSession();
     }
 
     /**
      * @inheritDoc
      *
      * @throws JsonException
+     * @throws RandomException
      */
     #[Override]
     public function start(): void
     {
-        // If the session data isn't present
-        if (! $this->cache->has($this->getCacheSessionId())) {
-            return;
+        if ($this->id === '') {
+            // Without an id of its own, the session would share one entry with every other session
+            $this->id = $this->createRandomId();
         }
 
-        $cachedData = $this->cache->get($this->getCacheSessionId());
-
-        // If the session data isn't present
-        if ($cachedData === '') {
-            return;
-        }
-
-        // Set the data
-        $this->setDataFromCacheValue($cachedData);
+        $this->loadCacheSession();
     }
 
     /**
@@ -155,6 +148,40 @@ class CacheSession extends Session
         parent::destroy();
 
         $this->cache->forget($this->getCacheSessionId());
+        $this->storedId = null;
+    }
+
+    /**
+     * Load the values that the cache holds under the current id.
+     *
+     * @throws JsonException
+     *
+     * @return bool Whether the cache holds the session
+     */
+    protected function loadCacheSession(): bool
+    {
+        $key = $this->getCacheSessionId();
+
+        if (! $this->cache->has($key)) {
+            return false;
+        }
+
+        $value = $this->cache->get($key);
+
+        // A cache that stores nothing can still say that it has the entry
+        if ($value === '') {
+            return false;
+        }
+
+        $this->setDataFromCacheValue($value);
+        $this->storedId = $this->id;
+
+        if ($this->lifetime !== null && $this->data !== []) {
+            // The lifetime counts from the last use, and a read is a use too
+            $this->storeCacheValue($value);
+        }
+
+        return true;
     }
 
     /**
@@ -191,9 +218,38 @@ class CacheSession extends Session
      */
     protected function updateCacheSession(): void
     {
-        $this->cache->forever(
-            $this->getCacheSessionId(),
-            $this->getDataAsCacheValue()
-        );
+        // A session that never held a value needs no entry
+        if ($this->data === [] && $this->storedId === null) {
+            return;
+        }
+
+        $this->storeCacheValue($this->getDataAsCacheValue());
+        $this->storedId = $this->id;
+    }
+
+    /**
+     * Store a value in the cache under the current id.
+     */
+    protected function storeCacheValue(string $value): void
+    {
+        if ($this->lifetime === null) {
+            $this->cache->forever($this->getCacheSessionId(), $value);
+
+            return;
+        }
+
+        $this->cache->put($this->getCacheSessionId(), $value, $this->lifetime);
+    }
+
+    /**
+     * Create a random id.
+     *
+     * @throws RandomException
+     *
+     * @return non-empty-string
+     */
+    private function createRandomId(): string
+    {
+        return bin2hex(random_bytes(32));
     }
 }
