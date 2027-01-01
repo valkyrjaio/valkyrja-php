@@ -13,8 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Http\Client\Manager;
 
 use GuzzleHttp\Client;
-use GuzzleHttp\Cookie\CookieJar;
-use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Exception\GuzzleException;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -29,6 +27,11 @@ use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
+
+use function implode;
+use function preg_replace_callback;
+use function rawurlencode;
+use function urlencode;
 
 class GuzzleClient implements ClientContract
 {
@@ -101,19 +104,33 @@ class GuzzleClient implements ClientContract
      */
     protected function setGuzzleCookies(ServerRequestContract $request, array &$options): void
     {
-        if ($cookies = $request->getCookieParams()->getAll()) {
-            $jar = new CookieJar();
+        // The header holds the cookies as the client sent them
+        if ($request->getHeaders()->has('Cookie')) {
+            return;
+        }
 
-            foreach ($cookies as $name => $values) {
-                $guzzleCookie = new SetCookie();
+        $pairs = [];
 
-                $guzzleCookie->setName((string) $name);
-                $guzzleCookie->setValue($values[0]);
+        foreach ($request->getCookieParams()->getAll() as $name => $values) {
+            // A server does not decode a name, so only the characters that a name cannot hold are encoded
+            $encodedName = (string) preg_replace_callback(
+                '/[^!#$%&\'*+\-.^_`|~0-9A-Za-z]/',
+                static fn (array $matches): string => rawurlencode($matches[0]),
+                (string) $name
+            );
 
-                $jar->setCookie($guzzleCookie);
+            foreach ($values as $value) {
+                $pairs[] = $encodedName . '=' . urlencode($value);
             }
+        }
 
-            $options['cookies'] = $jar;
+        if ($pairs !== []) {
+            /** @var array<string, string> $headers */
+            $headers = $options['headers'] ?? [];
+
+            $headers['Cookie'] = implode('; ', $pairs);
+
+            $options['headers'] = $headers;
         }
     }
 
