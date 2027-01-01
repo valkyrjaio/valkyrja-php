@@ -87,8 +87,8 @@ public static function bindConfig(ConfigContract $config, ContainerContract $con
 #### A component provider registers the components it depends on
 
 This change affects an application that replaces a binding of the framework with a
-service provider of its own, and that lists its component provider before a component
-provider of the framework.
+service provider of its own, and that registers it before one of the component
+providers below. A component provider of your own can also name one of them.
 
 These component providers now name the components they depend on, and each of those
 registers first:
@@ -107,7 +107,8 @@ registers first:
 | `ViewComponentProvider`         | the HTTP messages                            |
 
 The last registration of a binding wins, so the binding of the framework now replaces
-yours without an error. List your component provider after the ones of the framework:
+yours without an error. List your component provider after every component provider
+that names the component:
 
 ```php
 // Before: AppComponentProvider replaces SessionContract
@@ -125,6 +126,9 @@ new HttpConfig(providers: [
     new AppComponentProvider(),
 ]);
 ```
+
+A callback in the `callbacks` of the config runs before all component providers. Move a
+replacement that a callback registers into a service provider of your component.
 
 ### Http
 
