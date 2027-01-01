@@ -110,8 +110,14 @@ abstract class RequestFactory
      */
     public static function getRequestMethod(string $method): RequestMethod
     {
-        return RequestMethod::tryFrom($method)
-            ?? throw new HttpRequestInvalidMethodException("Invalid request method `$method` provided");
+        $requestMethod = RequestMethod::tryFrom($method);
+
+        // Only a route can name ANY, and a request with it would match a route of any method
+        if ($requestMethod === null || $requestMethod === RequestMethod::ANY) {
+            throw new HttpRequestInvalidMethodException("Invalid request method `$method` provided");
+        }
+
+        return $requestMethod;
     }
 
     /**

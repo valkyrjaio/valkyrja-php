@@ -341,6 +341,14 @@ final class RequestFactoryTest extends TestCase
         RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'PROPFIND']);
     }
 
+    public function testFromGlobalsRejectsTheMethodThatOnlyARouteCanName(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+        $this->expectExceptionMessage('Invalid request method `ANY` provided');
+
+        RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'ANY']);
+    }
+
     protected function getUploadedFiles(): array
     {
         $stream = new Stream();
