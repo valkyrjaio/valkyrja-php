@@ -15,6 +15,7 @@ namespace Valkyrja\Throwable\Handler;
 use Override;
 use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 use Whoops\Handler\JsonResponseHandler;
+use Whoops\Handler\PlainTextHandler;
 use Whoops\Handler\PrettyPageHandler;
 use Whoops\Run;
 use Whoops\Util\Misc;
@@ -49,9 +50,13 @@ class WhoopsThrowableHandler implements ThrowableHandlerContract
 
         $run = new Run();
 
-        // We want the error page to be shown by default, if this is a
-        // regular request, so that's the first thing to go into the stack:
-        $run->pushHandler(new PrettyPageHandler());
+        // The error page renders nothing on the command line, and the process then
+        // exits with 0, so the command line gets the plain text handler.
+        $run->pushHandler(
+            $this->isCommandLine()
+                ? new PlainTextHandler()
+                : new PrettyPageHandler()
+        );
 
         // Now, we want a second handler that will run before the error page,
         // and immediately return an error message in JSON format, if something
@@ -73,5 +78,13 @@ class WhoopsThrowableHandler implements ThrowableHandlerContract
 
         // That's it! Register Whoops and throw a dummy exception:
         $run->register();
+    }
+
+    /**
+     * Determine whether the process runs on the command line.
+     */
+    protected function isCommandLine(): bool
+    {
+        return Misc::isCommandLine();
     }
 }
