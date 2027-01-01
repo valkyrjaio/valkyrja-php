@@ -83,8 +83,11 @@ abstract class MarshalUriFactory
         array $server,
         array $headers
     ): void {
-        if (self::getHeader('host', $headers) !== '') {
-            self::marshalHostAndPortFromHeader($accumulator, self::getHeader('host', $headers));
+        // RFC 9112 section 3.2.2: the host of a full uri target replaces the Host header
+        $host = self::getHostFromFullUriTarget($server) ?? self::getHeader('host', $headers);
+
+        if ($host !== '') {
+            self::marshalHostAndPortFromHeader($accumulator, $host);
 
             return;
         }
@@ -336,6 +339,18 @@ abstract class MarshalUriFactory
 
         return ($https !== null && $https !== 'off')
             || self::getHeader('x-forwarded-proto', $headers) === Scheme::HTTPS->value;
+    }
+
+    /**
+     * Get the host, with its port, from a request target that is a full uri.
+     *
+     * @param array<string, string> $server The server
+     */
+    protected static function getHostFromFullUriTarget(array $server): string|null
+    {
+        return preg_match('~^https?://(?:[^/?#]*@)?([^/?#@]+)~i', $server['REQUEST_URI'] ?? '', $matches) === 1
+            ? $matches[1]
+            : null;
     }
 
     /**

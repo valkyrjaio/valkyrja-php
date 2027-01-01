@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Uri\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Uri\Data\HostPortAccumulator;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
@@ -394,6 +395,25 @@ final class MarshalUriFactoryTest extends TestCase
         ]);
 
         self::assertSame('/path', $result);
+    }
+
+    #[TestWith(['http://example.com/path', 'example.com', 0])]
+    #[TestWith(['HTTP://example.com/path', 'example.com', 0])]
+    #[TestWith(['http://example.com:8080/path', 'example.com', 8080])]
+    #[TestWith(['http://user:pass@example.com:8080/path', 'example.com', 8080])]
+    #[TestWith(['http://user@name:pass@example.com:8080/path', 'example.com', 8080])]
+    #[TestWith(['http://[::1]:8080/path', '[::1]', 8080])]
+    #[TestWith(['/path?next=http://example.com/', 'other.example', 81])]
+    public function testMarshalUriFromServerReadsTheHostOfAFullUriTarget(string $target, string $host, int $port): void
+    {
+        $uri = MarshalUriFactory::marshalUriFromServer(
+            ['REQUEST_URI' => $target],
+            ['host' => new Header('Host', 'other.example:81')]
+        );
+
+        self::assertSame($host, $uri->getHost());
+        self::assertSame($port, $uri->getPort());
+        self::assertSame('/path', $uri->getPath());
     }
 
     public function testMarshalUriFromServerWithEmptyHost(): void
