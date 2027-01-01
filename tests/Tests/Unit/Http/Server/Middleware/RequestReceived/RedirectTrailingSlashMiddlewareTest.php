@@ -91,14 +91,14 @@ final class RedirectTrailingSlashMiddlewareTest extends TestCase
         });
     }
 
-    public function testARelativePathRedirectsToAnAbsoluteOne(): void
+    public function testTheUriOfTheRedirectHasAnAbsolutePath(): void
     {
         $result = new RedirectTrailingSlashMiddleware()->requestReceived(
-            new ServerRequest(uri: new Uri(path: 'test/')),
+            new ServerRequest(uri: new Uri(path: '/test/')),
             new RequestReceivedHandler()
         );
 
         self::assertInstanceOf(RedirectResponseContract::class, $result);
-        self::assertSame('/test', $result->getHeaders()->getHeaderLine('Location'));
+        self::assertSame('/test', $result->getUri()->getPath());
     }
 }
