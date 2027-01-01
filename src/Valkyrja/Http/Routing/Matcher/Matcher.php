@@ -27,6 +27,7 @@ use Valkyrja\Type\Data\Cast;
 
 use function array_shift;
 use function preg_match;
+use function str_contains;
 use function trim;
 
 use const PREG_UNMATCHED_AS_NULL;
@@ -61,11 +62,18 @@ class Matcher implements MatcherContract
     #[Override]
     public function matchStatic(string $path, RequestMethod $requestMethod): RouteContract|null
     {
-        if ($this->collection->hasPath($path, $requestMethod)) {
-            return clone $this->collection->getByPath($path, $requestMethod);
+        if (! $this->collection->hasPath($path, $requestMethod)) {
+            return null;
         }
 
-        return null;
+        $route = $this->collection->getByPath($path, $requestMethod);
+
+        // The collection also holds the path that a dynamic route declares, and only the regex validates a parameter
+        if ($route instanceof DynamicRouteContract && str_contains($route->getPath(), '{')) {
+            return null;
+        }
+
+        return clone $route;
     }
 
     /**
