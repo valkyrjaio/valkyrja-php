@@ -10,13 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Http\Application\Entry\OpenSwoole;
+namespace Valkyrja\Tests\Functional\Http\Application\Entry\OpenSwoole;
 
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
-use Valkyrja\Tests\Unit\Abstract\TestCase;
+use Valkyrja\Tests\Functional\Abstract\TestCase;
 
 use function array_filter;
 use function array_map;
