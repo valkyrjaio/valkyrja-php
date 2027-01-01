@@ -16,6 +16,7 @@ use Exception;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Throwable\Exception\Abstract\TypeInvalidArgumentException;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
+use Valkyrja\Type\Ulid\Throwable\Exception\InvalidUlidException;
 use Valkyrja\Type\Ulid\Ulid;
 
 use function json_encode;
@@ -86,5 +87,12 @@ final class UlidTest extends TestCase
         $type  = new Ulid($value);
 
         self::assertSame(json_encode($value), json_encode($type));
+    }
+
+    public function testConstructWithAnInvalidStringThrows(): void
+    {
+        $this->expectException(InvalidUlidException::class);
+
+        new Ulid('invalid');
     }
 }

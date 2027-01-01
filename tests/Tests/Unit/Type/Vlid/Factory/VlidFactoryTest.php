@@ -13,8 +13,11 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Type\Vlid\Factory;
 
 use DateTime;
+use DateTimeInterface;
 use Exception;
 use Override;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\MaxRandomBytesTrait;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\UlidAssertionsTrait;
 use Valkyrja\Tests\Fixtures\Type\Vlid\VlidFactoryFixture;
 use Valkyrja\Tests\Unit\Type\Vlid\Factory\Abstract\VlidTestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -28,9 +31,14 @@ use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidException;
 
 use function str_repeat;
 use function strlen;
+use function strtolower;
+use function strtoupper;
+use function substr;
 
 final class VlidFactoryTest extends VlidTestCase
 {
+    use UlidAssertionsTrait;
+
     #[Override]
     protected function setUp(): void
     {
@@ -224,5 +232,50 @@ final class VlidFactoryTest extends VlidTestCase
         $vlid = VlidFactoryFixture::generate($dateTime);
 
         self::assertTrue(VlidFactoryFixture::isValid($vlid));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testEachBitAfterTheTimeIsRandom(): void
+    {
+        self::assertEachBitIsRandom(
+            static fn (DateTimeInterface $dateTime): string => VlidFactory::generate($dateTime),
+            position: 14
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testTheTimeMovesOnAfterTheLastRandomValue(): void
+    {
+        $factory = new class extends VlidFactory {
+            use MaxRandomBytesTrait;
+        };
+
+        self::assertTheTimeMovesOnAfterTheLastRandomValue(
+            static fn (DateTimeInterface $dateTime): string => $factory::generate($dateTime),
+            length: 13
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testEachVersionIsInUpperCaseUnlessLowerCaseIsAskedFor(): void
+    {
+        $date = new DateTime('@1469918176.385');
+
+        foreach ([VlidFactory::v1(...), VlidFactory::v2(...), VlidFactory::v3(...), VlidFactory::v4(...)] as $generate) {
+            $upperCase = $generate($date);
+            $lowerCase = $generate($date, lowerCase: true);
+
+            // The time of this date holds letters, so the two cases differ
+            self::assertSame(strtoupper($upperCase), $upperCase);
+            self::assertSame(strtolower($lowerCase), $lowerCase);
+            self::assertSame(strtolower(substr($upperCase, 0, 13)), substr($lowerCase, 0, 13));
+            self::assertNotSame(substr($upperCase, 0, 13), substr($lowerCase, 0, 13));
+        }
     }
 }

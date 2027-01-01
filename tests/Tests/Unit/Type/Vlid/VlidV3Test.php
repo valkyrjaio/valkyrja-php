@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Type\Vlid;
 use Exception;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
+use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidV3Exception;
 use Valkyrja\Type\Vlid\VlidV3;
 
 use function json_encode;
@@ -85,5 +86,12 @@ final class VlidV3Test extends TestCase
         $type  = new VlidV3($value);
 
         self::assertSame(json_encode($value), json_encode($type));
+    }
+
+    public function testConstructWithAnInvalidStringThrows(): void
+    {
+        $this->expectException(InvalidVlidV3Exception::class);
+
+        new VlidV3('invalid');
     }
 }

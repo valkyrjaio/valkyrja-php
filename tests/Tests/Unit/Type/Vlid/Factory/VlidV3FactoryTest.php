@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Type\Vlid\Factory;
 
+use DateTimeInterface;
 use Exception;
 use Override;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\MaxRandomBytesTrait;
+use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\UlidAssertionsTrait;
 use Valkyrja\Tests\Fixtures\Type\Vlid\VlidV3Fixture;
 use Valkyrja\Tests\Unit\Type\Vlid\Factory\Abstract\VlidTestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -26,6 +29,8 @@ use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidV3Exception;
 
 final class VlidV3FactoryTest extends VlidTestCase
 {
+    use UlidAssertionsTrait;
+
     protected const Version VERSION = Version::V3;
 
     #[Override]
@@ -137,5 +142,31 @@ final class VlidV3FactoryTest extends VlidTestCase
 
         // The time should have been incremented
         self::assertGreaterThan($currentTime, VlidV3Fixture::getStoredTime());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testEachBitAfterTheTimeIsRandom(): void
+    {
+        self::assertEachBitIsRandom(
+            static fn (DateTimeInterface $dateTime): string => VlidV3Factory::generate($dateTime),
+            position: 14
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testTheTimeMovesOnAfterTheLastRandomValue(): void
+    {
+        $factory = new class extends VlidV3Factory {
+            use MaxRandomBytesTrait;
+        };
+
+        self::assertTheTimeMovesOnAfterTheLastRandomValue(
+            static fn (DateTimeInterface $dateTime): string => $factory::generate($dateTime),
+            length: 13
+        );
     }
 }
