@@ -225,6 +225,27 @@ final class RoadRunnerAppTest extends TestCase
         self::assertSame(['set-cookie' => ['a=1', 'b=2']], RoadRunnerAppFixture::$sentHeaders);
     }
 
+    public function testOnlyACookieHeaderIsSplit(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Cache-Control', 'no-store', 'private', 'max-age=0'),
+            new Header('Last-Modified', 'Fri, 01 Jan 2027 00:00:00 GMT'),
+            new Header('X-Empty'),
+            new Header('Set-Cookie'),
+        );
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new TextResponse('body')->withHeaders($headers));
+
+        self::assertSame(
+            [
+                'Cache-Control' => ['no-store, private, max-age=0'],
+                'Last-Modified' => ['Fri, 01 Jan 2027 00:00:00 GMT'],
+                'X-Empty'       => [''],
+            ],
+            RoadRunnerAppFixture::$sentHeaders
+        );
+    }
+
     public function testASubclassCanOverrideTheStepOfOneHeader(): void
     {
         RoadRunnerAppFixture::$skippedHeader = 'X-First';

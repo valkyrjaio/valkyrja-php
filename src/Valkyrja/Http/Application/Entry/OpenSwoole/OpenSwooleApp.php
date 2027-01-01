@@ -244,27 +244,33 @@ class OpenSwooleApp extends WorkerApp
      */
     protected static function emitSwooleHeader(HeaderContract $header, Response $swooleResponse): void
     {
-        if ($header->getNormalizedName() === 'set-cookie' && count($header->getValues()) > 1) {
-            static::emitSwooleCookies($header, $swooleResponse);
+        $lines = static::getSwooleHeaderLines($header);
+
+        if (count($lines) > 1) {
+            static::sendSwooleHeaderLines($swooleResponse, $header->getName(), $lines);
 
             return;
         }
 
-        static::sendSwooleHeader($swooleResponse, $header->getName(), $header->getHeaderLine());
+        static::sendSwooleHeader($swooleResponse, $header->getName(), $lines[0] ?? '');
     }
 
     /**
-     * Write a Set-Cookie header with several cookies through the OpenSwoole response.
+     * Get the value of each line that sends one header of a framework response.
+     *
+     * @return list<string>
      */
-    protected static function emitSwooleCookies(HeaderContract $header, Response $swooleResponse): void
+    protected static function getSwooleHeaderLines(HeaderContract $header): array
     {
         // A browser does not split a Set-Cookie line, so each cookie needs its own
-        $lines = array_map(
+        if ($header->getNormalizedName() !== 'set-cookie') {
+            return [$header->getHeaderLine()];
+        }
+
+        return array_map(
             static fn (ValueContract|string $value): string => $header->withValues($value)->getHeaderLine(),
             array_values($header->getValues())
         );
-
-        static::sendSwooleHeaderLines($swooleResponse, $header->getName(), $lines);
     }
 
     /**

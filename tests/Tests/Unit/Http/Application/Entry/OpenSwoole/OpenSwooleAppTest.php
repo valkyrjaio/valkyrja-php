@@ -200,6 +200,28 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame([['name' => 'set-cookie', 'value' => ['a=1', 'b=2']]], OpenSwooleAppFixture::$sentHeaders);
     }
 
+    public function testOnlyACookieHeaderIsSplit(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Cache-Control', 'no-store', 'private', 'max-age=0'),
+            new Header('Last-Modified', 'Fri, 01 Jan 2027 00:00:00 GMT'),
+            new Header('X-Empty'),
+            new Header('Set-Cookie'),
+        );
+
+        OpenSwooleAppFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame(
+            [
+                ['name' => 'Cache-Control', 'value' => 'no-store, private, max-age=0'],
+                ['name' => 'Last-Modified', 'value' => 'Fri, 01 Jan 2027 00:00:00 GMT'],
+                ['name' => 'X-Empty', 'value' => ''],
+                ['name' => 'Set-Cookie', 'value' => ''],
+            ],
+            OpenSwooleAppFixture::$sentHeaders
+        );
+    }
+
     public function testASubclassCanOverrideTheEmitOfOneHeader(): void
     {
         OpenSwooleAppFixture::$skippedHeader = 'X-First';
