@@ -157,7 +157,7 @@ final class RoadRunnerHttpTest extends TestCase
         self::assertSame(2, RoadRunnerHttpFixture::$getRequestFromRoadRunnerRequestCallCount);
         self::assertSame(0, RoadRunnerHttpFixture::$handleRoadRunnerRequestCallCount);
         self::assertSame(StatusCode::BAD_REQUEST->value, RoadRunnerHttpFixture::$sentStatus);
-        self::assertSame(['Connection' => ['close']], RoadRunnerHttpFixture::$sentHeaders);
+        self::assertSame([], RoadRunnerHttpFixture::$sentHeaders);
         self::assertSame('', RoadRunnerHttpFixture::$sentBody);
     }
 

@@ -244,8 +244,10 @@ class AppHttp extends Http
 ```
 
 `Http` and the worker entry classes answer 400 to a request that is not valid,
-such as a request with an invalid port. Override `getInvalidRequestResponse()`
-to send another response:
+such as a request with an invalid port. This covers each
+`HttpInvalidArgumentException` that the entry gets while it builds the request,
+and no other error. Override `getInvalidRequestResponse()` to send another
+response:
 
 ```php
 use Valkyrja\Application\Entry\Http;

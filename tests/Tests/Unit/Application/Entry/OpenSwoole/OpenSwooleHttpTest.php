@@ -16,6 +16,7 @@ use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use RuntimeException;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -151,7 +152,16 @@ final class OpenSwooleHttpTest extends TestCase
 
         self::assertSame(0, OpenSwooleHttpFixture::$handleSwooleRequestCallCount);
         self::assertSame(StatusCode::BAD_REQUEST->value, OpenSwooleHttpFixture::$sentStatus['statusCode'] ?? null);
-        self::assertSame([['name' => 'Connection', 'value' => 'close']], OpenSwooleHttpFixture::$sentHeaders);
+        self::assertSame([], OpenSwooleHttpFixture::$sentHeaders);
         self::assertSame('', OpenSwooleHttpFixture::$sentBody);
+    }
+
+    public function testAnErrorThatIsNotAboutTheRequestStillShows(): void
+    {
+        OpenSwooleHttpFixture::$rawContentThrowable = $throwable = new RuntimeException('Failure');
+
+        $this->expectExceptionObject($throwable);
+
+        OpenSwooleHttpFixture::onRequest(OpenSwooleHttpFixture::$app, new ContainerData(), new Request(), new Response());
     }
 }

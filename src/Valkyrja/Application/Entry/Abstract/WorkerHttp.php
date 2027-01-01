@@ -19,8 +19,6 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
-use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
-use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -162,9 +160,6 @@ abstract class WorkerHttp extends App
      */
     protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
     {
-        return new Response(
-            statusCode: StatusCode::BAD_REQUEST,
-            headers: new HeaderCollection(new Header('Connection', 'close'))
-        );
+        return new Response(statusCode: StatusCode::BAD_REQUEST);
     }
 }

@@ -119,7 +119,7 @@ final class HttpTest extends TestCase
         InvalidRequestHttpFixture::run(new HttpConfig());
 
         self::assertSame(StatusCode::BAD_REQUEST->value, InvalidRequestHttpFixture::$invalidRequestResponse->responseCode);
-        self::assertSame(['HTTP/1.1 400 Bad Request', true, 'Connection: close', false], InvalidRequestHttpFixture::$invalidRequestResponse->sentHeaders);
+        self::assertSame(['HTTP/1.1 400 Bad Request', true], InvalidRequestHttpFixture::$invalidRequestResponse->sentHeaders);
     }
 
     public function testAnErrorThatIsNotAboutTheRequestStillShows(): void

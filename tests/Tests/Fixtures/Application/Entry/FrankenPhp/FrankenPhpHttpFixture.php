@@ -38,7 +38,7 @@ final class FrankenPhpHttpFixture extends FrankenPhpHttp
 
     public static Throwable|null $requestThrowable = null;
 
-    public static ResponseSendRecorderFixture $invalidRequestResponse;
+    public static ResponseSendRecorderFixture|null $invalidRequestResponse = null;
 
     public static int $maxRequests = 0;
 
@@ -55,6 +55,7 @@ final class FrankenPhpHttpFixture extends FrankenPhpHttp
         self::$handleCallCount                  = 0;
         self::$handleThrows                     = false;
         self::$requestThrowable                 = null;
+        self::$invalidRequestResponse           = null;
         self::$maxRequests                      = 0;
         self::$keepRunningReturns               = [];
         self::$handleFrankenPhpRequestCallCount = 0;

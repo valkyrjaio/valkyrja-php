@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Entry\FrankenPhp;
 
+use RuntimeException;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -97,7 +98,17 @@ final class FrankenPhpHttpTest extends TestCase
 
         self::assertSame(0, FrankenPhpHttpFixture::$handleCallCount);
         self::assertSame(2, FrankenPhpHttpFixture::$handleFrankenPhpRequestCallCount);
-        self::assertSame(StatusCode::BAD_REQUEST->value, FrankenPhpHttpFixture::$invalidRequestResponse->responseCode);
-        self::assertSame(['HTTP/1.1 400 Bad Request', true, 'Connection: close', false], FrankenPhpHttpFixture::$invalidRequestResponse->sentHeaders);
+        self::assertSame(StatusCode::BAD_REQUEST->value, FrankenPhpHttpFixture::$invalidRequestResponse?->responseCode);
+        self::assertSame(['HTTP/1.1 400 Bad Request', true], FrankenPhpHttpFixture::$invalidRequestResponse?->sentHeaders);
+    }
+
+    public function testAnErrorThatIsNotAboutTheRequestGetsNo400(): void
+    {
+        FrankenPhpHttpFixture::$requestThrowable   = new RuntimeException('Failure');
+        FrankenPhpHttpFixture::$keepRunningReturns = [false];
+
+        FrankenPhpHttpFixture::run(new HttpConfig());
+
+        self::assertNull(FrankenPhpHttpFixture::$invalidRequestResponse);
     }
 }

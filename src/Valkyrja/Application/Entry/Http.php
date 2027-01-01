@@ -15,8 +15,6 @@ namespace Valkyrja\Application\Entry;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Http\Message\Enum\StatusCode;
-use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
-use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -65,9 +63,6 @@ class Http extends App
      */
     protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
     {
-        return new Response(
-            statusCode: StatusCode::BAD_REQUEST,
-            headers: new HeaderCollection(new Header('Connection', 'close'))
-        );
+        return new Response(statusCode: StatusCode::BAD_REQUEST);
     }
 }
