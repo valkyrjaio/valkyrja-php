@@ -953,7 +953,9 @@ An application that uses a second client binds its own contract, which extends
 `QueueClientServiceProvider` publish the container bindings.
 
 `QueueRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
-`RouteDispatched`, and `QueueMiddlewareServiceProvider` binds the others. Each middleware stage handler is a shared singleton, so the `Router` and the
+`RouteDispatched`, and `QueueMiddlewareServiceProvider` binds the others.
+
+Each middleware stage handler is a shared singleton, so the `Router` and the
 `JobHandler` register and invoke the same instance.
 
 `QueueClientServiceProvider` publishes each client config contract and each
