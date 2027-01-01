@@ -24,6 +24,7 @@ use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
@@ -171,7 +172,7 @@ class OpenSwooleApp extends WorkerApp
         }
 
         $body = $response->getBody();
-        $body->rewind();
+        StreamPosition::rewind($body);
 
         static::sendSwooleBody($swooleResponse, $body->getContents());
     }
