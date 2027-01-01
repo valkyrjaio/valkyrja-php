@@ -246,17 +246,22 @@ $user = $store->retrieve($attempt->getRetrieval(), User::class);
 $isPasswordRight = $hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue());
 ```
 
+`retrieve()` throws `AuthInvalidRetrievableUserException` when no user matches.
+
 After the last check, call `authenticate()`. When the password is no longer at
-hand, replace the session id yourself and set the user:
+hand, set the user yourself:
 
 ```php
-$session->setId(bin2hex(random_bytes(32)));
-
 $authenticator->setAuthenticatedUsers(new AuthenticatedUsers($user->getIdValue()));
 ```
 
-Leave the id as it is with an `EncryptedCookieSession`, because the id is the name
-of the cookie.
+`setAuthenticatedUsers()` does not replace the session id. With a `PhpSession`, or
+a `CacheSession` whose id your application carries, replace it first, before you
+send the response headers:
+
+```php
+$session->setId(bin2hex(random_bytes(32)));
+```
 
 To sign everyone in the session out, call the `destroy()` of the session.
 `unauthenticate()` removes one user, and another user that the session holds then
@@ -270,7 +275,7 @@ Warning: do not sign a user in with a plain `CookieSession`, and do not read a
 signed-in user from a `HeaderTokenSession` or an `OptionTokenSession`. Nothing
 protects their values, so a visitor can name another user in them. Use
 `EncryptedCookieSession`, `EncryptedHeaderTokenSession`,
-`EncryptedOptionTokenSession`, or a JWT session.
+`EncryptedOptionTokenSession`, or a JWT session with `FirebaseJwt`.
 
 A JWT session and a token session only read what the client sends, so a sign-in
 with one of them lasts for the current request.
