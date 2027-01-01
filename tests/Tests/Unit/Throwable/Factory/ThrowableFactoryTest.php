@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Throwable\Factory;
 
+use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use Throwable;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaInvalidArgumentExceptionFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
@@ -35,6 +37,20 @@ final class ThrowableFactoryTest extends TestCase
         return [
             'the trace holds the arguments'      => ['ignoreArguments' => '0'],
             'the trace leaves out the arguments' => ['ignoreArguments' => '1'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{frame: array<string, int|string>}>
+     */
+    public static function provideOtherFrames(): array
+    {
+        return [
+            'another file'     => ['frame' => ['file' => '/other.php', 'line' => 12, 'class' => 'Orders', 'function' => 'cancel']],
+            'another line'     => ['frame' => ['file' => '/orders.php', 'line' => 13, 'class' => 'Orders', 'function' => 'cancel']],
+            'another class'    => ['frame' => ['file' => '/orders.php', 'line' => 12, 'class' => 'Other', 'function' => 'cancel']],
+            'another function' => ['frame' => ['file' => '/orders.php', 'line' => 12, 'class' => 'Orders', 'function' => 'other']],
+            'no file'          => ['frame' => ['class' => 'Orders', 'function' => 'cancel']],
         ];
     }
 
@@ -100,18 +116,31 @@ final class ThrowableFactoryTest extends TestCase
         self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
     }
 
-    #[DataProvider('provideIgnoreArguments')]
-    public function testGetTraceCodeDiffersForAnotherFunction(string $ignoreArguments): void
+    public function testGetTraceCodeDiffersForAnotherFile(): void
     {
-        ini_set('zend.exception_ignore_args', $ignoreArguments);
+        $throwable = $this->getThrowable('4821');
+        $traceCode = ThrowableFactory::getTraceCode($throwable);
 
-        $create           = static fn (): Throwable => new ValkyrjaRuntimeExceptionFixture();
-        [$first, $second] = array_map(
-            static fn (string $function): Throwable => $function($create, []),
-            ['call_user_func', 'call_user_func_array']
-        );
+        new ReflectionProperty(Exception::class, 'file')->setValue($throwable, '/other.php');
 
-        self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
+        self::assertNotSame($traceCode, ThrowableFactory::getTraceCode($throwable));
+    }
+
+    /**
+     * @param array<string, int|string> $frame The frame
+     */
+    #[DataProvider('provideOtherFrames')]
+    public function testGetTraceCodeDiffersForAnotherFrame(array $frame): void
+    {
+        $throwable = $this->getThrowable('4821');
+        $trace     = new ReflectionProperty(Exception::class, 'trace');
+
+        $trace->setValue($throwable, [['file' => '/orders.php', 'line' => 12, 'class' => 'Orders', 'function' => 'cancel']]);
+        $traceCode = ThrowableFactory::getTraceCode($throwable);
+
+        $trace->setValue($throwable, [$frame]);
+
+        self::assertNotSame($traceCode, ThrowableFactory::getTraceCode($throwable));
     }
 
     private function getThrowable(string $argument): Throwable

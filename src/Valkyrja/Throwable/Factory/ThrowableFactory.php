@@ -30,7 +30,7 @@ class ThrowableFactory
         return md5(implode("\n", [
             $throwable::class,
             $throwable->getFile() . ':' . $throwable->getLine(),
-            ...array_map(static::getFrameAsString(...), $throwable->getTrace()),
+            ...array_map(static fn (array $frame): string => static::getFrameAsString($frame), $throwable->getTrace()),
         ]));
     }
 

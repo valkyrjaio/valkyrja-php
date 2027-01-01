@@ -9,7 +9,7 @@ renders detailed error output for development.
 
 ## The Throwable Contract
 
-`Valkyrja\Throwable\Contract\Throwable` extends PHP's native `Throwable` and
+`Valkyrja\Throwable\Contract\ValkyrjaThrowable` extends PHP's native `Throwable` and
 adds one method:
 
 ```php
@@ -39,14 +39,11 @@ foreach (['4821', '9137'] as $orderId) {
 
 ## Exception Classes
 
-The component provides a standard exception hierarchy under
-`Valkyrja\Throwable\Exception\`:
+The component provides two abstract base exceptions in
+`Valkyrja\Throwable\Exception\Abstract\`:
 
-- `Exception` — base exception, extends PHP's `\Exception` and implements
-  `Throwable`
-- `RuntimeException` — for errors that arise at runtime
-- `InvalidArgumentException` — for invalid arguments passed to methods
-- `TypeError` — for type-related errors
+- `ValkyrjaRuntimeException` — for errors that arise at runtime
+- `ValkyrjaInvalidArgumentException` — for invalid arguments passed to methods
 
 These classes serve as the base types from which every other component in the
 framework derives its own exceptions, ensuring all framework exceptions carry a
