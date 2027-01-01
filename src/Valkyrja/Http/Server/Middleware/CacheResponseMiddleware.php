@@ -35,6 +35,7 @@ use Valkyrja\Support\Time\Time;
 use function array_filter;
 use function array_map;
 use function array_values;
+use function bin2hex;
 use function explode;
 use function file_get_contents;
 use function file_put_contents;
@@ -49,6 +50,8 @@ use function is_string;
 use function json_decode;
 use function json_encode;
 use function max;
+use function random_bytes;
+use function rename;
 use function strlen;
 use function strtolower;
 use function strval;
@@ -194,14 +197,16 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
             return;
         }
 
-        if ($this->writeEntry($filePath, $json) !== strlen($json)) {
-            // A full disk can leave a part of the entry behind
-            @unlink($filePath);
+        // A rename makes the whole entry visible at once, so no reader meets a part of it
+        $temporaryPath = $filePath . '.' . bin2hex(random_bytes(8));
+
+        if ($this->writeEntry($temporaryPath, $json) !== strlen($json) || ! @rename($temporaryPath, $filePath)) {
+            @unlink($temporaryPath);
         }
     }
 
     /**
-     * Write an entry, and get the number of bytes that were written.
+     * Write the contents of an entry to a file, and get the number of bytes that were written.
      */
     protected function writeEntry(string $filePath, string $json): int|false
     {

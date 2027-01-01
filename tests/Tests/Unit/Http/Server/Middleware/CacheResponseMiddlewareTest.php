@@ -46,6 +46,7 @@ use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Middleware\HostPathPrefixMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ObservedWriteCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\PartialWriteCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RemovedCacheFileMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
@@ -1085,7 +1086,22 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         self::storeResponse(new PartialWriteCacheMiddlewareFixture($this->filePath), $request, new TextResponse('Text'));
 
-        self::assertFileDoesNotExist($this->getCachePathForRequest($request));
+        self::assertSame([], glob($this->getCachePathForRequest($request) . '*'));
+    }
+
+    public function testAnEntryIsNotVisibleBeforeItsWriteIsComplete(): void
+    {
+        $middleware = new ObservedWriteCacheMiddlewareFixture($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/observed-write-test'));
+        $path       = $this->getCachePathForRequest($request);
+
+        self::storeResponse($middleware, $request, new TextResponse('Text'));
+
+        $files = glob($path . '*');
+        @unlink($path);
+
+        self::assertFalse($middleware->isVisibleDuringWrite);
+        self::assertSame([$path], $files);
     }
 
     /**
