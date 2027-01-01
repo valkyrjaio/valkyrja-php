@@ -80,7 +80,7 @@ class RedisCache implements CacheContract
         $this->client->transaction(
             function (Client $client) use ($values, $seconds): void {
                 foreach ($values as $key => $value) {
-                    $client->setex($this->getKey($key), $seconds, $value);
+                    $client->setex($this->getKey((string) $key), $seconds, $value);
                 }
             }
         );

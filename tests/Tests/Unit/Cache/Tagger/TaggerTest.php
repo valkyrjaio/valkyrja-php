@@ -455,4 +455,22 @@ final class TaggerTest extends TestCase
 
         self::assertSame($tagger, $result);
     }
+
+    /**
+     * PHP turns an array key of digits into an integer.
+     */
+    public function testPutManyStoresAKeyOfDigits(): void
+    {
+        $this->cache
+            ->expects($this->once())
+            ->method('get')
+            ->with('tag1')
+            ->willReturn('');
+        $this->cache
+            ->expects($this->once())
+            ->method('put')
+            ->with('42', 'value', 10);
+
+        new Tagger($this->cache, 'tag1')->putMany(['42' => 'value'], 10);
+    }
 }

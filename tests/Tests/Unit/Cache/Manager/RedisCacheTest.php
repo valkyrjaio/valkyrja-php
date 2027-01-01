@@ -243,4 +243,25 @@ final class RedisCacheTest extends TestCase
 
         self::assertInstanceOf(TaggerContract::class, $tagger);
     }
+
+    /**
+     * PHP turns an array key of digits into an integer.
+     */
+    public function testPutManyStoresAKeyOfDigits(): void
+    {
+        $client = $this->client;
+
+        $client
+            ->expects($this->once())
+            ->method('transaction')
+            ->willReturnCallback(static function (callable $callback) use ($client): void {
+                $callback($client);
+            });
+        $client
+            ->expects($this->once())
+            ->method('setex')
+            ->with($this->prefix . '42', 10, 'value');
+
+        $this->cache->putMany(['42' => 'value'], 10);
+    }
 }

@@ -133,7 +133,7 @@ class Tagger implements TaggerContract
     public function putMany(array $values, int $seconds): void
     {
         foreach ($values as $key => $value) {
-            $this->put($key, $value, $seconds);
+            $this->put((string) $key, $value, $seconds);
         }
     }
 
