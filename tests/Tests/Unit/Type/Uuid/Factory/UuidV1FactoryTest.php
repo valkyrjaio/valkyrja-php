@@ -68,8 +68,6 @@ final class UuidV1FactoryTest extends UuidTestCase
      */
     public function testGenerateWithEmptyStringNode(): void
     {
-        // Passing empty string triggers the else branch (lines 85-88)
-        // which generates random bytes for the node
         $uuid = UuidV1Factory::generate('');
 
         self::assertTrue(UuidV1Factory::isValid($uuid));
@@ -118,16 +116,14 @@ final class UuidV1FactoryTest extends UuidTestCase
     }
 
     /**
-     * Test generate with short hex node that needs zero padding (line 81).
-     * When node is a valid hex string less than 12 characters that is not numeric,
+     * Test generate with short hex node that needs zero padding.
+     * When node is a valid hex string less than 12 characters that is no decimal number,
      * it gets padded with zeros to reach 12 characters.
      *
      * @throws Exception
      */
     public function testGenerateWithShortHexNodePadsWithZeros(): void
     {
-        // 'abcdef' is valid hex (no preg_match), not numeric (skips sprintf),
-        // and length 6 < 12, so it hits line 81: $node .= str_repeat('0', 12 - $len)
         $uuid = UuidV1Factory::generate('abcdef');
 
         self::assertTrue(UuidV1Factory::isValid($uuid));
