@@ -188,7 +188,9 @@ class Response implements ResponseContract
 
         echo $stream->getContents();
 
-        $stream->rewind();
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
 
         if ($this->obGetLevel() > 0) {
             $this->obFlush();
