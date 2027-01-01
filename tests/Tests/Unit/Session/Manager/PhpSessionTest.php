@@ -197,6 +197,22 @@ final class PhpSessionTest extends TestCase
         self::assertSame(['user' => 'one'], self::readStoredSession($id));
     }
 
+    public function testSetGeneratedIdMovesTheValuesToARandomId(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $previousId = $session->getId();
+
+        $session->setGeneratedId();
+
+        $id = $session->getId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $id);
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
+        self::assertSame([], self::readStoredSession($previousId));
+    }
+
     public function testSetIdKeepsTheNewIdInStrictMode(): void
     {
         $strictMode = ini_get('session.use_strict_mode');
@@ -419,12 +435,12 @@ final class PhpSessionTest extends TestCase
     {
         $strictMode = ini_get('session.use_strict_mode');
         $session    = new class($this->cookieConfig) extends PhpSession {
-            public string|false $createdId = false;
+            public string $createdId = '';
 
             #[Override]
-            protected function sessionCreateId(): string|false
+            public function generateId(): string
             {
-                return $this->createdId = parent::sessionCreateId();
+                return $this->createdId = parent::generateId();
             }
         };
 
@@ -440,24 +456,6 @@ final class PhpSessionTest extends TestCase
             $session->destroy();
             ini_set('session.use_strict_mode', (string) $strictMode);
         }
-    }
-
-    public function testStartAfterDestroyThrowsWhenNoIdCanBeCreated(): void
-    {
-        $session = new class($this->cookieConfig) extends PhpSession {
-            #[Override]
-            protected function sessionCreateId(): false
-            {
-                return false;
-            }
-        };
-
-        $session->destroy();
-
-        $this->expectException(SessionIdFailureException::class);
-        $this->expectExceptionMessage('Creation of a session id failed');
-
-        $session->start();
     }
 
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Session\Manager\Contract;
 
+use Random\RandomException;
 use Valkyrja\Session\Throwable\Exception\SessionInvalidCsrfTokenException;
 
 interface SessionContract
@@ -32,6 +33,22 @@ interface SessionContract
      * @param non-empty-string $id The session id
      */
     public function setId(string $id): void;
+
+    /**
+     * Replace the session id with a random one, when the id identifies a session.
+     *
+     * @throws RandomException
+     */
+    public function setGeneratedId(): void;
+
+    /**
+     * Generate a random session id.
+     *
+     * @throws RandomException
+     *
+     * @return non-empty-string
+     */
+    public function generateId(): string;
 
     /**
      * Get the session name.

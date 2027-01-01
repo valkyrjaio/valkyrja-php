@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Session\Manager;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use RuntimeException;
@@ -413,6 +414,64 @@ final class CacheSessionTest extends TestCase
         $session->set('user', 'two');
 
         self::assertSame(['fixed-id_session' => '{"user":"two"}'], $cache->items);
+    }
+
+    public function testGenerateIdReturnsARandomIdAndKeepsTheSessionId(): void
+    {
+        $session = new CacheSession(self::createStub(CacheContract::class), 'session-id');
+
+        $id = $session->generateId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $id);
+        self::assertNotSame($id, $session->generateId());
+        self::assertSame('session-id', $session->getId());
+    }
+
+    public function testEachRandomIdOfTheSessionComesFromGenerateId(): void
+    {
+        $session = new class(new NullCache()) extends CacheSession {
+            #[Override]
+            public function generateId(): string
+            {
+                return 'own-id';
+            }
+        };
+
+        self::assertSame('own-id', $session->getId());
+
+        $session->setId('');
+
+        self::assertSame('own-id', $session->getId());
+
+        $session->setId('visitor-id');
+        $session->destroy();
+
+        self::assertSame('own-id', $session->getId());
+    }
+
+    public function testSetGeneratedIdMovesTheSessionToARandomId(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+
+        $cache
+            ->method('has')
+            ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
+
+        $cache
+            ->method('get')
+            ->willReturn('{"key":"value"}');
+
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willReturn(true);
+
+        $session = new CacheSession($cache, 'session-id');
+        $session->setGeneratedId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
+        self::assertSame(['key' => 'value'], $session->all());
     }
 
     public function testConstructorWithSessionNameSetsName(): void

@@ -21,6 +21,8 @@ public function destroy(): void;
 // Identity
 public function getId(): string;
 public function setId(string $id): void;
+public function setGeneratedId(): void;
+public function generateId(): string;
 public function getName(): string;
 public function setName(string $name): void;
 
@@ -94,7 +96,7 @@ move the values to the new id and remove the session under the previous id, so
 an id that someone captured before the sign-in stops working:
 
 ```php
-$session->setId(bin2hex(random_bytes(32)));
+$session->setGeneratedId();
 $session->set('user.id', $user->id);
 ```
 
@@ -103,13 +105,23 @@ before the application sends the response headers, because `PhpSession` throws
 `SessionIdFailureException` after that. `CacheSession` sends nothing, so the
 application gives the visitor the new id, which `getId()` returns.
 
-The id of `CookieSession` and `EncryptedCookieSession` is the name of the cookie,
-so do not replace it. The log, null, token, and JWT sessions store nothing under
-their id, so a new id moves nothing.
+`CookieSession` and `EncryptedCookieSession` keep their id, because it is the name
+of the cookie. Do not give them another id with `setId()`, because the next
+request then does not find the values. The log, null, token, and JWT sessions
+store nothing under their id, so a new id moves nothing.
 
-When the store already holds a session with values under the id, `setId()` of
-`PhpSession` and `CacheSession` opens that session and does not move the current
-values. `CacheSession` also opens a stored session without values.
+`generateId()` returns a random id and changes nothing. Override it in your own
+class to make the ids in another way. PHP itself makes the first id of a
+`PhpSession`, and the id after `destroy()` when `session.use_strict_mode` is on,
+so call `setGeneratedId()` after `start()` to replace them. Return an id that
+nobody can predict, with at least 128 bits. A `CacheSession` can call it in the
+constructor, so set what your method needs before you call the parent
+constructor.
+
+`setId()` takes an id of your own. When the store already holds a session with
+values under that id, `PhpSession` and `CacheSession` open that session and do
+not move the current values. `CacheSession` also opens a stored session without
+values.
 
 Warning: never pass an id from a request to the `setId()` of a `PhpSession`. PHP
 reads the id of the visitor from the session cookie itself. With an id that
