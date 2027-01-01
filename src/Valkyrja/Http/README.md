@@ -11,9 +11,10 @@ The component has six parts:
 
 - **`Http\Message`** — the request, response, URI, stream, header, and file
   classes.
-- **`Http\Routing`** — the route attributes, the collector, the matcher, and
-  the URL generator.
-- **`Http\Middleware`** — the seven stage contracts and their handlers.
+- **`Http\Routing`** — the route attributes, the collector, the matcher, the URL
+  generator, and the contracts and the handlers of the route stages.
+- **`Http\Middleware`** — the contracts and the handlers of the other
+  stages of the pipeline.
 - **`Http\Server`** — the request handler, the entry point services, and the
   built-in middleware.
 - **`Http\Struct`** — enum-based request validation and response shaping.
@@ -51,21 +52,21 @@ constructor defaults are generic placeholders.
 
 Every constructor argument, with its default and what it does:
 
-| Property                   | Default                                    | What it does                                                                                                                       |
-| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `namespace`                | `'App'`                                    | The application's root namespace                                                                                                   |
-| `dir`                      | `__DIR__`                                  | The application's root directory — set it explicitly                                                                               |
-| `version`                  | framework version                          | The application's version string                                                                                                   |
-| `environment`              | `'production'`                             | The environment name                                                                                                               |
-| `debugMode`                | `false`                                    | Enables the Whoops handler and fresh route collection (see [debug mode](#the-route-collection-and-debug-mode))                     |
-| `timezone`                 | `'UTC'`                                    | PHP's default timezone, set by `start()`                                                                                           |
-| `key`                      | `''`                                       | The application secret — no default, so set it                                                                                     |
-| `dataPath`                 | `'App/Provider/Data'`                      | Names the location of generated data classes; the framework does not read this property                                            |
-| `dataNamespace`            | `'App\\Provider\\Data'`                    | Names the namespace of generated data classes; the framework does not read this property                                           |
-| `applicationName`          | `'valkyrja'`                               | The application's name                                                                                                             |
-| `providers`                | `[new HttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                                                                  |
-| `callbacks`                | `[]`                                       | Callables the application runs at boot, each `callable(ApplicationContract): void`                                                 |
-| seven `*Middleware` arrays | `[]`, except the two stages with built-ins | The global pipeline, one array per stage — the defaults are in [registering middleware globally](#registering-middleware-globally) |
+| Property                 | Default                                    | What it does                                                                                                                       |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `namespace`              | `'App'`                                    | The application's root namespace                                                                                                   |
+| `dir`                    | `__DIR__`                                  | The application's root directory — set it explicitly                                                                               |
+| `version`                | framework version                          | The application's version string                                                                                                   |
+| `environment`            | `'production'`                             | The environment name                                                                                                               |
+| `debugMode`              | `false`                                    | Enables the Whoops handler and fresh route collection (see [debug mode](#the-route-collection-and-debug-mode))                     |
+| `timezone`               | `'UTC'`                                    | PHP's default timezone, set by `start()`                                                                                           |
+| `key`                    | `''`                                       | The application secret — no default, so set it                                                                                     |
+| `dataPath`               | `'App/Provider/Data'`                      | Names the location of generated data classes; the framework does not read this property                                            |
+| `dataNamespace`          | `'App\\Provider\\Data'`                    | Names the namespace of generated data classes; the framework does not read this property                                           |
+| `applicationName`        | `'valkyrja'`                               | The application's name                                                                                                             |
+| `providers`              | `[new HttpApplicationComponentProvider()]` | The `ComponentProviderContract` instances to boot                                                                                  |
+| `callbacks`              | `[]`                                       | Callables the application runs at boot, each `callable(ApplicationContract): void`                                                 |
+| the `*Middleware` arrays | `[]`, except the stages with built-ins     | The global pipeline, one array per stage — the defaults are in [registering middleware globally](#registering-middleware-globally) |
 
 Warning: the `providers` argument replaces the default list. When you pass
 your own list, include `HttpApplicationComponentProvider` in it. The
@@ -1144,7 +1145,7 @@ stays constant.
 
 ## The middleware pipeline
 
-The pipeline has seven named stages. Each stage has its own contract, and one
+The pipeline runs in named stages. Each stage has its own contract, and one
 class can implement several contracts. A middleware receives the stage handler
 as its last argument; it calls the handler to continue, or it returns a
 response to stop the pipeline early.
@@ -1225,8 +1226,8 @@ use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\RedirectResponse;
 use Valkyrja\Http\Message\Uri\Uri;
-use Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 
 class AuthMiddleware implements RouteMatchedMiddlewareContract
@@ -1262,8 +1263,8 @@ use Override;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\JsonResponse;
-use Valkyrja\Http\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 
 class JsonNotFoundMiddleware implements RouteNotMatchedMiddlewareContract
 {
@@ -1293,8 +1294,8 @@ use Override;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 
 class RouteNameHeaderMiddleware implements RouteDispatchedMiddlewareContract

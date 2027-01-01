@@ -16,9 +16,9 @@ use Override;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\JsonResponseContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Http\Struct\Response\Contract\ResponseStructContract;
 
 class ResponseStructMiddleware implements RouteDispatchedMiddlewareContract

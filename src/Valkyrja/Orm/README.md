@@ -1102,7 +1102,7 @@ $orm->ensureTransaction(); // Begins one, or joins the one in progress
 
 ## Route Entity Binding
 
-`EntityRouteMatchedMiddleware` is a route matched middleware from the Http Middleware component. It inspects each parameter of a matched dynamic route, and it acts when the parameter's cast type is an entity class:
+`EntityRouteMatchedMiddleware` is a middleware of the `RouteMatched` stage, which the Http Routing component holds. It inspects each parameter of a matched dynamic route, and it acts when the parameter's cast type is an entity class:
 
 - A value that is already an entity passes through.
 - A non-empty string or int value loads the entity: an `EntityCast` with a `column` finds by that column, and any other cast finds by id.

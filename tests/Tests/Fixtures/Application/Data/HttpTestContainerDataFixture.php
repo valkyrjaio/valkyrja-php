@@ -25,9 +25,6 @@ use Valkyrja\Http\Message\Provider\HttpMessageServiceProvider;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
@@ -38,6 +35,9 @@ use Valkyrja\Http\Routing\Data\HttpRoutingData;
 use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Routing\Factory\Contract\RoutingResponseFactoryContract;
 use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
 use Valkyrja\Http\Routing\Provider\HttpRoutingCliServiceProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingServiceProvider;
@@ -78,9 +78,9 @@ final readonly class HttpTestContainerDataFixture extends ContainerData
                 ResponseFactoryContract::class        => [HttpMessageServiceProvider::class, 'publishResponseFactory'],
                 RequestReceivedHandlerContract::class => [HttpMiddlewareServiceProvider::class, 'publishRequestReceivedHandler'],
                 ThrowableCaughtHandlerContract::class => [HttpMiddlewareServiceProvider::class, 'publishThrowableCaughtHandler'],
-                RouteMatchedHandlerContract::class    => [HttpMiddlewareServiceProvider::class, 'publishRouteMatchedHandler'],
-                RouteNotMatchedHandlerContract::class => [HttpMiddlewareServiceProvider::class, 'publishRouteNotMatchedHandler'],
-                RouteDispatchedHandlerContract::class => [HttpMiddlewareServiceProvider::class, 'publishRouteDispatchedHandler'],
+                RouteMatchedHandlerContract::class    => [HttpRoutingServiceProvider::class, 'publishRouteMatchedHandler'],
+                RouteNotMatchedHandlerContract::class => [HttpRoutingServiceProvider::class, 'publishRouteNotMatchedHandler'],
+                RouteDispatchedHandlerContract::class => [HttpRoutingServiceProvider::class, 'publishRouteDispatchedHandler'],
                 SendingResponseHandlerContract::class => [HttpMiddlewareServiceProvider::class, 'publishSendingResponseHandler'],
                 ResponseSentHandlerContract::class    => [HttpMiddlewareServiceProvider::class, 'publishResponseSentHandler'],
                 RouterContract::class                 => [HttpRoutingServiceProvider::class, 'publishRouter'],

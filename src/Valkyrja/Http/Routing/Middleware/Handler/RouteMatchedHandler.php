@@ -10,31 +10,31 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Http\Middleware\Handler;
+namespace Valkyrja\Http\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Contract\RouteDispatchedMiddlewareContract;
 use Valkyrja\Http\Middleware\Handler\Abstract\Handler;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 
 /**
- * @extends Handler<RouteDispatchedMiddlewareContract>
+ * @extends Handler<RouteMatchedMiddlewareContract>
  */
-class RouteDispatchedHandler extends Handler implements RouteDispatchedHandlerContract
+class RouteMatchedHandler extends Handler implements RouteMatchedHandlerContract
 {
     /**
      * @inheritDoc
      */
     #[Override]
-    public function routeDispatched(ServerRequestContract $request, ResponseContract $response, RouteContract $route): ResponseContract
+    public function routeMatched(ServerRequestContract $request, RouteContract $route): RouteContract|ResponseContract
     {
         $next = $this->next;
 
         return $next !== null
-            ? $this->getMiddleware($next)->routeDispatched($request, $response, $route, $this)
-            : $response;
+            ? $this->getMiddleware($next)->routeMatched($request, $route, $this)
+            : $route;
     }
 }

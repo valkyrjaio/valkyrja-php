@@ -12,21 +12,20 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Provider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
+use ReflectionProperty;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
+use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
-use Valkyrja\Http\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
@@ -41,6 +40,12 @@ use Valkyrja\Http\Routing\Factory\Contract\RoutingResponseFactoryContract;
 use Valkyrja\Http\Routing\Factory\RoutingResponseFactory;
 use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
 use Valkyrja\Http\Routing\Matcher\Matcher;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
 use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
@@ -50,14 +55,30 @@ use Valkyrja\Http\Routing\Url\Url;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Tests\Fixtures\Http\Routing\Provider\RouteProviderFixture;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+
+use function array_keys;
+use function array_map;
+use function in_array;
 
 /**
  * Test the ServiceProviderTest.
  */
 final class ServiceProviderTest extends ServiceProviderTestCase
 {
+    use VectorTrait;
+
     /** @inheritDoc */
     protected static string $provider = HttpRoutingServiceProvider::class;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function providePublishersVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.routing.provider.http-routing-service-provider.publishers');
+    }
 
     public function testExpectedPublishers(): void
     {
@@ -69,6 +90,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(ProcessorContract::class, new HttpRoutingServiceProvider()->publishers());
         self::assertArrayHasKey(RoutingResponseFactoryContract::class, new HttpRoutingServiceProvider()->publishers());
         self::assertArrayHasKey(HttpRoutingData::class, new HttpRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteMatchedHandlerContract::class, new HttpRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, new HttpRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, new HttpRoutingServiceProvider()->publishers());
     }
 
     public function testPublishRouter(): void
@@ -369,5 +393,117 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertTrue($collection->hasName('one'));
         self::assertTrue($collection->hasName('two'));
+    }
+
+    public function testPublishRouteDispatchedHandler(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteDispatchedHandlerWithConfig(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeDispatchedMiddleware: ['test']));
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame($config->routeDispatchedMiddleware, $middleware);
+    }
+
+    public function testPublishRouteMatchedHandler(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteMatchedHandlerWithConfig(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeMatchedMiddleware: ['test']));
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame($config->routeMatchedMiddleware, $middleware);
+    }
+
+    public function testPublishRouteNotMatchedHandler(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, new HttpConfig());
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteNotMatchedHandlerWithConfig(): void
+    {
+        $this->container->setSingleton(HttpConfigContract::class, $config = new HttpConfig(routeNotMatchedMiddleware: ['test']));
+
+        $callback = new HttpRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame($config->routeNotMatchedMiddleware, $middleware);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('providePublishersVectors')]
+    public function testPublishersVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): bool {
+            /** @var array{key: string} $input */
+            return in_array(
+                $input['key'],
+                array_map(
+                    static fn (string $binding): string => new ReflectionClass($binding)->getShortName(),
+                    array_keys(new HttpRoutingServiceProvider()->publishers())
+                ),
+                true
+            );
+        });
     }
 }

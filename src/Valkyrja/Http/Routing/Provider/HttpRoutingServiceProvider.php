@@ -18,11 +18,9 @@ use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
+use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
@@ -36,6 +34,12 @@ use Valkyrja\Http\Routing\Factory\Contract\RoutingResponseFactoryContract;
 use Valkyrja\Http\Routing\Factory\RoutingResponseFactory;
 use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
 use Valkyrja\Http\Routing\Matcher\Matcher;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
 use Valkyrja\Http\Routing\Processor\Processor;
 use Valkyrja\Http\Routing\Url\Contract\UrlContract;
@@ -234,6 +238,63 @@ class HttpRoutingServiceProvider implements ServiceProviderContract
     }
 
     /**
+     * Publish the RouteDispatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteDispatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(HttpConfigContract::class);
+
+        $middleware = $config->routeDispatchedMiddleware;
+
+        $container->setSingleton(
+            RouteDispatchedHandlerContract::class,
+            $handler = new RouteDispatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
+     * Publish the RouteMatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteMatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(HttpConfigContract::class);
+
+        $middleware = $config->routeMatchedMiddleware;
+
+        $container->setSingleton(
+            RouteMatchedHandlerContract::class,
+            $handler = new RouteMatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
+     * Publish the RouteNotMatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteNotMatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(HttpConfigContract::class);
+
+        $middleware = $config->routeNotMatchedMiddleware;
+
+        $container->setSingleton(
+            RouteNotMatchedHandlerContract::class,
+            $handler = new RouteNotMatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -248,6 +309,9 @@ class HttpRoutingServiceProvider implements ServiceProviderContract
             ProcessorContract::class              => [self::class, 'publishProcessor'],
             RoutingResponseFactoryContract::class => [self::class, 'publishResponseFactory'],
             HttpRoutingData::class                => [self::class, 'publishData'],
+            RouteMatchedHandlerContract::class    => [self::class, 'publishRouteMatchedHandler'],
+            RouteNotMatchedHandlerContract::class => [self::class, 'publishRouteNotMatchedHandler'],
+            RouteDispatchedHandlerContract::class => [self::class, 'publishRouteDispatchedHandler'],
         ];
     }
 }

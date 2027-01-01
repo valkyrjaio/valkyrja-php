@@ -26,6 +26,7 @@ use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
 use Valkyrja\Cli\Server\Provider\CliServerComponentProvider;
+use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Provider\ContainerComponentProvider;
 use Valkyrja\Event\Provider\EventComponentProvider;
@@ -35,7 +36,9 @@ use Valkyrja\Http\Routing\Provider\HttpRoutingCliComponentProvider;
 use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Log\Provider\LogComponentProvider;
+use Valkyrja\Tests\Fixtures\Application\Data\CliTestContainerDataFixture;
 use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
+use Valkyrja\Tests\Fixtures\Application\Data\HttpTestContainerDataFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliContainerDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteComponentProviderFixture;
@@ -168,6 +171,17 @@ final class ApplicationTest extends TestCase
     public static function providePublishProviderCallbacksVectors(): array
     {
         return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.publish-provider-callbacks');
+    }
+
+    /**
+     * @return array<string, array{data: ContainerData}>
+     */
+    public static function provideContainerData(): array
+    {
+        return [
+            'cli'  => ['data' => new CliTestContainerDataFixture()],
+            'http' => ['data' => new HttpTestContainerDataFixture()],
+        ];
     }
 
     /**
@@ -809,5 +823,16 @@ final class ApplicationTest extends TestCase
                 'received' => $everyCallReceivedTheApplication ? 'application' : 'other',
             ];
         });
+    }
+
+    /**
+     * Test that the container data names a publisher that exists for each service.
+     */
+    #[DataProvider('provideContainerData')]
+    public function testEachPublisherOfTheContainerDataExists(ContainerData $data): void
+    {
+        foreach ($data->callbacks as $id => $callback) {
+            self::assertIsCallable($callback, $id);
+        }
     }
 }

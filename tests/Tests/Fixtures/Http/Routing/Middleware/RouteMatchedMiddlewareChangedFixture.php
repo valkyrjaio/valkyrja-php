@@ -10,19 +10,20 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Http\Middleware;
+namespace Valkyrja\Tests\Fixtures\Http\Routing\Middleware;
 
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
-use Valkyrja\Http\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareCounterTrait;
 
 /**
- * Class TestRouteMatchedMiddleware.
+ * Class TestRouteMatchedMiddlewareChanged.
  */
-final class RouteMatchedMiddlewareFixture implements RouteMatchedMiddlewareContract
+final class RouteMatchedMiddlewareChangedFixture implements RouteMatchedMiddlewareContract
 {
     use MiddlewareCounterTrait;
 
@@ -30,6 +31,6 @@ final class RouteMatchedMiddlewareFixture implements RouteMatchedMiddlewareContr
     {
         $this->updateCounter();
 
-        return $handler->routeMatched($request, $route);
+        return new Response();
     }
 }
