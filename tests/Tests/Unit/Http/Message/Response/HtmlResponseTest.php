@@ -143,6 +143,29 @@ final class HtmlResponseTest extends TestCase
         self::assertSame('text/html; charset=utf-8', $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
     }
 
+    public function testCreateDefaults(): void
+    {
+        $response = HtmlResponse::create();
+
+        self::assertSame('', $response->getBody()->getContents());
+        self::assertSame(StatusCode::OK, $response->getStatusCode());
+        self::assertSame('text/html; charset=utf-8', $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
+    }
+
+    public function testCreateKeepsTheContentTheStatusAndTheHeaders(): void
+    {
+        $response = HtmlResponse::create(
+            '<p>test</p>',
+            StatusCode::CREATED,
+            new HeaderCollection(new Header('Random-Header', 'test'))
+        );
+
+        self::assertSame('<p>test</p>', $response->getBody()->getContents());
+        self::assertSame(StatusCode::CREATED, $response->getStatusCode());
+        self::assertSame('test', $response->getHeaders()->getHeaderLine('Random-Header'));
+        self::assertSame('text/html; charset=utf-8', $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
+    }
+
     public function testCannotReplaceContentTypeFromConstruct(): void
     {
         $response = new HtmlResponse(
