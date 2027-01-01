@@ -20,6 +20,8 @@ use Valkyrja\Orm\Manager\Abstract\PdoManager;
 use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Manager\MysqlManager;
 use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
+use Valkyrja\Orm\QueryBuilder\Factory\MysqlQueryBuilderFactory;
+use Valkyrja\Orm\QueryBuilder\MysqlUpdateQueryBuilder;
 use Valkyrja\Orm\Registry\Contract\EntityMetadataRegistryContract;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
 use Valkyrja\Orm\Repository\Contract\RepositoryContract;
@@ -140,6 +142,9 @@ final class MysqlManagerTest extends TestCase
         $result = $this->manager->createQueryBuilder();
 
         self::assertInstanceOf(QueryBuilderFactoryContract::class, $result);
+        self::assertInstanceOf(MysqlQueryBuilderFactory::class, $result);
+        self::assertInstanceOf(MysqlUpdateQueryBuilder::class, $result->update('users'));
+        self::assertSame('UPDATE users SET ', (string) $result->update('users'));
     }
 
     public function testBeginTransaction(): void
