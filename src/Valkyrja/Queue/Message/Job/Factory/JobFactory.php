@@ -48,7 +48,7 @@ class JobFactory implements JobFactoryContract
      */
     protected static function readPayload(array $data): PayloadContract
     {
-        /** @var mixed $payload */
+        /** @var scalar|object|array<array-key, mixed>|resource|null $payload */
         $payload = $data[EnvelopeField::PAYLOAD] ?? [];
 
         if ($payload instanceof PayloadContract) {
@@ -175,7 +175,7 @@ class JobFactory implements JobFactoryContract
         // in the payload stay apart: with them, both become a PHP array and an
         // empty map is indistinguishable from an empty list. One decode serves
         // the whole envelope, because a body reaches here once per delivery.
-        /** @var mixed $raw */
+        /** @var scalar|stdClass|list<mixed>|null $raw */
         $raw = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
 
         if (! $raw instanceof stdClass) {
@@ -187,7 +187,7 @@ class JobFactory implements JobFactoryContract
 
         // Attributes are a map of lists, and the readers below take arrays. The
         // payload is the one field whose object shape has to survive.
-        /** @var mixed $attributes */
+        /** @var scalar|stdClass|list<mixed>|null $attributes */
         $attributes = $data[EnvelopeField::ATTRIBUTES] ?? null;
 
         if ($attributes instanceof stdClass) {
@@ -198,7 +198,7 @@ class JobFactory implements JobFactoryContract
         // are still objects. Only this method knows the value came from the
         // decode, so the conversion happens here; `readPayload()` is shared
         // with `fromArray()`, whose caller can hand over any object at all.
-        /** @var mixed $payload */
+        /** @var scalar|stdClass|list<mixed>|null $payload */
         $payload = $data[EnvelopeField::PAYLOAD] ?? null;
 
         if (is_array($payload)) {
