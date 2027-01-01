@@ -403,6 +403,30 @@ final class AmqpQueueTest extends TestCase
         self::assertSame(3, $job->getAttempts());
     }
 
+    public function testAZeroDeliveryCountIsTheFirstAttempt(): void
+    {
+        // The header counts redeliveries, and the envelope can carry the count
+        // of an earlier chain
+        $this->channel->next = $this->delivery(
+            ['name' => 'SendWelcomeEmail', 'attempts' => 3],
+            headers: [AmqpQueue::DELIVERY_COUNT_HEADER => 0],
+        );
+
+        $job = AmqpQueueFixture::receive();
+
+        self::assertNotNull($job);
+        self::assertSame(1, $job->getAttempts());
+    }
+
+    public function testDisconnectWithNoChannelOpenedIsHarmless(): void
+    {
+        AmqpQueueFixture::reset();
+
+        AmqpQueueFixture::disconnect();
+
+        self::assertSame([], $this->channel->getCalls('close'));
+    }
+
     /**
      * Build an application whose container carries the AMQP client config.
      */

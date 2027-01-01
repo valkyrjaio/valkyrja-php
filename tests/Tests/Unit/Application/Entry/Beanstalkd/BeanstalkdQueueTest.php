@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Application\Entry\Beanstalkd;
 
 use Override;
+use Pheanstalk\Exception\ConnectionException;
 use Pheanstalk\Values\Job as BeanstalkdJob;
 use Pheanstalk\Values\JobId;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -141,8 +142,6 @@ final class BeanstalkdQueueTest extends TestCase
     {
         BeanstalkdQueueFixture::reset();
 
-        // A connect that failed before it opened anything still reaches the
-        // loop's finally, so the teardown has to tolerate no connection
         BeanstalkdQueueFixture::disconnect();
 
         self::assertSame([], $this->pheanstalk->getCalls('disconnect'));
@@ -405,6 +404,26 @@ final class BeanstalkdQueueTest extends TestCase
 
         self::assertSame([], $this->pheanstalk->getCalls('release'));
         self::assertTrue($this->pheanstalk->disconnected);
+    }
+
+    public function testDisconnectClosesTheConnectionEvenWhenTheReleaseFails(): void
+    {
+        $this->reserved();
+
+        $this->pheanstalk->releaseFailure = new ConnectionException(0, 'The connection is gone');
+
+        try {
+            BeanstalkdQueueFixture::disconnect();
+
+            self::fail('Expected the release failure to reach the caller');
+        } catch (ConnectionException) {
+            self::assertTrue($this->pheanstalk->disconnected);
+        }
+
+        // A connection left behind would be reserved on by the next run
+        $this->expectException(QueueServerNotConnectedException::class);
+
+        BeanstalkdQueueFixture::receive();
     }
 
     protected function seed(Job $job): void

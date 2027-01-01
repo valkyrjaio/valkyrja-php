@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Directory;
 
+use Closure;
 use LogicException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -120,6 +121,28 @@ final class DirectoryTest extends TestCase
     public static function provideStoragePathVectors(): array
     {
         return VectorLoaderFixture::provide('application.directory.directory.storage-path');
+    }
+
+    /**
+     * @return array<string, array{Closure(string|null): string, non-empty-string}>
+     */
+    public static function providePaths(): array
+    {
+        return [
+            'base'                    => [Directory::basePath(...), '/srv/app'],
+            'app'                     => [Directory::appPath(...), '/srv/app/app'],
+            'data'                    => [Directory::dataPath(...), '/srv/app/data'],
+            'env'                     => [Directory::envPath(...), '/srv/app/env'],
+            'public'                  => [Directory::publicPath(...), '/srv/app/public'],
+            'resources'               => [Directory::resourcesPath(...), '/srv/app/resources'],
+            'src'                     => [Directory::srcPath(...), '/srv/app/src'],
+            'storage'                 => [Directory::storagePath(...), '/srv/app/storage'],
+            'framework storage'       => [Directory::frameworkStoragePath(...), '/srv/app/storage/framework'],
+            'framework storage cache' => [Directory::frameworkStorageCachePath(...), '/srv/app/storage/framework/cache'],
+            'logs storage'            => [Directory::logsStoragePath(...), '/srv/app/storage/logs'],
+            'tests'                   => [Directory::testsPath(...), '/srv/app/tests'],
+            'vendor'                  => [Directory::vendorPath(...), '/srv/app/vendor'],
+        ];
     }
 
     /**
@@ -332,5 +355,27 @@ final class DirectoryTest extends TestCase
 
             return Directory::storagePath(self::pathOf($input));
         });
+    }
+
+    /**
+     * @param Closure(string|null): string $path     The path helper
+     * @param non-empty-string             $expected The directory that the README documents for it
+     */
+    #[DataProvider('providePaths')]
+    public function testEachPathIsInsideTheBasePath(Closure $path, string $expected): void
+    {
+        Directory::$basePath = '/srv/app';
+
+        self::assertSame($expected, $path(null));
+        self::assertSame($expected . '/file.txt', $path('file.txt'));
+        self::assertSame($expected . '/sub/file.txt', $path('/sub/file.txt'));
+    }
+
+    public function testPathPutsASlashInFrontOfARelativePathOnly(): void
+    {
+        self::assertSame('/file.txt', Directory::path('file.txt'));
+        self::assertSame('/file.txt', Directory::path('/file.txt'));
+        self::assertSame('', Directory::path(''));
+        self::assertSame('', Directory::path());
     }
 }
