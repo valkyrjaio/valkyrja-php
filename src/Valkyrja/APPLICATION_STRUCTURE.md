@@ -382,11 +382,11 @@ attributes of `Valkyrja\Cli\Routing\Attribute`, `AppCliRouteProvider`, and
 ```
 app/public/index.php
 └── App::run(config: new Config())
-    └── the framework asks the component providers for their providers
-        └── AppHttpComponentProvider::publish() chooses the container data
-            ├── debug mode → collected from the providers
-            └── production → App\Http\Data\AppContainerData
-                └── the router matches the request → handler → controller → response
+    ├── the framework asks the component providers for their providers
+    ├── AppHttpComponentProvider::publish() chooses the container data
+    │   ├── debug mode → collected from the providers
+    │   └── production → App\Http\Data\AppContainerData
+    └── the router matches the request → handler → controller → response
 ```
 
 [Request Lifecycle](LIFECYCLE.md) describes each step.
