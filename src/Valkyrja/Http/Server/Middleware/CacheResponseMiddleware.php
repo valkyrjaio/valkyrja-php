@@ -173,7 +173,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
      */
     protected function deserializeResponse(string $json): ResponseContract|null
     {
-        /** @var mixed $data */
+        /** @var scalar|array<array-key, mixed>|null $data */
         $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
         if (
@@ -191,7 +191,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
 
         $headers = [];
 
-        /** @var mixed $header */
+        /** @var scalar|array<array-key, mixed>|null $header */
         foreach ($data['headers'] as $header) {
             if (
                 is_array($header)
