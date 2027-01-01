@@ -1352,7 +1352,7 @@ final class RouteTest extends TestCase
         $route->withHelpText(static fn (): MessageContract => new Message('closure help text'));
     }
 
-    public function testWithAddedParametersKeepsEachEarlierOne(): void
+    public function testWithAddedParametersHoldsEachParameter(): void
     {
         $argument = new ArgumentParameter(name: 'first', description: 'description');
         $option   = new OptionParameter(name: 'first', description: 'description');
@@ -1365,12 +1365,12 @@ final class RouteTest extends TestCase
         );
 
         $route = $route
-            ->withAddedArguments($argument->withName('third'))
-            ->withAddedOptions($option->withName('third'));
+            ->withAddedArguments($argument->withName('third'), $argument->withName('fourth'))
+            ->withAddedOptions($option->withName('third'), $option->withName('fourth'));
 
-        self::assertTrue($route->hasArgument('second'));
-        self::assertTrue($route->hasArgument('third'));
-        self::assertTrue($route->hasOption('second'));
-        self::assertTrue($route->hasOption('third'));
+        foreach (['first', 'second', 'third', 'fourth'] as $name) {
+            self::assertTrue($route->hasArgument($name));
+            self::assertTrue($route->hasOption($name));
+        }
     }
 }
