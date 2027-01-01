@@ -427,7 +427,7 @@ final class CacheSessionTest extends TestCase
         self::assertSame('session-id', $session->getId());
     }
 
-    public function testASessionWithoutAnIdTakesItFromGenerateId(): void
+    public function testEachRandomIdOfTheSessionComesFromGenerateId(): void
     {
         $session = new class(new NullCache()) extends CacheSession {
             #[Override]
@@ -440,6 +440,11 @@ final class CacheSessionTest extends TestCase
         self::assertSame('own-id', $session->getId());
 
         $session->setId('');
+
+        self::assertSame('own-id', $session->getId());
+
+        $session->setId('visitor-id');
+        $session->destroy();
 
         self::assertSame('own-id', $session->getId());
     }
