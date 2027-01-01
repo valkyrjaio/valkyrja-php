@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Type\Uuid\Factory;
 
 use Exception;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Tests\Unit\Type\Uuid\Factory\Abstract\UuidTestCase;
 use Valkyrja\Type\Uuid\Enum\Version;
 use Valkyrja\Type\Uuid\Factory\UuidFactory;
@@ -78,8 +79,6 @@ final class UuidV1FactoryTest extends UuidTestCase
      */
     public function testGenerateWithEmptyStringNode(): void
     {
-        // Passing empty string triggers the else branch (lines 85-88)
-        // which generates random bytes for the node
         $uuid = UuidV1Factory::generate('');
 
         self::assertTrue(UuidV1Factory::isValid($uuid));
@@ -87,34 +86,55 @@ final class UuidV1FactoryTest extends UuidTestCase
     }
 
     /**
-     * Test generate with numeric string node
-     * When node is a purely numeric string (all digits), it skips the md5 branch
-     * but hits the is_numeric branch which formats the node as hex.
-     *
      * @throws Exception
      */
-    public function testGenerateWithNumericStringNode(): void
+    #[TestWith(['255', '0000000000ff'])]
+    #[TestWith(['1234567890123', '011f71fb04cb'])]
+    public function testGenerateWritesADecimalNumberAsHexadecimal(string $node, string $expected): void
     {
-        // A purely numeric string like "123456789012" is valid hex (digits 0-9)
-        // so it skips the preg_match branch, but is_numeric returns true
-        // triggering the next if branch
-        $uuid = UuidV1Factory::generate('123456789012');
-
-        self::assertTrue(UuidV1Factory::isValid($uuid));
-        $this->ensureVersionInGeneratedString(self::VERSION, $uuid);
+        self::assertStringEndsWith("-$expected", UuidV1Factory::generate($node));
     }
 
     /**
-     * Test generate with short hex node that needs zero padding (line 81).
-     * When node is a valid hex string less than 12 characters that is not numeric,
+     * @throws Exception
+     */
+    public function testGenerateCutsALongHexadecimalNode(): void
+    {
+        self::assertStringEndsWith('-aabbccddeeff', UuidV1Factory::generate('aabbccddeeff00'));
+    }
+
+    /**
+     * @throws Exception
+     */
+    #[TestWith(['aabbccddeeff'])]
+    #[TestWith(['001122334455'])]
+    #[TestWith(['0e1234567890'])]
+    public function testGenerateKeepsTheNodeOfAMacAddress(string $node): void
+    {
+        self::assertStringEndsWith("-$node", UuidV1Factory::generate($node));
+    }
+
+    /**
+     * RFC 4122 sets the multicast bit in a node that is no MAC address, so the two never collide.
+     *
+     * @throws Exception
+     */
+    public function testGenerateSetsTheMulticastBitInAHashedNode(): void
+    {
+        // The MD5 hashes start with ba09ccadd17e and 3b6464430e29
+        self::assertStringEndsWith('-bb09ccadd17e', UuidV1Factory::generate('node-2'));
+        self::assertStringEndsWith('-3b6464430e29', UuidV1Factory::generate('node-0'));
+    }
+
+    /**
+     * Test generate with short hex node that needs zero padding.
+     * When node is a valid hex string less than 12 characters that is no decimal number,
      * it gets padded with zeros to reach 12 characters.
      *
      * @throws Exception
      */
     public function testGenerateWithShortHexNodePadsWithZeros(): void
     {
-        // 'abcdef' is valid hex (no preg_match), not numeric (skips sprintf),
-        // and length 6 < 12, so it hits line 81: $node .= str_repeat('0', 12 - $len)
         $uuid = UuidV1Factory::generate('abcdef');
 
         self::assertTrue(UuidV1Factory::isValid($uuid));

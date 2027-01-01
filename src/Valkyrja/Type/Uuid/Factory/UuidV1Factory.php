@@ -19,8 +19,8 @@ use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV1Exception;
 
 use function bin2hex;
 use function chr;
+use function ctype_digit;
 use function hexdec;
-use function is_numeric;
 use function md5;
 use function microtime;
 use function ord;
@@ -72,10 +72,8 @@ class UuidV1Factory extends UuidFactory
                 // base node off md5 hash for sequence
                 $node = md5($node);
                 // set multicast bit not IEEE 802 MAC
-                $node = ((string) (hexdec(substr($node, 0, 2)) | 1)) . substr($node, 2, 10);
-            }
-
-            if (is_numeric($node)) {
+                $node = sprintf('%02x', (int) hexdec(substr($node, 0, 2)) | 1) . substr($node, 2, 10);
+            } elseif (strlen($node) !== 12 && ctype_digit($node)) {
                 $node = sprintf('%012x', (int) $node);
             }
 
