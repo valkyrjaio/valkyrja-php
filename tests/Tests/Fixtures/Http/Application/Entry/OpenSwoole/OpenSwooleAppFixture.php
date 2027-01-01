@@ -47,7 +47,7 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     /** @var array{statusCode: int, reasonPhrase: string}|null */
     public static array|null $sentStatus = null;
 
-    /** @var list<array{name: string, value: string}> */
+    /** @var list<array{name: string, value: string|list<string>}> */
     public static array $sentHeaders = [];
 
     public static string|null $sentBody = null;
@@ -114,6 +114,15 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
         self::$sentHeaders[] = [
             'name'  => $name,
             'value' => $value,
+        ];
+    }
+
+    #[Override]
+    protected static function sendSwooleHeaderLines(Response $response, string $name, array $values): void
+    {
+        self::$sentHeaders[] = [
+            'name'  => $name,
+            'value' => $values,
         ];
     }
 
