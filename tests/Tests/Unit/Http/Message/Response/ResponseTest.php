@@ -318,6 +318,7 @@ final class ResponseTest extends TestCase
         $response = new ResponseSendRecorderFixture(new Stream(), StatusCode::OK, HeaderCollection::fromArray([new Header('Vary', 'Accept', 'Origin')]))
             ->withCookie(new Cookie('a', '1'))
             ->withCookie(new Cookie('b', '2'));
+        $response = $response->withHeaders($response->getHeaders()->withAddedHeaders(new ContentType('text/html')));
 
         $response->sendHeaders();
 
@@ -329,9 +330,20 @@ final class ResponseTest extends TestCase
                 false,
                 'Set-Cookie: b=2; path=/; httponly; samesite=lax',
                 false,
+                'Content-Type: text/html',
+                false,
             ],
             $response->sentHeaders
         );
+    }
+
+    public function testSendHeadersSplitsASetCookieHeaderInAnyCase(): void
+    {
+        $response = new ResponseSendRecorderFixture(new Stream(), StatusCode::OK, HeaderCollection::fromArray([new Header('set-cookie', 'a=1', 'b=2')]));
+
+        $response->sendHeaders();
+
+        self::assertSame(['set-cookie: a=1', false, 'set-cookie: b=2', false], $response->sentHeaders);
     }
 
     public function testSendBody(): void
