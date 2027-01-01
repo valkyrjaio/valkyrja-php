@@ -24,9 +24,11 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -35,10 +37,14 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function array_values;
+use function file_put_contents;
 use function ob_get_clean;
 use function ob_start;
 use function strtolower;
 use function strval;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
 
 #[RunTestsInSeparateProcesses]
 final class ResponseTest extends TestCase
@@ -324,6 +330,29 @@ final class ResponseTest extends TestCase
         self::assertSame('test', $contents);
         self::assertSame('test', $stream->getContents());
         self::assertTrue($response->obFlushCalled);
+        self::assertTrue($response->flushCalled);
+    }
+
+    public function testSendBodyOfAStreamThatCannotSeek(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'valkyrja');
+        file_put_contents($file, 'test');
+
+        $stream = new UnseekableStreamExceptionFixture($file, Mode::READ);
+        $stream->read(1);
+
+        $response = new ResponseSendRecorderFixture()->withBody($stream);
+
+        ob_start();
+
+        try {
+            $response->sendBody();
+        } finally {
+            $contents = ob_get_clean();
+            unlink($file);
+        }
+
+        self::assertSame('est', $contents);
         self::assertTrue($response->flushCalled);
     }
 

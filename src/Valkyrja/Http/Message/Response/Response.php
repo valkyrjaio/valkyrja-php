@@ -22,6 +22,7 @@ use Valkyrja\Http\Message\Header\Value\Contract\CookieContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamInvalidStreamException;
 use Valkyrja\Http\Message\Trait\Message;
 
@@ -182,13 +183,11 @@ class Response implements ResponseContract
     {
         $stream = $this->stream;
 
-        if ($stream->isSeekable()) {
-            $stream->rewind();
-        }
+        StreamPosition::rewind($stream);
 
         echo $stream->getContents();
 
-        $stream->rewind();
+        StreamPosition::rewind($stream);
 
         if ($this->obGetLevel() > 0) {
             $this->obFlush();
