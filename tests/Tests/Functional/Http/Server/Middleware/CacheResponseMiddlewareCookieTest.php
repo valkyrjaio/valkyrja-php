@@ -33,6 +33,8 @@ use function fgets;
 use function file_get_contents;
 use function file_put_contents;
 use function glob;
+use function http_get_last_response_headers;
+use function implode;
 use function is_resource;
 use function mkdir;
 use function preg_match;
@@ -40,6 +42,7 @@ use function proc_close;
 use function proc_open;
 use function proc_terminate;
 use function rmdir;
+use function stream_context_create;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -73,6 +76,18 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
             'an encrypted cookie session' => ['/encrypted-cookie-session', false],
             'a php session'               => ['/php-session', false],
             'a cookie of the application' => ['/setcookie', false],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function sessionProvider(): array
+    {
+        return [
+            'a cookie session'            => ['/cookie-session'],
+            'an encrypted cookie session' => ['/encrypted-cookie-session'],
+            'a php session'               => ['/php-session'],
         ];
     }
 
@@ -114,16 +129,22 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
                 return;
             }
 
+            \$path    = parse_url(\$_SERVER['REQUEST_URI'], PHP_URL_PATH);
             \$token   = bin2hex(random_bytes(8));
-            \$session = match (\$_SERVER['REQUEST_URI']) {
+            \$session = match (\$path) {
                 '/cookie-session'           => new $cookieSession(\$request, 'session'),
                 '/encrypted-cookie-session' => new $encryptedSession(new $crypt(str_repeat('a', 64)), \$request, 'session'),
                 '/php-session'              => new $phpSession(new $phpConfig()),
                 default                     => null,
             };
-            \$session?->set('token', \$token);
 
-            if (\$_SERVER['REQUEST_URI'] === '/setcookie') {
+            if (isset(\$_GET['read'])) {
+                \$token = \$session->get('token', 'no token');
+            } else {
+                \$session?->set('token', \$token);
+            }
+
+            if (\$path === '/setcookie') {
                 setcookie('token', \$token);
             }
 
@@ -193,5 +214,24 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $first);
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $second);
         self::assertSame($isShared, $first === $second);
+    }
+
+    #[DataProvider('sessionProvider')]
+    public function testThePageOfASignedInVisitorStaysOutOfTheCache(string $path): void
+    {
+        $token  = (string) file_get_contents($this->url . $path);
+        $cookie = implode("\n", http_get_last_response_headers() ?? []);
+
+        self::assertSame(1, preg_match('/^Set-Cookie: ([^;]+)/mi', $cookie, $matches), $cookie);
+
+        $context = stream_context_create(['http' => ['header' => 'Cookie: ' . ($matches[1] ?? '')]]);
+
+        // The page only reads the session, so PHP sends no cookie with it
+        self::assertSame($token, file_get_contents("$this->url$path?read", context: $context));
+        self::assertDoesNotMatchRegularExpression('/^Set-Cookie:/mi', implode("\n", http_get_last_response_headers() ?? []));
+
+        self::assertSame('no token', file_get_contents("$this->url$path?read"));
+        // The cache holds the page of a cookie session by now, and the signed-in visitor must not get it
+        self::assertSame($token, file_get_contents("$this->url$path?read", context: $context));
     }
 }

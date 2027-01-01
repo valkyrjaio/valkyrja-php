@@ -1578,7 +1578,8 @@ It implements two contracts, and both registrations are required: the
 The cache key holds the path and the method of the request. List
 `CacheResponseMiddleware` after each `RequestReceived` middleware that changes
 one of them. Otherwise the read side looks for the path that arrived, and the
-write side stores under the path that was dispatched.
+write side stores under the path that was dispatched. List it also after a
+middleware that changes the cookies, because both sides refuse a request with a cookie.
 
 ```php
 use Valkyrja\Application\Data\HttpConfig;
@@ -1632,7 +1633,7 @@ the values from [the entry point](#configuration-and-entry-point) in the
 The cache key is an MD5 hash of the request path and the request method. The
 key ignores the query string, the request headers, and the caller's identity.
 The middleware replays a cached response to every later caller of the same
-path and method. Each cache file holds the response as JSON. An entry expires
+path and method that sends no cookie. Each cache file holds the response as JSON. An entry expires
 after 1800 seconds. A response with a 5xx status code is never cached.
 
 An existing cache file is never rewritten. The middleware stores a new response
@@ -1647,9 +1648,14 @@ PHP sends without the response, such as one from `setcookie()` or from
 `session_start()`. `CookieSession`, `EncryptedCookieSession` and `PhpSession` send
 their cookie that way.
 
-Warning: a session sends no cookie for a page that only reads it, so the middleware
-stores that page and replays it to every visitor. Keep such a route out of the cache
-with `shouldNotCache()`, as shown below.
+The middleware neither stores the response to a request that has a cookie nor
+answers that request from the cache, because the cookie can identify the visitor. A
+visitor with any cookie, such as one for statistics, therefore gets no cached page.
+Override `isCacheableRequest()` to change that.
+
+Warning: the middleware knows a visitor only by a cookie. Override
+`isCacheableRequest()` in an application that uses another sign, such as an
+`Authorization` header. Otherwise the response to one visitor goes to every other one.
 
 A replayed response holds an `Age` header with the seconds since the middleware
 stored it. The middleware never stores a response that has an `Age` header, so

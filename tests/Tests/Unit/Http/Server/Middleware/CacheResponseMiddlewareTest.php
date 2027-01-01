@@ -22,6 +22,7 @@ use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Message\Param\CookieParamCollection;
 use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
@@ -717,6 +718,43 @@ final class CacheResponseMiddlewareTest extends TestCase
         @unlink($path);
 
         self::assertSame($isStored, $isFile);
+    }
+
+    public function testTheResponseToARequestWithACookieIsNotStored(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/request-cookie-write-test'));
+        $path       = $this->getCachePathForRequest($request);
+
+        $middleware->responseSent(
+            $request->withCookieParams(CookieParamCollection::fromArray(['session' => 'visitor-one'])),
+            new TextResponse('The page of visitor one'),
+            new ResponseSentHandler()
+        );
+
+        $isFile = is_file($path);
+
+        @unlink($path);
+
+        self::assertFalse($isFile);
+    }
+
+    public function testARequestWithACookieGetsNoStoredResponse(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/request-cookie-read-test'));
+        $withCookie = $request->withCookieParams(CookieParamCollection::fromArray(['session' => 'visitor-one']));
+
+        $middleware->responseSent($request, new TextResponse('The page for everyone'), new ResponseSentHandler());
+
+        $result = $middleware->requestReceived($withCookie, new RequestReceivedHandler());
+        $cached = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertSame($withCookie, $result);
+        // The entry stays for a visitor without a cookie
+        self::assertInstanceOf(ResponseContract::class, $cached);
     }
 
     public function testEachValueOfAHeaderIsKept(): void
