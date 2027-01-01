@@ -13,8 +13,10 @@ declare(strict_types=1);
 /*
  * Reports and (optionally) asserts merged line/branch coverage.
  *
- * Reads the merged serialized coverage produced by `phpcov merge --php`, prints a
- * line/branch summary, and exits non-zero when a required threshold is not met.
+ * Computes the line and branch totals from the shard files, prints a summary, and
+ * exits non-zero when a required threshold is not met. The coverage produced by
+ * `phpcov merge --php` supplies only the base path and the number of files that were
+ * never loaded.
  * Thresholds come from the environment so the same script serves both the local
  * "report only" run and a CI gate:
  *
@@ -44,14 +46,15 @@ declare(strict_types=1);
  *
  * The line range Xdebug reports for a block is identical under both numberings,
  * so this script re-keys each block by `line_start-line_end` and ORs the hits
- * across shards. That is exact: the two numberings describe the same blocks.
+ * across shards. Blocks that share a line range count as one, and the last of them
+ * decides the result of the shard.
  *
  * Paths are deliberately NOT reported here. A path is a *sequence of block ids*,
  * so it inherits the unstable numbering, and line ranges cannot stand in — two
  * distinct opcode paths through the same lines collapse onto one key, which
- * silently reports every path as covered. Read paths from a single shard:
+ * silently reports every path as covered. Read paths from a run in one process:
  *
- *   composer phpunit-path-coverage-shard Http
+ *   COMPOSER_PROCESS_TIMEOUT=0 composer phpunit-path-coverage
  */
 
 use SebastianBergmann\CodeCoverage\Report\Facade as ReportFacade;
@@ -146,7 +149,7 @@ foreach ($shardFiles as $shardFile) {
                 // Xdebug's block ids are per-process; the line range it reports for a block is not.
                 $key = $branch->line_start . '-' . $branch->line_end . '@' . $function;
 
-                $shardBranches[$name][$file][$key] = $branch->hit !== 0;
+                $shardBranches[$name][$file][$key] = $branch->hit !== [];
             }
         }
     }
@@ -201,8 +204,8 @@ if ($filesWithoutBranchData > 0) {
 }
 
 printf("  Branches merged from %d shard(s), re-keyed by line range.\n", count($shardFiles));
-echo "  Path coverage is not shown: it cannot be merged across shards. Run a single\n";
-echo "  shard for it, e.g. `composer phpunit-path-coverage-shard Http`.\n";
+echo "  Path coverage is not shown: it cannot be merged across shards. Run\n";
+echo "  `COMPOSER_PROCESS_TIMEOUT=0 composer phpunit-path-coverage` for it.\n";
 
 echo "\n";
 

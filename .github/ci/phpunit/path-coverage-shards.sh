@@ -20,7 +20,8 @@
 # the total. Branch coverage is NOT taken from phpcov's merge: Xdebug's block ids
 # are per-process, so merging on them invents branches. The report recomputes
 # branches from the shard files, re-keyed by line range. Path coverage cannot be
-# merged at all -- read it from a single shard.
+# merged at all -- read it from
+# `COMPOSER_PROCESS_TIMEOUT=0 composer phpunit-path-coverage`.
 #
 # Usage:
 #   ./path-coverage-shards.sh              Run every shard in parallel, then merge + report.
