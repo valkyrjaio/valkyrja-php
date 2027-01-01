@@ -98,13 +98,17 @@ final class JsonResponseTest extends TestCase
     }
 
     /**
-     * Build a json response from the vector data, then apply the new data and the callback in that order.
+     * Build a json response from the vector data, then apply the position, the new data and the callback in that order.
      *
      * @param array<string, mixed> $input The vector input
      */
     private static function vectorJsonResponse(array $input): JsonResponse
     {
         $response = new JsonResponse($input['data']);
+
+        if (array_key_exists('position', $input)) {
+            $response->getBody()->seek($input['position']);
+        }
 
         if (array_key_exists('newData', $input)) {
             $response = $response->withJsonAsBody($input['newData']);
@@ -350,7 +354,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('provideGetBodyAsJsonVectors')]
     public function testGetBodyAsJsonVectors(array $case): void
     {
-        self::assertVector($case, static fn (array $input): array => new JsonResponse($input['data'])->getBodyAsJson());
+        self::assertVector($case, static fn (array $input): array => self::vectorJsonResponse($input)->getBodyAsJson());
     }
 
     /**
@@ -360,7 +364,7 @@ final class JsonResponseTest extends TestCase
     public function testWithCallbackVectors(array $case): void
     {
         self::assertVector($case, static fn (array $input): array => self::projectVectorResponse(
-            new JsonResponse($input['data'])->withCallback($input['callback']),
+            self::vectorJsonResponse($input),
             'headers',
             'body'
         ));
