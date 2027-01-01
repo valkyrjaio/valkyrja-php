@@ -14,6 +14,7 @@ namespace Valkyrja\Http\Server\Middleware;
 
 use Override;
 use Throwable;
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
@@ -38,6 +39,7 @@ use function is_file;
 use function is_string;
 use function json_decode;
 use function json_encode;
+use function max;
 use function md5;
 use function trim;
 use function unlink;
@@ -74,7 +76,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
 
             // Ensure a valid response before returning it
             if ($response !== null && $this->isValidCachedResponse($response)) {
-                return $response;
+                return $this->withAge($response, $filePath);
             }
 
             // Remove the bad cache
@@ -222,11 +224,26 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
+     * Get a cached response with the number of seconds since it was stored.
+     */
+    protected function withAge(ResponseContract $response, string $filePath): ResponseContract
+    {
+        $age = max(0, Time::get() - (int) filemtime($filePath));
+
+        return $response->withHeaders(
+            $response->getHeaders()->withHeader(new Header(HeaderName::AGE, (string) $age))
+        );
+    }
+
+    /**
      * Determine if a response should not be cached.
      */
     protected function shouldNotCache(ServerRequestContract $request, ResponseContract $response): bool
     {
-        return $response->getStatusCode()->value >= StatusCode::INTERNAL_SERVER_ERROR->value
+        // A replayed response has an Age. A stage 1 middleware can change the path, so the
+        // path of the given request can differ from the path that the response belongs to.
+        return $response->getHeaders()->has(HeaderName::AGE)
+            || $response->getStatusCode()->value >= StatusCode::INTERNAL_SERVER_ERROR->value
             || is_file($this->getCachePathForRequest($request));
     }
 

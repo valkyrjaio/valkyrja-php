@@ -1564,8 +1564,8 @@ It implements two contracts, and both registrations are required: the
 
 The cache key holds the path and the method of the request. List
 `CacheResponseMiddleware` after each `RequestReceived` middleware that changes
-one of them. Otherwise the two sides use a different key, and the cache never
-answers.
+one of them. Otherwise the read side looks for the path that arrived, and the
+write side stores under the path that was dispatched.
 
 ```php
 use Valkyrja\Application\Data\HttpConfig;
@@ -1627,6 +1627,14 @@ for a path and method only after the old entry expires and a later read deletes
 it. In debug mode the middleware still writes the cache, but it never reads it.
 A cache hit returns before route matching, so only the `SendingResponse` and
 `ResponseSent` stages still run.
+
+A replayed response holds an `Age` header with the seconds since the middleware
+stored it. The middleware never stores a response that has an `Age` header, so
+a replayed response is not stored again.
+
+Warning: a response that another `RequestReceived` middleware returns is stored
+under the path that arrived, because nothing was dispatched. Override
+`shouldNotCache()` when such a response differs per host.
 
 The `ResponseSent` side always calls the next middleware, including when it
 stores no entry.

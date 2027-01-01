@@ -21,6 +21,7 @@ use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\RequestContract;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\EmptyResponse;
@@ -33,13 +34,17 @@ use Valkyrja\Http\Message\Response\XmlResponse;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
+use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
+use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
+use Valkyrja\Tests\Fixtures\Http\Middleware\HostPathPrefixMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function file_get_contents;
 use function file_put_contents;
+use function filemtime;
 use function is_file;
 use function md5;
 use function unlink;
@@ -599,6 +604,92 @@ final class CacheResponseMiddlewareTest extends TestCase
         self::assertTrue(is_file($this->getCachePathForRequest($request)));
 
         @unlink($this->getCachePathForRequest($request));
+    }
+
+    public function testAReplayedResponseIsNotStoredForThePathThatArrived(): void
+    {
+        $plain    = new ServerRequest(uri: new Uri(host: 'www.example.com', path: '/replay-test'));
+        $tenant   = $plain->withUri($plain->getUri()->withHost(HostPathPrefixMiddlewareFixture::HOST));
+        $prefixed = new ServerRequest(uri: new Uri(path: HostPathPrefixMiddlewareFixture::PREFIX . '/replay-test'));
+
+        $first  = $this->getResponseFromTheWholeRun($tenant);
+        $second = $this->getResponseFromTheWholeRun($tenant);
+
+        // The plain host must get its own page, and not the page of the tenant
+        self::assertSame('/replay-test', (string) $this->getResponseFromTheWholeRun($plain)->getBody());
+
+        // The second response of the tenant is the one that the cache replays
+        self::assertSame('/tenant/replay-test', (string) $second->getBody());
+        self::assertFalse($first->getHeaders()->has(HeaderName::AGE));
+        self::assertTrue($second->getHeaders()->has(HeaderName::AGE));
+
+        @unlink($this->getCachePathForRequest($prefixed));
+        @unlink($this->getCachePathForRequest($plain));
+    }
+
+    public function testAReplayedResponseHasTheSecondsSinceItWasStored(): void
+    {
+        self::assertSame('60', $this->getAgeAfter(60));
+    }
+
+    public function testAClockThatRunsBehindTheFileGivesAnAgeOfZero(): void
+    {
+        self::assertSame('0', $this->getAgeAfter(-60));
+    }
+
+    /**
+     * Store a response, and get the Age header of the replay after a number of seconds.
+     */
+    protected function getAgeAfter(int $seconds): string
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/age-test'));
+
+        $middleware->responseSent($request, new TextResponse('Aged'), new ResponseSentHandler());
+
+        Time::freeze((int) filemtime($this->getCachePathForRequest($request)) + $seconds);
+
+        $response = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        Time::unfreeze();
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertInstanceOf(ResponseContract::class, $response);
+
+        return $response->getHeaders()->getHeaderLine(HeaderName::AGE);
+    }
+
+    /**
+     * Handle and terminate a request, where the router answers with the path that it received.
+     */
+    protected function getResponseFromTheWholeRun(ServerRequestContract $request): ResponseContract
+    {
+        $container = new Container();
+        $container->bind(CacheResponseMiddleware::class, fn () => new CacheResponseMiddleware($this->filePath));
+        $container->bind(HostPathPrefixMiddlewareFixture::class, static fn () => new HostPathPrefixMiddlewareFixture());
+
+        $requestReceivedHandler = new RequestReceivedHandler($container);
+        $requestReceivedHandler->add(HostPathPrefixMiddlewareFixture::class, CacheResponseMiddleware::class);
+        $responseSentHandler = new ResponseSentHandler($container);
+        $responseSentHandler->add(CacheResponseMiddleware::class);
+
+        $router = self::createStub(RouterContract::class);
+        $router->method('dispatch')->willReturnCallback(
+            static fn (ServerRequestContract $request): ResponseContract => new TextResponse($request->getUri()->getPath())
+        );
+
+        $handler = new RequestHandler(
+            container: $container,
+            router: $router,
+            requestReceivedHandler: $requestReceivedHandler,
+            responseSentHandler: $responseSentHandler,
+        );
+
+        $response = $handler->handle($request);
+        $handler->terminate($request, $response);
+
+        return $response;
     }
 
     protected function assertTheNextMiddlewareRuns(ServerRequest $request, ResponseContract $response): void
