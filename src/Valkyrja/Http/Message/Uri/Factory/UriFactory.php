@@ -59,6 +59,8 @@ abstract class UriFactory
         if (
             $parts === false
             || (isset($parts['scheme']) && ! isset($parts['host']))
+            // parse_url() accepts an ip literal with no closing bracket
+            || preg_match('/^\[[^\]]*$/', $parts['host'] ?? '') === 1
             || Scheme::tryFrom(strtolower($parts['scheme'] ?? '')) === null
         ) {
             throw new HttpUriInvalidFromStringException("Invalid uri `$uri` provided");
