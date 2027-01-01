@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Server\Handler;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -38,6 +39,7 @@ use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Queue\Middleware\ThrowableCaughtMiddlewareThrowingFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_keys;
@@ -135,6 +137,32 @@ final class JobHandlerTest extends TestCase
 
         self::assertSame(JobResult::DEAD_LETTER, $this->handler()->handle(new Job(name: self::NAME)));
         self::assertSame(1, ThrowableCaughtMiddlewareChangedFixture::getCounter());
+    }
+
+    /**
+     * @param positive-int $attempts
+     */
+    #[DataProvider('throwingThrowableCaughtProvider')]
+    public function testHandleReturnsAnOutcomeWhenTheThrowableCaughtMiddlewareThrows(int $attempts, JobResult $expected): void
+    {
+        ThrowableCaughtMiddlewareThrowingFixture::resetCounter();
+        $this->container->bindSingleton(ThrowableCaughtMiddlewareThrowingFixture::class, static fn (): ThrowableCaughtMiddlewareThrowingFixture => new ThrowableCaughtMiddlewareThrowingFixture());
+        $this->throwableCaughtHandler->add(ThrowableCaughtMiddlewareThrowingFixture::class, RetryPolicyThrowableCaughtMiddleware::class);
+        $this->collection->add($this->route(static fn (): JobResult => throw new RuntimeException('boom')));
+
+        self::assertSame($expected, $this->handler()->handle(new Job(name: self::NAME, attempts: $attempts, maxAttempts: 3)));
+        self::assertSame(1, ThrowableCaughtMiddlewareThrowingFixture::getCounter());
+    }
+
+    /**
+     * @return array<non-empty-string, array{positive-int, JobResult}>
+     */
+    public static function throwingThrowableCaughtProvider(): array
+    {
+        return [
+            'an attempt is left'     => [2, JobResult::RETRY],
+            'the ceiling is reached' => [3, JobResult::DEAD_LETTER],
+        ];
     }
 
     public function testAWorkerShutdownRetriesAtTheCeilingWithoutPenalty(): void
