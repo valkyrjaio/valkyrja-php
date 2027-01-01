@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Http\Message\Response;
 
 use Override;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Response\Response;
 
 /**
@@ -34,6 +35,19 @@ final class ResponseSendRecorderFixture extends Response
      * where ob_flush() is skipped.
      */
     public int $obLevel = 1;
+
+    /**
+     * The name of a header that the response does not send.
+     */
+    public string|null $skippedHeader = null;
+
+    #[Override]
+    protected function sendHeader(HeaderContract $header): void
+    {
+        if ($header->getName() !== $this->skippedHeader) {
+            parent::sendHeader($header);
+        }
+    }
 
     #[Override]
     protected function header(string $header, bool $replace = true, int $responseCode = 0): void
