@@ -1655,6 +1655,9 @@ one:
 | `isCacheableRequest()`  | `GET` or `HEAD`, with no `Authorization` header and with no cookie                                                                                                |
 | `isCacheableResponse()` | A status below 400 that is not 206 or 304, with no `Set-Cookie` header, no `Vary` header, and no `no-store`, `no-cache` or `private` directive in `Cache-Control` |
 
+A visitor with any cookie, such as one for statistics, gets no cached page, because the
+cookie can identify the visitor.
+
 The middleware also stores no response when PHP itself sends a cookie for it, such as
 one from `setcookie()` or from `session_start()`. `CookieSession`,
 `EncryptedCookieSession` and `PhpSession` send their cookie that way, so the response
