@@ -54,14 +54,12 @@ class HeaderCollection implements HeaderCollectionContract
     {
         $headers = [];
 
-        /**
-         * @var array-key                                           $name
-         * @var scalar|object|array<array-key, mixed>|resource|null $param
-         */
-        foreach ($data as $name => $param) {
+        /** @var scalar|object|array<array-key, mixed>|resource|null $param */
+        foreach ($data as $param) {
             HeaderFactory::assertValidHeader($param);
 
-            $headers[$name] = $param;
+            // PHP turns a numeric name into an int key, and a call cannot unpack an int key after a string key
+            $headers[] = $param;
         }
 
         return new static(...$headers);
