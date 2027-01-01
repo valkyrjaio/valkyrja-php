@@ -283,6 +283,27 @@ final class GuzzleClientTest extends TestCase
     }
 
     /**
+     * PHP reads the string `0` as false, and it is still a body.
+     */
+    public function testSendRequestSendsABodyOfZero(): void
+    {
+        $body = new Stream();
+        $body->write('0');
+
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                body: $body,
+                parsedBody: new ParsedBodyParamCollection(['id' => ['1']]),
+            ),
+            [
+                'headers' => ['Host' => 'example.com'],
+                'body'    => '0',
+            ]
+        );
+    }
+
+    /**
      * Assert the options the client passes to Guzzle for a request.
      *
      * @param array<string, mixed> $expected The expected options
