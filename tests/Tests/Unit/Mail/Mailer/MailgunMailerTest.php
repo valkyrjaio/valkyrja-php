@@ -183,4 +183,23 @@ final class MailgunMailerTest extends TestCase
         $mailer = new MailgunMailer($this->mailgunClient, 'example.com');
         $mailer->send($message);
     }
+
+    /**
+     * @throws MissingRequiredParameter
+     * @throws ClientExceptionInterface
+     */
+    public function testSendGivesTheCopyRecipientsToTheClient(): void
+    {
+        $message = new Message(from: new Recipient('sender@example.com'), subject: 'Subject', body: 'Body')
+            ->withAddedRecipient(new Recipient('to@example.com', 'To'))
+            ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Copy'))
+            ->withAddedBlindCopyRecipient(new Recipient('blind@example.com', 'Blind'));
+
+        $this->mailgunClient->expects($this->once())->method('messages')->willReturn($this->mailgunMessageApi);
+        $this->mailgunMessageApi->expects($this->once())->method('getBatchMessage')->willReturn($this->batchMessage);
+        $this->batchMessage->expects($this->once())->method('addCcRecipient')->with('copy@example.com', ['full_name' => 'Copy']);
+        $this->batchMessage->expects($this->once())->method('addBccRecipient')->with('blind@example.com', ['full_name' => 'Blind']);
+
+        new MailgunMailer($this->mailgunClient, 'example.com')->send($message);
+    }
 }

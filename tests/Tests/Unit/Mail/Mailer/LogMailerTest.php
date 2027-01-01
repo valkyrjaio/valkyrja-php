@@ -181,7 +181,7 @@ final class LogMailerTest extends TestCase
             ->withAddedRecipient(new Recipient('ada@example.com', 'Zoë'))
             ->withAddedRecipient(new Recipient('to@example.com'))
             ->withAddedReplyToRecipient(new Recipient('reply@example.com', 'Reply'))
-            ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Copy'))
+            ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Sales/Support'))
             ->withAddedBlindCopyRecipient(new Recipient('blind@example.com', 'Blind'))
             ->withAddedAttachment(new Attachment('/var/invoice.pdf', 'invoice.pdf'))
             ->withAddedAttachment(new Attachment('/var/receipt.pdf'));
@@ -205,7 +205,7 @@ final class LogMailerTest extends TestCase
                 'ReplyTo Recipients:',
                 '[{"email":"reply@example.com","name":"Reply"}]',
                 'Copy Recipients:',
-                '[{"email":"copy@example.com","name":"Copy"}]',
+                '[{"email":"copy@example.com","name":"Sales/Support"}]',
                 'Blind Copy Recipients:',
                 '[{"email":"blind@example.com","name":"Blind"}]',
                 'Attachments:',
