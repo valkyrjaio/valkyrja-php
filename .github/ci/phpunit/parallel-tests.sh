@@ -113,10 +113,15 @@ merge_coverage() {
     cat "$BUILD/coverage.txt"
 }
 
-GROUPS_OF_TESTS+=("$(list_other_directories | tr '\n' ' ')")
+OTHER_DIRECTORIES="$(list_other_directories | tr '\n' ' ')"
 
-read -r -a grouped_directories <<< "${GROUPS_OF_TESTS[*]}"
-if [[ "$(count_tests "${grouped_directories[@]}")" != "$(count_tests "$ALL_TESTS")" ]]; then
+# PHPUnit runs every test when it gets no directory, so add no empty group
+if [[ -n "$OTHER_DIRECTORIES" ]]; then
+    GROUPS_OF_TESTS+=("$OTHER_DIRECTORIES")
+fi
+
+read -r -a GROUPED_DIRECTORIES <<< "${GROUPS_OF_TESTS[*]}"
+if [[ "$(count_tests "${GROUPED_DIRECTORIES[@]}")" != "$(count_tests "$ALL_TESTS")" ]]; then
     echo "The groups do not hold each test of $ALL_TESTS once." >&2
     exit 1
 fi
@@ -124,35 +129,38 @@ fi
 rm -rf "$BUILD"
 mkdir -p "$BUILD/cov" "$BUILD/logs"
 
-pids=()
+PIDS=()
 # Ctrl-C does not reach a background process of a script, so stop each group here
-trap '[[ "${#pids[@]}" -eq 0 ]] || kill "${pids[@]}" 2> /dev/null || true' EXIT
+trap '[[ "${#PIDS[@]}" -eq 0 ]] || kill "${PIDS[@]}" 2> /dev/null || true' EXIT
 trap 'exit 130' INT TERM
 
-for group in "${!GROUPS_OF_TESTS[@]}"; do
-    run_group "$group" "${GROUPS_OF_TESTS[$group]}" &
-    pids+=("$!")
+for GROUP in "${!GROUPS_OF_TESTS[@]}"; do
+    run_group "$GROUP" "${GROUPS_OF_TESTS[$GROUP]}" &
+    PIDS+=("$!")
 done
 
-failed=0
-for group in "${!pids[@]}"; do
-    status=0
-    wait "${pids[$group]}" || status=$?
+FAILED=0
+for GROUP in "${!PIDS[@]}"; do
+    STATUS=0
+    wait "${PIDS[$GROUP]}" || STATUS=$?
 
-    echo "== Group $group, exit $status: ${GROUPS_OF_TESTS[$group]//$TESTS\//}"
-    cat "$BUILD/logs/$group.log"
+    echo "== Group $GROUP, exit $STATUS: ${GROUPS_OF_TESTS[$GROUP]//$TESTS\//}"
+    cat "$BUILD/logs/$GROUP.log"
 
-    if [[ "$status" -ne 0 ]]; then
-        failed=1
+    if [[ "$STATUS" -ne 0 ]]; then
+        FAILED=1
     fi
 done
 
+# The groups have ended, so the trap must not signal their process ids
+PIDS=()
+
 if [[ "$MODE" == 'coverage' ]]; then
-    merge_coverage || failed=1
+    merge_coverage || FAILED=1
 fi
 
-if [[ "$failed" -ne 0 ]]; then
+if [[ "$FAILED" -ne 0 ]]; then
     echo 'The tests failed. The output of each group is above.' >&2
 fi
 
-exit "$failed"
+exit "$FAILED"
