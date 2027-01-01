@@ -52,9 +52,9 @@ declare(strict_types=1);
  * Paths are deliberately NOT reported here. A path is a *sequence of block ids*,
  * so it inherits the unstable numbering, and line ranges cannot stand in — two
  * distinct opcode paths through the same lines collapse onto one key, which
- * silently reports every path as covered. Read paths from a single shard:
+ * silently reports every path as covered. Read paths from a run in one process:
  *
- *   composer phpunit-path-coverage-shard Http
+ *   composer phpunit-path-coverage
  */
 
 use SebastianBergmann\CodeCoverage\Report\Facade as ReportFacade;
@@ -204,8 +204,8 @@ if ($filesWithoutBranchData > 0) {
 }
 
 printf("  Branches merged from %d shard(s), re-keyed by line range.\n", count($shardFiles));
-echo "  Path coverage is not shown: it cannot be merged across shards. Run a single\n";
-echo "  shard for it, e.g. `composer phpunit-path-coverage-shard Http`.\n";
+echo "  Path coverage is not shown: it cannot be merged across shards. Run\n";
+echo "  `composer phpunit-path-coverage` for it.\n";
 
 echo "\n";
 
