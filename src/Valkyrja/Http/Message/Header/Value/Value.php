@@ -26,7 +26,6 @@ use function count;
 use function explode;
 use function implode;
 use function is_string;
-use function str_contains;
 use function trim;
 
 class Value implements ValueContract
@@ -54,15 +53,7 @@ class Value implements ValueContract
     #[Override]
     public static function fromValue(string $value): static
     {
-        $parts = [$value];
-
-        $deliminator = ';';
-
-        if (str_contains($value, $deliminator)) {
-            $parts = explode($deliminator, $value);
-        }
-
-        return new static(...$parts);
+        return new static(...array_map(trim(...), explode(';', $value)));
     }
 
     /**
@@ -114,15 +105,12 @@ class Value implements ValueContract
      */
     public function __toString(): string
     {
-        $filteredParts = array_filter(
-            $this->components,
-            static fn (ComponentContract|string $component): bool => (is_string($component) ? $component : $component->__toString()) !== ''
+        $components = array_map(
+            static fn (ComponentContract|string $component): string => trim((string) $component),
+            $this->components
         );
 
-        return implode(
-            '; ',
-            array_map(static fn (ComponentContract|string $component): string => trim((string) $component), $filteredParts)
-        );
+        return implode('; ', array_filter($components, static fn (string $component): bool => $component !== ''));
     }
 
     /**
