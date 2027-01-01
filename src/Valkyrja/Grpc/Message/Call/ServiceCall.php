@@ -211,7 +211,6 @@ class ServiceCall implements ServiceCallContract
             return;
         }
 
-        /** @psalm-suppress MixedAssignment Message payloads are deliberately agnostic */
         foreach ($source as $key => $value) {
             yield $key => $value;
 

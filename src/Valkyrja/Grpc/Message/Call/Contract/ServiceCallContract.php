@@ -121,9 +121,12 @@ interface ServiceCallContract
      * throwing, so a cancelled stream ends cleanly. Handlers that want to fail loudly instead can
      * call `getCancellation()->throwIfCancelled()`.
      *
-     * @param iterable<array-key, mixed> $source The source iterable
+     * @template TKey of array-key
+     * @template TMessage
      *
-     * @return iterable<array-key, mixed>
+     * @param iterable<TKey, TMessage> $source The source iterable
+     *
+     * @return iterable<TKey, TMessage>
      */
     public function cancellable(iterable $source): iterable;
 }

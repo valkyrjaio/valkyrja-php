@@ -19,11 +19,13 @@ use Override;
 use function array_shift;
 
 /**
- * @implements IteratorAggregate<array-key, mixed>
+ * @template TMessage
+ *
+ * @implements IteratorAggregate<int, TMessage>
  */
 class InboundMessageStream implements IteratorAggregate
 {
-    /** @var list<mixed> */
+    /** @var list<TMessage> */
     protected array $messages = [];
 
     protected bool $completed = false;
@@ -54,7 +56,7 @@ class InboundMessageStream implements IteratorAggregate
     /**
      * Feed one decoded message into the stream. Called from the transport side as messages arrive.
      *
-     * @param mixed $message The decoded message
+     * @param TMessage $message The decoded message
      */
     public function offer(mixed $message): void
     {
@@ -82,7 +84,7 @@ class InboundMessageStream implements IteratorAggregate
     /**
      * @inheritDoc
      *
-     * @return Generator<int, mixed>
+     * @return Generator<int, TMessage>
      */
     #[Override]
     public function getIterator(): Generator
@@ -96,12 +98,12 @@ class InboundMessageStream implements IteratorAggregate
      * The draining is its own generator rather than the body of `getIterator()` so that the
      * contract method stays a plain accessor returning the stream's cursor.
      *
-     * @return Generator<int, mixed>
+     * @return Generator<int, TMessage>
      */
     protected function drain(): Generator
     {
         while ($this->awaitMessage()) {
-            /** @psalm-suppress MixedAssignment Message payloads are deliberately agnostic */
+            /** @var TMessage $message The buffer holds a message after the wait */
             $message = array_shift($this->messages);
 
             yield $message;
