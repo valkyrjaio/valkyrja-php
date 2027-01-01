@@ -6,15 +6,45 @@ its own `composer.json` and vendor tree, and is driven through the root
 
 | Root script                      | Runs                                           |
 | -------------------------------- | ---------------------------------------------- |
-| `phpunit`                        | The suite, no coverage                         |
-| `phpunit-coverage`               | The suite with **line** coverage — the gate    |
+| `phpunit`                        | The suite in four processes, no coverage       |
+| `phpunit-coverage`               | The same with **line** coverage — the gate     |
 | `phpunit-path-coverage`          | The suite with **branch/path** coverage        |
 | `phpunit-path-coverage-parallel` | Branch/path coverage, sharded across processes |
 | `phpunit-path-coverage-shard`    | A single named shard                           |
 | `phpunit-path-coverage-merge`    | Merge existing shard results and report        |
 
-`phpunit-coverage` is the enforced 100% gate and is unaffected by everything
-below.
+`phpunit-coverage` is the enforced 100% gate. The branch and path coverage below
+does not change it.
+
+The suite in four processes
+---------------------------
+
+`parallel-tests.sh` runs the suite in four groups of test directories, one
+process for each group. A GitHub runner has four cores. Each group runs in a
+random order, and its output names the seed.
+
+A new component needs no change in the script. The last group takes every
+directory that no other group names, and the script fails when a test file is in
+no group.
+
+`phpunit-coverage` merges the coverage of the groups with `phpcov`. It writes
+`build/logs/clover.xml` and `build/cov/coverage.cov`, and outside CI also the
+HTML report in `coverage-html/`.
+
+Each group has its own storage directory (see
+[Three things to know](#three-things-to-know)). A test that needs the default
+storage path sets it:
+
+```php
+Directory::$storagePath = 'storage';
+```
+
+Run one test directly, without the script:
+
+```bash
+cd .github/ci/phpunit
+vendor/bin/phpunit --no-coverage ../../../tests/Tests/Unit/Support/Time/MicrotimeTest.php
+```
 
 Parallel branch and path coverage
 ---------------------------------
@@ -97,8 +127,9 @@ Do not read branch counts from `merged.cov` or from the merged clover file.
 wipes `Directory::storagePath()` after every test. Running shards concurrently
 in one working copy would let one shard delete another's fixtures mid-assertion.
 `bootstrap.php` therefore honors `VALKYRJA_TEST_STORAGE_PATH`, which the harness
-sets per shard. The mutation tests in `.github/ci/infection` set it for each
-process. A normal run leaves it unset and uses `tests/storage`.
+sets per shard. `parallel-tests.sh` and the mutation tests in
+`.github/ci/infection` set it for each process. A direct run of `vendor/bin/phpunit`
+leaves it unset and uses `tests/storage`.
 
 **A reported gap is not always a missing test, and some gaps are not
 reported.** Read the source before you write a test for a gap:

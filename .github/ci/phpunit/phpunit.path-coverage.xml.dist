@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Path/branch coverage sharding config.
+    Config for a run in several processes.
 
-    This is a sibling of phpunit.xml.dist used ONLY by the parallel path-coverage
-    harness (see the composer scripts path-coverage-shard / path-coverage-parallel).
-    It differs from the main config in exactly two ways:
+    This is a sibling of phpunit.xml.dist. parallel-tests.sh uses it for the tests and
+    for the line coverage gate, and path-coverage-shards.sh uses it for the branch and
+    path coverage. It differs from the main config in these ways:
 
       1. One testsuite per top-level component (mirroring src/Valkyrja/<Component>),
          plus Functional. The suites are disjoint and together cover the whole
@@ -14,6 +14,8 @@
          coverage via the CLI coverage-php flag, so parallel shards never race on a
          shared clover.xml or coverage-html path. Reports are produced once, after
          merging, by phpcov.
+      3. No result cache, and the default order. parallel-tests.sh asks for a random
+         order on the command line.
 
     The source filter is identical to the main config, so every shard shares the
     same coverage denominator (all of src) and no shard can drop classes from it.

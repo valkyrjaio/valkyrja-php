@@ -6,5 +6,6 @@
 !composer.lock
 !phpunit.xml.dist
 !phpunit.path-coverage.xml.dist
+!parallel-tests.sh
 !path-coverage-shards.sh
 !path-coverage-report.php

@@ -190,6 +190,9 @@ final class DirectoryTest extends TestCase
             'frameworkStoragePath' => Directory::$frameworkStoragePath,
             'cacheStoragePath'     => Directory::$cacheStoragePath,
         ];
+
+        // A parallel run gives each process another storage path, and the tests expect the default
+        Directory::$storagePath = 'storage';
     }
 
     /**
