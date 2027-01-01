@@ -29,6 +29,11 @@ use Valkyrja\Log\Provider\LogServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Fixtures\Log\Data\LogConfigFixture;
 
+use function file_get_contents;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
 /**
  * Test the ServiceProvider.
  */
@@ -178,5 +183,28 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(NullLogger::class, $this->container->getSingleton(NullLogger::class));
+    }
+
+    public function testMonologKeepsTheLineBreaksOfAMessage(): void
+    {
+        $directory = sys_get_temp_dir();
+        $name      = uniqid('valkyrja-log-', true);
+
+        $this->container->setSingleton(
+            LogPsrConfigContract::class,
+            new LogPsrConfig(psrName: $name, psrFilePath: $directory, psrLevel: LogLevel::WARNING)
+        );
+
+        LogServiceProvider::publishMonolog($this->container);
+
+        $this->container->getSingleton(Logger::class)->error("The first line\nThe second line");
+
+        $contents = file_get_contents("$directory/$name.log");
+        unlink("$directory/$name.log");
+
+        self::assertIsString($contents);
+        self::assertStringContainsString("The first line\nThe second line", $contents);
+        // An empty context adds nothing to the line
+        self::assertStringNotContainsString('[]', $contents);
     }
 }
