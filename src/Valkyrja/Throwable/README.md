@@ -9,32 +9,41 @@ renders detailed error output for development.
 
 ## The Throwable Contract
 
-`Valkyrja\Throwable\Contract\Throwable` extends PHP's native `Throwable` and
+`Valkyrja\Throwable\Contract\ValkyrjaThrowable` extends PHP's native `Throwable` and
 adds one method:
 
 ```php
 public function getTraceCode(): string;
 ```
 
-A trace code is a deterministic identifier derived from the exception class name
-and its stack trace. It is useful for correlating log entries to specific
-failure points without exposing raw stack traces to end users. The concrete
-implementation generates an MD5 hash:
+A trace code is an MD5 hash of the exception class, the file and the line of the
+throw, and each frame of the stack trace. The same error from the same code path
+gets the same code each time, so you can count how often it happens, and search
+the logs for it without a stack trace in front of the user.
+
+The message and the arguments of the calls are not part of the code, because
+they change from one request to the next:
 
 ```php
-md5($throwable::class . $throwable->getTraceAsString())
+use Valkyrja\Throwable\Factory\ThrowableFactory;
+
+foreach (['4821', '9137'] as $orderId) {
+    try {
+        $orders->cancel($orderId);
+    } catch (Throwable $throwable) {
+        // The same code for both orders
+        $traceCode = ThrowableFactory::getTraceCode($throwable);
+    }
+}
 ```
 
 ## Exception Classes
 
-The component provides a standard exception hierarchy under
-`Valkyrja\Throwable\Exception\`:
+The component provides two abstract base exceptions in
+`Valkyrja\Throwable\Exception\Abstract\`:
 
-- `Exception` — base exception, extends PHP's `\Exception` and implements
-  `Throwable`
-- `RuntimeException` — for errors that arise at runtime
-- `InvalidArgumentException` — for invalid arguments passed to methods
-- `TypeError` — for type-related errors
+- `ValkyrjaRuntimeException` — for errors that arise at runtime
+- `ValkyrjaInvalidArgumentException` — for invalid arguments passed to methods
 
 These classes serve as the base types from which every other component in the
 framework derives its own exceptions, ensuring all framework exceptions carry a
@@ -46,13 +55,11 @@ trace code and conform to a consistent hierarchy.
 interface for registering a global error and exception handler:
 
 ```php
-public static function enable(int $errorReportingLevel = E_ALL, bool $displayErrors = false): void;
-public static function getTraceCode(Throwable $throwable): string;
+public function enable(int $errorReportingLevel = E_ALL, bool $displayErrors = false): void;
 ```
 
 `enable()` registers the handler with PHP's error and exception handling system.
-`getTraceCode()` is a static utility that generates the trace code for any
-throwable without requiring an instance.
+`ThrowableFactory::getTraceCode()` generates the trace code of any throwable.
 
 ### Whoops Integration
 
