@@ -30,8 +30,8 @@ use Valkyrja\Type\Vlid\Factory\VlidV2Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 
-use function count_chars;
 use function microtime;
+use function sprintf;
 use function substr;
 use function usleep;
 
@@ -478,15 +478,17 @@ final class UlidFactoryTest extends TestCase
     /**
      * @throws Exception
      */
-    public function testGenerateUsesEachCharacterOfCrockfordBase32(): void
+    public function testGenerateWritesTheCharactersOfCrockfordBase32InOrder(): void
     {
         $characters = '';
 
-        // A new time draws new characters. One character is missing in all of them about once in 10^42 runs.
-        for ($time = 1; $time <= 200; $time++) {
-            $characters .= substr(UlidFactory::generate(new DateTime("@$time")), 10);
+        // The last character of the time part holds the values 0 to 31
+        for ($time = 0; $time < 32; $time++) {
+            $date = new DateTime(sprintf('1970-01-01 00:00:00.%03d UTC', $time));
+
+            $characters .= UlidFactory::generate($date)[9];
         }
 
-        self::assertSame('0123456789ABCDEFGHJKMNPQRSTVWXYZ', count_chars($characters, 3));
+        self::assertSame('0123456789ABCDEFGHJKMNPQRSTVWXYZ', $characters);
     }
 }
