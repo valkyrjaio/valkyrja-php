@@ -74,7 +74,7 @@ final class ThrowableFactoryTest extends TestCase
 
         [$first, $second] = array_map($this->getThrowable(...), ['4821', '9137']);
 
-        self::assertSame($ignoreArguments === '1', $first->getTraceAsString() === $second->getTraceAsString());
+        self::assertSame($ignoreArguments === '1', $first->getTrace() === $second->getTrace());
         self::assertSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
     }
 
