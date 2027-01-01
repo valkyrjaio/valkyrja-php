@@ -30,6 +30,7 @@ use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 
 use function array_values;
 use function implode;
+use function is_string;
 use function parse_url;
 use function strtolower;
 
@@ -119,7 +120,7 @@ class RoadRunnerApp extends WorkerApp
         $request = RequestFactory::fromGlobals(
             server: $server,
             body: $parsedBody,
-            files: $roadRunnerRequest->uploads,
+            files: static::getFilesFromRoadRunnerUploads($roadRunnerRequest->uploads),
             stream: $stream,
         );
 
@@ -173,6 +174,39 @@ class RoadRunnerApp extends WorkerApp
             $body->getContents(),
             static::getHeadersForRoadRunnerResponse($response)
         );
+    }
+
+    /**
+     * Get the files in the shape of PHP's $_FILES from the uploads of a RoadRunner request.
+     *
+     * @param array<array-key, mixed> $uploads The uploads
+     *
+     * @return array<array-key, mixed>
+     */
+    protected static function getFilesFromRoadRunnerUploads(array $uploads): array
+    {
+        $files = [];
+
+        /** @var array<array-key, mixed> $upload */
+        foreach ($uploads as $name => $upload) {
+            // A field with several files holds a list or a map of uploads
+            if (! is_string($upload['tmpName'] ?? null)) {
+                $files[$name] = static::getFilesFromRoadRunnerUploads($upload);
+
+                continue;
+            }
+
+            /** @var array{name: string, mime: string, tmpName: string, error: int, size: int} $upload */
+            $files[$name] = [
+                'name'     => $upload['name'],
+                'type'     => $upload['mime'],
+                'tmp_name' => $upload['tmpName'],
+                'error'    => $upload['error'],
+                'size'     => $upload['size'],
+            ];
+        }
+
+        return $files;
     }
 
     /**
