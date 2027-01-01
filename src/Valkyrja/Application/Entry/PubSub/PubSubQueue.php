@@ -289,7 +289,7 @@ class PubSubQueue extends PullQueue
      */
     protected static function isDeadline(ConnectException $exception): bool
     {
-        /** @var mixed $errno */
+        /** @var scalar|object|array<array-key, mixed>|resource|null $errno */
         $errno = $exception->getHandlerContext()['errno'] ?? null;
 
         return $errno === self::CURL_OPERATION_TIMED_OUT;

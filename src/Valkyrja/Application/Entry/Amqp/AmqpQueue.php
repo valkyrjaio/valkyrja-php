@@ -240,10 +240,9 @@ class AmqpQueue extends PullQueue
             return null;
         }
 
-        /** @var mixed $headers */
+        /** @var scalar|object|array<array-key, mixed>|resource|null $headers */
         $headers = $message->get('application_headers');
 
-        /** @var mixed $native */
         $native = $headers instanceof AMQPTable
             ? $headers->getNativeData()
             : $headers;
@@ -252,7 +251,7 @@ class AmqpQueue extends PullQueue
             return null;
         }
 
-        /** @var mixed $count */
+        /** @var scalar|object|array<array-key, mixed>|resource|null $count */
         $count = $native[self::DELIVERY_COUNT_HEADER] ?? null;
 
         return is_int($count) && $count >= 0
