@@ -375,8 +375,8 @@ final class RouteCollectionTest extends TestCase
 
     public function testGetAll(): void
     {
-        $routePath        = self::ROUTE_PATH;
-        $dynamicRoutePath = self::DYNAMIC_ROUTE_PATH;
+        $routeName        = self::ROUTE_NAME;
+        $dynamicRouteName = self::DYNAMIC_ROUTE_NAME;
 
         $route        = $this->route;
         $dynamicRoute = $this->dynamicRoute;
@@ -384,22 +384,22 @@ final class RouteCollectionTest extends TestCase
 
         self::assertSame(
             [
-                $routePath        => $route,
-                $dynamicRoutePath => $dynamicRoute,
+                $routeName        => $route,
+                $dynamicRouteName => $dynamicRoute,
             ],
             $collection->getAll(RequestMethod::ANY)
         );
 
         self::assertSame(
             [
-                $routePath => $route,
+                $routeName => $route,
             ],
             $collection->getAll(RequestMethod::GET)
         );
 
         self::assertSame(
             [
-                $routePath => $route,
+                $routeName => $route,
             ],
             $collection->getAll(RequestMethod::HEAD)
         );
@@ -411,6 +411,49 @@ final class RouteCollectionTest extends TestCase
         self::assertEmpty($collection->getAll(RequestMethod::PATCH));
         self::assertEmpty($collection->getAll(RequestMethod::TRACE));
         self::assertEmpty($collection->getAll(RequestMethod::OPTIONS));
+    }
+
+    public function testGetAllReturnsEachRouteThatSharesAPath(): void
+    {
+        $handler = static fn (): null => null;
+
+        $index  = new Route(path: '/users', name: 'users.index', handler: $handler, requestMethods: [RequestMethod::GET, RequestMethod::HEAD]);
+        $create = new Route(path: '/users', name: 'users.create', handler: $handler, requestMethods: [RequestMethod::POST]);
+        $show   = new DynamicRoute(path: '/users/{id}', name: 'users.show', regex: '/show/', parameters: [], handler: $handler, requestMethods: [RequestMethod::GET]);
+        $delete = new DynamicRoute(path: '/users/{id}', name: 'users.delete', regex: '/delete/', parameters: [], handler: $handler, requestMethods: [RequestMethod::DELETE]);
+
+        $collection = new RouteCollection();
+        $collection->add($index);
+        $collection->add($create);
+        $collection->add($show);
+        $collection->add($delete);
+
+        self::assertSame(
+            [
+                'users.index'  => $index,
+                'users.create' => $create,
+                'users.show'   => $show,
+                'users.delete' => $delete,
+            ],
+            $collection->getAll(RequestMethod::ANY)
+        );
+        self::assertSame(['users.index' => $index], $collection->getAll(RequestMethod::HEAD));
+        self::assertSame(['users.create' => $create], $collection->getAll(RequestMethod::POST));
+    }
+
+    public function testGetAllReturnsARouteWithTwoMethodsOnce(): void
+    {
+        $route = new Route(
+            path: '/users',
+            name: 'users.index',
+            handler: static fn (): null => null,
+            requestMethods: [RequestMethod::GET, RequestMethod::HEAD],
+        );
+
+        $collection = new RouteCollection();
+        $collection->add($route);
+
+        self::assertSame(['users.index' => $route], $collection->getAll(RequestMethod::ANY));
     }
 
     public function testAddRouteWithAnyRequestMethod(): void

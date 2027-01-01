@@ -27,6 +27,7 @@ use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingInvalidRouteRegexExcept
 use function array_any;
 use function array_map;
 use function array_merge;
+use function array_values;
 use function in_array;
 
 /**
@@ -250,9 +251,20 @@ class RouteCollection implements RouteCollectionContract
     #[Override]
     public function getAll(RequestMethod $method): array
     {
-        $paths = $this->getPaths($method);
+        // Two methods can have a different route on the same path, so read the names of each method
+        $paths = $method === RequestMethod::ANY
+            ? [...array_values($this->paths), ...array_values($this->dynamicPaths)]
+            : [$this->getPaths($method)];
 
-        return $this->getRoutesFromNames($paths);
+        $names = [];
+
+        foreach ($paths as $pathNames) {
+            foreach ($pathNames as $name) {
+                $names[$name] = $name;
+            }
+        }
+
+        return $this->getRoutesFromNames($names);
     }
 
     /**
