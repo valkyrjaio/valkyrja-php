@@ -235,6 +235,10 @@ $users->setImpersonated($customerId);
 $authenticator->setAuthenticatedUsers($users);
 ```
 
+Warning: to sign a user out, call `unauthenticate()` or the `destroy()` of the
+session. The user stays signed in when the application removes only a session key
+of its own.
+
 List the class of your own collection in `sessionAllowedClasses`. The next
 request fails without it.
 
