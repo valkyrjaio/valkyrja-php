@@ -15,12 +15,18 @@ namespace Valkyrja\Tests\Unit\Http\Message\Trait;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Fixtures\Http\Message\MessageFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function file_put_contents;
 use function implode;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
 
 final class MessageTest extends TestCase
 {
@@ -174,5 +180,21 @@ final class MessageTest extends TestCase
         self::assertSame('test-header-original, test-header-override', $message->getHeaders()->getHeaderLine('Test-Header'));
         // This should be overridden since injectHeader is called with the override flag
         self::assertSame($testHeaderOverride, $message->getHeaders()->getHeaderLine('Test-Header-Override'));
+    }
+
+    public function testWithABodyThatCannotSeekKeepsItsPosition(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'valkyrja');
+        file_put_contents($file, 'test');
+
+        $body = new UnseekableStreamExceptionFixture($file, Mode::READ);
+        $body->read(1);
+
+        $message = new MessageFixture()->withBody($body);
+
+        unlink($file);
+
+        self::assertSame($body, $message->getBody());
+        self::assertSame('est', $message->getBody()->getContents());
     }
 }
