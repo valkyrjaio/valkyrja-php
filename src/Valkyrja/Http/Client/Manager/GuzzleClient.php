@@ -116,6 +116,7 @@ class GuzzleClient implements ClientContract
         }
 
         if ($pairs !== []) {
+            /** @var array<string, string> $headers */
             $headers = $options['headers'] ?? [];
 
             $headers['Cookie'] = implode('; ', $pairs);
