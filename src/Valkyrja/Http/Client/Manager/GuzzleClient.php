@@ -113,7 +113,7 @@ class GuzzleClient implements ClientContract
 
         foreach ($request->getCookieParams()->getAll() as $name => $values) {
             // A server does not decode a name, so only the characters that a name cannot hold are encoded
-            $encodedName = preg_replace_callback(
+            $encodedName = (string) preg_replace_callback(
                 '/[^!#$%&\'*+\-.^_`|~0-9A-Za-z]/',
                 static fn (array $matches): string => rawurlencode($matches[0]),
                 (string) $name
