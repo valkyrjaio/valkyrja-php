@@ -324,6 +324,7 @@ final class RedirectResponseTest extends TestCase
     #[TestWith(['https://0/example.com'])]
     #[TestWith(['https:/example.com'])]
     #[TestWith(['//'])]
+    #[TestWith(['httpx://example.com/'])]
     #[TestWith(['https://example.com:99999/'])]
     public function testBackGoesToTheRootForAnExternalOrInvalidReferer(string $referer): void
     {

@@ -467,7 +467,8 @@ final class UriFactoryTest extends TestCase
     #[TestWith(['https:'])]
     #[TestWith(['https:example.com'])]
     #[TestWith(['https:/example.com'])]
-    public function testFromStringRejectsASchemeWithNoHost(string $uri): void
+    #[TestWith(['httpx://example.com'])]
+    public function testFromStringRejectsAnInvalidSchemePart(string $uri): void
     {
         $this->expectException(HttpUriInvalidFromStringException::class);
         $this->expectExceptionMessage("Invalid uri `$uri` provided");
