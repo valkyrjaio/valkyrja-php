@@ -252,6 +252,25 @@ final class StreamTest extends TestCase
         self::assertEmpty($result);
     }
 
+    public function testReadOfZeroBytesReturnsAnEmptyString(): void
+    {
+        $stream = new Stream();
+        $stream->write('test');
+        $stream->seek(1);
+
+        self::assertSame('', $stream->read(0));
+        self::assertSame(1, $stream->tell());
+    }
+
+    public function testReadOfZeroBytesAfterDetach(): void
+    {
+        $this->expectException(HttpStreamInvalidStreamException::class);
+
+        $stream = new Stream();
+        $stream->detach();
+        $stream->read(0);
+    }
+
     public function testReadInvalidLength(): void
     {
         $this->expectException(HttpStreamInvalidLengthException::class);
