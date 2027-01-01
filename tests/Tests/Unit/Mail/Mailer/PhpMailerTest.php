@@ -132,6 +132,7 @@ final class PhpMailerTest extends TestCase
             ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Copy'))
             ->withAddedBlindCopyRecipient(new Recipient('blind@example.com', 'Blind'));
 
+        $this->phpMailerClient->expects($this->once())->method('addAddress')->with('to@example.com', 'To');
         $this->phpMailerClient->expects($this->once())->method('addReplyTo')->with('reply@example.com', 'Reply');
         $this->phpMailerClient->expects($this->once())->method('addCC')->with('copy@example.com', 'Copy');
         $this->phpMailerClient->expects($this->once())->method('addBCC')->with('blind@example.com', 'Blind');
