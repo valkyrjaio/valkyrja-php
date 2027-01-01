@@ -68,7 +68,7 @@ final class RequestStructMiddlewareTest extends TestCase
         self::assertSame($route, $responseAfterMiddleware);
     }
 
-    public function testRouteDispatchedExtraDataPayloadTooLarge(): void
+    public function testRouteDispatchedExtraDataContentTooLarge(): void
     {
         $request = new JsonServerRequest(
             parsedJson: ParsedJsonParamCollection::fromArray([
@@ -95,7 +95,7 @@ final class RequestStructMiddlewareTest extends TestCase
         );
 
         self::assertInstanceOf(ResponseContract::class, $responseAfterMiddleware);
-        self::assertSame(StatusCode::PAYLOAD_TOO_LARGE, $responseAfterMiddleware->getStatusCode());
+        self::assertSame(StatusCode::CONTENT_TOO_LARGE, $responseAfterMiddleware->getStatusCode());
     }
 
     public function testRouteDispatchedBadRequest(): void

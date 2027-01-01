@@ -83,7 +83,7 @@ final class ApiControllerTest extends TestCase
             data: $data,
             message: $message,
             status: Status::FAIL,
-            statusCode: StatusCode::I_AM_A_TEAPOT,
+            statusCode: StatusCode::IM_A_TEAPOT,
             errors: $errors,
             warnings: $warnings,
         );
@@ -95,7 +95,7 @@ final class ApiControllerTest extends TestCase
         self::assertStringContainsString(json_encode($warnings, JSON_THROW_ON_ERROR), $body);
         self::assertStringContainsString($message, $body);
         self::assertStringContainsString(Status::FAIL, $body);
-        self::assertStringContainsString((string) StatusCode::I_AM_A_TEAPOT->value, $body);
+        self::assertStringContainsString((string) StatusCode::IM_A_TEAPOT->value, $body);
     }
 
     /**
@@ -133,7 +133,7 @@ final class ApiControllerTest extends TestCase
             exception: $exception,
             message: $message,
             status: Status::FAIL,
-            statusCode: StatusCode::I_AM_A_TEAPOT,
+            statusCode: StatusCode::IM_A_TEAPOT,
             errors: $errors,
             warnings: $warnings
         );
@@ -150,6 +150,6 @@ final class ApiControllerTest extends TestCase
         self::assertStringNotContainsString($exception->getMessage(), $body);
         self::assertStringContainsString($message, $body);
         self::assertStringContainsString(Status::FAIL, $body);
-        self::assertStringContainsString((string) StatusCode::I_AM_A_TEAPOT->value, $body);
+        self::assertStringContainsString((string) StatusCode::IM_A_TEAPOT->value, $body);
     }
 }

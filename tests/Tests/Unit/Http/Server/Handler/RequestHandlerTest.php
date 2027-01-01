@@ -569,7 +569,7 @@ final class RequestHandlerTest extends TestCase
                 handler: match ($input['handler']) {
                     'ok'              => static fn (): Response => new Response(),
                     'throws'          => static fn (): never => throw new Exception('The handler failed'),
-                    'throws-http-418' => static fn (): never => throw new HttpResponseException(StatusCode::I_AM_A_TEAPOT),
+                    'throws-http-418' => static fn (): never => throw new HttpResponseException(StatusCode::IM_A_TEAPOT),
                     default           => throw new LogicException("Unknown vector handler {$input['handler']}"),
                 },
             ));

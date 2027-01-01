@@ -26,6 +26,12 @@ final class StatusCodeTest extends TestCase
 {
     use VectorTrait;
 
+    private const array RENAMED_CASES = [
+        'I_AM_A_TEAPOT'        => 'IM_A_TEAPOT',
+        'PAYLOAD_TOO_LARGE'    => 'CONTENT_TOO_LARGE',
+        'UNPROCESSABLE_ENTITY' => 'UNPROCESSABLE_CONTENT',
+    ];
+
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
@@ -158,7 +164,7 @@ final class StatusCodeTest extends TestCase
     {
         self::assertVector($case, static function (mixed $input): mixed {
             /** @var StatusCode $statusCode */
-            $statusCode = constant(StatusCode::class . '::' . (string) $input);
+            $statusCode = constant(StatusCode::class . '::' . (self::RENAMED_CASES[(string) $input] ?? (string) $input));
 
             return $statusCode->code();
         });
@@ -210,5 +216,12 @@ final class StatusCodeTest extends TestCase
     public function testText(StatusCode $status): void
     {
         self::assertSame($status->asPhrase(), StatusText::{$status->name}->value);
+    }
+
+    public function testTheCurrentReasonPhrases(): void
+    {
+        self::assertSame('Content Too Large', StatusCode::CONTENT_TOO_LARGE->asPhrase());
+        self::assertSame('I\'m a teapot', StatusCode::IM_A_TEAPOT->asPhrase());
+        self::assertSame('Unprocessable Content', StatusCode::UNPROCESSABLE_CONTENT->asPhrase());
     }
 }

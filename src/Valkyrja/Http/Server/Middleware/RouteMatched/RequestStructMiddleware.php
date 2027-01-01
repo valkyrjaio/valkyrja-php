@@ -73,7 +73,7 @@ class RequestStructMiddleware implements RouteMatchedMiddlewareContract
     protected function getExtraDataErrorResponse(ServerRequestContract $request, RouteContract $matchedRoute, RequestStructContract $struct): ResponseContract
     {
         return new Response(
-            statusCode: StatusCode::PAYLOAD_TOO_LARGE,
+            statusCode: StatusCode::CONTENT_TOO_LARGE,
         );
     }
 
