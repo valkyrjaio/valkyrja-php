@@ -19,6 +19,7 @@ use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Param\Contract\AttributeParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\RedirectResponseContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -92,6 +93,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         }
 
         // The write half stores only the response to a request that has the key
+        /** @var AttributeParamCollectionContract $attributes */
         $attributes = $request->getAttributes()->withAdded([static::KEY_ATTRIBUTE => $key]);
 
         return $handler->requestReceived($request->withAttributes($attributes));
