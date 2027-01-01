@@ -76,18 +76,18 @@ final class ParityTest extends TestCase
         $revision = $loader->getCheckoutRevision();
 
         if ($revision === null) {
-            self::markTestSkipped('The architecture checkout is not a git checkout, so its revision is unknown.');
+            self::markTestSkipped('The Forseti checkout is not a git checkout, so its revision is unknown.');
         }
 
         self::assertSame(
             $loader->getPinnedRevision(),
             $revision,
-            'The architecture checkout is not at the revision that parity.json pins, so the vectors may differ from CI.'
+            'The Forseti checkout is not at the revision that parity.json pins, so the vectors may differ from CI.'
         );
         self::assertSame(
             [],
             $loader->getCheckoutChanges(),
-            'The architecture checkout has local changes, so the vectors may differ from CI.'
+            'The Forseti checkout has local changes, so the vectors may differ from CI.'
         );
     }
 

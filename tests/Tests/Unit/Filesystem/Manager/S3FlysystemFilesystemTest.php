@@ -135,6 +135,14 @@ final class S3FlysystemFilesystemTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideVisibilityVectors(): array
+    {
+        return VectorLoaderFixture::provide('filesystem.manager.s3-filesystem.visibility');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideWriteVectors(): array
     {
         return VectorLoaderFixture::provide('filesystem.manager.s3-filesystem.write');
@@ -323,6 +331,15 @@ final class S3FlysystemFilesystemTest extends TestCase
      */
     #[DataProvider('provideUpdateStreamVectors')]
     public function testUpdateStreamVectors(array $case): void
+    {
+        self::assertVector($case, self::runVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideVisibilityVectors')]
+    public function testVisibilityVectors(array $case): void
     {
         self::assertVector($case, self::runVector(...));
     }

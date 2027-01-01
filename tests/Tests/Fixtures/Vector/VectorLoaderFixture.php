@@ -55,16 +55,16 @@ use const JSON_THROW_ON_ERROR;
 final class VectorLoaderFixture
 {
     /**
-     * The environment variable that holds the path to the architecture checkout.
+     * The environment variable that holds the path to the Forseti checkout.
      */
     public const string PATH_VARIABLE = 'VALKYRJA_VECTORS_PATH';
 
     /**
-     * @param string $architecturePath The absolute path to the architecture checkout
-     * @param string $manifestPath     The absolute path to parity.json
+     * @param string $vectorsPath  The absolute path to the Forseti checkout
+     * @param string $manifestPath The absolute path to parity.json
      */
     public function __construct(
-        private readonly string $architecturePath,
+        private readonly string $vectorsPath,
         private readonly string $manifestPath,
     ) {
     }
@@ -78,7 +78,7 @@ final class VectorLoaderFixture
 
         if ($path === false || $path === '' || ! is_dir($path . '/component')) {
             throw new RuntimeException(
-                'Set ' . self::PATH_VARIABLE . ' to the absolute path of an architecture checkout at the pinned revision'
+                'Set ' . self::PATH_VARIABLE . ' to the absolute path of a Forseti checkout at the pinned revision'
             );
         }
 
@@ -100,7 +100,7 @@ final class VectorLoaderFixture
      */
     public static function fixturePath(string $component, string $fixture): string
     {
-        $path = self::fromEnvironment()->architecturePath . "/component/$component/fixtures/$fixture";
+        $path = self::fromEnvironment()->vectorsPath . "/component/$component/fixtures/$fixture";
 
         if (! file_exists($path)) {
             // A case that expects a failure accepts any other throwable, so a missing fixture would pass it.
@@ -155,7 +155,7 @@ final class VectorLoaderFixture
     public function getCases(string $operation): array
     {
         $component = explode('.', $operation)[0];
-        $file      = $this->architecturePath . "/component/$component/vectors/" . substr($operation, strlen($component) + 1) . '.json';
+        $file      = $this->vectorsPath . "/component/$component/vectors/" . substr($operation, strlen($component) + 1) . '.json';
 
         if (! is_file($file)) {
             throw new RuntimeException("No vectors exist for the operation `$operation`");
@@ -187,7 +187,7 @@ final class VectorLoaderFixture
     }
 
     /**
-     * Get the architecture revision that the manifest pins.
+     * Get the Forseti revision that the manifest pins.
      */
     public function getPinnedRevision(): string
     {
@@ -197,14 +197,14 @@ final class VectorLoaderFixture
     }
 
     /**
-     * Get the revision of the architecture checkout, or null when the checkout is not a git checkout of its own.
+     * Get the revision of the Forseti checkout, or null when the checkout is not a git checkout of its own.
      */
     public function getCheckoutRevision(): string|null
     {
         // A copy inside another repository would report that repository's revision, so the top level must be the checkout.
         $topLevel = $this->runGit('rev-parse --show-toplevel');
 
-        if ($topLevel === null || realpath($topLevel[0] ?? '') !== realpath($this->architecturePath)) {
+        if ($topLevel === null || realpath($topLevel[0] ?? '') !== realpath($this->vectorsPath)) {
             return null;
         }
 
@@ -275,7 +275,7 @@ final class VectorLoaderFixture
     }
 
     /**
-     * Get the components that have vectors in the architecture checkout.
+     * Get the components that have vectors in the Forseti checkout.
      *
      * @return list<string>
      */
@@ -283,7 +283,7 @@ final class VectorLoaderFixture
     {
         $components = [];
 
-        foreach (glob($this->architecturePath . '/component/*/vectors', GLOB_ONLYDIR) ?: [] as $directory) {
+        foreach (glob($this->vectorsPath . '/component/*/vectors', GLOB_ONLYDIR) ?: [] as $directory) {
             $components[] = basename(dirname($directory));
         }
 
@@ -348,12 +348,12 @@ final class VectorLoaderFixture
     {
         return array_map(
             $this->readJson(...),
-            array_values(glob($this->architecturePath . "/component/$component/vectors/*.json") ?: [])
+            array_values(glob($this->vectorsPath . "/component/$component/vectors/*.json") ?: [])
         );
     }
 
     /**
-     * Run a git command in the architecture checkout, and get its output lines, or null when the command fails.
+     * Run a git command in the Forseti checkout, and get its output lines, or null when the command fails.
      *
      * @return list<string>|null
      */
@@ -362,7 +362,7 @@ final class VectorLoaderFixture
         $output = [];
         $status = 0;
 
-        exec('git -C ' . escapeshellarg($this->architecturePath) . ' ' . $arguments . ' 2>/dev/null', $output, $status);
+        exec('git -C ' . escapeshellarg($this->vectorsPath) . ' ' . $arguments . ' 2>/dev/null', $output, $status);
 
         return $status === 0 ? array_values($output) : null;
     }
@@ -377,7 +377,7 @@ final class VectorLoaderFixture
         }
 
         if (isset($input['fixture']) && count($input) === 1) {
-            $source = $this->architecturePath . "/component/$component/fixtures/" . (string) $input['fixture'];
+            $source = $this->vectorsPath . "/component/$component/fixtures/" . (string) $input['fixture'];
             $target = sys_get_temp_dir() . '/valkyrja-vector-' . uniqid('', true);
 
             mkdir($target);

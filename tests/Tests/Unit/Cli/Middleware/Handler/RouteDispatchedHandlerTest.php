@@ -37,7 +37,7 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
      */
     public static function provideRouteDispatchedVectors(): array
     {
-        return VectorLoaderFixture::provide('cli.middleware.handler.route-dispatched-handler.route-dispatched');
+        return VectorLoaderFixture::provide('cli.routing.middleware.handler.route-dispatched-handler.route-dispatched');
     }
 
     /**
