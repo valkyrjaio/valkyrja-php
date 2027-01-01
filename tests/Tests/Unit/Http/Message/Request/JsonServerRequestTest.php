@@ -19,6 +19,7 @@ use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Param\Contract\ParsedJsonParamCollectionContract;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -34,6 +35,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function json_encode;
+use function max;
 use function str_repeat;
 
 use const ARRAY_FILTER_USE_KEY;
@@ -49,6 +51,14 @@ final class JsonServerRequestTest extends TestCase
     public static function provideConstructVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.request.json-server-request.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetParsedJsonVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.json-server-request.get-parsed-json');
     }
 
     /**
@@ -144,6 +154,22 @@ final class JsonServerRequestTest extends TestCase
         }
 
         return new JsonServerRequest(...$args);
+    }
+
+    /**
+     * Count the levels that a collection nests, with the collection itself as the first.
+     */
+    private static function countLevels(ParsedJsonParamCollectionContract $collection): int
+    {
+        $levels = [0];
+
+        foreach ($collection->getAll() as $param) {
+            if ($param instanceof ParsedJsonParamCollectionContract) {
+                $levels[] = self::countLevels($param);
+            }
+        }
+
+        return 1 + max($levels);
     }
 
     /**
@@ -324,11 +350,10 @@ final class JsonServerRequestTest extends TestCase
 
     public function testABodyOf512LevelsIsParsed(): void
     {
-        $body    = '{"a":1,"b":' . str_repeat('[', 511) . str_repeat(']', 511) . '}';
+        $body    = '{"a":' . str_repeat('[', 511) . str_repeat(']', 511) . '}';
         $request = self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
 
-        self::assertSame(1, $request->getParsedJson()->get('a'));
-        self::assertInstanceOf(ParsedJsonParamCollection::class, $request->getParsedJson()->get('b'));
+        self::assertSame(512, self::countLevels($request->getParsedJson()));
     }
 
     public function testTheExceptionOfAnInvalidJsonBodyHoldsTheReason(): void
@@ -378,6 +403,18 @@ final class JsonServerRequestTest extends TestCase
                 'parsedBody' => $request->getParsedBody()->getAll(),
             ];
         });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetParsedJsonVectors')]
+    public function testGetParsedJsonVectors(array $case): void
+    {
+        self::assertVector(
+            $case,
+            static fn (array $input): int => self::countLevels(self::vectorJsonServerRequest($input)->getParsedJson())
+        );
     }
 
     /**
