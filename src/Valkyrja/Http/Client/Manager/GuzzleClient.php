@@ -13,8 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Http\Client\Manager;
 
 use GuzzleHttp\Client;
-use GuzzleHttp\Cookie\CookieJar;
-use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Exception\GuzzleException;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -29,6 +27,9 @@ use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
+
+use function implode;
+use function urlencode;
 
 class GuzzleClient implements ClientContract
 {
@@ -101,21 +102,25 @@ class GuzzleClient implements ClientContract
      */
     protected function setGuzzleCookies(ServerRequestContract $request, array &$options): void
     {
-        if ($cookies = $request->getCookieParams()->getAll()) {
-            $jar = new CookieJar();
+        // The header holds the cookies as the client sent them
+        if ($request->getHeaders()->has('Cookie')) {
+            return;
+        }
 
-            foreach ($cookies as $name => $values) {
-                $guzzleCookie = new SetCookie();
+        $pairs = [];
 
-                $guzzleCookie->setName((string) $name);
-                $guzzleCookie->setValue($values[0]);
-                // Guzzle sends no cookie without a domain
-                $guzzleCookie->setDomain($request->getUri()->getHost());
-
-                $jar->setCookie($guzzleCookie);
+        foreach ($request->getCookieParams()->getAll() as $name => $values) {
+            foreach ($values as $value) {
+                $pairs[] = "$name=" . urlencode($value);
             }
+        }
 
-            $options['cookies'] = $jar;
+        if ($pairs !== []) {
+            $headers = $options['headers'] ?? [];
+
+            $headers['Cookie'] = implode('; ', $pairs);
+
+            $options['headers'] = $headers;
         }
     }
 
