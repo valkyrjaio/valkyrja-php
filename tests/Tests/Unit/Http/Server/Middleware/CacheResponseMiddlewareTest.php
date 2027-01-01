@@ -37,7 +37,6 @@ use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Response\XmlResponse;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
-use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
@@ -50,6 +49,7 @@ use Valkyrja\Tests\Fixtures\Http\Middleware\ObservedWriteCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\PartialWriteCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RemovedCacheFileMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\CacheResponseVectorTrait;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\FirstMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\MiddlewareRunRecorderFixture;
@@ -57,6 +57,8 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_diff_key;
+use function array_flip;
 use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
@@ -67,12 +69,15 @@ use function is_file;
 use function json_encode;
 use function mkdir;
 use function rmdir;
-use function sys_get_temp_dir;
-use function uniqid;
 use function unlink;
 
+/**
+ * @phpstan-import-type VectorRequest from CacheResponseVectorTrait
+ * @phpstan-import-type VectorEntry from CacheResponseVectorTrait
+ */
 final class CacheResponseMiddlewareTest extends TestCase
 {
+    use CacheResponseVectorTrait;
     use MiddlewareHandlerVectorTrait;
     use VectorTrait;
 
@@ -179,39 +184,65 @@ final class CacheResponseMiddlewareTest extends TestCase
     }
 
     /**
-     * Create a server request from the request spec of a vector.
+     * Get the result of a request-received vector for a response that the cache served.
      *
-     * @param array{method: string, path: string} $request The request spec
+     * @return array<string, mixed>
      */
-    private static function createVectorRequest(array $request): ServerRequest
+    private static function projectServedResponse(ResponseContract $response): array
     {
-        return new ServerRequest(uri: UriFactory::fromString($request['path']), method: RequestMethod::from($request['method']));
+        return [
+            'served' => true,
+            'status' => $response->getStatusCode()->value,
+            'hasAge' => $response->getHeaders()->has(HeaderName::AGE),
+        ];
     }
 
     /**
-     * Create an empty cache directory for one vector case.
+     * Get the result of a request-received vector for a request that goes on.
      *
-     * @return non-empty-string
+     * @return array<string, mixed>
      */
-    private static function createVectorCacheDirectory(): string
+    private static function projectPassedOnRequest(ServerRequestContract $request): array
     {
-        $directory = sys_get_temp_dir() . '/valkyrja-vector-cache-' . uniqid('', true);
+        $attributes = $request->getAttributes()->getAll();
+        $hasKey     = isset($attributes[self::KEY_ATTRIBUTE]);
 
-        mkdir($directory);
+        unset($attributes[self::KEY_ATTRIBUTE]);
 
-        return $directory;
+        return [
+            'served'     => false,
+            'status'     => null,
+            'hasAge'     => false,
+            'hasKey'     => $hasKey,
+            'attributes' => $attributes,
+        ];
     }
 
     /**
-     * Remove the cache directory of one vector case.
+     * Get the request that the write half receives in a response-sent vector.
+     *
+     * @param array{request: VectorRequest, readHalf?: bool, changes?: array{scheme?: string, host?: string, port?: int<0, max>, path?: string, query?: string}, ...} $input The input of the case
      */
-    private static function removeVectorCacheDirectory(string $directory): void
+    private static function getRequestForTheWriteHalf(CacheResponseMiddleware $middleware, array $input): ServerRequestContract
     {
-        foreach (glob($directory . '/*') ?: [] as $file) {
-            unlink($file);
+        $request = self::createVectorRequest($input['request']);
+
+        if (($input['readHalf'] ?? true) === true) {
+            $request = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+            self::assertInstanceOf(ServerRequestContract::class, $request);
         }
 
-        rmdir($directory);
+        $changes = $input['changes'] ?? [];
+
+        if ($changes === []) {
+            return $request;
+        }
+
+        // The uri is the only part that a case changes, and a change of another part must not pass unseen
+        self::assertSame([], array_diff_key($changes, array_flip(['scheme', 'host', 'port', 'path', 'query'])));
+
+        return $request->withUri(self::createVectorUri([...$input['request'], ...$changes]));
     }
 
     private static function createKeyUri(): Uri
@@ -793,30 +824,24 @@ final class CacheResponseMiddlewareTest extends TestCase
     public function testRequestReceivedVectors(array $case): void
     {
         self::assertVector($case, static function (mixed $input): array {
-            /** @var array{request: array{method: string, path: string}, cached: array{request: array{method: string, path: string}, status: int}|null, debug?: bool} $input */
-            $directory  = self::createVectorCacheDirectory();
-            $middleware = new CacheResponseMiddleware($directory, $input['debug'] ?? false);
+            /** @var array{request: VectorRequest, cached: VectorEntry|null, debug?: bool} $input */
+            $directory = self::createVectorCacheDirectory();
 
             try {
-                if ($input['cached'] !== null) {
-                    self::storeResponse(
-                        $middleware,
-                        self::createVectorRequest($input['cached']['request']),
-                        new Response(statusCode: StatusCode::from($input['cached']['status']))
-                    );
-                }
+                self::storeVectorEntry($directory, $input['cached']);
 
-                $result = $middleware->requestReceived(self::createVectorRequest($input['request']), new RequestReceivedHandler());
+                $result = new CacheResponseMiddleware($directory, $input['debug'] ?? false)
+                    ->requestReceived(self::createVectorRequest($input['request']), new RequestReceivedHandler());
+
+                return [
+                    ...($result instanceof ResponseContract
+                        ? self::projectServedResponse($result)
+                        : self::projectPassedOnRequest($result)),
+                    'entryExists' => self::getVectorCacheFiles($directory) !== [],
+                ];
             } finally {
                 self::removeVectorCacheDirectory($directory);
             }
-
-            $served = $result instanceof ResponseContract;
-
-            return [
-                'served' => $served,
-                'status' => $served ? $result->getStatusCode()->value : null,
-            ];
         });
     }
 
@@ -827,21 +852,35 @@ final class CacheResponseMiddlewareTest extends TestCase
     public function testResponseSentVectors(array $case): void
     {
         self::assertVector($case, static function (mixed $input): array {
-            /** @var array{request: array{method: string, path: string}, status: int} $input */
-            $directory = self::createVectorCacheDirectory();
-            $recorder  = new MiddlewareRunRecorderFixture();
+            /** @var array{request: VectorRequest, readHalf?: bool, changes?: array{scheme?: string, host?: string, port?: int<0, max>, path?: string, query?: string}, cached?: VectorEntry, debug?: bool, status: int, headers?: array<string, string>, body?: string|array{hex: string}} $input */
+            $directory  = self::createVectorCacheDirectory();
+            $recorder   = new MiddlewareRunRecorderFixture();
+            $middleware = new CacheResponseMiddleware($directory, $input['debug'] ?? false);
 
             try {
-                new CacheResponseMiddleware($directory)->responseSent(
-                    self::createVectorRequest($input['request']),
-                    new Response(statusCode: StatusCode::from($input['status'])),
+                $request = self::getRequestForTheWriteHalf($middleware, $input);
+
+                self::storeVectorEntry($directory, $input['cached'] ?? null);
+
+                $middleware->responseSent(
+                    $request,
+                    self::createVectorResponse($input),
                     new ResponseSentHandler(self::createVectorMiddlewareContainer($recorder), FirstMiddlewareFixture::class)
                 );
+
+                // The read half below removes an entry that it refuses, so this comes first
+                $stored = self::getVectorCacheFiles($directory) !== [];
+                $served = new CacheResponseMiddleware($directory)
+                    ->requestReceived(self::createVectorRequest($input['request']), new RequestReceivedHandler());
+
+                return [
+                    'nextRan'   => $recorder->ran !== [],
+                    'stored'    => $stored,
+                    'entryBody' => $served instanceof ResponseContract ? (string) $served->getBody() : null,
+                ];
             } finally {
                 self::removeVectorCacheDirectory($directory);
             }
-
-            return ['nextRan' => $recorder->ran !== []];
         });
     }
 
