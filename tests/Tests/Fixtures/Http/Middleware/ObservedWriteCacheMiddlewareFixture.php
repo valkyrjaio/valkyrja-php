@@ -25,6 +25,9 @@ final class ObservedWriteCacheMiddlewareFixture extends CacheResponseMiddleware
 {
     public bool $isVisibleDuringWrite = false;
 
+    /** @var list<string> */
+    public array $writtenPaths = [];
+
     private string $entryPath = '';
 
     /**
@@ -47,6 +50,7 @@ final class ObservedWriteCacheMiddlewareFixture extends CacheResponseMiddleware
         $length = parent::writeEntry($filePath, $json);
 
         $this->isVisibleDuringWrite = is_file($this->entryPath);
+        $this->writtenPaths[]       = $filePath;
 
         return $length;
     }

@@ -156,7 +156,11 @@ final class RoadRunnerAppTest extends TestCase
         $upload = ['name' => 'a.txt', 'error' => 0, 'tmpName' => '/tmp/upload', 'size' => 8, 'mime' => 'text/plain'];
 
         $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(
-            new Request(uploads: ['one' => $upload, 'many' => [$upload, ['name' => 'b.txt'] + $upload]], body: '[]', parsed: true)
+            new Request(
+                uploads: ['one' => $upload, 'many' => [$upload, ['name' => 'b.txt'] + $upload], 'last' => $upload],
+                body: '[]',
+                parsed: true
+            )
         );
 
         $files = $request->getUploadedFiles();
@@ -166,7 +170,7 @@ final class RoadRunnerAppTest extends TestCase
         self::assertSame('text/plain', $file->getClientMediaType());
         self::assertSame(8, $file->getSize());
         self::assertSame(UploadError::OK, $file->getError());
-        self::assertSame(['one', 'many[]'], array_keys($files->getAll()));
+        self::assertSame(['one', 'many[]', 'last'], array_keys($files->getAll()));
         self::assertSame('b.txt', $files->getValues('many[]')[1]->getClientFilename());
     }
 
