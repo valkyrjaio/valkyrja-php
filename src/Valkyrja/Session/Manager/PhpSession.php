@@ -13,28 +13,41 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager;
 
 use Override;
+use ReflectionReference;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
+use Valkyrja\Session\Throwable\Exception\SessionDestroyFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
 
 use function headers_sent;
+use function ini_get;
+use function ini_set;
 use function preg_match;
+use function session_destroy;
 use function session_id;
 use function session_name;
 use function session_set_cookie_params;
 use function session_start;
 use function session_status;
 use function session_unset;
+use function session_write_close;
 
 use const PHP_SESSION_ACTIVE;
 
 class PhpSession extends Session
 {
     /**
-     * @param non-empty-string|null $sessionId   The session id
+     * The manager in this process that connected to a session last.
+     *
+     * A weak reference would free the manager, and the session that it left open would then look like a new one.
+     */
+    protected static self|null $holder = null;
+
+    /**
+     * @param non-empty-string|null $sessionId   The session id, which the manager validates and does not use
      * @param non-empty-string|null $sessionName The session id
      */
     public function __construct(
@@ -42,10 +55,12 @@ class PhpSession extends Session
         string|null $sessionId = null,
         string|null $sessionName = null,
     ) {
-        parent::__construct(
-            sessionId: $sessionId,
-            sessionName: $sessionName
-        );
+        // The runtime gives each visitor an id, and one configured id would give every visitor the same session
+        if ($sessionId !== null) {
+            $this->validateId($sessionId);
+        }
+
+        parent::__construct(sessionName: $sessionName);
     }
 
     /**
@@ -55,8 +70,24 @@ class PhpSession extends Session
     public function start(): void
     {
         // If the session is already active
-        if ($this->isActive() || $this->headersSent()) {
-            // No need to reactivate
+        if ($this->isActive()) {
+            if (! $this->isHeldByAnotherManager()) {
+                $this->holdActiveSession();
+
+                return;
+            }
+
+            // A worker can leave the session of the previous visitor open, and the next visitor must not get it
+            try {
+                session_write_close();
+            } finally {
+                if (! $this->headersSent()) {
+                    session_id('');
+                }
+            }
+        }
+
+        if ($this->headersSent()) {
             return;
         }
 
@@ -76,8 +107,7 @@ class PhpSession extends Session
             throw new SessionStartFailureException('The session failed to start');
         }
 
-        // Set the data
-        $this->data = &$_SESSION;
+        $this->holdActiveSession();
     }
 
     /**
@@ -103,7 +133,19 @@ class PhpSession extends Session
     {
         parent::setId($id);
 
-        $this->sessionId();
+        if ($this->headersSent()) {
+            throw new SessionIdFailureException('The session id cannot change after the headers are sent');
+        }
+
+        if ($this->isActive()) {
+            if ($id !== $this->getId()) {
+                $this->moveTo($id);
+            }
+
+            return;
+        }
+
+        session_id($id);
     }
 
     /**
@@ -160,7 +202,104 @@ class PhpSession extends Session
     {
         parent::destroy();
 
-        session_unset();
+        if ($this->isActive()) {
+            $this->sessionDestroy();
+        }
+    }
+
+    /**
+     * Open the session that the store holds under another id, or move the active session to that id.
+     *
+     * @param non-empty-string $id The session id
+     */
+    protected function moveTo(string $id): void
+    {
+        $data       = $this->data;
+        $previousId = $this->getId();
+        $strictMode = ini_get('session.use_strict_mode');
+        $lazyWrite  = ini_get('session.lazy_write');
+
+        session_write_close();
+
+        // Strict mode replaces an id that the store does not hold, so the first start stores it.
+        // A lazy write can skip a session without values.
+        ini_set('session.use_strict_mode', '0');
+        ini_set('session.lazy_write', '0');
+
+        try {
+            session_id($id);
+
+            $this->start();
+
+            $isStored = $this->data !== [];
+
+            if (! $isStored) {
+                $this->data = $data;
+            }
+
+            session_write_close();
+        } finally {
+            ini_set('session.use_strict_mode', (string) $strictMode);
+            ini_set('session.lazy_write', (string) $lazyWrite);
+        }
+
+        if ($isStored) {
+            $this->start();
+
+            return;
+        }
+
+        session_id($previousId);
+
+        $this->start();
+        $this->sessionDestroy();
+
+        session_id($id);
+
+        $this->start();
+
+        // The store can fail to write, and it returns copies of the objects that the caller holds
+        $this->data = $data;
+    }
+
+    /**
+     * Connect the values to the active session.
+     */
+    protected function holdActiveSession(): void
+    {
+        $this->data = &$_SESSION;
+
+        self::$holder = $this;
+    }
+
+    /**
+     * Determine if the active session is the one that another manager is connected to.
+     */
+    protected function isHeldByAnotherManager(): bool
+    {
+        if (self::$holder === null || self::$holder === $this) {
+            return false;
+        }
+
+        // Each start of a session makes a new reference, so the id cannot tell a restart from a session left open
+        $references = [&self::$holder->data, &$_SESSION];
+
+        /** @var ReflectionReference $held */
+        $held = ReflectionReference::fromArrayElement($references, 0);
+        /** @var ReflectionReference $active */
+        $active = ReflectionReference::fromArrayElement($references, 1);
+
+        return $held->getId() === $active->getId();
+    }
+
+    /**
+     * Destroy the active session.
+     */
+    protected function sessionDestroy(): void
+    {
+        if (! session_destroy()) {
+            throw new SessionDestroyFailureException('The session failed to end');
+        }
     }
 
     /**
