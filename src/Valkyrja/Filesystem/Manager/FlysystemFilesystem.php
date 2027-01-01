@@ -18,6 +18,7 @@ use League\Flysystem\FilesystemOperationFailed;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
 use League\Flysystem\UnableToCreateDirectory;
+use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use League\Flysystem\WhitespacePathNormalizer;
 use Override;
@@ -50,7 +51,7 @@ class FlysystemFilesystem implements FilesystemContract
     public function exists(string $path): bool
     {
         // An adapter can refuse a question about an empty path, and the root is no file
-        return $this->getNormalizedPath($path) !== '' && $this->flysystem->fileExists($path);
+        return ! $this->isRoot($path) && $this->flysystem->fileExists($path);
     }
 
     /**
@@ -61,6 +62,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function read(string $path): string
     {
+        if ($this->isRoot($path)) {
+            throw UnableToReadFile::fromLocation($path, 'The path is empty');
+        }
+
         return $this->flysystem->read($path);
     }
 
@@ -288,6 +293,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function mimetype(string $path): string
     {
+        if ($this->isRoot($path)) {
+            throw UnableToRetrieveMetadata::mimeType($path, 'The path is empty');
+        }
+
         return $this->flysystem->mimeType($path);
     }
 
@@ -299,6 +308,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function size(string $path): int
     {
+        if ($this->isRoot($path)) {
+            throw UnableToRetrieveMetadata::fileSize($path, 'The path is empty');
+        }
+
         return $this->flysystem->fileSize($path);
     }
 
@@ -310,6 +323,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function timestamp(string $path): int
     {
+        if ($this->isRoot($path)) {
+            throw UnableToRetrieveMetadata::lastModified($path, 'The path is empty');
+        }
+
         return $this->flysystem->lastModified($path);
     }
 
@@ -321,6 +338,10 @@ class FlysystemFilesystem implements FilesystemContract
     #[Override]
     public function visibility(string $path): Visibility
     {
+        if ($this->isRoot($path)) {
+            throw UnableToRetrieveMetadata::visibility($path, 'The path is empty');
+        }
+
         return Visibility::from($this->flysystem->visibility($path));
     }
 
@@ -376,14 +397,11 @@ class FlysystemFilesystem implements FilesystemContract
         return $this->attempt(function () use ($path): bool {
             $directory = $this->getNormalizedPath($path);
 
-            if ($this->exists($directory) || $this->isUnderFile($directory)) {
+            if ($directory === '' || $this->exists($directory) || $this->isUnderFile($directory)) {
                 return false;
             }
 
-            // The root is there already
-            if ($directory !== '') {
-                $this->makeDirectory($directory);
-            }
+            $this->makeDirectory($directory);
 
             return true;
         });
@@ -399,7 +417,7 @@ class FlysystemFilesystem implements FilesystemContract
     {
         return $this->attempt(function () use ($path): bool {
             // The root is a directory too, and it always stays
-            if ($this->getNormalizedPath($path) === '' || ! $this->flysystem->directoryExists($path)) {
+            if ($this->isRoot($path) || ! $this->flysystem->directoryExists($path)) {
                 return false;
             }
 
@@ -591,6 +609,18 @@ class FlysystemFilesystem implements FilesystemContract
     }
 
     /**
+     * Determine whether a path names the root.
+     *
+     * @param string $path The path
+     *
+     * @throws FilesystemException
+     */
+    protected function isRoot(string $path): bool
+    {
+        return $this->getNormalizedPath($path) === '';
+    }
+
+    /**
      * Get the one spelling of a path, so that two paths can be compared.
      *
      * @param string $path The path
@@ -612,6 +642,6 @@ class FlysystemFilesystem implements FilesystemContract
     protected function isChangeable(string $path): bool
     {
         // An adapter can refuse to change its root, so none of them does
-        return $this->getNormalizedPath($path) !== '' && $this->flysystem->has($path);
+        return ! $this->isRoot($path) && $this->flysystem->has($path);
     }
 }

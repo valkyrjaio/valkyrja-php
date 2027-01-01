@@ -25,13 +25,13 @@ use function array_any;
 use function array_filter;
 use function feof;
 use function fread;
-use function rtrim;
 use function str_contains;
 use function str_starts_with;
 use function strlen;
 use function strrpos;
 use function substr;
 use function time;
+use function trim;
 
 class InMemoryFilesystem implements FilesystemContract
 {
@@ -310,14 +310,11 @@ class InMemoryFilesystem implements FilesystemContract
     {
         $path = $this->getNormalizedPath($path);
 
-        if ($this->exists($path) || $this->isUnderFile($path)) {
+        if ($path === '' || $this->exists($path) || $this->isUnderFile($path)) {
             return false;
         }
 
-        // The root is there already
-        if ($path !== '') {
-            $this->addDirectories($path, ...$this->getParents($path));
-        }
+        $this->addDirectories($path, ...$this->getParents($path));
 
         return true;
     }
@@ -490,7 +487,7 @@ class InMemoryFilesystem implements FilesystemContract
      */
     protected function getNormalizedPath(string $path): string
     {
-        return rtrim($path, '/');
+        return trim($path, '/');
     }
 
     /**
