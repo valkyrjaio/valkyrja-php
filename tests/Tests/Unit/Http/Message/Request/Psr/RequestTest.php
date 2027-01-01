@@ -18,6 +18,7 @@ use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Psr\Request as PsrRequest;
 use Valkyrja\Http\Message\Request\Request;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Stream\Psr\Stream as PsrStream;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Psr\Uri as PsrUri;
@@ -181,5 +182,12 @@ final class RequestTest extends TestCase
         $psrRequest = new PsrRequest(new Request())->withProtocolVersion('2.0');
 
         self::assertSame(ProtocolVersion::V2->value, $psrRequest->getProtocolVersion());
+    }
+
+    public function testWithMethodRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+
+        new PsrRequest(new Request())->withMethod('PROPFIND');
     }
 }
