@@ -10,16 +10,21 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Grpc\Middleware;
+namespace Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware;
 
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Grpc\Message\Response\ServiceResponse;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\Trait\MiddlewareCounterTrait;
 
-final class RouteMatchedMiddlewareFixture implements RouteMatchedMiddlewareContract
+/**
+ * Returns a response already carrying a cancellation status, so the handler's post-check passes it
+ * back up the stack unchanged.
+ */
+final class RouteMatchedMiddlewareCancelledFixture implements RouteMatchedMiddlewareContract
 {
     use MiddlewareCounterTrait;
 
@@ -27,6 +32,6 @@ final class RouteMatchedMiddlewareFixture implements RouteMatchedMiddlewareContr
     {
         $this->updateCounter();
 
-        return $handler->routeMatched($call, $route);
+        return ServiceResponse::cancelled();
     }
 }

@@ -23,8 +23,6 @@ use Valkyrja\Grpc\Routing\Throwable\Exception\GrpcRoutingNoRouteHandlerException
 use Valkyrja\Grpc\Throwable\Exception\GrpcCancelledException;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\AllMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\ResponseSentMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\SendingResponseMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\AliasedRouteControllerFixture;
@@ -35,6 +33,8 @@ use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\NoHandlerControllerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\OverriddenHandlerControllerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\SingleStageMiddlewareControllerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\UnattributedControllerFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class AttributeRouteCollectorTest extends TestCase

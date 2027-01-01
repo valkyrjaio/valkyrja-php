@@ -19,15 +19,9 @@ use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Grpc\Middleware\Handler\CallReceivedHandler;
 use Valkyrja\Grpc\Middleware\Handler\Contract\CallReceivedHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\ResponseSentHandlerContract;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Grpc\Middleware\Handler\ResponseSentHandler;
-use Valkyrja\Grpc\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Grpc\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Grpc\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Grpc\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Grpc\Middleware\Handler\ThrowableCaughtHandler;
 
@@ -47,63 +41,6 @@ class GrpcMiddlewareServiceProvider implements ServiceProviderContract
         $container->setSingleton(
             CallReceivedHandlerContract::class,
             $handler = new CallReceivedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(GrpcConfigContract::class);
-
-        $middleware = $config->routeMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteMatchedHandlerContract::class,
-            $handler = new RouteMatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteNotMatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteNotMatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(GrpcConfigContract::class);
-
-        $middleware = $config->routeNotMatchedMiddleware;
-
-        $container->setSingleton(
-            RouteNotMatchedHandlerContract::class,
-            $handler = new RouteNotMatchedHandler($container)
-        );
-
-        $handler->add(...$middleware);
-    }
-
-    /**
-     * Publish the RouteDispatchedHandler service.
-     *
-     * @param ContainerContract $container The container
-     */
-    public static function publishRouteDispatchedHandler(ContainerContract $container): void
-    {
-        $config = $container->getSingleton(GrpcConfigContract::class);
-
-        $middleware = $config->routeDispatchedMiddleware;
-
-        $container->setSingleton(
-            RouteDispatchedHandlerContract::class,
-            $handler = new RouteDispatchedHandler($container)
         );
 
         $handler->add(...$middleware);
@@ -174,9 +111,6 @@ class GrpcMiddlewareServiceProvider implements ServiceProviderContract
     {
         return [
             CallReceivedHandlerContract::class    => [self::class, 'publishCallReceivedHandler'],
-            RouteMatchedHandlerContract::class    => [self::class, 'publishRouteMatchedHandler'],
-            RouteNotMatchedHandlerContract::class => [self::class, 'publishRouteNotMatchedHandler'],
-            RouteDispatchedHandlerContract::class => [self::class, 'publishRouteDispatchedHandler'],
             ThrowableCaughtHandlerContract::class => [self::class, 'publishThrowableCaughtHandler'],
             SendingResponseHandlerContract::class => [self::class, 'publishSendingResponseHandler'],
             ResponseSentHandlerContract::class    => [self::class, 'publishResponseSentHandler'],

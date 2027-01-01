@@ -373,7 +373,7 @@ A handler that does not check runs to completion after the caller has gone.
 
 ## Middleware
 
-Seven stages run around a call, and each one has its own contract. An
+These stages run around a call, and each one has its own contract. An
 application implements the contract for the stage it wants, and one class may
 implement several.
 
@@ -568,6 +568,11 @@ final class GrpcServerServiceProvider implements ServiceProviderContract
     }
 }
 ```
+
+`GrpcRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
+`RouteDispatched`, and `Valkyrja\Grpc\Routing\Middleware\Contract` holds the contracts of
+these stages. `GrpcMiddlewareServiceProvider` binds the handlers of the others, and
+`Valkyrja\Grpc\Middleware\Contract` holds their contracts.
 
 **The router and the stage handlers resolve the same instances.** Each stage
 handler is a singleton, so the middleware a method appends at a stage reaches the

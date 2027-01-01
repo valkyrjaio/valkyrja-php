@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Grpc\Routing\Provider;
 
+use ReflectionProperty;
 use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Kernel\Valkyrja;
@@ -26,6 +27,12 @@ use Valkyrja\Grpc\Routing\Data\GrpcRoutingData;
 use Valkyrja\Grpc\Routing\Data\Route;
 use Valkyrja\Grpc\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Grpc\Routing\Dispatcher\Router;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Grpc\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Grpc\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
@@ -51,6 +58,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(RouterContract::class, $publishers);
         self::assertArrayHasKey(RouteCollectionContract::class, $publishers);
         self::assertArrayHasKey(GrpcRoutingData::class, $publishers);
+        self::assertArrayHasKey(RouteMatchedHandlerContract::class, new GrpcRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, new GrpcRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, new GrpcRoutingServiceProvider()->publishers());
     }
 
     public function testPublishAttributeRouteCollector(): void
@@ -90,9 +100,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->container->setSingleton(ApplicationContract::class, $this->application(debugMode: true));
 
         GrpcMiddlewareServiceProvider::publishCallReceivedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteMatchedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteNotMatchedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteDispatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteMatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteNotMatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteDispatchedHandler($this->container);
         GrpcMiddlewareServiceProvider::publishThrowableCaughtHandler($this->container);
         GrpcMiddlewareServiceProvider::publishSendingResponseHandler($this->container);
         GrpcMiddlewareServiceProvider::publishResponseSentHandler($this->container);
@@ -168,6 +178,96 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         GrpcRoutingServiceProvider::publishData($this->container);
 
         self::assertSame([], $this->container->getSingleton(GrpcRoutingData::class)->routes);
+    }
+
+    public function testPublishRouteMatchedHandler(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture());
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteMatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture(routeMatchedMiddleware: ['test']));
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+
+        self::assertSame(['test'], $reflection->getValue($handler));
+    }
+
+    public function testPublishRouteNotMatchedHandler(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture());
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteNotMatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture(routeNotMatchedMiddleware: ['test']));
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+
+        self::assertSame(['test'], $reflection->getValue($handler));
+    }
+
+    public function testPublishRouteDispatchedHandler(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture());
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteDispatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(GrpcConfigContract::class, new GrpcConfigFixture(routeDispatchedMiddleware: ['test']));
+
+        $callback = new GrpcRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+
+        self::assertSame(['test'], $reflection->getValue($handler));
     }
 
     public function testTheCollectionHasTheRoutesOfEveryProvider(): void

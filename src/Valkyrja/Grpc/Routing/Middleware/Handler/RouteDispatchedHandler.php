@@ -10,25 +10,26 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Grpc\Middleware\Handler;
+namespace Valkyrja\Grpc\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Handler\Abstract\Handler;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 
 /**
- * @extends Handler<RouteNotMatchedMiddlewareContract>
+ * @extends Handler<RouteDispatchedMiddlewareContract>
  */
-class RouteNotMatchedHandler extends Handler implements RouteNotMatchedHandlerContract
+class RouteDispatchedHandler extends Handler implements RouteDispatchedHandlerContract
 {
     /**
      * @inheritDoc
      */
     #[Override]
-    public function routeNotMatched(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract
+    public function routeDispatched(ServiceCallContract $call, ServiceResponseContract $response, RouteContract $route): ServiceResponseContract
     {
         $preCheck = $this->checkCancellation($call, $response);
 
@@ -42,7 +43,7 @@ class RouteNotMatchedHandler extends Handler implements RouteNotMatchedHandlerCo
             return $response;
         }
 
-        $returned = $this->getMiddleware($next)->routeNotMatched($call, $response, $this);
+        $returned = $this->getMiddleware($next)->routeDispatched($call, $response, $route, $this);
 
         return $this->checkCancellation($call, $returned) ?? $returned;
     }

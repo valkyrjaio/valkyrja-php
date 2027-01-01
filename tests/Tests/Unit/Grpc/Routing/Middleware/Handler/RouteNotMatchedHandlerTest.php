@@ -10,16 +10,17 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Grpc\Middleware\Handler;
+namespace Valkyrja\Tests\Unit\Grpc\Routing\Middleware\Handler;
 
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
 use Valkyrja\Grpc\Message\Enum\StatusCode;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\Handler\RouteNotMatchedHandlerFixture;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteNotMatchedMiddlewareCancelledFixture;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteNotMatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\Handler\RouteNotMatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\RouteNotMatchedMiddlewareCancelledFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\RouteNotMatchedMiddlewareFixture;
+use Valkyrja\Tests\Unit\Grpc\Middleware\Handler\HandlerTestCase;
 
 /**
  * Test the routeNotMatched handler.

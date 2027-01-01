@@ -18,11 +18,11 @@ use Valkyrja\Attribute\Trait\ReflectionAwareAttribute;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Middleware\Contract\ResponseSentMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\SendingResponseMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 class Route implements ReflectionAwareAttributeContract

@@ -10,15 +10,14 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Grpc\Middleware\Handler;
+namespace Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\RouteNotMatchedHandler;
 
-final class RouteMatchedHandlerFixture extends RouteMatchedHandler
+final class RouteNotMatchedHandlerFixture extends RouteNotMatchedHandler
 {
     protected int $count = 0;
 
@@ -34,10 +33,10 @@ final class RouteMatchedHandlerFixture extends RouteMatchedHandler
      * @inheritDoc
      */
     #[Override]
-    public function routeMatched(ServiceCallContract $call, RouteContract $route): RouteContract|ServiceResponseContract
+    public function routeNotMatched(ServiceCallContract $call, ServiceResponseContract $response): ServiceResponseContract
     {
         $this->count++;
 
-        return parent::routeMatched($call, $route);
+        return parent::routeNotMatched($call, $response);
     }
 }
