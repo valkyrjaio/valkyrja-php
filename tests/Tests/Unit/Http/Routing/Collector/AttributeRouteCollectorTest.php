@@ -34,6 +34,7 @@ use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerMissingHandlerFixt
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerPartialHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerPathParameterFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerWithAllMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerWithRequestMethodFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\RoutingCombinationsControllerFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Provider\RouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedJsonRequestStructEnum;
@@ -241,5 +242,14 @@ final class AttributeRouteCollectorTest extends TestCase
             self::assertSame($path, $route->getPath());
             self::assertSame($regex, $route->getRegex());
         }
+    }
+
+    public function testGetRoutesAddsTheRequestMethodsOfTheAttribute(): void
+    {
+        $routes = new AttributeRouteCollector()->getRoutes(ControllerWithRequestMethodFixture::class);
+
+        self::assertTrue($routes[0]->hasRequestMethod(RequestMethod::POST));
+        self::assertTrue($routes[0]->hasRequestMethod(RequestMethod::PUT));
+        self::assertFalse($routes[0]->hasRequestMethod(RequestMethod::DELETE));
     }
 }

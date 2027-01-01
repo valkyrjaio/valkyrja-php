@@ -103,6 +103,20 @@ final class RouteCollectionTest extends TestCase
         return VectorLoaderFixture::provide('http.routing.collection.route-collection.has-path');
     }
 
+    /**
+     * @return array<string, array{RequestMethod}>
+     */
+    public static function provideRequestMethods(): array
+    {
+        $methods = [];
+
+        foreach (RequestMethod::all() as $method) {
+            $methods[$method->value] = [$method];
+        }
+
+        return $methods;
+    }
+
     #[Override]
     protected function setUp(): void
     {
@@ -779,5 +793,25 @@ final class RouteCollectionTest extends TestCase
 
             return $collection->hasPath((string) $input['path'], RequestMethod::from((string) $input['method']));
         });
+    }
+
+    #[DataProvider('provideRequestMethods')]
+    public function testAnyReturnsTheRoutesOfEachRequestMethod(RequestMethod $method): void
+    {
+        $collection = new RouteCollection();
+        $collection->add($this->route->withRequestMethods($method));
+        $collection->add($this->dynamicRoute->withRequestMethods($method));
+
+        self::assertSame(
+            [
+                self::ROUTE_PATH         => self::ROUTE_NAME,
+                self::DYNAMIC_ROUTE_PATH => self::DYNAMIC_ROUTE_NAME,
+            ],
+            $collection->getPaths(RequestMethod::ANY)
+        );
+        self::assertSame(
+            [self::DYNAMIC_ROUTE_REGEX => self::DYNAMIC_ROUTE_NAME],
+            $collection->getRegexes(RequestMethod::ANY)
+        );
     }
 }

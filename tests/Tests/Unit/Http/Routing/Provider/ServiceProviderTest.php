@@ -43,6 +43,7 @@ use Valkyrja\Http\Routing\Matcher\Contract\MatcherContract;
 use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Routing\Processor\Contract\ProcessorContract;
 use Valkyrja\Http\Routing\Processor\Processor;
+use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
 use Valkyrja\Http\Routing\Provider\HttpRoutingServiceProvider;
 use Valkyrja\Http\Routing\Url\Contract\UrlContract;
 use Valkyrja\Http\Routing\Url\Url;
@@ -341,5 +342,32 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertTrue($container->has(RoutingResponseFactoryContract::class));
         self::assertTrue($container->isSingleton(RoutingResponseFactoryContract::class));
         self::assertInstanceOf(RoutingResponseFactory::class, $container->getSingleton(RoutingResponseFactoryContract::class));
+    }
+
+    public function testPublishDataReadsEachControllerAndRouteOfEachProvider(): void
+    {
+        $first  = self::createStub(HttpRouteProviderContract::class);
+        $second = self::createStub(HttpRouteProviderContract::class);
+
+        $first->method('getControllerClasses')->willReturn(['First', 'Second']);
+        $first->method('getRoutes')->willReturn([new Route(path: '/one', name: 'one', handler: static fn (): null => null)]);
+        $second->method('getControllerClasses')->willReturn(['Third']);
+        $second->method('getRoutes')->willReturn([new Route(path: '/two', name: 'two', handler: static fn (): null => null)]);
+
+        $application = self::createStub(ApplicationContract::class);
+        $collector   = $this->createMock(RouteCollectorContract::class);
+
+        $application->method('getHttpProviders')->willReturn([$first, $second]);
+        $collector->expects($this->once())->method('getRoutes')->with('First', 'Second', 'Third')->willReturn([]);
+
+        $this->container->setSingleton(ApplicationContract::class, $application);
+        $this->container->setSingleton(RouteCollectorContract::class, $collector);
+        $this->container->setSingleton(ProcessorContract::class, new Processor());
+        $this->container->setSingleton(RouteCollectionContract::class, $collection = new RouteCollection());
+
+        HttpRoutingServiceProvider::publishData($this->container);
+
+        self::assertTrue($collection->hasName('one'));
+        self::assertTrue($collection->hasName('two'));
     }
 }
