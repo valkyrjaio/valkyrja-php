@@ -71,15 +71,15 @@ final class JsonServerRequestTest extends TestCase
     public static function provideContentTypes(): array
     {
         return [
-            'json'                        => ['application/json', true],
-            'json with a parameter'       => ['application/json; charset=utf-8', true],
-            'json with a space before ;'  => ['application/json ;charset=utf-8', true],
-            'json in another case'        => ['Application/JSON', true],
-            'json patch'                  => ['application/json-patch+json', false],
-            'problem details'             => ['application/problem+json', false],
-            'json as a parameter'         => ['multipart/related; type="application/json"', false],
-            'text'                        => ['text/plain', false],
-            'empty'                       => ['', false],
+            'json'                       => ['application/json', true],
+            'json with a parameter'      => ['application/json; charset=utf-8', true],
+            'json with a space before ;' => ['application/json ;charset=utf-8', true],
+            'json in another case'       => ['Application/JSON', true],
+            'json patch'                 => ['application/json-patch+json', false],
+            'problem details'            => ['application/problem+json', false],
+            'json as a parameter'        => ['multipart/related; type="application/json"', false],
+            'text'                       => ['text/plain', false],
+            'empty'                      => ['', false],
         ];
     }
 
