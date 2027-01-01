@@ -34,10 +34,6 @@ abstract class Authenticator implements AuthenticatorContract
     protected UserContract|null $current = null;
     /** @var UserContract|null */
     protected UserContract|null $impersonated = null;
-    /** @var non-empty-string|int|null The id that the current user was read with */
-    protected string|int|null $currentId = null;
-    /** @var non-empty-string|int|null The id that the impersonated user was read with */
-    protected string|int|null $impersonatedId = null;
 
     /**
      * @param StoreContract<U> $store  The store
@@ -69,12 +65,10 @@ abstract class Authenticator implements AuthenticatorContract
     {
         $id = $this->authenticatedUsers->getCurrent();
 
-        // The authenticated users can change apart from this class
-        if ($this->currentId !== $id && $this->current?->getIdValue() !== $id) {
+        // The authenticated users can change apart from this class, and can name an int id as a string
+        if ((string) $this->current?->getIdValue() !== (string) $id) {
             $this->current = null;
         }
-
-        $this->currentId = $id;
 
         return $this->current ??= $this->store->retrieve(
             retrieval: new RetrievalById($id),
@@ -90,12 +84,10 @@ abstract class Authenticator implements AuthenticatorContract
     {
         $id = $this->authenticatedUsers->getImpersonated();
 
-        // The authenticated users can change apart from this class
-        if ($this->impersonatedId !== $id && $this->impersonated?->getIdValue() !== $id) {
+        // The authenticated users can change apart from this class, and can name an int id as a string
+        if ((string) $this->impersonated?->getIdValue() !== (string) $id) {
             $this->impersonated = null;
         }
-
-        $this->impersonatedId = $id;
 
         return $this->impersonated ??= $this->store->retrieve(
             retrieval: new RetrievalById($id),
@@ -143,8 +135,7 @@ abstract class Authenticator implements AuthenticatorContract
 
         $this->authenticatedUsers->setCurrent($user->getIdValue());
 
-        $this->current   = $user;
-        $this->currentId = $user->getIdValue();
+        $this->current = $user;
 
         return $user;
     }
