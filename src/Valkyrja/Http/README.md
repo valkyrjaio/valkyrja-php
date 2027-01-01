@@ -1043,6 +1043,31 @@ $response = $response->withCookie($cookie);
 pass the same cookie to `withoutCookie()`. The method applies `delete: true`
 and sends the deletion header.
 
+Some code sets a cookie and has no access to the response. Such code adds the
+cookie to the response cookie collection of the request:
+
+```php
+use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+
+// $container is the container of the request
+$cookies = $container->getSingleton(ResponseCookieCollectionContract::class);
+$cookies->add(new Cookie(name: 'theme', value: 'dark'));
+```
+
+A cookie replaces an earlier one in the collection with the same name, domain and
+path. The cookies go on the response after the `SendingResponse` stage, behind the
+cookies that the response has. A client keeps the later one of two cookies with the
+same name, domain and path, so the collected cookie wins.
+
+`RequestHandler::handle()` sets a new, empty collection on the container for each
+request. No service provider binds the collection, so code that runs before
+`handle()` finds none. An entry class that calls `handle()` and not `run()` must add
+the cookies to the response itself. `OpenSwooleApp` and `RoadRunnerApp` do that.
+
+Warning: a cookie that a `ResponseSent` middleware adds reaches nobody, because the
+client has the response already.
+
 ## Structs
 
 ### Request structs

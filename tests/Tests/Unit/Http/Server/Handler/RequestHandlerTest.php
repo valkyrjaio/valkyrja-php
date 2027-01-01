@@ -23,6 +23,7 @@ use Throwable;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -31,6 +32,7 @@ use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
+use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
@@ -38,6 +40,7 @@ use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareThrowingFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
@@ -51,8 +54,10 @@ use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_keys;
+use function count;
 use function ob_get_clean;
 use function ob_start;
+use function preg_match_all;
 use function session_start;
 use function session_status;
 
@@ -826,6 +831,102 @@ final class RequestHandlerTest extends TestCase
     /**
      * @throws Throwable
      */
+    public function testRunAddsTheCollectedCookiesAfterTheSendingResponseStage(): void
+    {
+        $container = new Container();
+        $counts    = [];
+        $sent      = null;
+
+        $requestReceived = self::createStub(RequestReceivedHandler::class);
+        $requestReceived->method('requestReceived')->willReturnCallback(
+            static function (ServerRequestContract $request) use ($container): ServerRequestContract {
+                $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('collected', 'one'));
+
+                return $request;
+            }
+        );
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturn(new Response()->withCookie(new Cookie('collected', 'two')));
+
+        $sendingResponse = self::createStub(SendingResponseHandler::class);
+        $sendingResponse->method('sendingResponse')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use ($container, &$counts): ResponseContract {
+                $counts[] = count(self::getCookieValues($response));
+                $counts[] = count($container->getSingleton(ResponseCookieCollectionContract::class)->getAll());
+
+                return $response;
+            }
+        );
+
+        $responseSent = self::createStub(ResponseSentHandler::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use (&$sent): void {
+                $sent = $response;
+            }
+        );
+
+        new RequestHandler($container, $router, $requestReceived, sendingResponseHandler: $sendingResponse, responseSentHandler: $responseSent)
+            ->run(new ServerRequest());
+
+        self::assertSame([1, 1], $counts);
+        self::assertInstanceOf(ResponseContract::class, $sent);
+        self::assertSame($sent, $container->getSingleton(ResponseContract::class));
+        // The collected cookie comes last, so a client keeps that one
+        self::assertSame(['two', 'one'], self::getCookieValues($sent));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testEachRequestGetsAnEmptyCookieCollection(): void
+    {
+        $container = new Container();
+        $router    = self::createStub(Router::class);
+        $router->method('dispatch')->willReturn(new Response());
+
+        $handler = new RequestHandler($container, $router);
+
+        $handler->handle(new ServerRequest());
+        $first = $container->getSingleton(ResponseCookieCollectionContract::class);
+        $first->add(new Cookie('visitor', 'one'));
+
+        $handler->handle(new ServerRequest());
+        $second = $container->getSingleton(ResponseCookieCollectionContract::class);
+
+        self::assertNotSame($first, $second);
+        self::assertSame([], $second->getAll());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testRunKeepsTheResponseWhenTheContainerHoldsNoCookieCollection(): void
+    {
+        $response = new Response();
+        $sent     = null;
+
+        $container = self::createStub(ContainerContract::class);
+        $container->method('isSingleton')->willReturn(false);
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturn($response);
+
+        $responseSent = self::createStub(ResponseSentHandler::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use (&$sent): void {
+                $sent = $response;
+            }
+        );
+
+        new RequestHandler($container, $router, responseSentHandler: $responseSent)->run(new ServerRequest());
+
+        self::assertSame($response, $sent);
+    }
+
+    /**
+     * @throws Throwable
+     */
     public function testAnErrorResponseNamesTheErrorWithoutItsDetails(): void
     {
         $router = self::createStub(Router::class);
@@ -925,5 +1026,17 @@ final class RequestHandlerTest extends TestCase
             sendingResponseHandler: $sendingResponse,
             responseSentHandler: $responseSent,
         );
+    }
+
+    /**
+     * Get the value of each cookie on the response.
+     *
+     * @return list<string>
+     */
+    private static function getCookieValues(ResponseContract $response): array
+    {
+        preg_match_all('/collected=([^;,]*)/', $response->getHeaders()->getHeaderLine('Set-Cookie'), $matches);
+
+        return $matches[1];
     }
 }

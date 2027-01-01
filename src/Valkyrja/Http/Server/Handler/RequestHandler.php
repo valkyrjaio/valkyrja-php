@@ -32,6 +32,8 @@ use Valkyrja\Http\Middleware\Handler\SendingResponseHandler;
 use Valkyrja\Http\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Routing\Dispatcher\Router;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Collection\ResponseCookieCollection;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 
 use function count;
@@ -74,6 +76,9 @@ class RequestHandler implements RequestHandlerContract
     #[Override]
     public function handle(ServerRequestContract $request): ResponseContract
     {
+        // Each request gets a collection of its own, so no cookie reaches another visitor
+        $this->container->setSingleton(ResponseCookieCollectionContract::class, new ResponseCookieCollection());
+
         try {
             $response = $this->dispatchRouter($request);
         } catch (Throwable $throwable) {
@@ -129,6 +134,7 @@ class RequestHandler implements RequestHandlerContract
         $response = $this->handle($request);
         // Dispatch the sending middleware
         $response = $this->sendingResponseHandler->sendingResponse($this->getDispatchedRequest($request), $response);
+        $response = $this->withCollectedCookies($response);
 
         // Set the returned response in the container
         $this->container->setSingleton(ResponseContract::class, $response);
@@ -150,6 +156,24 @@ class RequestHandler implements RequestHandlerContract
         return $this->container->isSingleton(ServerRequestContract::class)
             ? $this->container->getSingleton(ServerRequestContract::class)
             : $request;
+    }
+
+    /**
+     * Get the response with the cookies that the request collected.
+     *
+     * @param ResponseContract $response The response
+     */
+    protected function withCollectedCookies(ResponseContract $response): ResponseContract
+    {
+        if (! $this->container->isSingleton(ResponseCookieCollectionContract::class)) {
+            return $response;
+        }
+
+        foreach ($this->container->getSingleton(ResponseCookieCollectionContract::class)->getAll() as $cookie) {
+            $response = $response->withCookie($cookie);
+        }
+
+        return $response;
     }
 
     /**

@@ -25,6 +25,7 @@ use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
@@ -128,6 +129,25 @@ abstract class WorkerApp extends App
     {
         // Subclasses may force-resolve expensive shared services here, e.g.:
         $app->getContainer()->getSingleton(RouteCollectionContract::class);
+    }
+
+    /**
+     * Get the response with the cookies that the request collected.
+     *
+     * @param ContainerContract $container The container of the request
+     * @param ResponseContract  $response  The response
+     */
+    protected static function getResponseWithCollectedCookies(ContainerContract $container, ResponseContract $response): ResponseContract
+    {
+        if (! $container->isSingleton(ResponseCookieCollectionContract::class)) {
+            return $response;
+        }
+
+        foreach ($container->getSingleton(ResponseCookieCollectionContract::class)->getAll() as $cookie) {
+            $response = $response->withCookie($cookie);
+        }
+
+        return $response;
     }
 
     /**

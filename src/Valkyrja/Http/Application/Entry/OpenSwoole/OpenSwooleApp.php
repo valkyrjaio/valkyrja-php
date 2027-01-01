@@ -153,6 +153,7 @@ class OpenSwooleApp extends WorkerApp
 
         $sendingResponseHandler = $childContainer->getSingleton(SendingResponseHandlerContract::class);
         $response               = $sendingResponseHandler->sendingResponse(static::getDispatchedRequest($childContainer, $request), $response);
+        $response               = static::getResponseWithCollectedCookies($childContainer, $response);
 
         $childContainer->setSingleton(ResponseContract::class, $response);
 

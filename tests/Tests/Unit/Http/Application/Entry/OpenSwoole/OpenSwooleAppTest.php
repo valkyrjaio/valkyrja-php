@@ -39,6 +39,8 @@ use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Routing\Data\Route;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\OpenSwooleAppFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
@@ -48,6 +50,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function array_column;
 use function array_keys;
 use function extension_loaded;
+use function preg_match_all;
 
 /**
  * Test the OpenSwooleApp entry point.
@@ -238,6 +241,54 @@ final class OpenSwooleAppTest extends TestCase
         $this->expectNotToPerformAssertions();
 
         OpenSwooleApp::onStart(OpenSwooleApp::getSwooleServer());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testEachResponseHoldsTheCookiesThatItsRequestCollected(): void
+    {
+        $app       = OpenSwooleApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
+        $container = $app->getContainer();
+        $visitor   = 0;
+
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container) use (&$visitor): ResponseContract {
+                $visitor++;
+                $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('visitor', "$visitor"));
+
+                return new FrameworkResponse();
+            },
+        ));
+
+        $data = $container->getData();
+
+        foreach (['1', '2'] as $expected) {
+            $response = OpenSwooleApp::handleSwooleRequest($app, $data, new ServerRequest());
+
+            self::assertSame(1, preg_match_all('/visitor=(\d)/', $response->getHeaders()->getHeaderLine('Set-Cookie'), $matches));
+            self::assertSame([$expected], $matches[1]);
+        }
+
+        self::assertFalse($container->isSingleton(ResponseCookieCollectionContract::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testAHandlerWithoutACookieCollectionKeepsItsResponse(): void
+    {
+        $response = new FrameworkResponse();
+        $handler  = self::createStub(RequestHandlerContract::class);
+        $handler->method('handle')->willReturn($response);
+
+        $app       = OpenSwooleApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
+        $container = $app->getContainer();
+        $container->setSingleton(RequestHandlerContract::class, $handler);
+
+        self::assertSame($response, OpenSwooleApp::handleSwooleRequest($app, $container->getData(), new ServerRequest()));
     }
 
     /**
