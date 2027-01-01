@@ -50,7 +50,7 @@ class PhpSession extends Session
     /**
      * Whether the manager ended its session and started no other one since.
      */
-    private bool $isDestroyed = false;
+    protected bool $isDestroyed = false;
 
     /**
      * @param non-empty-string|null $sessionId   The session id, which the manager validates and does not use
@@ -85,40 +85,16 @@ class PhpSession extends Session
                 return;
             }
 
-            // A worker can leave the session of the previous visitor open, and the next visitor must not get it
-            try {
-                session_write_close();
-            } finally {
-                if (! $this->headersSent()) {
-                    session_id('');
-                }
-            }
+            $this->closeLeftOpenSession();
         }
 
         if ($this->headersSent()) {
             return;
         }
 
-        // Set the session cookie parameters
-        session_set_cookie_params([
-            'path'     => $this->cookieConfig->phpCookiePath,
-            'domain'   => $this->cookieConfig->phpCookieDomain ?? '',
-            'lifetime' => $this->cookieConfig->phpCookieLifetime,
-            'secure'   => $this->cookieConfig->phpCookieSecure,
-            'httponly' => $this->cookieConfig->phpCookieHttpOnly,
-            'samesite' => $this->cookieConfig->phpCookieSameSite->value,
-        ]);
-
-        if ($this->isDestroyed && session_id() === '') {
-            // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
-            session_id($this->generateId());
-        }
-
-        // If the session failed to start
-        if (! $this->sessionStart()) {
-            // Throw a new exception
-            throw new SessionStartFailureException('The session failed to start');
-        }
+        $this->setSessionCookieParams();
+        $this->replaceEndedSessionId();
+        $this->openSession();
 
         $this->isDestroyed = false;
 
@@ -277,6 +253,59 @@ class PhpSession extends Session
 
         // The store can fail to write, and it returns copies of the objects that the caller holds
         $this->data = $data;
+    }
+
+    /**
+     * Close the session that another manager left open.
+     */
+    protected function closeLeftOpenSession(): void
+    {
+        // A worker can leave the session of the previous visitor open, and the next visitor must not get it
+        try {
+            session_write_close();
+        } finally {
+            if (! $this->headersSent()) {
+                session_id('');
+            }
+        }
+    }
+
+    /**
+     * Set the parameters of the session cookie.
+     */
+    protected function setSessionCookieParams(): void
+    {
+        session_set_cookie_params([
+            'path'     => $this->cookieConfig->phpCookiePath,
+            'domain'   => $this->cookieConfig->phpCookieDomain ?? '',
+            'lifetime' => $this->cookieConfig->phpCookieLifetime,
+            'secure'   => $this->cookieConfig->phpCookieSecure,
+            'httponly' => $this->cookieConfig->phpCookieHttpOnly,
+            'samesite' => $this->cookieConfig->phpCookieSameSite->value,
+        ]);
+    }
+
+    /**
+     * Replace the id of the session that the manager ended, unless the application set one.
+     *
+     * @throws RandomException
+     */
+    protected function replaceEndedSessionId(): void
+    {
+        if ($this->isDestroyed && session_id() === '') {
+            // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
+            session_id($this->generateId());
+        }
+    }
+
+    /**
+     * Open the session.
+     */
+    protected function openSession(): void
+    {
+        if (! $this->sessionStart()) {
+            throw new SessionStartFailureException('The session failed to start');
+        }
     }
 
     /**
