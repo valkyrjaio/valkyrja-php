@@ -346,6 +346,16 @@ final class ResponseTest extends TestCase
         self::assertSame(['set-cookie: a=1', false, 'set-cookie: b=2', false], $response->sentHeaders);
     }
 
+    public function testASubclassCanOverrideTheSendOfOneHeader(): void
+    {
+        $response                = new ResponseSendRecorderFixture(new Stream(), StatusCode::OK, HeaderCollection::fromArray([new Header('X-First', '1'), new Header('X-Second', '2')]));
+        $response->skippedHeader = 'X-First';
+
+        $response->sendHeaders();
+
+        self::assertSame(['X-Second: 2', false], $response->sentHeaders);
+    }
+
     public function testSendBody(): void
     {
         $stream = new Stream();

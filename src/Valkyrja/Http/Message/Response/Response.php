@@ -17,6 +17,7 @@ use Override;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\SetCookie;
 use Valkyrja\Http\Message\Header\Value\Contract\CookieContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -169,16 +170,7 @@ class Response implements ResponseContract
     public function sendHeaders(): static
     {
         foreach ($this->headers->getAll() as $header) {
-            // A browser does not split a Set-Cookie line, so each cookie needs its own
-            if ($header->getNormalizedName() === 'set-cookie') {
-                foreach ($header->getValues() as $value) {
-                    $this->header($header->withValues($value)->__toString(), false);
-                }
-
-                continue;
-            }
-
-            $this->header($header->__toString(), false);
+            $this->sendHeader($header);
         }
 
         return $this;
@@ -218,6 +210,31 @@ class Response implements ResponseContract
         $this->sendBody();
 
         return $this;
+    }
+
+    /**
+     * Send one header of the response.
+     */
+    protected function sendHeader(HeaderContract $header): void
+    {
+        if ($header->getNormalizedName() === 'set-cookie') {
+            $this->sendCookies($header);
+
+            return;
+        }
+
+        $this->header($header->__toString(), false);
+    }
+
+    /**
+     * Send the Set-Cookie header of the response.
+     */
+    protected function sendCookies(HeaderContract $header): void
+    {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        foreach ($header->getValues() as $value) {
+            $this->header($header->withValues($value)->__toString(), false);
+        }
     }
 
     /**
