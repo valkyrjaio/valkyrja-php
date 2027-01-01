@@ -206,6 +206,24 @@ final class OpenSwooleAppTest extends TestCase
         self::assertIsCallable(OpenSwooleAppFixture::$server->getCallback('request'));
     }
 
+    public function testTheServerCallsTheStartHandlerOfTheEntry(): void
+    {
+        $callbacks = [];
+
+        $server = self::createStub(Server::class);
+        $server->method('on')->willReturnCallback(
+            static function (string $event, callable $callback) use (&$callbacks): bool {
+                $callbacks[$event] = $callback;
+
+                return true;
+            }
+        );
+
+        OpenSwooleAppFixture::registerHandlers($server, self::createStub(ApplicationContract::class), new ContainerData());
+
+        self::assertSame([OpenSwooleAppFixture::class, 'onStart'], $callbacks['start'] ?? null);
+    }
+
     public function testTheRequestHoldsTheFilesTheHeadersAndTheBody(): void
     {
         OpenSwooleAppFixture::$rawContent = 'payload';
