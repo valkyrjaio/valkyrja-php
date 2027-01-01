@@ -123,7 +123,8 @@ visitor signs in.
 `CacheSession` also remove the stored session, and `clear()` keeps it with no
 values. Call `start()` before you store a value after `destroy()`, because
 `PhpSession` does not store a value while no session is active. `start()` of a
-`PhpSession` then gives the visitor a new id.
+`PhpSession` then gives the visitor a new id, unless you set one with `setId()`
+first.
 
 ## Configuration
 

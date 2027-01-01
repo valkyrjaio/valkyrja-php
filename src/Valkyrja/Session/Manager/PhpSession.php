@@ -109,7 +109,13 @@ class PhpSession extends Session
 
         if ($this->isDestroyed && session_id() === '') {
             // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
-            session_id((string) session_create_id());
+            $sessionId = $this->sessionCreateId();
+
+            if ($sessionId === false) {
+                throw new SessionIdFailureException('Creation of a session id failed');
+            }
+
+            session_id($sessionId);
         }
 
         // If the session failed to start
@@ -323,6 +329,14 @@ class PhpSession extends Session
     protected function sessionId(): string|false
     {
         return session_id();
+    }
+
+    /**
+     * Create a session id.
+     */
+    protected function sessionCreateId(): string|false
+    {
+        return session_create_id();
     }
 
     /**
