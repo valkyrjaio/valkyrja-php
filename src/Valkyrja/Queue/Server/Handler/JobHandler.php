@@ -58,7 +58,7 @@ class JobHandler implements JobHandlerContract
             $result = $this->capRetries($job, $this->dispatchRouter($job));
         } catch (Throwable $throwable) {
             $result = $this->getResultFromThrowable($throwable);
-            $result = $this->throwableCaughtHandler->throwableCaught($job, $result, $throwable);
+            $result = $this->throwableCaughtHandler->throwableCaught($this->getDispatchedJob($job), $result, $throwable);
         }
 
         return $result;
@@ -70,7 +70,7 @@ class JobHandler implements JobHandlerContract
     #[Override]
     public function settlingResult(JobContract $job, JobResult $result): JobResult
     {
-        return $this->settlingResultHandler->settlingResult($job, $result);
+        return $this->settlingResultHandler->settlingResult($this->getDispatchedJob($job), $result);
     }
 
     /**
@@ -79,7 +79,7 @@ class JobHandler implements JobHandlerContract
     #[Override]
     public function resultSettled(JobContract $job, JobResult $result): void
     {
-        $this->resultSettledHandler->resultSettled($job, $result);
+        $this->resultSettledHandler->resultSettled($this->getDispatchedJob($job), $result);
     }
 
     /**
@@ -91,6 +91,19 @@ class JobHandler implements JobHandlerContract
     public function run(JobContract $job): JobResult
     {
         return $this->settlingResult($job, $this->handle($job));
+    }
+
+    /**
+     * Get the job that was dispatched.
+     *
+     * @param JobContract $job The job the caller passed in
+     */
+    protected function getDispatchedJob(JobContract $job): JobContract
+    {
+        // JobReceived middleware can replace the job, and the container holds the one the router got.
+        return $this->container->isSingleton(JobContract::class)
+            ? $this->container->getSingleton(JobContract::class)
+            : $job;
     }
 
     /**
