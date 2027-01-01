@@ -55,6 +55,9 @@ class OpenSwooleApp extends WorkerApp
 
         $server = static::getSwooleServer();
 
+        // OpenSwoole otherwise takes the Cookie header, which the framework reads, out of the request
+        $server->set(['http_parse_cookie' => false]);
+
         static::registerHandlers($server, $app, $data);
 
         static::startServer($server);

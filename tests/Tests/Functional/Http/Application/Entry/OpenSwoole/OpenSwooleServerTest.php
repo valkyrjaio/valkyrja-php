@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+namespace Valkyrja\Tests\Functional\Http\Application\Entry\OpenSwoole;
+
+use Override;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\CookieOpenSwooleAppFixture;
+use Valkyrja\Tests\Functional\Abstract\TestCase;
+
+use function dirname;
+use function fclose;
+use function fgets;
+use function file_get_contents;
+use function is_resource;
+use function proc_close;
+use function proc_open;
+use function proc_terminate;
+use function stream_context_create;
+use function var_export;
+
+use const PHP_BINARY;
+
+/**
+ * Tests the entry with a real server, because OpenSwoole builds its request object itself.
+ */
+#[RequiresPhpExtension('openswoole')]
+final class OpenSwooleServerTest extends TestCase
+{
+    /** @var resource|null */
+    private mixed $server = null;
+
+    /** @var array<int, resource> */
+    private array $pipes = [];
+
+    private string $url = '';
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $autoload = var_export(dirname(__DIR__, 7) . '/vendor/autoload.php', true);
+        $entry    = CookieOpenSwooleAppFixture::class;
+        $config   = HttpConfig::class;
+
+        $server = proc_open(
+            [PHP_BINARY, '-d', 'xdebug.mode=off', '-r', "require $autoload; $entry::run(new $config());"],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $this->pipes
+        );
+
+        self::assertIsResource($server);
+
+        $this->server = $server;
+
+        // The system chooses a free port, and the entry prints it
+        $port = (int) fgets($this->pipes[1]);
+
+        self::assertGreaterThan(0, $port);
+
+        $this->url = "http://127.0.0.1:$port/";
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        if (is_resource($this->server)) {
+            proc_terminate($this->server);
+
+            foreach ($this->pipes as $pipe) {
+                fclose($pipe);
+            }
+
+            proc_close($this->server);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testTheRequestHoldsEachCookieThatTheClientSent(): void
+    {
+        $context = stream_context_create(['http' => ['header' => 'Cookie: session=one; session=two; a.b=c']]);
+
+        self::assertSame('{"session":["one","two"],"a.b":["c"]}', file_get_contents($this->url, context: $context));
+    }
+}

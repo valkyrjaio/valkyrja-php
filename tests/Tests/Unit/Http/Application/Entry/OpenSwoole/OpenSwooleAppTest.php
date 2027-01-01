@@ -120,7 +120,6 @@ final class OpenSwooleAppTest extends TestCase
         ];
         $swooleRequest->get    = ['page' => '2'];
         $swooleRequest->post   = ['name' => 'Jane'];
-        $swooleRequest->cookie = ['session' => 'abc'];
 
         $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
 
@@ -292,6 +291,7 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame('127.0.0.1', OpenSwooleAppFixture::$server->host);
         self::assertSame(9501, OpenSwooleAppFixture::$server->port);
         self::assertIsCallable(OpenSwooleAppFixture::$server->getCallback('request'));
+        self::assertFalse(OpenSwooleAppFixture::$server->setting['http_parse_cookie'] ?? null);
     }
 
     public function testTheServerCallsTheStartHandlerOfTheEntry(): void
