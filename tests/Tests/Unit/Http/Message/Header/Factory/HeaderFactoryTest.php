@@ -184,8 +184,8 @@ final class HeaderFactoryTest extends TestCase
         self::assertSame('test ', HeaderFactory::filterValue('test '));
         self::assertSame('test foo', HeaderFactory::filterValue('test foo'));
         self::assertSame('test foo', HeaderFactory::filterValue("test\n foo"));
-        self::assertSame("test\r\n foo", HeaderFactory::filterValue("test\r\n foo"));
-        self::assertSame("test\r\n   foo", HeaderFactory::filterValue("test\r\n   foo"));
+        self::assertSame('test foo', HeaderFactory::filterValue("test\r\n foo"));
+        self::assertSame('test   foo', HeaderFactory::filterValue("test\r\n   foo"));
         self::assertSame('test foo', HeaderFactory::filterValue("test foo\n"));
     }
 
@@ -207,8 +207,8 @@ final class HeaderFactoryTest extends TestCase
         self::assertFalse(HeaderFactory::isValidValue("\n"));
         self::assertFalse(HeaderFactory::isValidValue("\r\n"));
         self::assertFalse(HeaderFactory::isValidValue("\n\r"));
-        self::assertTrue(HeaderFactory::isValidValue("\r\n "));
-        self::assertTrue(HeaderFactory::isValidValue("\r\n  "));
+        self::assertFalse(HeaderFactory::isValidValue("\r\n "));
+        self::assertFalse(HeaderFactory::isValidValue("\r\n  "));
 
         self::assertTrue(HeaderFactory::isValidValue("\x09"));
         self::assertFalse(HeaderFactory::isValidValue("\x0a"));
@@ -305,7 +305,6 @@ final class HeaderFactoryTest extends TestCase
     public function testAssertValidValueDoesNotThrowForValidValue(): void
     {
         HeaderFactory::assertValidValue('valid-value');
-        HeaderFactory::assertValidValue("value\r\n with continuation");
 
         self::assertTrue(true); // If we reach here, no exception was thrown
     }
@@ -334,11 +333,17 @@ final class HeaderFactoryTest extends TestCase
         self::assertSame('original.example.com', $headers['host']->getHeaderLine());
     }
 
-    public function testFilterValueWithCrlfContinuation(): void
+    public function testAssertValidValueThrowsForAFoldedLine(): void
     {
-        // CRLF followed by space or tab is a valid continuation and should be preserved
-        self::assertSame("test\r\n value", HeaderFactory::filterValue("test\r\n value"));
-        self::assertSame("test\r\n\tvalue", HeaderFactory::filterValue("test\r\n\tvalue"));
+        $this->expectException(HttpHeaderInvalidValueException::class);
+
+        HeaderFactory::assertValidValue("value\r\n with continuation");
+    }
+
+    public function testFilterValueRemovesTheLineBreakOfAFoldedLine(): void
+    {
+        self::assertSame('test value', HeaderFactory::filterValue("test\r\n value"));
+        self::assertSame("test\tvalue", HeaderFactory::filterValue("test\r\n\tvalue"));
     }
 
     public function testFilterValueRemovesCrWithoutLf(): void
