@@ -274,6 +274,25 @@ $adapter = new LocalFilesystemAdapter('/storage/app', new LocalVisibilityConvert
 | `flysystemS3Prefix`  | `''`          | S3 key prefix         |
 | `flysystemS3Options` | `[]`          | Additional S3 options |
 
+#### A bucket with access control lists disabled
+
+By default, AWS disables the access control lists (ACLs) of a new bucket. Such a bucket
+[accepts an upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html)
+only with no ACL, or with an ACL that gives the bucket owner full control. The adapter
+sends an ACL with each upload and each copy, so set the one that AWS accepts:
+
+```php
+use Valkyrja\Filesystem\Data\FilesystemFlysystemS3Config;
+
+new FilesystemFlysystemS3Config(
+    flysystemS3Bucket: 'my-bucket',
+    flysystemS3Options: ['ACL' => 'bucket-owner-full-control'],
+);
+```
+
+Such a bucket refuses `setVisibility`, `setVisibilityPublic`, and
+`setVisibilityPrivate`, because each one changes an ACL.
+
 ## Service Registration
 
 The Filesystem service provider registers the following singletons:
