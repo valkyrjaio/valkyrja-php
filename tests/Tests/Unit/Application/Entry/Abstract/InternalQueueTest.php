@@ -14,10 +14,12 @@ namespace Valkyrja\Tests\Unit\Application\Entry\Abstract;
 
 use Override;
 use PhpAmqpLib\Connection\AbstractConnection;
+use RuntimeException;
 use Throwable;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Queue\Client\Manager\AmqpClient;
+use Valkyrja\Queue\Client\Manager\Contract\InternalClientContract;
 use Valkyrja\Queue\Client\Manager\InMemoryClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
@@ -129,5 +131,28 @@ final class InternalQueueTest extends TestCase
             restore_exception_handler();
             restore_exception_handler();
         }
+    }
+
+    public function testAFailedSettlementLeavesTheHostProcessStateInPlace(): void
+    {
+        $app    = ProcessStateInternalQueueFixture::bootstrap(ProcessStateInternalQueueFixture::getConfig());
+        $client = self::createStub(InternalClientContract::class);
+        $client->method('settle')->willThrowException(new RuntimeException('The client failed'));
+
+        try {
+            ProcessStateInternalQueueFixture::handle(
+                app: $app,
+                data: $app->getContainer()->getSingleton(ContainerData::class),
+                job: new JobFactory()->create(QueueRoutingProviderFixture::RECORD_PROCESS_STATE),
+                client: $client,
+            );
+
+            self::fail('Expected the failure to reach the host');
+        } catch (RuntimeException $exception) {
+            self::assertSame('The client failed', $exception->getMessage());
+        }
+
+        self::assertSame($this->basePath, Directory::$basePath);
+        self::assertSame($this->timezone, date_default_timezone_get());
     }
 }
