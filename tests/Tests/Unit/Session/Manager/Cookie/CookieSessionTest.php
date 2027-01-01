@@ -17,6 +17,7 @@ use Valkyrja\Http\Message\Param\Contract\CookieParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\Cookie\CookieSession;
+use Valkyrja\Tests\Fixtures\Session\CookieSessionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class CookieSessionTest extends TestCase
@@ -226,5 +227,31 @@ final class CookieSessionTest extends TestCase
 
         self::assertSame('session-id', $session->getId());
         self::assertSame('MY_SESSION', $session->getName());
+    }
+
+    public function testEveryChangeSendsTheSessionBackToTheVisitor(): void
+    {
+        $session = new CookieSessionFixture(self::createStub(ServerRequestContract::class));
+
+        $session->set('key', 'value');
+        $session->set('key2', 'value2');
+        $session->remove('key');
+        $session->clear();
+        $session->set('key3', 'value3');
+        $session->destroy();
+
+        self::assertSame(
+            ['{"key":"value"}', '{"key":"value","key2":"value2"}', '{"key2":"value2"}', '[]', '{"key3":"value3"}', '[]'],
+            $session->sentValues
+        );
+    }
+
+    public function testRemoveOfAMissingKeySendsNothing(): void
+    {
+        $session = new CookieSessionFixture(self::createStub(ServerRequestContract::class));
+
+        $session->remove('missing');
+
+        self::assertSame([], $session->sentValues);
     }
 }

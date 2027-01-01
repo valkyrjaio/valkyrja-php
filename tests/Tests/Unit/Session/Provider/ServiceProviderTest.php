@@ -13,13 +13,16 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Session\Provider;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
+use Valkyrja\Cli\Interaction\Option\Contract\OptionContract;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Http\Message\Enum\SameSite;
+use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Jwt\Manager\Contract\JwtContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
@@ -65,6 +68,23 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 {
     /** @inheritDoc */
     protected static string $provider = SessionServiceProvider::class;
+
+    /**
+     * @return array<string, array{class-string<SessionContract>, non-empty-string}>
+     */
+    public static function provideSessionsWithAConfiguredCarrier(): array
+    {
+        return [
+            'option jwt'             => [OptionJwtSession::class, 'test-jwt-option'],
+            'encrypted option jwt'   => [EncryptedOptionJwtSession::class, 'test-jwt-option'],
+            'header jwt'             => [HeaderJwtSession::class, 'test-jwt-header'],
+            'encrypted header jwt'   => [EncryptedHeaderJwtSession::class, 'test-jwt-header'],
+            'option token'           => [OptionTokenSession::class, 'test-token-option'],
+            'encrypted option token' => [EncryptedOptionTokenSession::class, 'test-token-option'],
+            'header token'           => [HeaderTokenSession::class, 'test-token-header'],
+            'encrypted header token' => [EncryptedHeaderTokenSession::class, 'test-token-header'],
+        ];
+    }
 
     /**
      * Every session manager reads the session config, so bind the framework
@@ -122,6 +142,8 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        // The published default must replace this one
+        $this->container->setSingleton(SessionConfigContract::class, new SessionConfigFixture());
 
         $callback = new SessionServiceProvider()->publishers()[SessionConfigContract::class];
         $callback($this->container);
@@ -145,6 +167,8 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishCookieConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        // The published default must replace this one
+        $this->container->setSingleton(SessionPhpConfigContract::class, new SessionConfigFixture());
 
         $callback = new SessionServiceProvider()->publishers()[SessionPhpConfigContract::class];
         $callback($this->container);
@@ -168,6 +192,8 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishJwtConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        // The published default must replace this one
+        $this->container->setSingleton(SessionJwtConfigContract::class, new SessionConfigFixture());
 
         $callback = new SessionServiceProvider()->publishers()[SessionJwtConfigContract::class];
         $callback($this->container);
@@ -190,6 +216,8 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishTokenConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        // The published default must replace this one
+        $this->container->setSingleton(SessionTokenConfigContract::class, new SessionConfigFixture());
 
         $callback = new SessionServiceProvider()->publishers()[SessionTokenConfigContract::class];
         $callback($this->container);
@@ -410,6 +438,49 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(EncryptedHeaderTokenSession::class, $this->container->getSingleton(EncryptedHeaderTokenSession::class));
+    }
+
+    /**
+     * @param class-string<SessionContract> $sessionClass
+     * @param non-empty-string              $carrier      The option or the header that the config names
+     *
+     * @throws Exception
+     */
+    #[DataProvider('provideSessionsWithAConfiguredCarrier')]
+    public function testASessionReadsTheCarrierThatTheConfigNames(string $sessionClass, string $carrier): void
+    {
+        $data = '{"key":"value"}';
+
+        $option = self::createStub(OptionContract::class);
+        $option->method('hasValue')->willReturn(true);
+        $option->method('getValue')->willReturn($data);
+
+        $input = self::createStub(InputContract::class);
+        $input->method('getOption')->willReturnCallback(static fn (string $name): array => $name === $carrier ? [$option] : []);
+
+        $headers = self::createStub(HeaderCollectionContract::class);
+        $headers->method('getHeaderLine')->willReturnCallback(static fn (string $name): string => $name === $carrier ? "Bearer $data" : '');
+
+        $request = self::createStub(ServerRequestContract::class);
+        $request->method('getHeaders')->willReturn($headers);
+
+        $crypt = self::createStub(CryptContract::class);
+        $crypt->method('decrypt')->willReturnArgument(0);
+
+        $jwt = self::createStub(JwtContract::class);
+        $jwt->method('decode')->willReturn(['key' => 'value']);
+
+        $this->container->setSingleton(SessionJwtConfigContract::class, new SessionConfigFixture());
+        $this->container->setSingleton(SessionTokenConfigContract::class, new SessionConfigFixture());
+        $this->container->setSingleton(InputContract::class, $input);
+        $this->container->setSingleton(ServerRequestContract::class, $request);
+        $this->container->setSingleton(CryptContract::class, $crypt);
+        $this->container->setSingleton(JwtContract::class, $jwt);
+
+        $callback = new SessionServiceProvider()->publishers()[$sessionClass];
+        $callback($this->container);
+
+        self::assertSame(['key' => 'value'], $this->container->getSingleton($sessionClass)->all());
     }
 
     /**
