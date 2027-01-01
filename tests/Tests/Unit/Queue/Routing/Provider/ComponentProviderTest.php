@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Routing\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareComponentProvider;
 use Valkyrja\Queue\Routing\Provider\QueueRoutingComponentProvider;
 use Valkyrja\Queue\Routing\Provider\QueueRoutingServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -23,7 +24,10 @@ final class ComponentProviderTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
-        self::assertEmpty(new QueueRoutingComponentProvider()->getComponentProviders($app));
+        $providers = new QueueRoutingComponentProvider()->getComponentProviders($app);
+
+        self::assertCount(1, $providers);
+        self::assertInstanceOf(QueueMiddlewareComponentProvider::class, $providers[0]);
     }
 
     public function testGetContainerProviders(): void

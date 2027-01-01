@@ -15,6 +15,7 @@ namespace Valkyrja\View\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Http\Message\Provider\HttpMessageComponentProvider;
 
 class ViewComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +25,9 @@ class ViewComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new HttpMessageComponentProvider(),
+        ];
     }
 
     /**

@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Server\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Http\Middleware\Provider\HttpMiddlewareComponentProvider;
+use Valkyrja\Http\Routing\Provider\HttpRoutingComponentProvider;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
 use Valkyrja\Http\Server\Provider\HttpServerServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -26,7 +28,11 @@ final class ComponentProviderTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
-        self::assertEmpty(new HttpServerComponentProvider()->getComponentProviders($app));
+        $providers = new HttpServerComponentProvider()->getComponentProviders($app);
+
+        self::assertCount(2, $providers);
+        self::assertInstanceOf(HttpMiddlewareComponentProvider::class, $providers[0]);
+        self::assertInstanceOf(HttpRoutingComponentProvider::class, $providers[1]);
     }
 
     public function testGetContainerProvider(): void

@@ -15,6 +15,8 @@ namespace Valkyrja\Auth\Provider;
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Orm\Provider\OrmComponentProvider;
+use Valkyrja\Session\Provider\SessionComponentProvider;
 
 class AuthComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +26,10 @@ class AuthComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new SessionComponentProvider(),
+            new OrmComponentProvider(),
+        ];
     }
 
     /**
