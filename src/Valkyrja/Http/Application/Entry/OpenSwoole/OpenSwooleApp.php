@@ -139,7 +139,7 @@ class OpenSwooleApp extends WorkerApp
         $response = $handler->handle($request);
 
         $sendingResponseHandler = $childContainer->getSingleton(SendingResponseHandlerContract::class);
-        $response               = $sendingResponseHandler->sendingResponse($request, $response);
+        $response               = $sendingResponseHandler->sendingResponse(static::getDispatchedRequest($childContainer, $request), $response);
 
         $childContainer->setSingleton(ResponseContract::class, $response);
 
