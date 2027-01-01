@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Routing\Dispatcher;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -86,6 +87,31 @@ final class RouterTest extends TestCase
         );
 
         $response = $router->dispatch(request: $request);
+
+        self::assertSame(StatusCode::NOT_FOUND, $response->getStatusCode());
+        self::assertFalse($response->getHeaders()->has(HeaderName::ALLOW));
+    }
+
+    #[TestWith(['/users/{id}', RequestMethod::GET])]
+    #[TestWith(['/users/%7Bid%7D', RequestMethod::GET])]
+    #[TestWith(['/users/{id}', RequestMethod::POST])]
+    public function testTheDeclaredPathOfADynamicRouteIsNotFound(string $path, RequestMethod $requestMethod): void
+    {
+        $collection = new RouteCollection();
+        $collection->add(new Processor()->route(new DynamicRoute(
+            path: '/users/{id}',
+            name: 'dynamic',
+            regex: '',
+            parameters: [new Parameter(name: 'id', regex: Regex::NUM)],
+            handler: static fn (): ResponseContract => self::dispatch(),
+        )));
+
+        $router = new Router(matcher: new Matcher(collection: $collection, container: new Container()));
+
+        $response = $router->dispatch(request: new ServerRequest(
+            uri: UriFactory::fromString($path),
+            method: $requestMethod
+        ));
 
         self::assertSame(StatusCode::NOT_FOUND, $response->getStatusCode());
         self::assertFalse($response->getHeaders()->has(HeaderName::ALLOW));

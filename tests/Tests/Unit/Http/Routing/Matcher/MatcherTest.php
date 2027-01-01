@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Http\Routing\Matcher;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Throwable\Exception\ContainerInvalidReferenceException;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -261,6 +262,61 @@ final class MatcherTest extends TestCase
         self::assertNull($matcher->matchStatic($dynamicPath, RequestMethod::ANY));
 
         self::assertNotInstanceOf(DynamicRouteContract::class, $route);
+    }
+
+    public function testTheDeclaredPathOfADynamicRouteDoesNotMatch(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add(new Processor()->route(new DynamicRoute(
+            path: '/users/{id}',
+            name: 'users.show',
+            regex: '',
+            parameters: [new Parameter(name: 'id', regex: Regex::NUM)],
+            handler: [RouteProviderFixture::class, 'handler']
+        )));
+
+        $matcher = new Matcher(collection: $collection, container: new Container());
+
+        self::assertNull($matcher->matchStatic('/users/{id}', RequestMethod::GET));
+        self::assertNull($matcher->match('/users/{id}', RequestMethod::GET));
+        self::assertNull($matcher->match('/users/{id}', RequestMethod::ANY));
+        self::assertNotNull($matcher->match('/users/5', RequestMethod::GET));
+    }
+
+    public function testTheDeclaredPathMatchesWhenTheRegexAcceptsIt(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add(new Processor()->route(new DynamicRoute(
+            path: '/files/{name}',
+            name: 'files.show',
+            regex: '',
+            parameters: [new Parameter(name: 'name', regex: Regex::ANY)],
+            handler: [RouteProviderFixture::class, 'handler']
+        )));
+
+        $route = new Matcher(collection: $collection, container: new Container())
+            ->match('/files/{name}', RequestMethod::GET);
+
+        self::assertInstanceOf(DynamicRouteContract::class, $route);
+        self::assertSame('{name}', $route->getParameter('name')->getValue());
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['/^\/other$/'])]
+    public function testADynamicRouteWithoutAPlaceholderMatchesItsPath(string $regex): void
+    {
+        $collection = new RouteCollection();
+        $collection->add(new DynamicRoute(
+            path: '/about',
+            name: 'about',
+            regex: $regex,
+            parameters: [],
+            handler: [RouteProviderFixture::class, 'handler']
+        ));
+
+        $matcher = new Matcher(collection: $collection, container: new Container());
+
+        self::assertSame('about', $matcher->match('/about', RequestMethod::GET)?->getName());
     }
 
     public function testDynamicMatch(): void
