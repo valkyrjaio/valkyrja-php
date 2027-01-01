@@ -30,6 +30,7 @@ final class Statement
     public const string AS        = 'AS';
     public const string FROM      = 'FROM';
     public const string SET       = 'SET';
+    public const string USING     = 'USING';
     public const string VALUES    = 'VALUES';
     public const string WHERE     = 'WHERE';
     public const string WHERE_AND = 'AND';

@@ -21,6 +21,7 @@ use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Manager\PgsqlManager;
 use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
 use Valkyrja\Orm\QueryBuilder\Factory\PgsqlQueryBuilderFactory;
+use Valkyrja\Orm\QueryBuilder\PgsqlDeleteQueryBuilder;
 use Valkyrja\Orm\QueryBuilder\PgsqlUpdateQueryBuilder;
 use Valkyrja\Orm\Registry\Contract\EntityMetadataRegistryContract;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
@@ -192,6 +193,8 @@ final class PgsqlManagerTest extends TestCase
         self::assertInstanceOf(QueryBuilderFactoryContract::class, $result);
         self::assertInstanceOf(PgsqlQueryBuilderFactory::class, $result);
         self::assertInstanceOf(PgsqlUpdateQueryBuilder::class, $result->update('users'));
+        self::assertInstanceOf(PgsqlDeleteQueryBuilder::class, $result->delete('users'));
+        self::assertSame('DELETE FROM users', (string) $result->delete('users'));
         self::assertSame('UPDATE users SET ', (string) $result->update('users'));
     }
 

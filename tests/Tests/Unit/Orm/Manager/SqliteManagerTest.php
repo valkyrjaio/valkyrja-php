@@ -21,6 +21,7 @@ use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Manager\SqliteManager;
 use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
 use Valkyrja\Orm\QueryBuilder\Factory\SqliteQueryBuilderFactory;
+use Valkyrja\Orm\QueryBuilder\SqliteDeleteQueryBuilder;
 use Valkyrja\Orm\QueryBuilder\SqliteUpdateQueryBuilder;
 use Valkyrja\Orm\Registry\Contract\EntityMetadataRegistryContract;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
@@ -144,6 +145,8 @@ final class SqliteManagerTest extends TestCase
         self::assertInstanceOf(QueryBuilderFactoryContract::class, $result);
         self::assertInstanceOf(SqliteQueryBuilderFactory::class, $result);
         self::assertInstanceOf(SqliteUpdateQueryBuilder::class, $result->update('users'));
+        self::assertInstanceOf(SqliteDeleteQueryBuilder::class, $result->delete('users'));
+        self::assertSame('DELETE FROM users', (string) $result->delete('users'));
         self::assertSame('UPDATE users SET ', (string) $result->update('users'));
     }
 
