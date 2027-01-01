@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Request\Factory;
 
-use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Factory\UploadedFileFactory;
@@ -30,6 +29,7 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Http\Message\Uri\Factory\MarshalUriFactory;
 
 use function explode;
@@ -161,7 +161,7 @@ abstract class RequestFactory
      *
      * @param array<string, string> $server
      *
-     * @throws UnexpectedValueException
+     * @throws HttpMessageInvalidProtocolVersionException
      */
     protected static function getProtocolVersionFromServer(array $server): ProtocolVersion
     {
@@ -172,7 +172,7 @@ abstract class RequestFactory
         }
 
         if (! preg_match('#^(HTTP/)?(?P<version>[1-9]\d*(?:\.\d)?)$#', $serverProtocol, $matches)) {
-            throw new UnexpectedValueException(
+            throw new HttpMessageInvalidProtocolVersionException(
                 sprintf(
                     'Unrecognized protocol version (%s)',
                     $serverProtocol
@@ -180,6 +180,6 @@ abstract class RequestFactory
             );
         }
 
-        return ProtocolVersion::from($matches['version']);
+        return ProtocolVersion::fromVersion($matches['version']);
     }
 }

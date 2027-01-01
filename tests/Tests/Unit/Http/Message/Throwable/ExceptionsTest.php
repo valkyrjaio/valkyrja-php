@@ -16,6 +16,7 @@ use Throwable;
 use Valkyrja\Http\Message\Throwable\Contract\HttpMessageThrowable;
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumentException;
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageRuntimeException;
+use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Http\Message\Throwable\Exception\HttpNotFoundResponseException;
 use Valkyrja\Http\Message\Throwable\Exception\HttpRedirectResponseException;
 use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
@@ -35,6 +36,11 @@ final class ExceptionsTest extends TestCase
     {
         self::isA(HttpMessageThrowable::class, HttpMessageInvalidArgumentException::class);
         self::isA(HttpMessageInvalidArgumentException::class, HttpMessageInvalidArgumentException::class);
+    }
+
+    public function testInvalidProtocolVersionException(): void
+    {
+        self::isA(HttpMessageInvalidArgumentException::class, HttpMessageInvalidProtocolVersionException::class);
     }
 
     public function testRuntimeException(): void
