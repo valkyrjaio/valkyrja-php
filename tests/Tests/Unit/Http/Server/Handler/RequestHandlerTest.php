@@ -88,7 +88,7 @@ final class RequestHandlerTest extends TestCase
         return [
             'flush closes each buffer'               => [true, 0, [$open, $open], ['flush', 'flush']],
             'clean closes each buffer'               => [false, 0, [$open, $open], ['clean', 'clean']],
-            'flush stops at a buffer that must stay' => [true, 0, [['flags' => PHP_OUTPUT_HANDLER_FLUSHABLE], $open, $open], ['flush', 'flush']],
+            'flush stops at a buffer that must stay' => [true, 0, [$open, ['flags' => PHP_OUTPUT_HANDLER_FLUSHABLE], $open, $open], ['flush', 'flush']],
             'flush needs a buffer that can flush'    => [true, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_CLEANABLE]], []],
             'clean needs a buffer that can clean'    => [false, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_FLUSHABLE]], []],
             'no buffer'                              => [true, 0, [], []],
