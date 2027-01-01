@@ -29,6 +29,8 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
 
 use function implode;
+use function preg_replace_callback;
+use function rawurlencode;
 use function urlencode;
 
 class GuzzleClient implements ClientContract
@@ -110,8 +112,15 @@ class GuzzleClient implements ClientContract
         $pairs = [];
 
         foreach ($request->getCookieParams()->getAll() as $name => $values) {
+            // A server does not decode a name, so only the characters that a name cannot hold are encoded
+            $encodedName = preg_replace_callback(
+                '/[^!#$%&\'*+\-.^_`|~0-9A-Za-z]/',
+                static fn (array $matches): string => rawurlencode($matches[0]),
+                (string) $name
+            );
+
             foreach ($values as $value) {
-                $pairs[] = "$name=" . urlencode($value);
+                $pairs[] = $encodedName . '=' . urlencode($value);
             }
         }
 

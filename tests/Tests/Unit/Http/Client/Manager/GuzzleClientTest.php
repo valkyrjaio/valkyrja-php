@@ -216,6 +216,20 @@ final class GuzzleClientTest extends TestCase
     }
 
     /**
+     * A cookie name cannot add a second cookie, and a name that a header can hold stays as it is.
+     */
+    public function testSendRequestEncodesTheNameOfACookie(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                cookies: new CookieParamCollection(['a=1; admin' => ['1'], 'user%5Bid%5D' => ['2']]),
+            ),
+            ['headers' => ['Host' => 'example.com', 'Cookie' => 'a%3D1%3B%20admin=1; user%5Bid%5D=2']]
+        );
+    }
+
+    /**
      * A cookie header that the request carries is not replaced.
      */
     public function testSendRequestKeepsTheCookieHeader(): void
