@@ -20,6 +20,7 @@ use Override;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Filesystem\Enum\Visibility;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
+use Valkyrja\Filesystem\Support\LocalVisibilityConverter;
 use Valkyrja\Filesystem\Throwable\Exception\FilesystemResourceReadException;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -43,7 +44,7 @@ final class LocalFlysystemFilesystemTest extends TestCase
         parent::setUp();
 
         $this->root       = sys_get_temp_dir() . '/' . uniqid('valkyrja-filesystem-', true);
-        $this->filesystem = new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($this->root)));
+        $this->filesystem = new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($this->root, new LocalVisibilityConverter())));
 
         $this->filesystem->createDir('dir');
         $this->filesystem->put('dir/a.txt', 'original');
@@ -145,6 +146,18 @@ final class LocalFlysystemFilesystemTest extends TestCase
 
         self::assertTrue($this->filesystem->createDir('dir'));
         self::assertSame(0o700, $this->directoryPermissions());
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    public function testADirectoryReportsItsOwnVisibility(): void
+    {
+        $this->filesystem->setVisibilityPrivate('dir');
+        self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir'));
+
+        $this->filesystem->setVisibilityPublic('dir');
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
     }
 
     /**

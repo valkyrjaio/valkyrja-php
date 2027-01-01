@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Filesystem\Provider;
 
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\Config;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\Visibility;
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Filesystem\Data\Contract\FilesystemConfigContract;
@@ -33,6 +35,8 @@ use Valkyrja\Filesystem\Manager\S3FlysystemFilesystem;
 use Valkyrja\Filesystem\Provider\FilesystemServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Tests\Fixtures\Filesystem\Data\FilesystemConfigFixture;
+
+use function uniqid;
 
 /**
  * Test the ServiceProvider.
@@ -187,7 +191,18 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback = new FilesystemServiceProvider()->publishers()[LocalFilesystemAdapter::class];
         $callback($this->container);
 
-        self::assertInstanceOf(LocalFilesystemAdapter::class, $this->container->getSingleton(LocalFilesystemAdapter::class));
+        $adapter   = $this->container->getSingleton(LocalFilesystemAdapter::class);
+        $directory = uniqid('visibility-', true);
+
+        self::assertInstanceOf(LocalFilesystemAdapter::class, $adapter);
+
+        $adapter->createDirectory($directory, new Config([Config::OPTION_VISIBILITY => Visibility::PRIVATE]));
+
+        try {
+            self::assertSame(Visibility::PRIVATE, $adapter->visibility($directory)->visibility());
+        } finally {
+            $adapter->deleteDirectory($directory);
+        }
     }
 
     /**
