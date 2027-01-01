@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Type\Vlid\Factory;
 
 use DateTime;
 use Exception;
+use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Tests\Fixtures\Type\Vlid\VlidFactoryFixture;
@@ -58,6 +59,57 @@ final class VlidFactoryTest extends VlidTestCase
     {
         VlidFactoryFixture::reset();
         parent::tearDown();
+    }
+
+    /**
+     * @param class-string<VlidFactory> $factory The factory
+     *
+     * @throws Exception
+     */
+    #[DataProvider('factories')]
+    public function testAnIdOfAnotherVersionDoesNotKeepTheFutureTime(string $factory): void
+    {
+        $future = $factory::generate(new DateTime('+1 minute'));
+        VlidFactory::generate();
+        $current = $factory::generate();
+
+        self::assertLessThan(0, strcmp($current, $future));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testAnIdFromTheCurrentTimeContinuesFromTheLastOne(): void
+    {
+        $time = '400000000000000000';
+        VlidFactoryFixture::setTime($time);
+        VlidFactoryFixture::setRandomBytes([1 => 1, 2 => 2, 3 => 3]);
+
+        VlidFactoryFixture::generate();
+
+        self::assertSame($time, VlidFactoryFixture::getStoredTime());
+        self::assertSame([1 => 1, 2 => 2, 3 => 4], VlidFactoryFixture::getRandomBytes());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testTheLastDateIsValid(): void
+    {
+        $dateTime = new DateTime('@92233720367.999999');
+
+        self::assertTrue(VlidFactory::isValid(VlidFactory::generate($dateTime)));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testADateThatDoesNotFitThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The date must be before October of the year 4892.');
+
+        VlidFactory::generate(new DateTime('@92233720368'));
     }
 
     public function testDefaultVersion(): void

@@ -43,6 +43,13 @@ class VlidFactory extends UlidFactory
     /** @var Version */
     public const Version VERSION = Version::V1;
 
+    /**
+     * The last timestamp that the time of a VLID can hold.
+     *
+     * @var int
+     */
+    protected const int MAX_TIMESTAMP = 92233720367;
+
     /** @var string */
     protected const string FORMAT = '%013s%01s%04s%04s%04s';
 
@@ -149,6 +156,10 @@ class VlidFactory extends UlidFactory
     #[Override]
     protected static function getTimeFromDateTime(DateTimeInterface $dateTime): string
     {
+        if ($dateTime->getTimestamp() > static::MAX_TIMESTAMP) {
+            throw new InvalidArgumentException('The date must be before October of the year 4892.');
+        }
+
         // microtime() has eight decimals, and a date has six
         return $dateTime->format('Uu') . '00';
     }
