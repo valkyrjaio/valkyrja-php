@@ -1561,7 +1561,8 @@ the first two; the interaction options set the output flags:
 An option of your own command must not take a short name that a global option has in your
 config, because that short name must mean the same thing on every command. Your config must
 not give a global option a short name that a command has already, such as `-n` of `list` or
-`-p` of `version`. A short name is case-sensitive, so your command can use `-n`, but not `-N`.
+`-p` of `version`. A short name is case-sensitive, so with the default names your command can
+use `-n`, but not `-N`.
 
 ## Lifecycle
 
