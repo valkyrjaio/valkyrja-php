@@ -1174,7 +1174,7 @@ the validation callable accepts it.
 a run can take the answers of several questions from one piped input.
 
 Warning: a question that asks again takes the next line too. After one answer
-that is not valid, each later question gets the line of the question before it.
+that is not valid, each later question gets the line of the question after it.
 
 `ask()` returns the supplied answer unchanged when the stdin stream
 does not open. `ask()` returns the answer unchanged when a read from the
