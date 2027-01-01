@@ -180,6 +180,6 @@ abstract class RequestFactory
             );
         }
 
-        return ProtocolVersion::from($matches['version']);
+        return ProtocolVersion::fromVersion($matches['version']);
     }
 }

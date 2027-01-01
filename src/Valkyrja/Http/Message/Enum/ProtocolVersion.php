@@ -18,4 +18,16 @@ enum ProtocolVersion: string
     case V1_1 = '1.1';
     case V2   = '2';
     case V3   = '3';
+
+    /**
+     * Get the protocol version from a version that a server or a PSR message gives.
+     */
+    public static function fromVersion(string $version): self
+    {
+        return match ($version) {
+            '2.0'   => self::V2,
+            '3.0'   => self::V3,
+            default => self::from($version),
+        };
+    }
 }

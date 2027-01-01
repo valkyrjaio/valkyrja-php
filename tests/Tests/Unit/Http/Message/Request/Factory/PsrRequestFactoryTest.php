@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
+use GuzzleHttp\Psr7\ServerRequest as GuzzleServerRequest;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
@@ -162,5 +163,12 @@ final class PsrRequestFactoryTest extends TestCase
         );
 
         return [$uploadedFile, $uploadedFile2];
+    }
+
+    public function testFromPsrAcceptsAMinorVersionOfZero(): void
+    {
+        $request = PsrRequestFactory::fromPsr(new GuzzleServerRequest('GET', '/', version: '2.0'));
+
+        self::assertSame(ProtocolVersion::V2, $request->getProtocolVersion());
     }
 }

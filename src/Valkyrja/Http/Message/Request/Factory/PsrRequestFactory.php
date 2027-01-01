@@ -41,7 +41,7 @@ abstract class PsrRequestFactory
         $body       = PsrStreamFactory::fromPsr($psrRequest->getBody());
         $files      = PsrUploadedFileFactory::fromPsrArray($psrRequest->getUploadedFiles());
         $headers    = PsrHeaderFactory::fromPsr($psrRequest->getHeaders());
-        $protocol   = ProtocolVersion::from($psrRequest->getProtocolVersion());
+        $protocol   = ProtocolVersion::fromVersion($psrRequest->getProtocolVersion());
         $server     = ServerParamCollection::fromArray($psrRequest->getServerParams());
         $cookies    = CookieParamCollection::fromArray($psrRequest->getCookieParams());
         $query      = QueryParamCollection::fromArray($psrRequest->getQueryParams());

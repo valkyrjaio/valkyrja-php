@@ -175,4 +175,11 @@ final class RequestTest extends TestCase
         self::assertSame($value, $psrRequest->getUri()->getHost());
         self::assertSame($value2, $psrRequest2->getUri()->getHost());
     }
+
+    public function testWithProtocolVersionAcceptsAMinorVersionOfZero(): void
+    {
+        $psrRequest = new PsrRequest(new Request())->withProtocolVersion('2.0');
+
+        self::assertSame(ProtocolVersion::V2->value, $psrRequest->getProtocolVersion());
+    }
 }
