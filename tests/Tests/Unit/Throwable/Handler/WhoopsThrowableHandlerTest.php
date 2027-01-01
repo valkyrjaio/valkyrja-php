@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Throwable\Handler;
 
+use Exception;
 use Override;
 use Valkyrja\Tests\Fixtures\Throwable\Handler\BrowserWhoopsThrowableHandlerFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -27,6 +28,7 @@ use function dirname;
 use function fclose;
 use function fwrite;
 use function is_array;
+use function json_decode;
 use function proc_close;
 use function proc_open;
 use function restore_error_handler;
@@ -35,6 +37,7 @@ use function set_error_handler;
 use function set_exception_handler;
 use function stream_get_contents;
 
+use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 /**
@@ -49,6 +52,17 @@ final class WhoopsThrowableHandlerTest extends TestCase
      */
     private static function getHandlers(WhoopsThrowableHandler $handler): array
     {
+        return array_map(
+            static fn (HandlerInterface $whoopsHandler): string => $whoopsHandler::class,
+            self::getRun($handler)->getHandlers()
+        );
+    }
+
+    /**
+     * Enable a handler, and get the whoops run that it registers.
+     */
+    private static function getRun(WhoopsThrowableHandler $handler): Run
+    {
         WhoopsThrowableHandler::$enabled = false;
 
         $handler->enable();
@@ -61,10 +75,7 @@ final class WhoopsThrowableHandlerTest extends TestCase
         self::assertTrue(is_array($exceptionHandler));
         self::assertInstanceOf(Run::class, $exceptionHandler[0]);
 
-        return array_map(
-            static fn (HandlerInterface $whoopsHandler): string => $whoopsHandler::class,
-            $exceptionHandler[0]->getHandlers()
-        );
+        return $exceptionHandler[0];
     }
 
     /**
@@ -192,5 +203,20 @@ final class WhoopsThrowableHandlerTest extends TestCase
         self::assertIsString($output);
         self::assertStringContainsString('RuntimeException: The process failed', $output);
         self::assertStringContainsString('Stack trace:', $output);
+    }
+
+    public function testAnAjaxRequestGetsTheTraceAsJson(): void
+    {
+        $_SERVER['HTTP_X_REQUESTED_WITH'] = 'xmlhttprequest';
+
+        $run = self::getRun(new BrowserWhoopsThrowableHandlerFixture());
+        $run->writeToOutput(false);
+        $run->allowQuit(false);
+
+        $json = json_decode($run->handleException(new Exception('The request failed')), true, flags: JSON_THROW_ON_ERROR);
+
+        // The json:api specification holds errors in a list
+        self::assertSame('The request failed', $json['errors'][0]['message'] ?? null);
+        self::assertNotEmpty($json['errors'][0]['trace'] ?? null);
     }
 }
