@@ -1690,6 +1690,11 @@ answered the request.
 - The `ResponseSent` side always calls the next middleware, including when it stores no
   entry.
 
+Warning: the directory can grow without a limit. The middleware deletes an expired entry
+only when a request with the same key arrives, and any visitor can send a new query each
+time. Delete the files that are older than the lifetime on a schedule. Where a route
+reads no query, also refuse a request that has one in `isCacheableRequest()`.
+
 ### Keep a response out of every cache
 
 To keep a response out of the browser's cache and out of this cache, add
