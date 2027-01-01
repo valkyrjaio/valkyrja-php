@@ -14,12 +14,16 @@ namespace Valkyrja\Tests\Fixtures\Http\Application\Entry\FrankenPhp;
 
 use Override;
 use RuntimeException;
+use Throwable;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Entry\FrankenPhp\FrankenPhpApp;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
+use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
 
 /**
  * Drives FrankenPhpApp's request loop without the FrankenPHP worker runtime.
@@ -31,6 +35,10 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     public static int $handleCallCount = 0;
 
     public static bool $handleThrows = false;
+
+    public static Throwable|null $requestThrowable = null;
+
+    public static ResponseSendRecorderFixture|null $invalidRequestResponse = null;
 
     public static int $maxRequests = 0;
 
@@ -46,6 +54,8 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     {
         self::$handleCallCount                  = 0;
         self::$handleThrows                     = false;
+        self::$requestThrowable                 = null;
+        self::$invalidRequestResponse           = null;
         self::$maxRequests                      = 0;
         self::$keepRunningReturns               = [];
         self::$handleFrankenPhpRequestCallCount = 0;
@@ -70,6 +80,10 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     #[Override]
     public static function getRequest(): ServerRequestContract
     {
+        if (self::$requestThrowable !== null) {
+            throw self::$requestThrowable;
+        }
+
         return new ServerRequest();
     }
 
@@ -87,5 +101,16 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
         $handler();
 
         return self::$keepRunningReturns[$index] ?? false;
+    }
+
+    #[Override]
+    protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
+    {
+        $response = parent::getInvalidRequestResponse($exception);
+
+        return self::$invalidRequestResponse = new ResponseSendRecorderFixture(
+            statusCode: $response->getStatusCode(),
+            headers: $response->getHeaders()
+        );
     }
 }

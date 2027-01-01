@@ -26,6 +26,7 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 use function str_replace;
 use function strtoupper;
@@ -89,7 +90,13 @@ class OpenSwooleApp extends WorkerApp
      */
     public static function onRequest(ApplicationContract $app, ContainerData $data, Request $request, Response $response): void
     {
-        $serverRequest = static::getRequestFromSwooleRequest($request);
+        try {
+            $serverRequest = static::getRequestFromSwooleRequest($request);
+        } catch (HttpInvalidArgumentException $exception) {
+            static::emitSwooleResponse(static::getInvalidRequestResponse($exception), $response);
+
+            return;
+        }
 
         $frameworkResponse = static::handleSwooleRequest($app, $data, $serverRequest);
 

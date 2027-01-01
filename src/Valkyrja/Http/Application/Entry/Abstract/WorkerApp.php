@@ -19,10 +19,14 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Kernel\ChildApplication;
 use Valkyrja\Http\Application\Kernel\Contract\ApplicationContract as HttpApplicationContract;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 abstract class WorkerApp extends App
 {
@@ -138,5 +142,13 @@ abstract class WorkerApp extends App
         return $container->isSingleton(ServerRequestContract::class)
             ? $container->getSingleton(ServerRequestContract::class)
             : $request;
+    }
+
+    /**
+     * Get the response to a request that is not valid.
+     */
+    protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
+    {
+        return new Response(statusCode: StatusCode::BAD_REQUEST);
     }
 }

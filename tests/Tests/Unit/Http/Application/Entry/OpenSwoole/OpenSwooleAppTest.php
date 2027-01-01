@@ -16,6 +16,7 @@ use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use RuntimeException;
 use Throwable;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -251,5 +252,27 @@ final class OpenSwooleAppTest extends TestCase
         OpenSwooleAppFixture::emitSwooleResponse($response, new Response());
 
         self::assertSame('Hello Swoole', OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testARequestThatIsNotValidGetsA400(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->header = ['host' => 'a:99999'];
+
+        OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), $swooleRequest, new Response());
+
+        self::assertSame(0, OpenSwooleAppFixture::$handleSwooleRequestCallCount);
+        self::assertSame(StatusCode::BAD_REQUEST->value, OpenSwooleAppFixture::$sentStatus['statusCode'] ?? null);
+        self::assertSame([], OpenSwooleAppFixture::$sentHeaders);
+        self::assertSame('', OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testAnErrorThatIsNotAboutTheRequestStillShows(): void
+    {
+        OpenSwooleAppFixture::$rawContentThrowable = $throwable = new RuntimeException('Failure');
+
+        $this->expectExceptionObject($throwable);
+
+        OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), new Response());
     }
 }
