@@ -637,7 +637,6 @@ final class TemplateTest extends TestCase
     }
 
     /**
-<<<<<<< HEAD
      * @throws Exception
      */
     public function testAPartialRendersWithoutTheLayout(): void
@@ -672,7 +671,9 @@ final class TemplateTest extends TestCase
         $template->setLayout('layouts/main');
 
         self::assertSame('layouts/main:The page title', $template->render());
-=======
+    }
+
+    /**
      * Create a template whose layout renders the title that it receives.
      *
      * @param callable(Template): mixed      $page      The page
@@ -727,6 +728,5 @@ final class TemplateTest extends TestCase
         );
 
         return $template->render();
->>>>>>> b6dcf624d ([View] fix: Pass the value that a page sets to its layout (#1648))
     }
 }
