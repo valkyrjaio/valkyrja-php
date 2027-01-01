@@ -128,8 +128,8 @@ final class ReflectorTest extends TestCase
             }
         }
 
-        foreach ([StatusCode::class => ['OK', 'NOT_FOUND'], GrpcStatusCode::class => ['OK', 'NOT_FOUND']] as $class => $names) {
-            foreach ($names as $name) {
+        foreach ([StatusCode::class, GrpcStatusCode::class] as $class) {
+            foreach (['OK', 'NOT_FOUND'] as $name) {
                 $reflection = $reflector->forClassConstant($class, $name);
 
                 self::assertSame([$class, $name], [$reflection->class, $reflection->name]);
