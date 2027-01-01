@@ -458,6 +458,44 @@ final class PhpSessionTest extends TestCase
         }
     }
 
+    public function testASubclassCanOverrideEachStepOfStart(): void
+    {
+        $session = new class($this->cookieConfig) extends PhpSession {
+            /** @var list<string> */
+            public array $steps = [];
+
+            #[Override]
+            protected function setSessionCookieParams(): void
+            {
+                $this->steps[] = 'cookie';
+
+                parent::setSessionCookieParams();
+            }
+
+            #[Override]
+            protected function replaceEndedSessionId(): void
+            {
+                $this->steps[] = 'id';
+
+                parent::replaceEndedSessionId();
+            }
+
+            #[Override]
+            protected function openSession(): void
+            {
+                $this->steps[] = 'open';
+
+                parent::openSession();
+            }
+        };
+
+        $session->destroy();
+        $session->steps = [];
+        $session->start();
+
+        self::assertSame(['cookie', 'id', 'open'], $session->steps);
+    }
+
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
     {
         $strictMode = ini_get('session.use_strict_mode');
