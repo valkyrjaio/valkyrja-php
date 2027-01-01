@@ -17,9 +17,11 @@ use ReflectionClass;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
+use Valkyrja\Http\Middleware\Handler\RequestReceivedHandler;
 use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
 use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
@@ -266,8 +268,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
             $callback = new HttpServerServiceProvider()->publishers()[CacheResponseMiddleware::class];
             $callback($this->container);
 
-            $this->container->getSingleton(CacheResponseMiddleware::class)
-                ->responseSent(new ServerRequest(), Response::create('test'), new ResponseSentHandler());
+            $middleware = $this->container->getSingleton(CacheResponseMiddleware::class);
+            $request    = $middleware->requestReceived(new ServerRequest(), new RequestReceivedHandler());
+
+            self::assertInstanceOf(ServerRequestContract::class, $request);
+
+            $middleware->responseSent($request, Response::create('test'), new ResponseSentHandler());
 
             self::assertCount(1, (array) glob($directory . '*'));
         } finally {
