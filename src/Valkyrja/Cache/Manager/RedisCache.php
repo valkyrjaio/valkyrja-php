@@ -14,6 +14,7 @@ namespace Valkyrja\Cache\Manager;
 
 use Override;
 use Predis\Client;
+use Predis\ClientContextInterface;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cache\Tagger\Contract\TaggerContract;
 use Valkyrja\Cache\Tagger\Tagger;
@@ -73,14 +74,16 @@ class RedisCache implements CacheContract
 
     /**
      * @inheritDoc
+     *
+     * @psalm-suppress RedundantCastGivenDocblockType PHP turns an array key of digits into an integer
      */
     #[Override]
     public function putMany(array $values, int $seconds): void
     {
         $this->client->transaction(
-            function (Client $client) use ($values, $seconds): void {
+            function (ClientContextInterface $client) use ($values, $seconds): void {
                 foreach ($values as $key => $value) {
-                    $client->setex($this->getKey($key), $seconds, $value);
+                    $client->setex($this->getKey((string) $key), $seconds, $value);
                 }
             }
         );
