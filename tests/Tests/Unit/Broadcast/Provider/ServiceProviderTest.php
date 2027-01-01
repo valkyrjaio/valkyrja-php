@@ -125,13 +125,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
     public function testPublishLogConfigWithApplicationConfig(): void
     {
-        $this->container->setSingleton(ConfigContract::class, new BroadcastConfigFixture());
+        $this->container->setSingleton(ConfigContract::class, $config = new BroadcastConfigFixture());
 
         $callback = new BroadcastServiceProvider()->publishers()[BroadcastLogConfigContract::class];
         $callback($this->container);
 
-        self::assertInstanceOf(BroadcastLogConfigContract::class, $config = $this->container->getSingleton(BroadcastLogConfigContract::class));
-        self::assertSame(LoggerContract::class, $config->broadcastLogLogger);
+        self::assertSame($config, $this->container->getSingleton(BroadcastLogConfigContract::class));
     }
 
     /**
@@ -205,7 +204,14 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback = new BroadcastServiceProvider()->publishers()[Pusher::class];
         $callback($this->container);
 
-        self::assertInstanceOf(Pusher::class, $this->container->getSingleton(Pusher::class));
+        $pusher = $this->container->getSingleton(Pusher::class);
+
+        self::assertInstanceOf(Pusher::class, $pusher);
+
+        $settings = $pusher->getSettings();
+
+        self::assertSame('http', $settings['scheme']);
+        self::assertSame('api-eu.pusher.com', $settings['host']);
     }
 
     /**
