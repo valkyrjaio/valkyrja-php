@@ -411,6 +411,14 @@ final class MarshalUriFactoryTest extends TestCase
         self::assertSame('/path', $uri->getPath());
     }
 
+    public function testMarshalUriFromServerKeepsTheHostZero(): void
+    {
+        $uri = MarshalUriFactory::marshalUriFromServer(['REQUEST_URI' => '/path'], ['host' => new Header('Host', '0:8080')]);
+
+        self::assertSame('0', $uri->getHost());
+        self::assertSame(8080, $uri->getPort());
+    }
+
     public function testMarshalHostAndPortFromHeadersWithHostNoPort(): void
     {
         $accumulator = new HostPortAccumulator();

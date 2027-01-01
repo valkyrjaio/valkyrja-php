@@ -268,4 +268,14 @@ final class RequestTest extends TestCase
 
         self::assertTrue($request->getBody()->isReadable());
     }
+
+    public function testHostHeaderKeepsTheHostZero(): void
+    {
+        $uri      = UriFactory::fromString('http://0/path');
+        $request  = new Request(uri: $uri);
+        $replaced = new Request(uri: UriFactory::fromString('http://example.com'))->withUri($uri);
+
+        self::assertSame('0', $request->getHeaders()->getHeaderLine(HeaderName::HOST));
+        self::assertSame('0', $replaced->getHeaders()->getHeaderLine(HeaderName::HOST));
+    }
 }

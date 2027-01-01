@@ -682,6 +682,7 @@ final class UriTest extends TestCase
         self::assertSame(self::URI_HTTP, $uriHttp->getSchemeHostPort());
         self::assertSame(self::URI, $uriEmpty->getSchemeHostPort());
         self::assertSame('https://example.com:9090', $uriAllParts->getSchemeHostPort());
+        self::assertSame('http://0', new Uri(scheme: Scheme::HTTP, host: '0')->getSchemeHostPort());
     }
 
     public function testGetPath(): void

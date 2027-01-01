@@ -100,13 +100,13 @@ class Uri implements UriContract
     #[Override]
     public function getAuthority(): string
     {
-        if (empty($this->host)) {
+        if ($this->host === '') {
             return '';
         }
 
         $authority = $this->host;
 
-        if (! empty($this->userInfo)) {
+        if ($this->userInfo !== '') {
             $authority = $this->userInfo . '@' . $authority;
         }
 
@@ -198,7 +198,7 @@ class Uri implements UriContract
         $hostPort = $this->getHostPort();
         $scheme   = $this->scheme;
 
-        return $hostPort && $scheme !== Scheme::EMPTY
+        return $hostPort !== '' && $scheme !== Scheme::EMPTY
             ? $scheme->value . '://' . $hostPort
             : $hostPort;
     }
@@ -274,7 +274,7 @@ class Uri implements UriContract
     {
         $info = $user;
 
-        if (empty($user)) {
+        if ($user === '') {
             $password = '';
         }
 
