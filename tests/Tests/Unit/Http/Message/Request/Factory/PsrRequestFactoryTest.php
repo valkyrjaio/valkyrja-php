@@ -27,6 +27,7 @@ use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\Factory\PsrRequestFactory;
 use Valkyrja\Http\Message\Request\Psr\ServerRequest as PsrServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -141,6 +142,13 @@ final class PsrRequestFactoryTest extends TestCase
         $request = PsrRequestFactory::fromPsr(new GuzzleServerRequest('GET', '/', version: '2.0'));
 
         self::assertSame(ProtocolVersion::V2, $request->getProtocolVersion());
+    }
+
+    public function testFromPsrRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+
+        PsrRequestFactory::fromPsr(new GuzzleServerRequest('PROPFIND', '/'));
     }
 
     protected function getUploadedFiles(): array

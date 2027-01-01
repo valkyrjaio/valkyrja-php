@@ -14,7 +14,6 @@ namespace Valkyrja\Http\Message\Request\Factory;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
-use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Factory\PsrUploadedFileFactory;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Factory\PsrHeaderFactory;
@@ -37,7 +36,7 @@ abstract class PsrRequestFactory
     public static function fromPsr(ServerRequestInterface $psrRequest): ServerRequest
     {
         $uri        = PsrUriFactory::fromPsr($psrRequest->getUri());
-        $method     = RequestMethod::from($psrRequest->getMethod());
+        $method     = RequestFactory::getRequestMethod($psrRequest->getMethod());
         $body       = PsrStreamFactory::fromPsr($psrRequest->getBody());
         $files      = PsrUploadedFileFactory::fromPsrArray($psrRequest->getUploadedFiles());
         $headers    = PsrHeaderFactory::fromPsr($psrRequest->getHeaders());

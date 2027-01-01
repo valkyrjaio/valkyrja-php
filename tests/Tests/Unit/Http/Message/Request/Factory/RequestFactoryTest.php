@@ -23,6 +23,7 @@ use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -330,6 +331,22 @@ final class RequestFactoryTest extends TestCase
                 'xhr'           => $request->isXmlHttpRequest(),
             ];
         });
+    }
+
+    public function testFromGlobalsRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+        $this->expectExceptionMessage('Invalid request method `PROPFIND` provided');
+
+        RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'PROPFIND']);
+    }
+
+    public function testFromGlobalsRejectsTheMethodThatOnlyARouteCanName(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+        $this->expectExceptionMessage('Invalid request method `ANY` provided');
+
+        RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'ANY']);
     }
 
     protected function getUploadedFiles(): array
