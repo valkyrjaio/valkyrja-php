@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager;
 
 use Override;
+use ReflectionReference;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Session\Throwable\Exception\SessionDestroyFailureException;
@@ -39,9 +40,9 @@ use const PHP_SESSION_ACTIVE;
 class PhpSession extends Session
 {
     /**
-     * The id of the active session that a manager in this process holds already.
+     * The manager in this process that connected to a session last.
      */
-    protected static string|null $heldId = null;
+    protected static self|null $holder = null;
 
     /**
      * @param non-empty-string|null $sessionId   The session id
@@ -68,12 +69,18 @@ class PhpSession extends Session
     {
         // If the session is already active
         if ($this->isActive()) {
-            // A worker can keep the session of the previous visitor active, and the next visitor must not read it
-            if (session_id() !== self::$heldId) {
+            if (! $this->isHeldByAnotherManager()) {
                 $this->holdActiveSession();
+
+                return;
             }
 
-            return;
+            // A worker can leave the session of the previous visitor open, and the next visitor must not get it
+            session_write_close();
+
+            if (! $this->headersSent()) {
+                session_id('');
+            }
         }
 
         if ($this->headersSent()) {
@@ -234,7 +241,23 @@ class PhpSession extends Session
     {
         $this->data = &$_SESSION;
 
-        self::$heldId = (string) session_id();
+        self::$holder = $this;
+    }
+
+    /**
+     * Determine if the active session is the one that another manager is connected to.
+     */
+    protected function isHeldByAnotherManager(): bool
+    {
+        if (self::$holder === null || self::$holder === $this) {
+            return false;
+        }
+
+        // Each start of a session makes a new reference, so the id cannot tell a restart from a session left open
+        $references = [&self::$holder->data, &$_SESSION];
+
+        return ReflectionReference::fromArrayElement($references, 0)?->getId()
+            === ReflectionReference::fromArrayElement($references, 1)?->getId();
     }
 
     /**

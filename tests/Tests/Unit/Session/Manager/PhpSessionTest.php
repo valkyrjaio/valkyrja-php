@@ -229,26 +229,57 @@ final class PhpSessionTest extends TestCase
         self::assertSame(['user' => 'one', 'role' => 'admin'], $_SESSION);
     }
 
-    public function testStartDoesNotReadTheActiveSessionOfAPreviousManager(): void
+    public function testStartReadsASessionThatStartedAgain(): void
     {
-        $previous = new PhpSession($this->cookieConfig);
-        $previous->set('user', 'one');
-
         $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
 
-        self::assertSame([], $session->all());
-        self::assertSame('one', $previous->get('user'));
+        session_write_close();
+        session_start();
+
+        $session->start();
+        $session->set('role', 'admin');
+
+        self::assertSame(['user' => 'one', 'role' => 'admin'], $_SESSION);
+
+        session_write_close();
+        session_start();
+
+        $next = new PhpSession($this->cookieConfig);
+
+        self::assertSame(['user' => 'one', 'role' => 'admin'], $next->all());
     }
 
-    public function testStartDoesNotReadTheSessionThatAPreviousManagerMoved(): void
+    public function testStartGivesTheNextVisitorAnotherSessionThanTheOneLeftOpen(): void
     {
         $previous = new PhpSession($this->cookieConfig);
         $previous->set('user', 'one');
-        $previous->setId('new-id');
 
-        $session = new PhpSession($this->cookieConfig);
+        $id = $previous->getId();
 
-        self::assertSame([], $session->all());
+        $next = new PhpSession($this->cookieConfig);
+
+        self::assertSame([], $next->all());
+        self::assertTrue($next->isActive());
+        self::assertNotSame($id, $next->getId());
+
+        $next->destroy();
+
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
+    }
+
+    public function testStartClosesTheSessionLeftOpenWhenTheHeadersAreSent(): void
+    {
+        $previous = new PhpSession($this->cookieConfig);
+        $previous->set('user', 'one');
+
+        $id = $previous->getId();
+
+        $next = new PhpSessionWithHeadersSentFixture($this->cookieConfig);
+        $next->destroy();
+
+        self::assertSame([], $next->all());
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
     }
 
     public function testSetIdKeepsTheObjectsThatTheCallerHolds(): void
