@@ -20,7 +20,7 @@ use Valkyrja\Orm\Enum\JoinType;
 class SqliteDeleteQueryBuilder extends SqlDeleteQueryBuilder
 {
     /** @var non-empty-string */
-    protected const string ROW_ID = 'rowid';
+    protected const string ROW_ID = '_rowid_';
 
     /**
      * @inheritDoc

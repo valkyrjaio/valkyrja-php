@@ -76,7 +76,7 @@ final class SqliteDeleteQueryBuilderTest extends TestCase
             ->withWhere(new Where(new Value('active', true)), new OrWhere(new Value('admin', true)));
 
         self::assertSame(
-            'DELETE FROM users WHERE rowid IN (SELECT users.rowid FROM users'
+            'DELETE FROM users WHERE _rowid_ IN (SELECT users._rowid_ FROM users'
                 . ' INNER JOIN profiles ON users.id = profiles.user_id INNER JOIN teams ON profiles.team_id = teams.id'
                 . ' WHERE active = :active OR admin = :admin)',
             (string) $builder
@@ -94,7 +94,7 @@ final class SqliteDeleteQueryBuilderTest extends TestCase
             ->withWhere(new Where(new Value('active', true)), new OrWhere(new Value('admin', true)));
 
         self::assertSame(
-            'DELETE FROM users WHERE rowid IN (SELECT u.rowid FROM users AS u'
+            'DELETE FROM users WHERE _rowid_ IN (SELECT u._rowid_ FROM users AS u'
                 . ' INNER JOIN profiles ON u.id = profiles.user_id INNER JOIN teams ON profiles.team_id = teams.id'
                 . ' WHERE active = :active OR admin = :admin)',
             (string) $builder
@@ -113,7 +113,7 @@ final class SqliteDeleteQueryBuilderTest extends TestCase
         );
 
         self::assertSame(
-            'DELETE FROM users WHERE rowid IN (SELECT users.rowid FROM users INNER JOIN profiles ON users.id > profiles.user_id)',
+            'DELETE FROM users WHERE _rowid_ IN (SELECT users._rowid_ FROM users INNER JOIN profiles ON users.id > profiles.user_id)',
             (string) $this->builder->withJoin($join)
         );
     }
