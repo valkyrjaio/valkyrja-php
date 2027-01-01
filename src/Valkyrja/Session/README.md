@@ -113,6 +113,8 @@ store nothing under their id, so a new id moves nothing.
 `generateId()` returns a random id and changes nothing. `setGeneratedId()` and a
 `CacheSession` without an id take their id from it, so override it in your own
 class to make the id in another way.
+A `CacheSession` can call it in the constructor, so set what your method needs
+before you call the parent constructor.
 
 `setId()` takes an id of your own. When the store already holds a session with
 values under that id, `PhpSession` and `CacheSession` open that session and do
