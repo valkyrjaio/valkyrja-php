@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Functional\Session;
 
 use Override;
+use Valkyrja\Session\Data\SessionPhpConfig;
+use Valkyrja\Session\Manager\PhpSession;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
 use function dirname;
@@ -67,13 +69,15 @@ final class PhpSessionCookieTest extends TestCase
 
         $autoload = var_export(dirname(__DIR__, 4) . '/vendor/autoload.php', true);
         $newId    = var_export(self::NEW_ID, true);
+        $session  = PhpSession::class;
+        $config   = SessionPhpConfig::class;
 
         file_put_contents("$this->directory/index.php", <<<PHP
             <?php
 
             require $autoload;
 
-            \$session = new Valkyrja\Session\Manager\PhpSession(new Valkyrja\Session\Data\SessionPhpConfig());
+            \$session = new $session(new $config());
 
             match (\$_SERVER['REQUEST_URI']) {
                 '/sign-in'  => \$session->setId($newId) ?? \$session->set('role', 'admin'),

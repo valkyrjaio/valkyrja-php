@@ -292,7 +292,11 @@ final class PhpSessionTest extends TestCase
         $cart->append('pen');
 
         self::assertSame($cart, $session->get('cart'));
-        self::assertEquals(['cart' => new ArrayObject(['book', 'pen'])], self::readStoredSession('new-id'));
+
+        $stored = self::readStoredSession('new-id')['cart'];
+
+        self::assertInstanceOf(ArrayObject::class, $stored);
+        self::assertSame(['book', 'pen'], $stored->getArrayCopy());
     }
 
     public function testDestroyEndsTheSessionAndRemovesItFromTheStore(): void
