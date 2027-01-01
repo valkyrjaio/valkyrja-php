@@ -114,6 +114,10 @@ visitor sent:
 $session->setId($visitorSessionId);
 ```
 
+Warning: never pass an id from a request to the `setId()` of a `PhpSession`. PHP
+reads the id of the visitor from the session cookie itself. With an id that
+someone else chose, that person can open the session of the visitor.
+
 ### End the Session
 
 `destroy()` ends the session when a visitor signs out. `PhpSession` and
