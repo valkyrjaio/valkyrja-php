@@ -1089,6 +1089,21 @@ final class CacheResponseMiddlewareTest extends TestCase
         self::assertSame([], glob($this->getCachePathForRequest($request) . '*'));
     }
 
+    public function testAFailedRenameLeavesNoTemporaryFile(): void
+    {
+        $request = new ServerRequest(uri: new Uri(path: '/failed-rename-test'));
+        $path    = $this->getCachePathForRequest($request);
+        // A file cannot replace a directory
+        mkdir($path);
+
+        self::storeResponse(new CacheResponseMiddleware($this->filePath), $request, new TextResponse('Text'));
+
+        $files = glob($path . '*');
+        rmdir($path);
+
+        self::assertSame([$path], $files);
+    }
+
     public function testAnEntryIsNotVisibleBeforeItsWriteIsComplete(): void
     {
         $middleware = new ObservedWriteCacheMiddlewareFixture($this->filePath);

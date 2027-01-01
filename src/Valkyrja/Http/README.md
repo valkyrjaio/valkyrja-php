@@ -1681,8 +1681,9 @@ answered the request.
 - An entry expires after 1800 seconds. Override `getTtl()` to change the time. The
   next read deletes an expired entry, an entry that it cannot read, and an entry that
   `isCacheableResponse()` refuses.
-- The middleware never rewrites an entry that exists. It writes a new one to a temporary
-  file in the same directory and renames it, so no request reads a part of an entry.
+- The middleware stores no response while an entry exists. It writes a new entry to a
+  temporary file in the same directory and renames it, so no request reads a part of an
+  entry.
 - A replayed response has an `Age` header with the seconds since the middleware stored
   it. A request with a `Range` or an `If-None-Match` header gets the whole response.
 - In debug mode the middleware still writes the cache, but it never reads it.
