@@ -511,10 +511,10 @@ final class ModelTest extends TestCase
 
     public function testCloneStopsTheRecordingOfOriginalValues(): void
     {
-        $clone         = clone new ModelFixture();
-        $clone->public = 'value';
+        $clone            = clone new ModelFixture();
+        $clone->protected = 'value';
 
         self::assertSame([], $clone->asOriginalArray());
-        self::assertSame('value', $clone->asChangedArray()[ModelFixture::PUBLIC]);
+        self::assertSame('value', $clone->asChangedArray()[ModelFixture::PROTECTED]);
     }
 }
