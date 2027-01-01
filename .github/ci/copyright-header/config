@@ -23,6 +23,7 @@ EXCLUDED=(
     '*.yaml'
     '*.yml'
     '*.dist'
+    '*.template'
     '*.gitattributes'
     '*.editorconfig'
     '*.gitignore'

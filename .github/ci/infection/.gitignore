@@ -3,4 +3,8 @@
 !autoloader.php
 !composer.json
 !composer.lock
-!infection.json5.dist
+!bootstrap.php
+!infection.json5.template
+!phpunit.xml.template
+!README.md
+!run-component.sh
