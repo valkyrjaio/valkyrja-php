@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Cache\Provider;
 
 use PHPUnit\Framework\MockObject\Exception;
 use Predis\Client;
+use Predis\Connection\NodeConnectionInterface;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Cache\Data\CacheConfig;
 use Valkyrja\Cache\Data\CacheLogConfig;
@@ -191,7 +192,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertInstanceOf(Client::class, $client);
 
-        $parameters = $client->getConnection()->getParameters();
+        $connection = $client->getConnection();
+
+        self::assertInstanceOf(NodeConnectionInterface::class, $connection);
+
+        $parameters = $connection->getParameters();
 
         self::assertSame('redis.test', $parameters->host);
         self::assertSame(6380, $parameters->port);
