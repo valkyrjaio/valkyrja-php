@@ -108,11 +108,7 @@ final class PhpSessionCookieTest extends TestCase
 
         $this->server = $server;
 
-        $line = (string) fgets($this->pipes[2]);
-
-        self::assertSame(1, preg_match('#http://[\d.:]+#', $line, $matches), $line);
-
-        $this->url = $matches[0] ?? '';
+        $this->url = $this->getServerUrl();
     }
 
     #[Override]
@@ -170,6 +166,25 @@ final class PhpSessionCookieTest extends TestCase
         self::assertNotSame($previousId, $newIds[0] ?? '');
         self::assertSame('{"user":"two"}', $this->request('/', $newIds[0] ?? '')[0]);
         self::assertSame('[]', $this->request('/', $previousId)[0]);
+    }
+
+    /**
+     * Get the url that the server prints when it starts.
+     */
+    private function getServerUrl(): string
+    {
+        $output = '';
+
+        // PHP can print a warning before the url
+        while (($line = fgets($this->pipes[2])) !== false) {
+            if (preg_match('#http://[\d.:]+#', $line, $matches) === 1) {
+                return $matches[0];
+            }
+
+            $output .= $line;
+        }
+
+        self::fail("The server did not start: $output");
     }
 
     /**
