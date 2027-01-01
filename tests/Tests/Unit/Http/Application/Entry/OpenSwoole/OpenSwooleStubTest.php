@@ -12,107 +12,111 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\OpenSwoole;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
+use ReflectionClassConstant;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_filter;
 use function array_map;
-use function class_exists;
 use function dirname;
 use function extension_loaded;
 use function file_get_contents;
 use function file_put_contents;
-use function preg_match_all;
+use function get_declared_classes;
 use function str_replace;
+use function str_starts_with;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
 
-/**
- * Test the OpenSwoole stub that static analysis reads.
- *
- * The extension declares the same class names, so the test loads the stub under
- * a namespace of its own.
- */
 final class OpenSwooleStubTest extends TestCase
 {
-    private const string STUB_NAMESPACE = 'Valkyrja\Tests\OpenSwooleStub';
+    private const string STUB_NAMESPACE = 'Valkyrja\Tests\OpenSwooleStub\\';
 
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function classProvider(): array
-    {
-        preg_match_all('/^class (\w+)$/m', self::getStub(), $matches);
-
-        $classes = [];
-
-        foreach ($matches[1] as $class) {
-            $classes[$class] = [$class];
-        }
-
-        return $classes;
-    }
-
-    private static function getStub(): string
-    {
-        return (string) file_get_contents(dirname(__DIR__, 7) . '/.github/ci/root-and-suggested/stubs/openswoole.php');
-    }
-
-    #[DataProvider('classProvider')]
-    public function testStubMatchesTheExtension(string $class): void
+    public function testStubMatchesTheExtension(): void
     {
         if (! extension_loaded('openswoole')) {
             self::markTestSkipped('The openswoole extension is not loaded.');
         }
 
-        $stub      = new ReflectionClass($this->getStubClass($class));
-        $extension = new ReflectionClass("OpenSwoole\\Http\\$class");
+        $classes = $this->getStubClasses();
 
-        foreach ($stub->getProperties() as $property) {
-            self::assertTrue($extension->hasProperty($property->getName()), $property->getName());
-            self::assertSame(
-                $this->describeProperty($extension->getProperty($property->getName())),
-                $this->describeProperty($property),
-                $property->getName()
-            );
-        }
+        self::assertNotEmpty($classes);
 
-        foreach ($stub->getMethods() as $method) {
-            self::assertTrue($extension->hasMethod($method->getName()), $method->getName());
-            self::assertSame(
-                $this->describeMethod($extension->getMethod($method->getName())),
-                $this->describeMethod($method),
-                $method->getName()
-            );
+        foreach ($classes as $class) {
+            $stub      = new ReflectionClass($class);
+            $extension = new ReflectionClass(str_replace(self::STUB_NAMESPACE, 'OpenSwoole\Http\\', $class));
+
+            foreach ($stub->getReflectionConstants() as $constant) {
+                $name = $constant->getName();
+
+                self::assertTrue($extension->hasConstant($name), "$class::$name");
+                self::assertSame(
+                    $this->describeConstant(new ReflectionClassConstant($extension->getName(), $name)),
+                    $this->describeConstant($constant),
+                    "$class::$name"
+                );
+            }
+
+            foreach ($stub->getProperties() as $property) {
+                $name = $property->getName();
+
+                self::assertTrue($extension->hasProperty($name), "$class::$name");
+                self::assertSame(
+                    $this->describeProperty($extension->getProperty($name)),
+                    $this->describeProperty($property),
+                    "$class::$name"
+                );
+            }
+
+            foreach ($stub->getMethods() as $method) {
+                $name = $method->getName();
+
+                self::assertTrue($extension->hasMethod($name), "$class::$name");
+                self::assertSame(
+                    $this->describeMethod($extension->getMethod($name)),
+                    $this->describeMethod($method),
+                    "$class::$name"
+                );
+            }
         }
     }
 
     /**
-     * @return class-string
+     * Load the stub, and get the name of each class that it declares.
+     *
+     * @return array<int, class-string>
      */
-    private function getStubClass(string $class): string
+    private function getStubClasses(): array
     {
-        $stubClass = self::STUB_NAMESPACE . "\\$class";
+        $stub = (string) file_get_contents(dirname(__DIR__, 7) . '/.github/ci/root-and-suggested/stubs/openswoole.php');
+        $file = (string) tempnam(sys_get_temp_dir(), 'openswoole-stub');
 
-        if (! class_exists($stubClass, false)) {
-            $file = (string) tempnam(sys_get_temp_dir(), 'openswoole-stub');
-            file_put_contents(
-                $file,
-                str_replace('namespace OpenSwoole\Http;', 'namespace ' . self::STUB_NAMESPACE . ';', self::getStub())
-            );
+        // The extension declares the same class names, so the stub loads under another namespace
+        file_put_contents($file, str_replace('namespace OpenSwoole\Http;', 'namespace Valkyrja\Tests\OpenSwooleStub;', $stub));
 
-            require $file;
+        require $file;
 
-            unlink($file);
-        }
+        unlink($file);
 
-        self::assertTrue(class_exists($stubClass, false));
+        return array_filter(
+            get_declared_classes(),
+            static fn (string $class): bool => str_starts_with($class, self::STUB_NAMESPACE)
+        );
+    }
 
-        return $stubClass;
+    /**
+     * @return array<string, mixed>
+     */
+    private function describeConstant(ReflectionClassConstant $constant): array
+    {
+        return [
+            'modifiers' => $constant->getModifiers(),
+            'value'     => $constant->getValue(),
+        ];
     }
 
     /**
