@@ -1,6 +1,85 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/valkyrja/compare/v26.25.11...26.x)
+## [Unreleased](https://github.com/valkyrjaio/valkyrja/compare/v26.26.0...26.x)
+
+## [v26.26.0](https://github.com/valkyrjaio/valkyrja/compare/v26.25.11...v26.26.0) - 2027-01-01
+
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1491
+* [Container] fix: Report a published service as no longer deferred by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1451
+* [Event] fix: Replace the listeners of an event when setting them by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1452
+* [Cli] fix!: Use the sysexits values for the no input and no user exit codes by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1453
+* [Cli] fix: Treat the integer success code as success in quiet output by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1454
+* [Cli] fix: Keep angle brackets in plain output by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1455
+* [Routing] fix: Keep a route path segment of zero by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1456
+* [Crypt] fix: Keep the secret key out of the exception for an invalid key by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1493
+* [Auth] fix: Return the first matching user from the in-memory store, whatever its key by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1495
+* [Auth] fix!: Rename the locked property to is_locked, the field name that UserField declares by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1494
+* [Crypt] fix: Throw when an operation has no crypt key by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1450
+* [Application] fix!: Remove the default application key by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1460
+* [Uuid] fix: Require the RFC 9562 variant in a version 4 UUID by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1458
+* [Routing] fix: Leave an unmatched optional parameter unbound by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1457
+* [Http] fix: Continue the sent middleware chain after a cached response by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1459
+* [Workflow] ci: Update .github workflow refs to v26.31.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1496
+* [Cli] fix: Keep the trailing dashes of a long option name by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1462
+* [Cli] fix: Return lists from the input getters by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1463
+* [Routing] fix: Send an Allow header with a method not allowed response by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1464
+* [Provider] fix: Throw when a component provider names itself through its dependencies by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1461
+* [Application] fix: Throw for a timezone id that does not exist by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1449
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1492
+* [Http] fix(#1032): Keep the error response when its middleware throws by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1498
+* [Crypt] fix!: Keep messages and secret keys out of stack traces by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1501
+* [Application] fix: Call the overridden boot steps of an entry point by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1505
+* [Orm] fix!: Open the configured SQLite file by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1506
+* [Server] fix(#1373): Give the default router the container of its handler by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1508
+* [Auth] fix!: Rename the verified property to is_verified, the field name that UserField declares by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1507
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1509
+* [Orm] fix: Render the table alias in a select by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1514
+* [View] fix: Fail when a template ends a block and no block is open by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1518
+* [Filesystem] fix!: Correct the streams, directories, copies and sizes of the in-memory filesystem by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1517
+* [Orm] fix: Bind every value of a repository query by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1519
+* [Orm] fix: Keep the id that the application set when it creates a record by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1516
+* [Orm] fix: Store each change that an entity makes after a write by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1525
+* [Mail] fix: Log each recipient and each attachment of a message by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1528
+* [Filesystem] fix: Store the S3 object of a directory as private by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1537
+* [Http] fix: Raise no PHP warning for a header that ends in a carriage return or a failed upload move by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1538
+* [PHPUnit] fix: Count a branch as covered only when a test hits it by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1546
+* [Skeleton] docs: Correct the setup steps and the cache commands by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1547
+* [Throwable] fix: Print the error and fail the process on the command line in debug mode by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1548
+* [Config] docs: Say what debug mode changes in the config tables by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1550
+* [Skeleton] docs: Correct the structure of an application by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1553
+* [Queue] fix: Give the later stages the job that was dispatched by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1558
+* [Cli] fix: Give the later stages the input that was dispatched by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1557
+* [Http] fix: Give the later stages the request that was dispatched by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1556
+* [Auth] fix: Return the user that the authenticated users name now by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1561
+* [Type] fix: Keep the node of a MAC address, and mark a hashed node in UUID v1 by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1564
+* [Type] fix: Use each random bit of a ULID and a VLID once by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1569
+* [Cli] fix: Read one line for each question, and keep the later answers by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1570
+* [Http] fix: Keep a cookie and a replayed response out of the response cache by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1572
+* [Http] fix: Match a dynamic route with a placeholder through its regex only by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1575
+* [Http] fix: Send the cookies of a request through the Guzzle client by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1576
+* [Http] fix: Decide that a route is dynamic by its full path by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1579
+* [Http] fix: Return each route once from getAll, keyed by its name by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1574
+* [Http] fix: Check that a body can seek before a rewind by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1573
+* [Http] fix: Remove the port of a PSR URI when the new port is null by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1571
+* [Http] fix: Send a body of zero through the Guzzle client by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1589
+* [Http] fix: Replace the standard port when the scheme of a URI changes by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1590
+* [Application] fix: Answer 400 to a request that is not valid by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1582
+* [Http] fix: Accept 2.0 and 3.0 as protocol versions by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1581
+* [Cache] fix: Store the values of putMany in Redis, and log each key with its prefix by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1591
+* [Http] fix: Keep the contents of an uploaded file when its stream opens by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1584
+* [Http] fix: Accept a header with a number as its name by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1585
+* [Http] fix: Throw the request exception for an unknown method by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1583
+* [Application] fix: Read the files that RoadRunner parsed by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1588
+* [Http] fix: Return an empty string for a read of zero bytes by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1593
+* [Http] fix: Read a body that cannot seek in the workers, Guzzle, and the PSR factory by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1597
+* [Workflow] ci: Update .github workflow refs to v26.32.0 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1626
+* [Orm] fix: Return false when an item of a list does not bind by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1623
+* [Queue] fix: Return an outcome when a ThrowableCaught middleware throws by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1596
+* [Http] fix: Parse a JSON body by the media type of the request by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1594
+* [Application] fix: Send each cookie on a line of its own in the worker entries by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1599
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1624
+* [Session] fix: Move a session to its new id, and end it on destroy by [@MelechMizrachi](https://github.com/MelechMizrachi) in https://github.com/valkyrjaio/valkyrja-php/pull/1560
+* [Dependency] build: Update composer dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-php/pull/1638
 
 ## [v26.25.11](https://github.com/valkyrjaio/valkyrja/compare/v26.25.10...v26.25.11) - 2026-12-30
 
