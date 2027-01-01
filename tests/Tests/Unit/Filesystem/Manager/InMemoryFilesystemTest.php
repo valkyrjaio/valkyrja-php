@@ -1142,9 +1142,39 @@ final class InMemoryFilesystemTest extends TestCase
     {
         $this->filesystem->put('dir/a.txt', 'a');
 
+        self::assertTrue($this->filesystem->setVisibilityPublic('dir'));
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
+
         self::assertTrue($this->filesystem->setVisibilityPrivate('dir'));
         self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility('dir'));
         self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir/a.txt'));
+    }
+
+    public function testEachNewDirectoryIsPrivate(): void
+    {
+        $filesystem = new InMemoryFilesystem(new InMemoryFile('given/a.txt', 'a'));
+
+        $filesystem->createDir('made/sub');
+        $filesystem->write('written/sub/a.txt', 'a');
+        $filesystem->copy('given/a.txt', 'copied/a.txt');
+        $filesystem->rename('copied/a.txt', 'renamed/a.txt');
+
+        foreach (['given', 'made', 'made/sub', 'written', 'written/sub', 'copied', 'renamed'] as $directory) {
+            self::assertSame(Visibility::PRIVATE, $filesystem->visibility($directory));
+        }
+    }
+
+    public function testAnExistingDirectoryKeepsItsVisibility(): void
+    {
+        $this->filesystem->createDir('dir');
+        $this->filesystem->setVisibilityPublic('dir');
+
+        $this->filesystem->createDir('dir');
+        $this->filesystem->write('dir/a.txt', 'a');
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
+
+        $this->filesystem->rename('dir', 'moved');
+        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('moved'));
     }
 
     /**

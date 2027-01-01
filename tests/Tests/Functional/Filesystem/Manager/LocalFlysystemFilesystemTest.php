@@ -152,6 +152,21 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    public function testEachNewDirectoryIsPrivate(): void
+    {
+        $this->filesystem->createDir('made/sub');
+        $this->filesystem->write('written/sub/a.txt', 'a');
+        $this->filesystem->copy('written/sub/a.txt', 'copied/a.txt');
+        $this->filesystem->rename('copied/a.txt', 'renamed/a.txt');
+
+        foreach (['made', 'made/sub', 'written', 'written/sub', 'copied', 'renamed'] as $directory) {
+            self::assertSame(Visibility::PRIVATE, $this->filesystem->visibility($directory));
+        }
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testADirectoryReportsItsOwnVisibility(): void
     {
         $this->filesystem->setVisibilityPrivate('dir');
