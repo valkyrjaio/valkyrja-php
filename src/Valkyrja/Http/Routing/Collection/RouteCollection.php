@@ -170,7 +170,10 @@ class RouteCollection implements RouteCollectionContract
         if ($method !== RequestMethod::ANY) {
             $type = $method->value;
 
-            return $this->paths[$type] ?? [];
+            return array_merge(
+                $this->paths[$type] ?? [],
+                $this->dynamicPaths[$type] ?? [],
+            );
         }
 
         return array_merge(
@@ -254,7 +257,7 @@ class RouteCollection implements RouteCollectionContract
         // Two methods can have a different route on the same path, so read the names of each method
         $paths = $method === RequestMethod::ANY
             ? [...array_values($this->paths), ...array_values($this->dynamicPaths)]
-            : [$this->getPaths($method)];
+            : [$this->paths[$method->value] ?? [], $this->dynamicPaths[$method->value] ?? []];
 
         $names = [];
 
