@@ -63,7 +63,7 @@ services of your own there.
 ## Entry Points
 
 The document root of the web server must point to `app/public/`. The server
-forwards every request to `app/public/index.php`:
+forwards each request that matches no file to `app/public/index.php`:
 
 ```php
 <?php
@@ -152,6 +152,8 @@ final class Config extends HttpConfig
 }
 ```
 
+- **`key`** — the secret key of the application. Replace the value of the example
+  with a random one, such as the output of `bin2hex(random_bytes(32))`.
 - **`providers`** — the component providers to load. An application lists its own
   component provider, and that provider names the components of the framework.
 - **`callbacks`** — callables that the framework calls with the application
@@ -214,7 +216,11 @@ public function getHttpProviders(ApplicationContract $app): array
 needs. To use another component, add its component provider to
 `getComponentProviders()`.
 
-The class also holds the callback that `callbacks` names. The callback chooses
+`AppCliComponentProvider` also returns `AppHttpRouteProvider` from
+`getHttpProviders()`, so that commands can read the HTTP routes. List an HTTP route
+provider that you add in both classes.
+
+Each component provider also holds the callback that `callbacks` names. The callback chooses
 the container data. Debug mode collects the data from the providers, and
 production uses the generated class:
 
@@ -382,9 +388,8 @@ attributes of `Valkyrja\Cli\Routing\Attribute`, `AppCliRouteProvider`, and
 ```
 app/public/index.php
 └── App::run(config: new Config())
-    ├── the framework asks the component providers for their providers
     ├── AppHttpComponentProvider::publish() chooses the container data
-    │   ├── debug mode → collected from the providers
+    │   ├── debug mode → collected from the component providers
     │   └── production → App\Http\Data\AppContainerData
     └── the router matches the request → handler → controller → response
 ```
