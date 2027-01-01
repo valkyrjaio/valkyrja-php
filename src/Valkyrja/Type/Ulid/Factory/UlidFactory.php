@@ -289,7 +289,8 @@ class UlidFactory extends UidFactory
      */
     protected static function processRandomizedBytePart(array &$randomBytes, int $index): void
     {
-        $randomBytes[$index] |= ($randomBytes[5] <<= 4) & static::MAX_PART;
+        // Only the high four bits come from the fifth word, because the other bits are random already
+        $randomBytes[$index] |= ($randomBytes[5] <<= 4) & 0xF0000;
     }
 
     /**
