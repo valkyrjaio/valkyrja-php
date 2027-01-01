@@ -60,6 +60,21 @@ final class CacheResponseMiddlewareTest extends TestCase
      */
     protected string $filePath;
 
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function invalidCachedHeaderProvider(): array
+    {
+        return [
+            'no array'             => ['Link'],
+            'no name'              => [['values' => ['a']]],
+            'no values'            => [['name' => 'Link', 'value' => 'a, b']],
+            'a name of a number'   => [['name' => 1, 'values' => ['a']]],
+            'an empty name'        => [['name' => '', 'values' => ['a']]],
+            'values with one text' => [['name' => 'Link', 'values' => 'a']],
+        ];
+    }
+
     protected function setUp(): void
     {
         $this->filePath = Directory::storagePath('app');
@@ -695,21 +710,6 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         self::assertSame($request, $middleware->requestReceived($request, new RequestReceivedHandler()));
         self::assertFileDoesNotExist($filePath);
-    }
-
-    /**
-     * @return array<string, array{mixed}>
-     */
-    public static function invalidCachedHeaderProvider(): array
-    {
-        return [
-            'no array'             => ['Link'],
-            'no name'              => [['values' => ['a']]],
-            'no values'            => [['name' => 'Link', 'value' => 'a, b']],
-            'a name of a number'   => [['name' => 1, 'values' => ['a']]],
-            'an empty name'        => [['name' => '', 'values' => ['a']]],
-            'values with one text' => [['name' => 'Link', 'values' => 'a']],
-        ];
     }
 
     /**

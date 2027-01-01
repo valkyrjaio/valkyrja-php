@@ -1644,9 +1644,9 @@ stores no entry.
 
 Warning: `NoCacheResponseMiddleware` does not keep a response out of this
 cache. `CacheResponseMiddleware` stores every response header in the cache
-file, but it inspects none for the cache decision. The `Cache-Control`,
-`Pragma`, and `Expires` headers only reach the browser. To keep a sensitive
-route out of the cache, extend `CacheResponseMiddleware` and override
+file, and it inspects only `Set-Cookie` and `Age` for the cache decision. The
+`Cache-Control`, `Pragma`, and `Expires` headers only reach the browser. To keep
+a sensitive route out of the cache, extend `CacheResponseMiddleware` and override
 `shouldNotCache()`:
 
 ```php
