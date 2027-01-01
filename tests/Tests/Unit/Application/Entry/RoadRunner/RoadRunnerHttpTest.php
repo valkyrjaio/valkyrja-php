@@ -22,11 +22,14 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner\RoadRunnerHttpFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
 
 /**
  * Test the RoadRunnerHttp entry point.
@@ -169,5 +172,32 @@ final class RoadRunnerHttpTest extends TestCase
         $this->expectExceptionObject($throwable);
 
         RoadRunnerHttpFixture::run(new HttpConfig());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsTheUploads(): void
+    {
+        $upload = ['name' => 'a.txt', 'error' => 0, 'tmpName' => '/tmp/upload', 'size' => 8, 'mime' => 'text/plain'];
+
+        $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(
+            new Request(uploads: ['one' => $upload, 'many' => [$upload, ['name' => 'b.txt'] + $upload]], body: '[]', parsed: true)
+        );
+
+        $files = $request->getUploadedFiles();
+        $file  = $files->get('one');
+
+        self::assertSame('a.txt', $file->getClientFilename());
+        self::assertSame('text/plain', $file->getClientMediaType());
+        self::assertSame(8, $file->getSize());
+        self::assertSame(UploadError::OK, $file->getError());
+        self::assertSame(['one', 'many[]'], array_keys($files->getAll()));
+        self::assertSame('b.txt', $files->getValues('many[]')[1]->getClientFilename());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsAFailedUpload(): void
+    {
+        $upload  = ['name' => 'a.exe', 'error' => 8, 'tmpName' => '', 'size' => 0, 'mime' => ''];
+        $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(new Request(uploads: ['one' => $upload], body: '[]', parsed: true));
+
+        self::assertSame(UploadError::EXTENSION, $request->getUploadedFiles()->get('one')->getError());
     }
 }
