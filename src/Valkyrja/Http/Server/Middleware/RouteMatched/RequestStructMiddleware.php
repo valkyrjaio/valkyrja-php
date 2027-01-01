@@ -84,7 +84,7 @@ class RequestStructMiddleware implements RouteMatchedMiddlewareContract
     {
         $validate = $struct::validate($request);
 
-        if (! $validate->validateRules()) {
+        if (! $validate->isValid()) {
             return $this->getValidationErrorsResponse($request, $matchedRoute, $validate, $struct);
         }
 

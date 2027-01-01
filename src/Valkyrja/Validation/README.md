@@ -94,7 +94,7 @@ rules grouped by subject key and runs them all at once:
 
 ```php
 public function setRules(array $rules): void;
-public function validateRules(): bool;
+public function isValid(): bool;
 public function getErrorMessages(): array;
 public function hasFirstErrorMessage(): bool;
 public function getFirstErrorMessage(): string;
@@ -102,7 +102,7 @@ public function getFirstErrorMessage(): string;
 
 Rules are passed to `setRules()` as an array of `string => RuleContract[]`
 pairs, where the string key is a descriptor for the subject. The error
-messages array uses that key. `validateRules()` iterates every rule, catches
+messages array uses that key. `isValid()` of the validator iterates every rule, catches
 `ValidationException`, and collects the failures. It returns `true` if all
 rules passed and `false` if any failed.
 
@@ -133,7 +133,7 @@ $validator->setRules([
     ],
 ]);
 
-if (! $validator->validateRules()) {
+if (! $validator->isValid()) {
     $errors = $validator->getErrorMessages();
     // ['email' => '...', 'name' => '...']
 }
