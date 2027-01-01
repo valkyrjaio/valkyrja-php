@@ -110,9 +110,10 @@ of the cookie. Do not give them another id with `setId()`, because the next
 request then does not find the values. The log, null, token, and JWT sessions
 store nothing under their id, so a new id moves nothing.
 
-`generateId()` returns a random id and changes nothing. Every random id of a
-session comes from it, so override it in your own class to make the ids in another
-way. Return an id that nobody can predict, with at least 128 bits. A `CacheSession`
+`generateId()` returns a random id and changes nothing. Override it in your own
+class to make the ids in another way. PHP itself makes the first id of a
+`PhpSession`, and the id after `destroy()` when `session.use_strict_mode` is on, so
+call `setGeneratedId()` after `start()` to replace them. Return an id that nobody can predict, with at least 128 bits. A `CacheSession`
 can call it in the constructor, so set what your method needs before you call the
 parent constructor.
 

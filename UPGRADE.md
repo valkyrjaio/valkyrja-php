@@ -925,9 +925,10 @@ It also affects an application that has its own in-memory store.
 #### `SessionContract` declares `setGeneratedId()` and `generateId()`
 
 This change affects an application that has its own implementation of
-`Valkyrja\Session\Manager\Contract\SessionContract`, or that extends a session class
-of the framework and already has a method with one of these names. Every other
-application changes nothing.
+`Valkyrja\Session\Manager\Contract\SessionContract`, that extends a session class
+of the framework and already has a method with one of these names, or that overrides
+the protected `sessionCreateId()` of `PhpSession`. Every other application changes
+nothing.
 
 `generateId()` returns a random id. `setGeneratedId()` moves the session to such an
 id.
