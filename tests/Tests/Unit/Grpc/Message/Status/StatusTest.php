@@ -25,35 +25,35 @@ final class StatusTest extends TestCase
      */
     public static function provideFactories(): iterable
     {
-        yield 'cancelled' => [Status::cancelled(...), StatusCode::CANCELLED];
+        yield 'cancelled' => [[Status::class, 'cancelled'], StatusCode::CANCELLED];
 
-        yield 'unknown' => [Status::unknown(...), StatusCode::UNKNOWN];
+        yield 'unknown' => [[Status::class, 'unknown'], StatusCode::UNKNOWN];
 
-        yield 'invalidArgument' => [Status::invalidArgument(...), StatusCode::INVALID_ARGUMENT];
+        yield 'invalidArgument' => [[Status::class, 'invalidArgument'], StatusCode::INVALID_ARGUMENT];
 
-        yield 'deadlineExceeded' => [Status::deadlineExceeded(...), StatusCode::DEADLINE_EXCEEDED];
+        yield 'deadlineExceeded' => [[Status::class, 'deadlineExceeded'], StatusCode::DEADLINE_EXCEEDED];
 
-        yield 'notFound' => [Status::notFound(...), StatusCode::NOT_FOUND];
+        yield 'notFound' => [[Status::class, 'notFound'], StatusCode::NOT_FOUND];
 
-        yield 'alreadyExists' => [Status::alreadyExists(...), StatusCode::ALREADY_EXISTS];
+        yield 'alreadyExists' => [[Status::class, 'alreadyExists'], StatusCode::ALREADY_EXISTS];
 
-        yield 'permissionDenied' => [Status::permissionDenied(...), StatusCode::PERMISSION_DENIED];
+        yield 'permissionDenied' => [[Status::class, 'permissionDenied'], StatusCode::PERMISSION_DENIED];
 
-        yield 'resourceExhausted' => [Status::resourceExhausted(...), StatusCode::RESOURCE_EXHAUSTED];
+        yield 'resourceExhausted' => [[Status::class, 'resourceExhausted'], StatusCode::RESOURCE_EXHAUSTED];
 
-        yield 'failedPrecondition' => [Status::failedPrecondition(...), StatusCode::FAILED_PRECONDITION];
+        yield 'failedPrecondition' => [[Status::class, 'failedPrecondition'], StatusCode::FAILED_PRECONDITION];
 
-        yield 'aborted' => [Status::aborted(...), StatusCode::ABORTED];
+        yield 'aborted' => [[Status::class, 'aborted'], StatusCode::ABORTED];
 
-        yield 'outOfRange' => [Status::outOfRange(...), StatusCode::OUT_OF_RANGE];
+        yield 'outOfRange' => [[Status::class, 'outOfRange'], StatusCode::OUT_OF_RANGE];
 
-        yield 'unimplemented' => [Status::unimplemented(...), StatusCode::UNIMPLEMENTED];
+        yield 'unimplemented' => [[Status::class, 'unimplemented'], StatusCode::UNIMPLEMENTED];
 
-        yield 'unavailable' => [Status::unavailable(...), StatusCode::UNAVAILABLE];
+        yield 'unavailable' => [[Status::class, 'unavailable'], StatusCode::UNAVAILABLE];
 
-        yield 'dataLoss' => [Status::dataLoss(...), StatusCode::DATA_LOSS];
+        yield 'dataLoss' => [[Status::class, 'dataLoss'], StatusCode::DATA_LOSS];
 
-        yield 'unauthenticated' => [Status::unauthenticated(...), StatusCode::UNAUTHENTICATED];
+        yield 'unauthenticated' => [[Status::class, 'unauthenticated'], StatusCode::UNAUTHENTICATED];
     }
 
     public function testDefaultsToOk(): void
