@@ -553,7 +553,7 @@ final class TemplateTest extends TestCase
     /**
      * @throws Exception
      */
-    public function testTheLayoutGetsAVariableThatThePageSets(): void
+    public function testTheLayoutGetsANewVariableOfThePage(): void
     {
         $template = null;
         $renderer = self::createStub(RendererContract::class);

@@ -215,7 +215,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $cachedPath = Directory::storagePath('views/') . '/' . md5('@custom/variables');
 
         try {
-            self::assertSame("&lt;b&gt; <b>\n", $renderer->createTemplate('@custom/variables', ['html' => '<b>'])->render());
+            self::assertSame('&lt;b&gt; <b>', $renderer->createTemplate('@custom/variables', ['html' => '<b>'])->render());
         } finally {
             unlink($cachedPath);
         }
