@@ -871,6 +871,11 @@ final class CacheResponseMiddlewareTest extends TestCase
         self::assertSame('60', $this->getAgeAfter(60));
     }
 
+    public function testAnEntryIsReplayedUntilItIsOlderThan1800Seconds(): void
+    {
+        self::assertSame('1800', $this->getAgeAfter(1800));
+    }
+
     public function testAClockThatRunsBehindTheFileGivesAnAgeOfZero(): void
     {
         self::assertSame('0', $this->getAgeAfter(-60));
@@ -1050,6 +1055,24 @@ final class CacheResponseMiddlewareTest extends TestCase
                 $result->getAttributes()->getAll()
             );
         }
+    }
+
+    public function testTheWholeBodyIsStoredAfterItWasRead(): void
+    {
+        $middleware = new CacheResponseMiddleware($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/read-body-test'));
+        $response   = new TextResponse('The whole body');
+
+        $response->getBody()->getContents();
+
+        self::storeResponse($middleware, $request, $response);
+
+        $replayed = $middleware->requestReceived($request, new RequestReceivedHandler());
+
+        @unlink($this->getCachePathForRequest($request));
+
+        self::assertInstanceOf(ResponseContract::class, $replayed);
+        self::assertSame('The whole body', $replayed->getBody()->getContents());
     }
 
     public function testAResponseWithoutTheKeyOfItsOwnRequestIsNotStored(): void
