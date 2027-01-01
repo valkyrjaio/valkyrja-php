@@ -27,8 +27,11 @@ use Valkyrja\Auth\Store\InMemoryStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
+use Valkyrja\Cache\Manager\NullCache;
+use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\NullSession;
+use Valkyrja\Session\Manager\PhpSession;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -371,7 +374,7 @@ final class SessionAuthenticatorTest extends TestCase
 
         $authenticator = new class($session, $this->getStore(), $this->getHasher(), User::class) extends SessionAuthenticator {
             #[Override]
-            protected function regenerateSessionId(): void
+            protected function setGeneratedSessionId(): void
             {
             }
         };
@@ -386,17 +389,47 @@ final class SessionAuthenticatorTest extends TestCase
     {
         $this->getSessionWithoutMocks();
 
-        $session = new class extends NullSession {
+        $session = new class(new NullCache(), 'session-id') extends CacheSession {
+            public bool $headersSent = false;
+
             #[Override]
             public function setId(string $id): void
             {
-                throw new SessionIdFailureException('The session id cannot change after the headers are sent');
+                if ($this->headersSent) {
+                    throw new SessionIdFailureException('The session id cannot change after the headers are sent');
+                }
+
+                parent::setId($id);
             }
         };
+
+        $session->headersSent = true;
 
         $this->signIn($session);
 
         self::assertTrue($this->getAuthenticator($session)->isAuthenticated());
+        self::assertSame('session-id', $session->getId());
+    }
+
+    public function testASignInReplacesTheIdOfAPhpSession(): void
+    {
+        $this->getSessionWithoutMocks();
+
+        $session = $this->createMock(PhpSession::class);
+        $session->expects($this->once())->method('setId')->with(self::matchesRegularExpression('/^[0-9a-f]{64}$/'));
+
+        $this->signIn($session);
+    }
+
+    public function testASignInKeepsTheIdOfAnotherSessionOfTheFramework(): void
+    {
+        $this->getSessionWithoutMocks();
+
+        $session = new NullSession('session-id');
+
+        $this->signIn($session);
+
+        self::assertSame('session-id', $session->getId());
     }
 
     public function testASignInKeepsTheIdOfASessionWithOnlyTheContract(): void
@@ -429,7 +462,7 @@ final class SessionAuthenticatorTest extends TestCase
     {
         $this->session->expects($this->never())->method(self::anything());
 
-        return new NullSession();
+        return new CacheSession(new NullCache(), 'session-id');
     }
 
     /**

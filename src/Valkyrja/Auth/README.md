@@ -193,7 +193,7 @@ return $response->withHeaders(
 
 An application with a `CacheSession` and a fixed `sessionId` must keep that id,
 because the next request cannot know a random one. Override
-`regenerateSessionId()`:
+`setGeneratedSessionId()`:
 
 ```php
 use Override;
@@ -202,7 +202,7 @@ use Valkyrja\Auth\Authenticator\SessionAuthenticator;
 class AppAuthenticator extends SessionAuthenticator
 {
     #[Override]
-    protected function regenerateSessionId(): void
+    protected function setGeneratedSessionId(): void
     {
         // Every request of this application opens the session with the fixed id.
     }
@@ -212,8 +212,8 @@ class AppAuthenticator extends SessionAuthenticator
 Bind your class in a service provider of your application, and set it as the
 `defaultAuthenticator`.
 
-The id stays the same in three cases: with a cookie session, with a session class
-that does not extend the framework's `Session`, and with a `PhpSession` after the
+Only `PhpSession`, `CacheSession`, and the classes that extend them get a new id.
+Every other session keeps its id, and so does a `PhpSession` after the
 application sent the response headers. With a `CacheSession`, sign the user in
 before you send the headers, because the visitor must get the new id.
 

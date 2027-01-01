@@ -24,11 +24,14 @@ use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
-use Valkyrja\Session\Manager\Abstract\Session;
+use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
+use Valkyrja\Session\Manager\PhpSession;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 
+use function bin2hex;
 use function is_string;
+use function random_bytes;
 use function serialize;
 use function unserialize;
 
@@ -85,7 +88,7 @@ class SessionAuthenticator extends Authenticator
     {
         $user = parent::authenticate($attempt);
 
-        $this->regenerateSessionId();
+        $this->setGeneratedSessionId();
         $this->setAuthenticatedUsersInSession();
 
         return $user;
@@ -105,19 +108,19 @@ class SessionAuthenticator extends Authenticator
     }
 
     /**
-     * Regenerate the session id when a user signs in.
+     * Give the session a random id when a user signs in.
      *
      * @throws RandomException
      */
-    protected function regenerateSessionId(): void
+    protected function setGeneratedSessionId(): void
     {
-        // The contract has no method for a random id
-        if (! $this->session instanceof Session) {
+        // The id of any other session can be something else, such as the name of a cookie
+        if (! $this->session instanceof PhpSession && ! $this->session instanceof CacheSession) {
             return;
         }
 
         try {
-            $this->session->regenerateId();
+            $this->session->setId(bin2hex(random_bytes(32)));
         } catch (SessionIdFailureException) {
             // The headers are sent already, and the visitor must be able to sign in without a new id
         }
