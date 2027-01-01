@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Type\Uuid\Factory;
 
 use Exception;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Tests\Unit\Type\Uuid\Factory\Abstract\UuidTestCase;
 use Valkyrja\Type\Uuid\Enum\Version;
 use Valkyrja\Type\Uuid\Factory\UuidFactory;
@@ -76,21 +77,34 @@ final class UuidV1FactoryTest extends UuidTestCase
     }
 
     /**
-     * Test generate with numeric string node
-     * When node is a purely numeric string (all digits), it skips the md5 branch
-     * but hits the is_numeric branch which formats the node as hex.
+     * @throws Exception
+     */
+    public function testGenerateWritesAShortNumberAsHexadecimal(): void
+    {
+        self::assertStringEndsWith('-0000000000ff', UuidV1Factory::generate('255'));
+    }
+
+    /**
+     * @throws Exception
+     */
+    #[TestWith(['aabbccddeeff'])]
+    #[TestWith(['001122334455'])]
+    #[TestWith(['0e1234567890'])]
+    public function testGenerateKeepsTheNodeOfAMacAddress(string $node): void
+    {
+        self::assertStringEndsWith("-$node", UuidV1Factory::generate($node));
+    }
+
+    /**
+     * RFC 4122 sets the multicast bit in a node that is no MAC address, so the two never collide.
      *
      * @throws Exception
      */
-    public function testGenerateWithNumericStringNode(): void
+    public function testGenerateSetsTheMulticastBitInAHashedNode(): void
     {
-        // A purely numeric string like "123456789012" is valid hex (digits 0-9)
-        // so it skips the preg_match branch, but is_numeric returns true
-        // triggering the next if branch
-        $uuid = UuidV1Factory::generate('123456789012');
-
-        self::assertTrue(UuidV1Factory::isValid($uuid));
-        $this->ensureVersionInGeneratedString(self::VERSION, $uuid);
+        // The MD5 hashes start with ba09ccadd17e and 3b6464430e29
+        self::assertStringEndsWith('-bb09ccadd17e', UuidV1Factory::generate('node-2'));
+        self::assertStringEndsWith('-3b6464430e29', UuidV1Factory::generate('node-0'));
     }
 
     /**
