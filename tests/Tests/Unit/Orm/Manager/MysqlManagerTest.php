@@ -21,6 +21,7 @@ use Valkyrja\Orm\Manager\Contract\ManagerContract;
 use Valkyrja\Orm\Manager\MysqlManager;
 use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
 use Valkyrja\Orm\QueryBuilder\Factory\MysqlQueryBuilderFactory;
+use Valkyrja\Orm\QueryBuilder\MysqlDeleteQueryBuilder;
 use Valkyrja\Orm\QueryBuilder\MysqlUpdateQueryBuilder;
 use Valkyrja\Orm\Registry\Contract\EntityMetadataRegistryContract;
 use Valkyrja\Orm\Registry\EntityMetadataRegistry;
@@ -144,6 +145,8 @@ final class MysqlManagerTest extends TestCase
         self::assertInstanceOf(QueryBuilderFactoryContract::class, $result);
         self::assertInstanceOf(MysqlQueryBuilderFactory::class, $result);
         self::assertInstanceOf(MysqlUpdateQueryBuilder::class, $result->update('users'));
+        self::assertInstanceOf(MysqlDeleteQueryBuilder::class, $result->delete('users'));
+        self::assertSame('DELETE FROM users', (string) $result->delete('users'));
         self::assertSame('UPDATE users SET ', (string) $result->update('users'));
     }
 

@@ -48,10 +48,6 @@ class MysqlUpdateQueryBuilder extends SqlUpdateQueryBuilder
         }
 
         // MySQL updates every joined table, so an unqualified column can be ambiguous
-        $table = $this->alias === ''
-            ? $this->from
-            : $this->alias;
-
-        return "$table.$value->name";
+        return "{$this->getTableName()}.$value->name";
     }
 }

@@ -24,10 +24,12 @@ class SqlDeleteQueryBuilder extends SqlQueryBuilder implements DeleteQueryBuilde
     public function __toString(): string
     {
         return Statement::DELETE
+            // A join makes the table to delete from ambiguous, so its name goes before the FROM
+            . ($this->joins === [] ? '' : " {$this->getTableName()}")
             . ' ' . Statement::FROM
             . " $this->from"
             . $this->getAliasQuery()
-            . $this->getWhereQuery()
-            . $this->getJoinQuery();
+            . $this->getJoinOnQuery()
+            . $this->getWhereQuery();
     }
 }

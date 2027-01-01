@@ -127,6 +127,16 @@ abstract class SqlQueryBuilder implements QueryBuilderContract
     }
 
     /**
+     * Get the name that a query statement gives to its own table.
+     */
+    protected function getTableName(): string
+    {
+        return $this->alias === ''
+            ? $this->from
+            : $this->alias;
+    }
+
+    /**
      * Get the where of a query statement.
      */
     protected function getWhereQuery(): string
