@@ -1690,6 +1690,11 @@ answered the request.
 - The `ResponseSent` side always calls the next middleware, including when it stores no
   entry.
 
+Warning: the defaults know a visitor only by a cookie and by the `Authorization` header.
+Override `isCacheableRequest()` in an application that uses another sign, such as an
+`X-Api-Key` header or the address of the client. Otherwise the response to one visitor
+goes to every other one.
+
 Warning: the directory can grow without a limit. The middleware deletes an expired entry
 only when a request with the same key arrives, and any visitor can send a new query each
 time. Delete the files that are older than the lifetime on a schedule. Where a route
