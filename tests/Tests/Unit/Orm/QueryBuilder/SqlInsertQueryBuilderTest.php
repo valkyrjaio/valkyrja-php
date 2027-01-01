@@ -21,6 +21,7 @@ use Valkyrja\Orm\Enum\JoinType;
 use Valkyrja\Orm\QueryBuilder\Contract\InsertQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Contract\QueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\SqlInsertQueryBuilder;
+use Valkyrja\Orm\Throwable\Exception\OrmUnsupportedJoinException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class SqlInsertQueryBuilderTest extends TestCase
@@ -107,58 +108,40 @@ final class SqlInsertQueryBuilderTest extends TestCase
         self::assertSame('INSERT INTO users u (name) VALUES (:name)', $query);
     }
 
-    public function testWithJoinAddsJoinClause(): void
+    public function testWithJoinThrows(): void
     {
-        $value = new Value('name', 'John');
-        $join  = new Join(
-            'other_table',
+        $join    = new Join(
+            'posts',
             'users.id',
-            'other_table.user_id',
+            'posts.user_id',
             Comparison::EQUALS,
             JoinOperator::ON,
             JoinType::INNER
         );
+        $builder = $this->builder->withSet(new Value('name', 'John'))->withJoin($join);
 
-        $newBuilder = $this->builder
-            ->withSet($value)
-            ->withJoin($join);
+        $this->expectException(OrmUnsupportedJoinException::class);
+        $this->expectExceptionMessage("An insert does not support the join `$join`");
 
-        $query = (string) $newBuilder;
-
-        self::assertStringContainsString('INSERT INTO users', $query);
-        self::assertStringContainsString('INNER JOIN other_table', $query);
+        (string) $builder;
     }
 
-    public function testWithAddedJoinAppendsJoinClause(): void
+    public function testWithAddedJoinThrows(): void
     {
-        $value = new Value('name', 'John');
-        $join1 = new Join(
-            'other_table',
+        $join    = new Join(
+            'posts',
             'users.id',
-            'other_table.user_id',
+            'posts.user_id',
             Comparison::EQUALS,
             JoinOperator::ON,
             JoinType::INNER
         );
-        $join2 = new Join(
-            'another_table',
-            'users.id',
-            'another_table.user_id',
-            Comparison::EQUALS,
-            JoinOperator::ON,
-            JoinType::LEFT
-        );
+        $builder = $this->builder->withSet(new Value('name', 'John'))->withAddedJoin($join);
 
-        $newBuilder = $this->builder
-            ->withSet($value)
-            ->withJoin($join1)
-            ->withAddedJoin($join2);
+        $this->expectException(OrmUnsupportedJoinException::class);
+        $this->expectExceptionMessage("An insert does not support the join `$join`");
 
-        $query = (string) $newBuilder;
-
-        self::assertStringContainsString('INSERT INTO users', $query);
-        self::assertStringContainsString('INNER JOIN other_table', $query);
-        self::assertStringContainsString('LEFT JOIN another_table', $query);
+        (string) $builder;
     }
 
     public function testImmutability(): void

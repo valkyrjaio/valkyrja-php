@@ -57,6 +57,8 @@ class SqlInsertQueryBuilder extends SqlQueryBuilder implements InsertQueryBuilde
      */
     public function __toString(): string
     {
+        $this->validateJoinTypes('An insert');
+
         $query = Statement::INSERT
             . ' ' . Statement::INTO
             . " $this->from"
@@ -77,7 +79,6 @@ class SqlInsertQueryBuilder extends SqlQueryBuilder implements InsertQueryBuilde
             . " ($columns)"
             . ' ' . Statement::VALUES
             . " ($values)"
-            . $this->getWhereQuery()
-            . $this->getJoinQuery();
+            . $this->getWhereQuery();
     }
 }
