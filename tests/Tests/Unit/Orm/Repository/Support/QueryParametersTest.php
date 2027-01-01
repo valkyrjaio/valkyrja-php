@@ -155,6 +155,49 @@ final class QueryParametersTest extends TestCase
             'id = :id_2 AND id = (SELECT * FROM sub WHERE LOWER(id = :id))',
             [['id_2', 1], ['id', null], ['id', 2]],
         ];
+
+        yield 'a clause that renders its own text after a group' => [
+            [
+                new Where(new Value('id', 1)),
+                new AndWhere(new Value('id', self::subquery(
+                    new WhereGroup(new Where(new Value('name', 'a'))),
+                    new LowerWhereFixture(new Value('id', 2))
+                ))),
+            ],
+            'id = :id_2 AND id = (SELECT * FROM sub WHERE (name = :name) LOWER(id) = :id)',
+            [['id_2', 1], ['id', null], ['name', 'a'], ['id', 2]],
+        ];
+
+        yield 'a clause that renders its own text after a subquery' => [
+            [
+                new Where(new Value('id', 1)),
+                new AndWhere(new Value('post', self::subquery(new Where(new Value('name', 'a'))))),
+                new LowerWhereFixture(new Value('id', 2)),
+            ],
+            'id = :id_2 AND post = (SELECT * FROM sub WHERE name = :name) LOWER(id) = :id',
+            [['id_2', 1], ['post', null], ['name', 'a'], ['id', 2]],
+        ];
+
+        yield 'a clause that renders its own text after a clause with no parameter' => [
+            [
+                new Where(new Value('id', 1)),
+                new NullWhereFixture(new Value('name')),
+                new LowerWhereFixture(new Value('id', 2)),
+            ],
+            'id = :id_2 name IS NULL LOWER(id) = :id',
+            [['id_2', 1], ['name', null], ['id', 2]],
+        ];
+
+        yield 'a clause with no parameter takes no name' => [
+            [
+                new Where(new Value('id', self::subquery(
+                    new Where(new Value('name', 'a')),
+                    new NullWhereFixture(new Value('name'))
+                ))),
+            ],
+            'id = (SELECT * FROM sub WHERE name = :name name IS NULL)',
+            [['id', null], ['name', 'a']],
+        ];
     }
 
     /**

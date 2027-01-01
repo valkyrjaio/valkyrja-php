@@ -368,4 +368,28 @@ final class SqlFileMigrationTest extends TestCase
         self::assertInstanceOf(OrmRuntimeException::class, $this->migration->runFailureException);
         self::assertSame('SQL syntax error', $this->migration->runFailureException->getMessage());
     }
+
+    public function testRunExecutesNoStatementForTheLineBreakAtTheEnd(): void
+    {
+        file_put_contents($this->runSqlFile, "CREATE TABLE users (id INT);\n");
+
+        $statement = $this->createMock(StatementContract::class);
+        $statement
+            ->expects($this->once())
+            ->method('execute')
+            ->willReturn(true);
+
+        $this->orm
+            ->expects($this->once())
+            ->method('prepare')
+            ->with('CREATE TABLE users (id INT)')
+            ->willReturn($statement);
+
+        $this->orm
+            ->expects($this->once())
+            ->method('commit')
+            ->willReturn(true);
+
+        $this->migration->run();
+    }
 }

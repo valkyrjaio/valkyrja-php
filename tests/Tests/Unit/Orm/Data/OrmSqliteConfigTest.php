@@ -57,4 +57,13 @@ final class OrmSqliteConfigTest extends TestCase
         self::assertSame('utf8', $config->sqliteCharset);
         self::assertSame([], $config->sqliteOptions);
     }
+
+    public function testDefaultOptionsThrowOnAFailureAndKeepTheTypeOfAColumn(): void
+    {
+        $options = new OrmSqliteConfig()->sqliteOptions;
+
+        self::assertSame(PDO::ERRMODE_EXCEPTION, $options[PDO::ATTR_ERRMODE]);
+        self::assertFalse($options[PDO::ATTR_STRINGIFY_FETCHES]);
+        self::assertFalse($options[PDO::ATTR_EMULATE_PREPARES]);
+    }
 }

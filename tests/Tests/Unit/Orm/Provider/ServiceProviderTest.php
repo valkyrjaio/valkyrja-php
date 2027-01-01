@@ -88,6 +88,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        $this->container->setSingleton(OrmConfigContract::class, new OrmConfigFixture());
 
         $callback = new OrmServiceProvider()->publishers()[OrmConfigContract::class];
         $callback($this->container);
@@ -110,6 +111,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishMysqlConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        $this->container->setSingleton(OrmMysqlConfigContract::class, new OrmConfigFixture());
 
         $callback = new OrmServiceProvider()->publishers()[OrmMysqlConfigContract::class];
         $callback($this->container);
@@ -132,6 +134,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishPgsqlConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        $this->container->setSingleton(OrmPgsqlConfigContract::class, new OrmConfigFixture());
 
         $callback = new OrmServiceProvider()->publishers()[OrmPgsqlConfigContract::class];
         $callback($this->container);
@@ -154,6 +157,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishSqliteConfig(): void
     {
         $this->container->setSingleton(ConfigContract::class, new Config());
+        $this->container->setSingleton(OrmSqliteConfigContract::class, new OrmConfigFixture());
 
         $callback = new OrmServiceProvider()->publishers()[OrmSqliteConfigContract::class];
         $callback($this->container);
@@ -309,6 +313,20 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(PgsqlManager::class, $this->container->getSingleton(PgsqlManager::class));
+    }
+
+    public function testPublishPgsqlManagerSetsTheSearchPath(): void
+    {
+        $pdo = $this->createMock(PDO::class);
+        $pdo
+            ->expects($this->once())
+            ->method('query')
+            ->with('set search_path to reports');
+
+        $this->container->setSingleton(OrmPgsqlConfigContract::class, new OrmPgsqlConfig(pgsqlSchema: 'reports'));
+        $this->container->bind(PDO::class, static fn (ContainerContract $container, array $arguments): PDO => $pdo);
+
+        OrmServiceProvider::publishPgsqlManager($this->container);
     }
 
     public function testPublishSqliteManager(): void

@@ -63,4 +63,13 @@ final class OrmMysqlConfigTest extends TestCase
         self::assertSame('InnoDB', $config->mysqlEngine);
         self::assertSame([], $config->mysqlOptions);
     }
+
+    public function testDefaultOptionsThrowOnAFailureAndKeepTheTypeOfAColumn(): void
+    {
+        $options = new OrmMysqlConfig()->mysqlOptions;
+
+        self::assertSame(PDO::ERRMODE_EXCEPTION, $options[PDO::ATTR_ERRMODE]);
+        self::assertFalse($options[PDO::ATTR_STRINGIFY_FETCHES]);
+        self::assertFalse($options[PDO::ATTR_EMULATE_PREPARES]);
+    }
 }

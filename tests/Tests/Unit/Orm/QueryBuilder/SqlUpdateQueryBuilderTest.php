@@ -173,6 +173,16 @@ final class SqlUpdateQueryBuilderTest extends TestCase
         self::assertSame("UPDATE users SET name = :name $join1 $join2", $query);
     }
 
+    public function testWithAddedSetLeavesTheEarlierBuilderAsItWas(): void
+    {
+        $builder = $this->builder->withSet(new Value('name', 'John'));
+        $query   = (string) $builder;
+
+        $builder->withAddedSet(new Value('email', 'john@example.com'));
+
+        self::assertSame($query, (string) $builder);
+    }
+
     public function testImmutability(): void
     {
         $originalQuery = (string) $this->builder;

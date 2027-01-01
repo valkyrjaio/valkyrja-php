@@ -293,6 +293,16 @@ final class EntityTest extends TestCase
         self::assertStringContainsString('30', $storable['scores']);
     }
 
+    public function testAsStorableArrayCastsEachItemOfAnArray(): void
+    {
+        $entity         = new EntityWithCastingsFixture();
+        $entity->id     = 1;
+        $entity->name   = 'Test';
+        $entity->scores = ['10', '20'];
+
+        self::assertSame('[10,20]', $entity->asStorableArray()['scores']);
+    }
+
     public function testAsStorableArrayWithArrayCastAndTypeContractInstances(): void
     {
         $entity         = EntityWithCastingsFixture::fromArray(['id' => 1, 'name' => 'Test']);
