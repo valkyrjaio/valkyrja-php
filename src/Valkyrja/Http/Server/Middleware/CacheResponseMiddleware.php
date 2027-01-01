@@ -32,6 +32,7 @@ use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Support\Time\Time;
 
+use function array_any;
 use function array_filter;
 use function array_map;
 use function array_values;
@@ -41,6 +42,7 @@ use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
 use function hash;
+use function headers_list;
 use function implode;
 use function in_array;
 use function is_a;
@@ -52,6 +54,7 @@ use function json_encode;
 use function max;
 use function random_bytes;
 use function rename;
+use function stripos;
 use function strlen;
 use function strtolower;
 use function strval;
@@ -110,8 +113,12 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     {
         $key = $this->getCacheKey($request);
 
-        // No protected method makes this check, so an override cannot drop it
-        if ($request->getAttributes()->get(static::KEY_ATTRIBUTE) === $key && $this->isCacheableResponse($response)) {
+        // No protected method makes the check of the key, so an override cannot drop it
+        if (
+            $request->getAttributes()->get(static::KEY_ATTRIBUTE) === $key
+            && ! $this->hasCookieOutsideTheResponse()
+            && $this->isCacheableResponse($response)
+        ) {
             $this->cacheResponse($this->getCachePath($key), $response);
         }
 
@@ -379,6 +386,28 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         return $response->withHeaders(
             $response->getHeaders()->withHeader(new Header(HeaderName::AGE, (string) $age))
         );
+    }
+
+    /**
+     * Determine if PHP sends a cookie that the response does not hold.
+     */
+    protected function hasCookieOutsideTheResponse(): bool
+    {
+        // setcookie() and session_start() give the cookie to PHP and not to the response
+        return array_any(
+            $this->getHeadersFromPhp(),
+            static fn (string $header): bool => stripos($header, HeaderName::SET_COOKIE . ':') === 0
+        );
+    }
+
+    /**
+     * Get the header lines that PHP sends.
+     *
+     * @return list<string>
+     */
+    protected function getHeadersFromPhp(): array
+    {
+        return headers_list();
     }
 
     /**
