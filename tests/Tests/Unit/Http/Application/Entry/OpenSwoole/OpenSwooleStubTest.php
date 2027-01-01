@@ -51,27 +51,36 @@ final class OpenSwooleStubTest extends TestCase
 
             self::assertSame([], $stub->getConstants(), "The test compares no constant, and $class declares one");
 
-            foreach ($stub->getProperties() as $property) {
-                $name = $property->getName();
+            $this->assertPropertiesMatch($stub, $extension);
+            $this->assertMethodsMatch($stub, $extension);
+        }
+    }
 
-                self::assertTrue($extension->hasProperty($name), "$class::$name");
-                self::assertSame(
-                    $this->describeProperty($extension->getProperty($name)),
-                    $this->describeProperty($property),
-                    "$class::$name"
-                );
-            }
+    /**
+     * @param ReflectionClass<object> $stub      The class in the stub
+     * @param ReflectionClass<object> $extension The class in the extension
+     */
+    private function assertPropertiesMatch(ReflectionClass $stub, ReflectionClass $extension): void
+    {
+        foreach ($stub->getProperties() as $property) {
+            $name = $property->getName();
 
-            foreach ($stub->getMethods() as $method) {
-                $name = $method->getName();
+            self::assertTrue($extension->hasProperty($name), $name);
+            self::assertSame($this->describeProperty($extension->getProperty($name)), $this->describeProperty($property), $name);
+        }
+    }
 
-                self::assertTrue($extension->hasMethod($name), "$class::$name");
-                self::assertSame(
-                    $this->describeMethod($extension->getMethod($name)),
-                    $this->describeMethod($method),
-                    "$class::$name"
-                );
-            }
+    /**
+     * @param ReflectionClass<object> $stub      The class in the stub
+     * @param ReflectionClass<object> $extension The class in the extension
+     */
+    private function assertMethodsMatch(ReflectionClass $stub, ReflectionClass $extension): void
+    {
+        foreach ($stub->getMethods() as $method) {
+            $name = $method->getName();
+
+            self::assertTrue($extension->hasMethod($name), $name);
+            self::assertSame($this->describeMethod($extension->getMethod($name)), $this->describeMethod($method), $name);
         }
     }
 
