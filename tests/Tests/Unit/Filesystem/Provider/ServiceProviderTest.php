@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Filesystem\Provider;
 
 use Aws\CommandInterface;
+use Aws\Exception\UnresolvedApiException;
 use Aws\MockHandler;
 use Aws\Result;
 use Aws\S3\S3Client;
@@ -297,5 +298,18 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(NullFilesystem::class, $this->container->getSingleton(NullFilesystem::class));
+    }
+
+    public function testFlysystemAwsS3AdapterUsesTheConfiguredApiVersion(): void
+    {
+        $this->container->setSingleton(
+            FilesystemFlysystemS3ConfigContract::class,
+            new FilesystemFlysystemS3Config(flysystemS3Version: '1999-01-01')
+        );
+
+        // The client has no definition of this version
+        $this->expectException(UnresolvedApiException::class);
+
+        FilesystemServiceProvider::publishFlysystemAwsS3Adapter($this->container);
     }
 }

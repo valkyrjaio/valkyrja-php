@@ -21,6 +21,7 @@ final class LocalVisibilityConverterTest extends TestCase
 {
     #[TestWith([0o600, Visibility::PRIVATE])]
     #[TestWith([0o700, Visibility::PRIVATE])]
+    #[TestWith([0o701, Visibility::PUBLIC])]
     #[TestWith([0o644, Visibility::PUBLIC])]
     #[TestWith([0o755, Visibility::PUBLIC])]
     public function testPermissionsOfTheOwnerAloneArePrivate(int $permissions, string $visibility): void
