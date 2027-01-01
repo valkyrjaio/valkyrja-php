@@ -171,26 +171,33 @@ final class RoadRunnerAppTest extends TestCase
         $container->bind(ResponseSentMiddlewareFixture::class, static fn (): ResponseSentMiddlewareFixture => new ResponseSentMiddlewareFixture());
         ResponseSentMiddlewareFixture::resetCounter();
 
-        $child = null;
+        $children = [];
         $container->getSingleton(RouteCollectionContract::class)->add(new Route(
             path: '/',
             name: 'home',
-            handler: static function (ContainerContract $container) use (&$child): ResponseContract {
-                $child = $container;
+            handler: static function (ContainerContract $container) use (&$children): ResponseContract {
+                $children[] = $container;
 
                 return new Response();
             },
         ));
 
-        $response = RoadRunnerApp::handleRoadRunnerRequest($app, $container->getData(), new ServerRequest());
+        $data = $container->getData();
 
-        self::assertInstanceOf(ContainerContract::class, $child);
+        RoadRunnerApp::handleRoadRunnerRequest($app, $data, new ServerRequest());
+        $response = RoadRunnerApp::handleRoadRunnerRequest($app, $data, new ServerRequest());
+
+        self::assertCount(2, $children);
+        self::assertNotSame($children[0], $children[1]);
+
+        $child = $children[1];
+
         self::assertNotSame($container, $child);
         self::assertSame($child, $child->getSingleton(ContainerContract::class));
         self::assertNotSame($app, $child->getSingleton(ApplicationContract::class));
         // The SendingResponse stage replaced the response of the route
         self::assertSame($response, $child->getSingleton(ResponseContract::class));
-        self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
+        self::assertSame(2, ResponseSentMiddlewareFixture::getAndResetCounter());
     }
 
     public function testTheBodyOfARequestReadsFromTheStart(): void

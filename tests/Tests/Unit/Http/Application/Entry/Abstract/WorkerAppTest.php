@@ -290,7 +290,7 @@ final class WorkerAppTest extends TestCase
         self::assertSame(1, WorkerAppFixture::$bootstrapParentServicesCallCount);
     }
 
-    public function testBootstrapResolvesTheRoutesOnceForEveryRequest(): void
+    public function testBootstrapResolvesTheRoutes(): void
     {
         $app = OpenSwooleApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
 

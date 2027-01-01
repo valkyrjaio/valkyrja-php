@@ -32,9 +32,9 @@ final class OutputBuffersRequestHandlerFixture extends RequestHandler
         parent::__construct();
     }
 
-    public function close(bool $flush): void
+    public function close(int $targetLevel, bool $flush): void
     {
-        $this->closeOutputBuffers(0, $flush);
+        $this->closeOutputBuffers($targetLevel, $flush);
     }
 
     #[Override]

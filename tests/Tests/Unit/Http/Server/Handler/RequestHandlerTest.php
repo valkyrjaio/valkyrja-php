@@ -79,19 +79,20 @@ final class RequestHandlerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{bool, list<array{flags: int}>, list<string>}>
+     * @return array<string, array{bool, int, list<array{flags: int}>, list<string>}>
      */
     public static function provideOutputBuffers(): array
     {
         $open = ['flags' => PHP_OUTPUT_HANDLER_STDFLAGS];
 
         return [
-            'flush closes each buffer'               => [true, [$open, $open], ['flush', 'flush']],
-            'clean closes each buffer'               => [false, [$open, $open], ['clean', 'clean']],
-            'flush stops at a buffer that must stay' => [true, [$open, ['flags' => PHP_OUTPUT_HANDLER_FLUSHABLE], $open], ['flush']],
-            'flush needs a buffer that can flush'    => [true, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_CLEANABLE]], []],
-            'clean needs a buffer that can clean'    => [false, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_FLUSHABLE]], []],
-            'no buffer'                              => [true, [], []],
+            'flush closes each buffer'               => [true, 0, [$open, $open], ['flush', 'flush']],
+            'clean closes each buffer'               => [false, 0, [$open, $open], ['clean', 'clean']],
+            'flush stops at a buffer that must stay' => [true, 0, [['flags' => PHP_OUTPUT_HANDLER_FLUSHABLE], $open, $open], ['flush', 'flush']],
+            'flush needs a buffer that can flush'    => [true, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_CLEANABLE]], []],
+            'clean needs a buffer that can clean'    => [false, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_FLUSHABLE]], []],
+            'no buffer'                              => [true, 0, [], []],
+            'flush stops at the target level'        => [true, 1, [$open, $open, $open], ['flush', 'flush']],
         ];
     }
 
@@ -743,11 +744,11 @@ final class RequestHandlerTest extends TestCase
      * @param list<string>            $expected How each buffer was closed
      */
     #[DataProvider('provideOutputBuffers')]
-    public function testCloseOutputBuffersClosesEachBufferThatCanClose(bool $flush, array $buffers, array $expected): void
+    public function testCloseOutputBuffersClosesEachBufferThatCanClose(bool $flush, int $targetLevel, array $buffers, array $expected): void
     {
         $handler = new OutputBuffersRequestHandlerFixture($buffers);
 
-        $handler->close($flush);
+        $handler->close($targetLevel, $flush);
 
         self::assertSame($expected, $handler->closed);
     }
@@ -755,7 +756,7 @@ final class RequestHandlerTest extends TestCase
     /**
      * @throws Throwable
      */
-    public function testRunFlushesEachOutputBufferOnAWebServer(): void
+    public function testSendFlushesEachOutputBufferOnAWebServer(): void
     {
         $open    = ['flags' => PHP_OUTPUT_HANDLER_STDFLAGS];
         $handler = new OutputBuffersRequestHandlerFixture([$open, $open]);
