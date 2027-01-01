@@ -41,6 +41,50 @@ class CacheSession extends Session
      * @throws JsonException
      */
     #[Override]
+    public function setId(string $id): void
+    {
+        $previousId  = $this->getId();
+        $previousKey = $this->getCacheSessionId();
+
+        parent::setId($id);
+
+        $key = $this->getCacheSessionId();
+
+        if ($key === $previousKey) {
+            return;
+        }
+
+        // Some caches, such as the null cache, report each key as present and hold no value
+        $storedData = $this->cache->has($key)
+            ? $this->cache->get($key)
+            : '';
+
+        // The id can name the session of a visitor, so its stored values must stay
+        if ($storedData !== '') {
+            $this->setDataFromCacheValue($storedData);
+
+            return;
+        }
+
+        if ($this->data !== []) {
+            $this->cache->forget($previousKey);
+            $this->updateCacheSession();
+
+            return;
+        }
+
+        // A cleared session is still stored, but every manager without an id shares the empty id
+        if ($previousId !== '') {
+            $this->cache->forget($previousKey);
+        }
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws JsonException
+     */
+    #[Override]
     public function start(): void
     {
         // If the session data isn't present
@@ -104,15 +148,13 @@ class CacheSession extends Session
 
     /**
      * @inheritDoc
-     *
-     * @throws JsonException
      */
     #[Override]
     public function destroy(): void
     {
         parent::destroy();
 
-        $this->updateCacheSession();
+        $this->cache->forget($this->getCacheSessionId());
     }
 
     /**
