@@ -685,4 +685,14 @@ final class FlysystemFilesystemTest extends TestCase
         self::assertFalse($filesystem->rename('test.txt', 'dir'));
         self::assertFalse($filesystem->copy('test.txt', 'dir'));
     }
+
+    public function testMimetypeThrowsForTheRoot(): void
+    {
+        $flysystem = $this->createMock(FilesystemOperator::class);
+        $flysystem->expects($this->never())->method('mimeType');
+
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        new FlysystemFilesystem($flysystem)->mimetype('');
+    }
 }

@@ -1177,6 +1177,16 @@ final class InMemoryFilesystemTest extends TestCase
         self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('moved'));
     }
 
+    public function testListContentsHoldsTheContentsOfAFile(): void
+    {
+        $this->filesystem->write('test.txt', 'file contents');
+
+        self::assertSame(
+            [['type' => 'file', 'path' => 'test.txt', 'contents' => 'file contents']],
+            $this->filesystem->listContents()
+        );
+    }
+
     /**
      * Get the sorted paths of the files or of the directories in a directory.
      *
