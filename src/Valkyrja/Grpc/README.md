@@ -150,7 +150,8 @@ before the router ran. `getSingleton()` then throws.
 | `send`            | pushes one outbound message, under the streaming model |
 | `cancellable`     | wraps a sequence, so iteration stops on a cancellation |
 
-The call is immutable, and it has no `with` form. The response is immutable too, with a `with` form for each part of it.
+The call is immutable, and it has no `with` form. The response is immutable too,
+with a `with` form for each part of it.
 
 ## The four shapes, and the two models
 
