@@ -545,11 +545,6 @@ The component ships one provider per area, and they bind:
 | `ServiceHandlerContract`    | the handler that runs a call end to end               |
 | each shipped middleware     | bound under its own name                              |
 
-`GrpcRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
-`RouteDispatched`, and `Valkyrja\Grpc\Routing\Middleware\Contract` holds the contracts of
-these stages. `GrpcMiddlewareServiceProvider` binds the handlers of the others, and
-`Valkyrja\Grpc\Middleware\Contract` holds their contracts.
-
 ```php
 final class GrpcServerServiceProvider implements ServiceProviderContract
 {
@@ -573,6 +568,11 @@ final class GrpcServerServiceProvider implements ServiceProviderContract
     }
 }
 ```
+
+`GrpcRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
+`RouteDispatched`, and `Valkyrja\Grpc\Routing\Middleware\Contract` holds the contracts of
+these stages. `GrpcMiddlewareServiceProvider` binds the handlers of the others, and
+`Valkyrja\Grpc\Middleware\Contract` holds their contracts.
 
 **The router and the stage handlers resolve the same instances.** Each stage
 handler is a singleton, so the middleware a method appends at a stage reaches the
