@@ -44,7 +44,7 @@ final class ValidatorTest extends TestCase
         ]);
 
         self::assertFalse($validator->isValid());
-        self::assertNotEmpty($validator->getErrorMessages());
+        self::assertSame(['name' => 'name: Name is required'], $validator->getErrorMessages());
     }
 
     public function testRulesWithPassedRules(): void
