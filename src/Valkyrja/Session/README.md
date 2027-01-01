@@ -105,8 +105,9 @@ to make the id in another way.
 
 `setId()` takes an id of your own. When the store already holds a session with
 values under that id, `PhpSession` and `CacheSession` open that session and do
-not move the current values. So a `CacheSession` reads the session of a visitor from the id
-that the visitor sent:
+not move the current values. `CacheSession` also opens a stored session without
+values. So a `CacheSession` reads the session of a visitor from the id that the
+visitor sent:
 
 ```php
 $session->setId($visitorSessionId);

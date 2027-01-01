@@ -300,6 +300,7 @@ final class CacheSessionTest extends TestCase
         $stored = [
             'session-id_session' => '{"key":"value"}',
             'visitor-id_session' => '{"other":"visitor"}',
+            'cleared-id_session' => '[]',
         ];
 
         $cache = $this->createMock(CacheContract::class);
@@ -324,6 +325,10 @@ final class CacheSessionTest extends TestCase
         $session->setId('visitor-id');
 
         self::assertSame(['other' => 'visitor'], $session->all());
+
+        $session->setId('cleared-id');
+
+        self::assertSame([], $session->all());
     }
 
     public function testSetIdToTheCurrentIdKeepsTheValues(): void
