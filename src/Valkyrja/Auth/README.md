@@ -191,9 +191,9 @@ return $response->withHeaders(
 );
 ```
 
-An application with a `CacheSession` and a fixed `sessionId` keeps that id.
-Override `regenerateSessionId()`, because the next request cannot know a random
-id:
+An application with a `CacheSession` and a fixed `sessionId` must keep that id,
+because the next request cannot know a random one. Override
+`regenerateSessionId()`:
 
 ```php
 use Override;
@@ -213,8 +213,9 @@ Bind your class in a service provider of your application, and set it as the
 `defaultAuthenticator`.
 
 The id stays the same in three cases: with a cookie session, with a session class
-that does not extend the framework's `Session`, and when the application signs the
-user in after it sent the response headers.
+that does not extend the framework's `Session`, and with a `PhpSession` after the
+application sent the response headers. With a `CacheSession`, sign the user in
+before you send the headers, because the visitor must get the new id.
 
 `SessionAuthenticator` serializes the `AuthenticatedUsers` object and stores it
 in the session under the `sessionItemId` key. The key is `auth.users` by
