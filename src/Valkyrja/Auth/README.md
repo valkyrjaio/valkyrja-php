@@ -235,13 +235,36 @@ $users->setImpersonated($customerId);
 $authenticator->setAuthenticatedUsers($users);
 ```
 
-`authenticate()` signs the user in for the next requests too. When your application
-asks for a second factor, call `unauthenticate()` until the code is right. Then set
-the user, because the password is no longer at hand:
+`authenticate()` signs the user in for the next requests too, so call it after the
+last check. When your application asks for a second factor, check the password
+without a sign-in first:
 
 ```php
+$user = $store->retrieve($attempt->getRetrieval(), User::class);
+
+if ($hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue())) {
+    $session->set('pending.user', $user->getIdValue());
+}
+```
+
+When the code is right, sign in the user that your session holds:
+
+```php
+$userId = $session->get('pending.user');
+
+$session->remove('pending.user');
+$session->setId(bin2hex(random_bytes(32)));
+
 $authenticator->setAuthenticatedUsers(new AuthenticatedUsers($userId));
 ```
+
+Replace the id only with a `PhpSession`, before you send the response headers, or
+with a `CacheSession` whose id your application carries. Another session keeps its
+id.
+
+Warning: do not call `authenticate()` and then `unauthenticate()` in its place. A
+cookie session sends a cookie for each write, and the first one still holds the
+signed-in user.
 
 To sign everyone in the session out, call the `destroy()` of the session.
 `unauthenticate()` removes one user, and another user that the session holds then
