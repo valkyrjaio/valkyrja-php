@@ -14,9 +14,13 @@ namespace Valkyrja\Application\Entry;
 
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\Abstract\App;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 class Http extends App
 {
@@ -34,7 +38,15 @@ class Http extends App
         static::bootstrapThrowableHandler($app, $container);
 
         $handler = $container->getSingleton(RequestHandlerContract::class);
-        $request = static::getRequest();
+
+        try {
+            $request = static::getRequest();
+        } catch (HttpInvalidArgumentException $exception) {
+            static::getInvalidRequestResponse($exception)->send();
+
+            return;
+        }
+
         $handler->run($request);
     }
 
@@ -44,5 +56,13 @@ class Http extends App
     public static function getRequest(): ServerRequestContract
     {
         return RequestFactory::fromGlobals();
+    }
+
+    /**
+     * Get the response to a request that is not valid.
+     */
+    protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
+    {
+        return new Response(statusCode: StatusCode::BAD_REQUEST);
     }
 }

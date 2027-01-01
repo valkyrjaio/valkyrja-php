@@ -16,6 +16,7 @@ use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use Override;
+use Throwable;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\OpenSwoole\OpenSwooleHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -39,6 +40,8 @@ final class OpenSwooleHttpFixture extends OpenSwooleHttp
 
     public static string $rawContent = '';
 
+    public static Throwable|null $rawContentThrowable = null;
+
     /** @var array{statusCode: int, reasonPhrase: string}|null */
     public static array|null $sentStatus = null;
 
@@ -56,6 +59,7 @@ final class OpenSwooleHttpFixture extends OpenSwooleHttp
         self::$handleSwooleRequestCallCount = 0;
         self::$frameworkResponse            = new FrameworkResponse();
         self::$rawContent                   = '';
+        self::$rawContentThrowable          = null;
         self::$sentStatus                   = null;
         self::$sentHeaders                  = [];
         self::$sentBody                     = null;
@@ -84,6 +88,10 @@ final class OpenSwooleHttpFixture extends OpenSwooleHttp
     #[Override]
     protected static function getContentFromSwooleRequest(Request $request): string
     {
+        if (self::$rawContentThrowable !== null) {
+            throw self::$rawContentThrowable;
+        }
+
         return self::$rawContent;
     }
 

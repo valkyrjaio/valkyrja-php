@@ -243,6 +243,28 @@ class AppHttp extends Http
 }
 ```
 
+`Http` and the worker entry classes answer 400 to a request that is not valid,
+such as a request with an invalid port. This covers each
+`HttpInvalidArgumentException` that the entry gets while it builds the request,
+and no other error. Override `getInvalidRequestResponse()` to send another
+response:
+
+```php
+use Valkyrja\Application\Entry\Http;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
+
+class AppHttp extends Http
+{
+    protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
+    {
+        return new TextResponse('The request is not valid.', StatusCode::BAD_REQUEST);
+    }
+}
+```
+
 The same pattern applies to the other bootstrap steps: `getContainer()`
 returns the container to use, `getApplication()` returns the application to
 use, and `getThrowableHandler()` returns the debug-mode throwable handler.
