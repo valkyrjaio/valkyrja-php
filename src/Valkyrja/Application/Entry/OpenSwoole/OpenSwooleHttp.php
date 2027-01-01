@@ -20,6 +20,7 @@ use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -29,6 +30,9 @@ use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
+use function array_map;
+use function array_values;
+use function count;
 use function str_replace;
 use function strtoupper;
 
@@ -168,6 +172,18 @@ class OpenSwooleHttp extends WorkerHttp
         );
 
         foreach ($response->getHeaders()->getAll() as $header) {
+            // A browser does not split a Set-Cookie line, so each cookie needs its own
+            if ($header->getNormalizedName() === 'set-cookie' && count($header->getValues()) > 1) {
+                $lines = array_map(
+                    static fn (ValueContract|string $value): string => $header->withValues($value)->getHeaderLine(),
+                    array_values($header->getValues())
+                );
+
+                static::sendSwooleHeaderLines($swooleResponse, $header->getName(), $lines);
+
+                continue;
+            }
+
             static::sendSwooleHeader($swooleResponse, $header->getName(), $header->getHeaderLine());
         }
 
@@ -262,6 +278,20 @@ class OpenSwooleHttp extends WorkerHttp
     protected static function sendSwooleHeader(Response $response, string $name, string $value): void
     {
         $response->header($name, $value);
+    }
+
+    /**
+     * Send a header with several lines through the OpenSwoole response.
+     *
+     * @param list<string> $values The value of each line
+     *
+     * @codeCoverageIgnore The OpenSwoole response is only writable for a live request.
+     */
+    protected static function sendSwooleHeaderLines(Response $response, string $name, array $values): void
+    {
+        // A second call with the same name would replace the first line
+        /** @psalm-suppress InvalidArgument The extension accepts a list, and its signature declares a string */
+        $response->header($name, $values); // @phpstan-ignore argument.type
     }
 
     /**
