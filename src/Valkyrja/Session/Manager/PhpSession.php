@@ -76,10 +76,12 @@ class PhpSession extends Session
             }
 
             // A worker can leave the session of the previous visitor open, and the next visitor must not get it
-            session_write_close();
-
-            if (! $this->headersSent()) {
-                session_id('');
+            try {
+                session_write_close();
+            } finally {
+                if (! $this->headersSent()) {
+                    session_id('');
+                }
             }
         }
 

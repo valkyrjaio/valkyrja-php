@@ -133,6 +133,9 @@ Every session manager reads these settings.
 `PhpSession` does not use `sessionId`. PHP gives each visitor an id of their own,
 and one configured id would give every visitor the same session.
 
+Use one `PhpSession` for each request, as the container does. A second one closes
+the session of the first and gives the visitor a new session.
+
 ### `SessionPhpConfigContract`
 
 `PhpSession` reads these settings and gives them to

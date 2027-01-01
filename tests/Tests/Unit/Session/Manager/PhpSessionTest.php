@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Session\Manager;
 
 use ArrayObject;
+use Exception;
 use Override;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -266,6 +267,27 @@ final class PhpSessionTest extends TestCase
         $next->destroy();
 
         self::assertSame(['user' => 'one'], self::readStoredSession($id));
+    }
+
+    public function testStartGivesNoVisitorTheSessionThatFailedToClose(): void
+    {
+        $previous = new PhpSession($this->cookieConfig);
+        $previous->set('user', static fn (): string => 'a value that the store cannot hold');
+
+        $id = $previous->getId();
+
+        try {
+            new PhpSession($this->cookieConfig);
+
+            self::fail('The session of the previous visitor must fail to close');
+        } catch (Exception $exception) {
+            self::assertStringContainsString('Closure', $exception->getMessage());
+        }
+
+        $next = new PhpSession($this->cookieConfig);
+
+        self::assertSame([], $next->all());
+        self::assertNotSame($id, $next->getId());
     }
 
     public function testStartClosesTheSessionLeftOpenWhenTheHeadersAreSent(): void
