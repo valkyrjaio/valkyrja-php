@@ -14,10 +14,10 @@ namespace Valkyrja\Cli\Middleware\Handler\Contract;
 
 use Valkyrja\Cli\Middleware\Contract\InputReceivedMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\ProcessExitingMiddlewareContract;
-use Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\ThrowableCaughtMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 
 /**
  * @template Middleware of InputReceivedMiddlewareContract|RouteMatchedMiddlewareContract|RouteNotMatchedMiddlewareContract|RouteDispatchedMiddlewareContract|ThrowableCaughtMiddlewareContract|ProcessExitingMiddlewareContract

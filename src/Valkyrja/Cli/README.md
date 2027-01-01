@@ -1253,6 +1253,9 @@ chain or short-circuits with an `OutputContract`. The stage handlers resolve
 each middleware class from the container, so register your middleware through
 a service provider, the same as a command class.
 
+`Valkyrja\Cli\Routing\Middleware` holds the contracts and the handlers of `RouteMatched`,
+`RouteNotMatched` and `RouteDispatched`. `Valkyrja\Cli\Middleware` holds the others.
+
 ### InputReceived
 
 `InputReceivedMiddlewareContract` fires before route matching. The middleware
@@ -1306,8 +1309,8 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Message\ErrorMessage;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
-use Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 
 use function str_starts_with;
@@ -1346,8 +1349,8 @@ use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Message\NewLine;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 
 class SuggestListMiddleware implements RouteNotMatchedMiddlewareContract
 {
@@ -1375,8 +1378,8 @@ output. Use it for auditing or output transformation:
 ```php
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 

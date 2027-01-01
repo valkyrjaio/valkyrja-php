@@ -17,15 +17,9 @@ use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\InputReceivedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\InputReceivedHandler;
 use Valkyrja\Cli\Middleware\Handler\ProcessExitingHandler;
-use Valkyrja\Cli\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Cli\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Cli\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
@@ -42,9 +36,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     {
         self::assertArrayHasKey(InputReceivedHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
         self::assertArrayHasKey(ThrowableCaughtHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteMatchedHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
-        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
         self::assertArrayHasKey(ProcessExitingHandlerContract::class, new CliMiddlewareServiceProvider()->publishers());
     }
 
@@ -79,37 +70,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertSame(['test'], $middleware);
     }
 
-    public function testPublishRouteDispatchedHandler(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteDispatchedHandler::class,
-            $this->container->getSingleton(RouteDispatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteDispatchedHandlerWithCustomConfig(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeDispatchedMiddleware: ['test']));
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteDispatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteDispatchedHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame(['test'], $middleware);
-    }
-
     public function testPublishThrowableCaughtHandler(): void
     {
         $this->container->setSingleton(CliConfigContract::class, new CliConfig());
@@ -133,68 +93,6 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertInstanceOf(
             ThrowableCaughtHandler::class,
             $handler = $this->container->getSingleton(ThrowableCaughtHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame(['test'], $middleware);
-    }
-
-    public function testPublishRouteMatchedHandler(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteMatchedHandler::class,
-            $this->container->getSingleton(RouteMatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteMatchedHandlerWithCustomConfig(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeMatchedMiddleware: ['test']));
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteMatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteMatchedHandlerContract::class)
-        );
-
-        $reflection = new ReflectionProperty($handler, 'middleware');
-        $middleware = $reflection->getValue($handler);
-
-        self::assertSame(['test'], $middleware);
-    }
-
-    public function testPublishRouteNotMatchedHandler(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteNotMatchedHandler::class,
-            $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
-        );
-    }
-
-    public function testPublishRouteNotMatchedHandlerWithCustomConfig(): void
-    {
-        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeNotMatchedMiddleware: ['test']));
-
-        $callback = new CliMiddlewareServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
-        $callback($this->container);
-
-        self::assertInstanceOf(
-            RouteNotMatchedHandler::class,
-            $handler = $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
         );
 
         $reflection = new ReflectionProperty($handler, 'middleware');

@@ -577,6 +577,47 @@ other entry of this section. The generated data holds the services and the comma
 the component providers that the config listed when you generated it. With old data,
 the services of a new provider are missing, and its commands are absent or fail.
 
+#### The route stages of the middleware move to `Valkyrja\Cli\Routing\Middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that overrides one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                | Version 27                                                                        |
+   | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
+   | `Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract`         | `Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract`         |
+   | `Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract`    | `Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract`    |
+   | `Valkyrja\Cli\Middleware\Handler\RouteMatchedHandler`                     | `Valkyrja\Cli\Routing\Middleware\Handler\RouteMatchedHandler`                     |
+   | `Valkyrja\Cli\Middleware\Contract\RouteNotMatchedMiddlewareContract`      | `Valkyrja\Cli\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract`      |
+   | `Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` | `Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` |
+   | `Valkyrja\Cli\Middleware\Handler\RouteNotMatchedHandler`                  | `Valkyrja\Cli\Routing\Middleware\Handler\RouteNotMatchedHandler`                  |
+   | `Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract`      | `Valkyrja\Cli\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract`      |
+   | `Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract` | `Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract` |
+   | `Valkyrja\Cli\Middleware\Handler\RouteDispatchedHandler`                  | `Valkyrja\Cli\Routing\Middleware\Handler\RouteDispatchedHandler`                  |
+
+   ```php
+   // Before
+   use Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+
+   // After
+   use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+   ```
+
+2. Move an override of `publishRouteMatchedHandler()`, `publishRouteNotMatchedHandler()`
+   or `publishRouteDispatchedHandler()` from a subclass of `CliMiddlewareServiceProvider`
+   to a subclass of `CliRoutingServiceProvider`. Move its entry in `publishers()` with it.
+
+   Warning: an override without `#[Override]` that stays in the old subclass gives no
+   error. The application then uses the framework's own handler, because
+   `CliRoutingServiceProvider` binds it later.
+
+3. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Auth
 
 #### `AuthenticatorContract`, `StoreContract`, and `AuthenticationAttemptContract` declare new methods

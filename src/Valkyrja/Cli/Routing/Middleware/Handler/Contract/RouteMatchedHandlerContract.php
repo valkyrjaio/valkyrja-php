@@ -10,12 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Cli\Middleware\Handler\Contract;
+namespace Valkyrja\Cli\Routing\Middleware\Handler\Contract;
 
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Cli\Middleware\Handler\Contract\HandlerContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 
 /**
  * @extends HandlerContract<RouteMatchedMiddlewareContract>

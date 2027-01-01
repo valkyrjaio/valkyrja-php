@@ -19,15 +19,15 @@ use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
 use Valkyrja\Cli\Interaction\Provider\CliInteractionServiceProvider;
 use Valkyrja\Cli\Middleware\Handler\Contract\InputReceivedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Middleware\Provider\CliMiddlewareServiceProvider;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Collector\Contract\RouteCollectorContract;
 use Valkyrja\Cli\Routing\Data\CliRoutingData;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Cli\Routing\Provider\CliRoutingServiceProvider;
 use Valkyrja\Cli\Server\Command\HelpCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
@@ -65,9 +65,9 @@ final readonly class CliTestContainerDataFixture extends ContainerData
                 OutputFactoryContract::class                   => [CliInteractionServiceProvider::class, 'publishOutputFactory'],
                 InputReceivedHandlerContract::class            => [CliMiddlewareServiceProvider::class, 'publishInputReceivedHandler'],
                 ThrowableCaughtHandlerContract::class          => [CliMiddlewareServiceProvider::class, 'publishThrowableCaughtHandler'],
-                RouteMatchedHandlerContract::class             => [CliMiddlewareServiceProvider::class, 'publishRouteMatchedHandler'],
-                RouteNotMatchedHandlerContract::class          => [CliMiddlewareServiceProvider::class, 'publishRouteNotMatchedHandler'],
-                RouteDispatchedHandlerContract::class          => [CliMiddlewareServiceProvider::class, 'publishRouteDispatchedHandler'],
+                RouteMatchedHandlerContract::class             => [CliRoutingServiceProvider::class, 'publishRouteMatchedHandler'],
+                RouteNotMatchedHandlerContract::class          => [CliRoutingServiceProvider::class, 'publishRouteNotMatchedHandler'],
+                RouteDispatchedHandlerContract::class          => [CliRoutingServiceProvider::class, 'publishRouteDispatchedHandler'],
                 ProcessExitingHandlerContract::class           => [CliMiddlewareServiceProvider::class, 'publishProcessExitingHandler'],
                 RouteCollectorContract::class                  => [CliRoutingServiceProvider::class, 'publishAttributeRouteCollector'],
                 RouterContract::class                          => [CliRoutingServiceProvider::class, 'publishRouter'],

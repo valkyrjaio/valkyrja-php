@@ -23,16 +23,16 @@ use Valkyrja\Tests\Fixtures\Cli\Middleware\InputReceivedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteNotMatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteNotMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\SecondLabelMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\StopLabelMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteDispatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteNotMatchedMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**

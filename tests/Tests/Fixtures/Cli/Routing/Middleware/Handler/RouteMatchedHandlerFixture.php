@@ -10,15 +10,15 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Cli\Middleware\Handler;
+namespace Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteMatchedHandler;
 
-final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
+final class RouteMatchedHandlerFixture extends RouteMatchedHandler
 {
     protected int $count = 0;
 
@@ -34,10 +34,10 @@ final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
      * @inheritDoc
      */
     #[Override]
-    public function routeDispatched(InputContract $input, OutputContract $output, RouteContract $route): OutputContract
+    public function routeMatched(InputContract $input, RouteContract $route): RouteContract|OutputContract
     {
         $this->count++;
 
-        return parent::routeDispatched($input, $output, $route);
+        return parent::routeMatched($input, $route);
     }
 }

@@ -10,34 +10,34 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
+namespace Valkyrja\Tests\Unit\Cli\Routing\Middleware\Handler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Output;
-use Valkyrja\Cli\Middleware\Handler\RouteDispatchedHandler;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\RouteDispatchedHandlerFixture;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\Handler\RouteNotMatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteNotMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Cli\Middleware\Handler\HandlerTestCase;
 
 /**
- * Test the route dispatched handler.
+ * Test the route not matched handler.
  */
-final class RouteDispatchedHandlerTest extends HandlerTestCase
+final class RouteNotMatchedHandlerTest extends HandlerTestCase
 {
     use VectorTrait;
 
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
-    public static function provideRouteDispatchedVectors(): array
+    public static function provideRouteNotMatchedVectors(): array
     {
-        return VectorLoaderFixture::provide('cli.routing.middleware.handler.route-dispatched-handler.route-dispatched');
+        return VectorLoaderFixture::provide('cli.routing.middleware.handler.route-not-matched-handler.route-not-matched');
     }
 
     /**
@@ -45,9 +45,9 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
      */
     public function testWithDefaults(): void
     {
-        $beforeHandler = new RouteDispatchedHandlerFixture($this->container);
+        $beforeHandler = new RouteNotMatchedHandlerFixture($this->container);
 
-        $before = $beforeHandler->routeDispatched($this->input, $this->output, $this->command);
+        $before = $beforeHandler->routeNotMatched($this->input, $this->output);
 
         self::assertSame($this->output, $before);
 
@@ -59,17 +59,17 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
      */
     public function testAddWithDefault(): void
     {
-        RouteDispatchedMiddlewareChangedFixture::resetCounter();
+        RouteNotMatchedMiddlewareChangedFixture::resetCounter();
 
-        $handler = new RouteDispatchedHandlerFixture($this->container);
+        $handler = new RouteNotMatchedHandlerFixture($this->container);
 
-        $handler->add(RouteDispatchedMiddlewareChangedFixture::class);
-        $before = $handler->routeDispatched($this->input, $this->output, $this->command);
+        $handler->add(RouteNotMatchedMiddlewareChangedFixture::class);
+        $before = $handler->routeNotMatched($this->input, $this->output);
 
         // Only once because the last iteration that checks for null nextMiddleware doesn't run because the middleware
         // exits early and doesn't call the handler
         self::assertSame(1, $handler->getCount());
-        self::assertSame(1, RouteDispatchedMiddlewareChangedFixture::getCounter());
+        self::assertSame(1, RouteNotMatchedMiddlewareChangedFixture::getCounter());
         self::assertNotSame($this->output, $before);
         self::assertInstanceOf(OutputContract::class, $before);
     }
@@ -79,22 +79,22 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
      */
     public function testAdd(): void
     {
-        RouteDispatchedMiddlewareChangedFixture::resetCounter();
-        RouteDispatchedMiddlewareFixture::resetCounter();
+        RouteNotMatchedMiddlewareChangedFixture::resetCounter();
+        RouteNotMatchedMiddlewareFixture::resetCounter();
 
-        $handler = new RouteDispatchedHandlerFixture(
+        $handler = new RouteNotMatchedHandlerFixture(
             $this->container,
-            RouteDispatchedMiddlewareFixture::class
+            RouteNotMatchedMiddlewareFixture::class
         );
 
-        $handler->add(RouteDispatchedMiddlewareChangedFixture::class);
-        $before = $handler->routeDispatched($this->input, $this->output, $this->command);
+        $handler->add(RouteNotMatchedMiddlewareChangedFixture::class);
+        $before = $handler->routeNotMatched($this->input, $this->output);
 
         // One time for each middleware and not once for the last iteration that checks for null nextMiddleware because
         // the last middleware exits early and doesn't call the handler
         self::assertSame(2, $handler->getCount());
-        self::assertSame(1, RouteDispatchedMiddlewareChangedFixture::getCounter());
-        self::assertSame(1, RouteDispatchedMiddlewareFixture::getCounter());
+        self::assertSame(1, RouteNotMatchedMiddlewareChangedFixture::getCounter());
+        self::assertSame(1, RouteNotMatchedMiddlewareFixture::getCounter());
         self::assertNotSame($this->output, $before);
         self::assertInstanceOf(OutputContract::class, $before);
     }
@@ -104,39 +104,39 @@ final class RouteDispatchedHandlerTest extends HandlerTestCase
      */
     public function testBefore(): void
     {
-        RouteDispatchedMiddlewareChangedFixture::resetCounter();
-        RouteDispatchedMiddlewareFixture::resetCounter();
+        RouteNotMatchedMiddlewareChangedFixture::resetCounter();
+        RouteNotMatchedMiddlewareFixture::resetCounter();
 
-        $handler = new RouteDispatchedHandlerFixture(
+        $handler = new RouteNotMatchedHandlerFixture(
             $this->container,
-            RouteDispatchedMiddlewareFixture::class,
-            RouteDispatchedMiddlewareFixture::class
+            RouteNotMatchedMiddlewareFixture::class,
+            RouteNotMatchedMiddlewareFixture::class
         );
 
-        $before = $handler->routeDispatched($this->input, $this->output, $this->command);
+        $before = $handler->routeNotMatched($this->input, $this->output);
 
         // One time for each middleware and once for the last iteration that checks for null nextMiddleware
         self::assertSame(3, $handler->getCount());
-        self::assertSame(0, RouteDispatchedMiddlewareChangedFixture::getAndResetCounter());
-        self::assertSame(2, RouteDispatchedMiddlewareFixture::getAndResetCounter());
+        self::assertSame(0, RouteNotMatchedMiddlewareChangedFixture::getAndResetCounter());
+        self::assertSame(2, RouteNotMatchedMiddlewareFixture::getAndResetCounter());
         self::assertSame($this->output, $before);
     }
 
     /**
      * @param array<string, mixed> $case
      */
-    #[DataProvider('provideRouteDispatchedVectors')]
-    public function testRouteDispatchedVectors(array $case): void
+    #[DataProvider('provideRouteNotMatchedVectors')]
+    public function testRouteNotMatchedVectors(array $case): void
     {
         self::assertVector($case, static function (mixed $input): array {
             $input   = (array) $input;
-            $handler = new RouteDispatchedHandler(
+            $handler = new RouteNotMatchedHandler(
                 self::makeLabelMiddlewareContainer(),
                 ...LabelMiddlewareLogFixture::classesOf((array) $input['middleware'])
             );
 
             $handler->add(...LabelMiddlewareLogFixture::classesOf((array) $input['added']));
-            $handler->routeDispatched(new Input(), new Output(), RouteVectorFixture::route('route'));
+            $handler->routeNotMatched(new Input(), new Output());
 
             return LabelMiddlewareLogFixture::getLabels();
         });

@@ -27,8 +27,6 @@ use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingNoRouteHandlerException;
 use Valkyrja\Reflection\Reflector\Reflector;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\AllMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandMissingHandlerFixture;
@@ -36,6 +34,8 @@ use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandWithAllAttributesFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandWithAllMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandWithParameterCombinationsFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Command\CommandWithParameterPermutationsFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Enum\CastType;
 

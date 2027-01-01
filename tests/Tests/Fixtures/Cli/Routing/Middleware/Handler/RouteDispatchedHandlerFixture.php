@@ -10,31 +10,34 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Cli\Middleware\Handler;
+namespace Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Handler\Abstract\Handler;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteDispatchedHandler;
 
-/**
- * @extends Handler<RouteDispatchedMiddlewareContract>
- */
-class RouteDispatchedHandler extends Handler implements RouteDispatchedHandlerContract
+final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
 {
+    protected int $count = 0;
+
+    /**
+     * Get the count of calls.
+     */
+    public function getCount(): int
+    {
+        return $this->count;
+    }
+
     /**
      * @inheritDoc
      */
     #[Override]
     public function routeDispatched(InputContract $input, OutputContract $output, RouteContract $route): OutputContract
     {
-        $next = $this->next;
+        $this->count++;
 
-        return $next !== null
-            ? $this->getMiddleware($next)->routeDispatched($input, $output, $route, $this)
-            : $output;
+        return parent::routeDispatched($input, $output, $route);
     }
 }
