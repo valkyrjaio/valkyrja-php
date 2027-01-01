@@ -41,11 +41,13 @@ class PhpSession extends Session
 {
     /**
      * The manager in this process that connected to a session last.
+     *
+     * A weak reference would free the manager, and the session that it left open would then look like a new one.
      */
     protected static self|null $holder = null;
 
     /**
-     * @param non-empty-string|null $sessionId   The session id
+     * @param non-empty-string|null $sessionId   The session id, which the manager validates and does not use
      * @param non-empty-string|null $sessionName The session id
      */
     public function __construct(
@@ -258,8 +260,12 @@ class PhpSession extends Session
         // Each start of a session makes a new reference, so the id cannot tell a restart from a session left open
         $references = [&self::$holder->data, &$_SESSION];
 
-        return ReflectionReference::fromArrayElement($references, 0)?->getId()
-            === ReflectionReference::fromArrayElement($references, 1)?->getId();
+        /** @var ReflectionReference $held */
+        $held = ReflectionReference::fromArrayElement($references, 0);
+        /** @var ReflectionReference $active */
+        $active = ReflectionReference::fromArrayElement($references, 1);
+
+        return $held->getId() === $active->getId();
     }
 
     /**
