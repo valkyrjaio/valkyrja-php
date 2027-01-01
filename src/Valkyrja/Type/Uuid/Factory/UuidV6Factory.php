@@ -27,7 +27,8 @@ class UuidV6Factory extends UuidFactory
         . self::REGEX_PART . '{4}-'
         . '[6]'
         . self::REGEX_PART . '{3}-'
-        . self::REGEX_PART . '{4}-'
+        . self::REGEX_VARIANT
+        . self::REGEX_PART . '{3}-'
         . self::REGEX_PART . '{12}';
 
     /** @var Version */
