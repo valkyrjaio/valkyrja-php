@@ -399,8 +399,6 @@ final class UlidFactoryTest extends TestCase
     }
 
     /**
-     * The example of the ULID specification.
-     *
      * @throws Exception
      */
     public function testGenerateHoldsTheTimeOfADate(): void
