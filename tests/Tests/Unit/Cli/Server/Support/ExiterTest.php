@@ -84,4 +84,15 @@ final class ExiterTest extends TestCase
         self::assertNull(ExiterRecorderFixture::$exitedWithCode);
         self::assertSame((string) $code, $output);
     }
+
+    public function testUnfreezeLetsTheProcessExitAgain(): void
+    {
+        ExiterRecorderFixture::reset();
+        ExiterRecorderFixture::freeze();
+        ExiterRecorderFixture::unfreeze();
+
+        ExiterRecorderFixture::exit(ExitCode::ERROR->value);
+
+        self::assertSame(ExitCode::ERROR->value, ExiterRecorderFixture::$exitedWithCode);
+    }
 }

@@ -189,4 +189,10 @@ final class OptionFactoryTest extends TestCase
     {
         self::assertVector($case, static fn (mixed $input): array => InteractionVectorFixture::optionsData(OptionFactory::fromArg((string) $input)));
     }
+
+    public function testFromArgTrimsTheSpacesAroundTheName(): void
+    {
+        self::assertSame('option', OptionFactory::fromArg('-- option =value')[0]->getName());
+        self::assertSame('o', OptionFactory::fromArg('- o =value')[0]->getName());
+    }
 }

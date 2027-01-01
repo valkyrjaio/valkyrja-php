@@ -30,12 +30,16 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function error_get_last;
 use function fclose;
 use function fopen;
 use function ob_get_clean;
 use function ob_start;
+use function restore_error_handler;
 use function rewind;
+use function set_error_handler;
 use function stream_get_contents;
+use function trigger_error;
 
 /**
  * Test the StreamOutput class.
@@ -298,6 +302,33 @@ final class StreamOutputTest extends TestCase
                 'written'     => InteractionVectorFixture::writtenText($result['output']),
             ];
         });
+    }
+
+    public function testAnOutputIsInteractiveByDefault(): void
+    {
+        self::assertTrue(new StreamOutput($this->createStream())->isInteractive());
+    }
+
+    public function testAFailedWriteDoesNotReportAnEarlierError(): void
+    {
+        // PHP records an error only when the handler returns false
+        set_error_handler(static fn (): bool => false);
+
+        try {
+            @trigger_error('an earlier error');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame('an earlier error', error_get_last()['message'] ?? null);
+
+        $output = new StreamOutputFalseFwriteFixture($this->createStream())
+            ->withAddedMessage(new Message('text'));
+
+        $this->expectException(CliInteractionStreamWriteException::class);
+        $this->expectExceptionMessage('the write failed');
+
+        $output->writeMessages();
     }
 
     /**

@@ -59,4 +59,12 @@ final class BannerTest extends TestCase
             return new Banner(new Message($input['text']))->getText();
         });
     }
+
+    public function testTheBlankLinesAreAsWideAsTheText(): void
+    {
+        $banner = new Banner(message: new Message(text: 'text'));
+        $blank  = '            ';
+
+        self::assertSame("\n$blank\n    text    \n$blank\n", $banner->getText());
+    }
 }

@@ -92,7 +92,10 @@ final class VersionCommandTest extends TestCase
         $obOutput = ob_get_clean();
 
         self::assertStringContainsString("$appName v$appVersion", $obOutput);
-        self::assertStringContainsString('Built on Valkyrja v' . ApplicationInfo::VERSION, $obOutput);
+        self::assertStringContainsString(
+            'Built on Valkyrja v' . ApplicationInfo::VERSION . ' (date: ' . ApplicationInfo::VERSION_BUILD_DATE_TIME . ")\n",
+            $obOutput
+        );
         self::assertStringContainsString('Running on PHP ' . PHP_VERSION, $obOutput);
         self::assertStringNotContainsString('╭──', $obOutput);
     }

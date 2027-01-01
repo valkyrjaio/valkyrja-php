@@ -27,11 +27,15 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function error_get_last;
 use function file_get_contents;
 use function is_string;
 use function ob_get_clean;
 use function ob_start;
+use function restore_error_handler;
+use function set_error_handler;
 use function sys_get_temp_dir;
+use function trigger_error;
 use function uniqid;
 
 /**
@@ -207,6 +211,41 @@ final class FileOutputTest extends TestCase
                 'written'   => InteractionVectorFixture::writtenText($result['output']),
             ];
         });
+    }
+
+    public function testAnOutputIsInteractiveByDefault(): void
+    {
+        self::assertTrue(new FileOutput('test.txt')->isInteractive());
+    }
+
+    public function testAShortWriteDoesNotReportAnEarlierError(): void
+    {
+        $this->raiseAnEarlierError();
+
+        $output = new FileOutputShortFilePutContentsFixture($this->getFilepath())
+            ->withAddedMessage(new Message('text'));
+
+        $this->expectException(CliInteractionFileWriteException::class);
+        $this->expectExceptionMessage('no diagnostic available');
+
+        $output->writeMessages();
+    }
+
+    /**
+     * Leave an error that PHP holds as the last one.
+     */
+    protected function raiseAnEarlierError(): void
+    {
+        // PHP records an error only when the handler returns false
+        set_error_handler(static fn (): bool => false);
+
+        try {
+            @trigger_error('an earlier error');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame('an earlier error', error_get_last()['message'] ?? null);
     }
 
     /**

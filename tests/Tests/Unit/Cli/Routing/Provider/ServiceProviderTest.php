@@ -32,6 +32,7 @@ use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
 use Valkyrja\Cli\Routing\Provider\CliRoutingServiceProvider;
+use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
@@ -232,5 +233,46 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertInstanceOf(RouteCollection::class, $collection = $this->container->getSingleton(RouteCollectionContract::class));
         self::assertFalse($collection->has('test'));
         self::assertFalse($collection->has('test-provider'));
+    }
+
+    public function testTheCollectionHasTheRoutesOfEveryProvider(): void
+    {
+        $application = self::createStub(ApplicationContract::class);
+        $application->method('getDebugMode')->willReturn(true);
+        $application->method('getCliProviders')->willReturn([
+            $this->provider('FirstController', 'first'),
+            $this->provider('SecondController', 'second'),
+        ]);
+
+        $collector = $this->createMock(RouteCollectorContract::class);
+        $collector->expects($this->once())
+            ->method('getRoutes')
+            ->with('FirstController', 'SecondController')
+            ->willReturn([]);
+
+        $this->container->setSingleton(ApplicationContract::class, $application);
+        $this->container->setSingleton(RouteCollectorContract::class, $collector);
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteCollectionContract::class];
+        $callback($this->container);
+
+        $collection = $this->container->getSingleton(RouteCollectionContract::class);
+
+        self::assertTrue($collection->has('first'));
+        self::assertTrue($collection->has('second'));
+    }
+
+    /**
+     * Get a provider of one controller and one route.
+     */
+    protected function provider(string $controller, string $route): CliRouteProviderContract
+    {
+        $provider = self::createStub(CliRouteProviderContract::class);
+        $provider->method('getControllerClasses')->willReturn([$controller]);
+        $provider->method('getRoutes')->willReturn([
+            new Route(name: $route, description: 'description', handler: static fn (): null => null),
+        ]);
+
+        return $provider;
     }
 }

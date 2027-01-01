@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Server\Middleware\ThrowableCaught;
 
+use RuntimeException;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Message\Banner;
+use Valkyrja\Cli\Interaction\Message\Messages;
 use Valkyrja\Cli\Interaction\Message\NewLine;
 use Valkyrja\Cli\Interaction\Output\Output;
 use Valkyrja\Cli\Middleware\Handler\ThrowableCaughtHandler;
@@ -66,5 +68,23 @@ final class OutputThrowableCaughtMiddlewareTest extends TestCase
         self::assertSame('Trace:', $outputAfterMiddleware->getMessages()[14]->getText());
         self::assertInstanceOf(NewLine::class, $outputAfterMiddleware->getMessages()[15]);
         self::assertSame($exception->getTraceAsString() . "\n", $outputAfterMiddleware->getMessages()[16]->getText());
+    }
+
+    public function testTheOutputNamesTheCommandAndTheMessage(): void
+    {
+        $handler = self::createStub(ThrowableCaughtHandler::class);
+        $handler->method('throwableCaught')->willReturnArgument(1);
+
+        $output = new OutputThrowableCaughtMiddleware()->throwableCaught(
+            new Input(commandName: 'test:run'),
+            new Output(),
+            new RuntimeException('The disk is full'),
+            $handler
+        );
+
+        $text = new Messages(...$output->getMessages())->getText();
+
+        self::assertStringContainsString("Command: test:run\n", $text);
+        self::assertStringContainsString("Message: The disk is full\n", $text);
     }
 }

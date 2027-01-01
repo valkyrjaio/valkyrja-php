@@ -1342,4 +1342,35 @@ final class RouteTest extends TestCase
             return LabelMiddlewareLogFixture::labelsOf($route->getThrowableCaughtMiddleware());
         });
     }
+
+    public function testWithHelpTextWithClosureThrowsException(): void
+    {
+        $route = new Route(name: self::NAME, description: self::DESCRIPTION, handler: static fn (): null => null);
+
+        $this->expectException(CliRoutingInvalidHelpTextCallableException::class);
+
+        $route->withHelpText(static fn (): MessageContract => new Message('closure help text'));
+    }
+
+    public function testWithAddedParametersKeepsEachEarlierOne(): void
+    {
+        $argument = new ArgumentParameter(name: 'first', description: 'description');
+        $option   = new OptionParameter(name: 'first', description: 'description');
+        $route    = new Route(
+            name: self::NAME,
+            description: self::DESCRIPTION,
+            handler: static fn (): null => null,
+            arguments: [$argument, $argument->withName('second')],
+            options: [$option, $option->withName('second')],
+        );
+
+        $route = $route
+            ->withAddedArguments($argument->withName('third'))
+            ->withAddedOptions($option->withName('third'));
+
+        self::assertTrue($route->hasArgument('second'));
+        self::assertTrue($route->hasArgument('third'));
+        self::assertTrue($route->hasOption('second'));
+        self::assertTrue($route->hasOption('third'));
+    }
 }
