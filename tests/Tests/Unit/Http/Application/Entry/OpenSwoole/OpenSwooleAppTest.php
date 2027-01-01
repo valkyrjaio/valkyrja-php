@@ -26,6 +26,10 @@ use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\OpenSwoole\OpenSwooleApp;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Header\SetCookie;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -144,6 +148,53 @@ final class OpenSwooleAppTest extends TestCase
         $headerNames = array_column(OpenSwooleAppFixture::$sentHeaders, 'name');
 
         self::assertContains('Content-Type', $headerNames);
+    }
+
+    public function testEmitSwooleResponseSendsEachCookieOnALineOfItsOwn(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Vary', 'Accept', 'Origin'),
+            new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+            new Header('X-Last', 'last'),
+        );
+
+        OpenSwooleAppFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame(
+            [
+                ['name' => 'Vary', 'value' => 'Accept, Origin'],
+                [
+                    'name'  => 'Set-Cookie',
+                    'value' => [
+                        'a=1; path=/; httponly; samesite=lax',
+                        'b=2; path=/; httponly; samesite=lax',
+                    ],
+                ],
+                ['name' => 'X-Last', 'value' => 'last'],
+            ],
+            OpenSwooleAppFixture::$sentHeaders
+        );
+    }
+
+    public function testEmitSwooleResponseSendsOneCookieAsOneHeader(): void
+    {
+        $headers = new HeaderCollection(new SetCookie(new Cookie('a', '1')));
+
+        OpenSwooleAppFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame(
+            [['name' => 'Set-Cookie', 'value' => 'a=1; path=/; httponly; samesite=lax']],
+            OpenSwooleAppFixture::$sentHeaders
+        );
+    }
+
+    public function testASetCookieHeaderInAnotherCaseIsSplitToo(): void
+    {
+        $headers = new HeaderCollection(new Header('set-cookie', 'a=1', 'b=2'));
+
+        OpenSwooleAppFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame([['name' => 'set-cookie', 'value' => ['a=1', 'b=2']]], OpenSwooleAppFixture::$sentHeaders);
     }
 
     public function testOnStartDoesNotThrow(): void

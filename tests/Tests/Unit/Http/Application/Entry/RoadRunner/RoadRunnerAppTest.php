@@ -27,6 +27,8 @@ use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Header\SetCookie;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -186,6 +188,38 @@ final class RoadRunnerAppTest extends TestCase
             [$response->getHeaders()->getHeaderLine('Content-Type')],
             RoadRunnerAppFixture::$sentHeaders['Content-Type']
         );
+    }
+
+    public function testRespondToWorkerSendsEachCookieOnALineOfItsOwn(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Vary', 'Accept', 'Origin'),
+            new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+            new Header('X-Last', 'last'),
+        );
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new TextResponse('body')->withHeaders($headers));
+
+        self::assertSame(
+            [
+                'Vary'       => ['Accept, Origin'],
+                'Set-Cookie' => [
+                    'a=1; path=/; httponly; samesite=lax',
+                    'b=2; path=/; httponly; samesite=lax',
+                ],
+                'X-Last'     => ['last'],
+            ],
+            RoadRunnerAppFixture::$sentHeaders
+        );
+    }
+
+    public function testASetCookieHeaderInAnotherCaseIsSplitToo(): void
+    {
+        $headers = new HeaderCollection(new Header('set-cookie', 'a=1', 'b=2'));
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, new TextResponse('body')->withHeaders($headers));
+
+        self::assertSame(['set-cookie' => ['a=1', 'b=2']], RoadRunnerAppFixture::$sentHeaders);
     }
 
     /**

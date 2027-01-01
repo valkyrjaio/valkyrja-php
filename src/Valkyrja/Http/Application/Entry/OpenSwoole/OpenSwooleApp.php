@@ -18,12 +18,9 @@ use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
-<<<<<<< HEAD:src/Valkyrja/Http/Application/Entry/OpenSwoole/OpenSwooleApp.php
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
-=======
 use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
->>>>>>> 2c0a0e25e ([Application] fix: Send each cookie on a line of its own in the worker entries (#1599)):src/Valkyrja/Application/Entry/OpenSwoole/OpenSwooleHttp.php
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
