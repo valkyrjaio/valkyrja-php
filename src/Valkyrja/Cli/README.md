@@ -1173,6 +1173,9 @@ the validation callable accepts it.
 `ask()` reads one line and leaves the rest of stdin to the next question. So
 a run can take the answers of several questions from one piped input.
 
+Warning: a question that asks again takes the next line too. After one answer
+that is not valid, each later question gets the line of the question before it.
+
 `ask()` returns the supplied answer unchanged when the stdin stream
 does not open. `ask()` returns the answer unchanged when a read from the
 stream reaches the end of input or fails. `ask()` sets the answered flag
