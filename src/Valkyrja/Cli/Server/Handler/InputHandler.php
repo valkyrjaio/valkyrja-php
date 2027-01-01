@@ -67,6 +67,8 @@ class InputHandler implements InputHandlerContract
         try {
             $output = $this->dispatchRouter($input);
         } catch (Throwable $throwable) {
+            $input = $this->getDispatchedInput($input);
+
             try {
                 // A middleware runs here, so the dispatch belongs under a guard of its own.
                 $output = $this->getOutputFromThrowable($input, $throwable);
@@ -92,7 +94,7 @@ class InputHandler implements InputHandlerContract
     public function exit(InputContract $input, OutputContract $output): void
     {
         // Dispatch the process exiting middleware
-        $this->processExitingHandler->processExiting($input, $output);
+        $this->processExitingHandler->processExiting($this->getDispatchedInput($input), $output);
     }
 
     /**
@@ -102,6 +104,7 @@ class InputHandler implements InputHandlerContract
     public function run(InputContract $input): void
     {
         $output = $this->handle($input);
+        $input  = $this->getDispatchedInput($input);
 
         try {
             $output = $output->writeMessages();
@@ -139,6 +142,19 @@ class InputHandler implements InputHandlerContract
         }
 
         Exiter::exit($this->getExitCode($input, $output));
+    }
+
+    /**
+     * Get the input that was dispatched.
+     *
+     * @param InputContract $input The input the caller passed in
+     */
+    protected function getDispatchedInput(InputContract $input): InputContract
+    {
+        // InputReceived middleware can replace the input, and the container holds the one the router got.
+        return $this->container->isSingleton(InputContract::class)
+            ? $this->container->getSingleton(InputContract::class)
+            : $input;
     }
 
     /**
