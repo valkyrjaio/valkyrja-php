@@ -109,13 +109,17 @@ class Stream implements StreamContract
     public function read(int $length): string
     {
         if ($length < 0) {
-            throw new HttpStreamInvalidLengthException("Invalid length of $length provided. Length must be greater than 0");
+            throw new HttpStreamInvalidLengthException("Invalid length of $length provided. Length must be 0 or greater");
         }
 
         $stream = $this->resource;
         StreamFactory::validateStream($stream);
-        /** @var int<1, max> $length */
         StreamFactory::verifyReadable($this);
+
+        // fread() throws for a length of 0
+        if ($length === 0) {
+            return '';
+        }
 
         // Read the stream
         $result = $this->readFromStream($stream, $length);
