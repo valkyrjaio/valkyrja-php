@@ -26,9 +26,6 @@ use Valkyrja\Support\Time\Microtime;
 use Valkyrja\Tests\Fixtures\Application\Entry\DatabaseQueueFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
-/**
- * Test the database queue against an SQLite database in memory.
- */
 final class DatabaseSqliteTest extends TestCase
 {
     private const float NOW = 1768564798.0;
