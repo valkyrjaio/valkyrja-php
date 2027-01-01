@@ -25,6 +25,7 @@ use Valkyrja\View\Throwable\Exception\ViewOrkaCacheFailureException;
 use function clearstatcache;
 use function file_exists;
 use function file_get_contents;
+use function file_put_contents;
 use function filemtime;
 use function is_dir;
 use function is_file;
@@ -262,5 +263,17 @@ final class OrkaRendererTest extends TestCase
         $result = $renderer->renderFile('replaced', ['variable' => ' correctly']);
 
         self::assertSame('replaced correctly', $result);
+    }
+
+    public function testRenderFileReadsTheCachedFileByDefault(): void
+    {
+        $storageDir = Directory::storagePath('views');
+        $renderer   = new OrkaRenderer(self::TEMPLATES_DIR, storageDir: $storageDir);
+
+        $renderer->renderFile('simple');
+
+        file_put_contents($storageDir . '/' . md5('simple'), 'The cached content');
+
+        self::assertSame('The cached content', $renderer->renderFile('simple'));
     }
 }

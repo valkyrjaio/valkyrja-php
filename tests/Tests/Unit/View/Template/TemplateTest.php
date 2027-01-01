@@ -535,4 +535,41 @@ final class TemplateTest extends TestCase
 
         $template->escape('test');
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testAPartialRendersWithoutTheLayout(): void
+    {
+        $renderer = self::createStub(RendererContract::class);
+        $renderer->method('renderFile')->willReturnArgument(0);
+
+        $template = new Template($renderer, 'page');
+        $template->setLayout('layouts/main');
+
+        self::assertSame('partials/header', $template->getPartial('partials/header'));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testTheLayoutGetsANewVariableOfThePage(): void
+    {
+        $template = null;
+        $renderer = self::createStub(RendererContract::class);
+        $renderer
+            ->method('renderFile')
+            ->willReturnCallback(static function (string $name, array $variables) use (&$template): string {
+                if ($name === 'page') {
+                    $template->setVariable('title', 'The page title');
+                }
+
+                return $name . ':' . ($variables['title'] ?? '');
+            });
+
+        $template = new Template($renderer, 'page');
+        $template->setLayout('layouts/main');
+
+        self::assertSame('layouts/main:The page title', $template->render());
+    }
 }
