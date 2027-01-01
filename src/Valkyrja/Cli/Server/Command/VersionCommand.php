@@ -54,7 +54,6 @@ class VersionCommand
     #[OptionParameter(
         name: 'short',
         description: 'Output the version number only',
-        shortNames: ['s'],
     )]
     #[OptionParameter(
         name: 'plain',

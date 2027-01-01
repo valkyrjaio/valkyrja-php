@@ -80,6 +80,17 @@ final class CommandParameterPresenceTest extends TestCase
     }
 
     /**
+     * `-s` belongs to the global `--silent` option, so it does not select `--short`.
+     */
+    public function testVersionSilentShortFlagDoesNotSelectTheVersionOnly(): void
+    {
+        $output = $this->dispatch(['cli', 'version', '-s']);
+
+        self::assertCount(1, $output->getMessages());
+        self::assertInstanceOf(Header::class, $output->getMessages()[0]);
+    }
+
+    /**
      * `--plain` shows the version info without the banner.
      */
     public function testVersionPlainShowsTheInfoWithoutTheBanner(): void
