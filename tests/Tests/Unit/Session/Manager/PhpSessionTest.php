@@ -51,6 +51,7 @@ use function session_status;
 use function session_write_close;
 use function set_error_handler;
 use function str_repeat;
+use function uniqid;
 
 use const PHP_SESSION_ACTIVE;
 
@@ -59,6 +60,9 @@ use const PHP_SESSION_ACTIVE;
 final class PhpSessionTest extends TestCase
 {
     protected SessionPhpConfig $cookieConfig;
+
+    /** @var non-empty-string */
+    protected string $newId;
 
     /**
      * Read the values that the session store holds under an id.
@@ -83,6 +87,9 @@ final class PhpSessionTest extends TestCase
 
     protected function setUp(): void
     {
+        // Runs at the same time share one session directory
+        $this->newId = uniqid('new-session-id-');
+
         $this->cookieConfig = new SessionPhpConfig(
             phpCookiePath: '/',
             phpCookieDomain: null,
@@ -149,13 +156,13 @@ final class PhpSessionTest extends TestCase
 
         $previousId = $session->getId();
 
-        $session->setId('new-session-id');
+        $session->setId($this->newId);
         $session->set('role', 'admin');
 
         self::assertTrue($session->isActive());
-        self::assertSame('new-session-id', $session->getId());
+        self::assertSame($this->newId, $session->getId());
         self::assertSame(['user' => 'one', 'role' => 'admin'], $session->all());
-        self::assertSame(['user' => 'one', 'role' => 'admin'], self::readStoredSession('new-session-id'));
+        self::assertSame(['user' => 'one', 'role' => 'admin'], self::readStoredSession($this->newId));
         self::assertSame([], self::readStoredSession($previousId));
     }
 
@@ -167,9 +174,9 @@ final class PhpSessionTest extends TestCase
         try {
             $session = new PhpSession($this->cookieConfig);
             $session->set('user', 'one');
-            $session->setId('new-session-id');
+            $session->setId($this->newId);
 
-            self::assertSame('new-session-id', $session->getId());
+            self::assertSame($this->newId, $session->getId());
             self::assertSame(['user' => 'one'], $session->all());
             self::assertSame('1', ini_get('session.use_strict_mode'));
         } finally {
@@ -194,10 +201,10 @@ final class PhpSessionTest extends TestCase
 
         try {
             $session = new PhpSession($this->cookieConfig);
-            $session->setId('new-session-id');
+            $session->setId($this->newId);
 
-            self::assertSame('new-session-id', $session->getId());
-            self::assertSame(['new-session-id' => 'a:0:{}'], $store->sessions);
+            self::assertSame($this->newId, $session->getId());
+            self::assertSame([$this->newId => 'a:0:{}'], $store->sessions);
             self::assertSame('1', ini_get('session.lazy_write'));
         } finally {
             session_destroy();
@@ -232,7 +239,7 @@ final class PhpSessionTest extends TestCase
 
         $this->expectException(SessionIdFailureException::class);
 
-        $session->setId('new-session-id');
+        $session->setId($this->newId);
     }
 
     public function testSetIdThrowsWhenTheStoreKeepsThePreviousSession(): void
@@ -247,7 +254,7 @@ final class PhpSessionTest extends TestCase
 
             $this->expectException(SessionDestroyFailureException::class);
 
-            $session->setId('new-session-id');
+            $session->setId($this->newId);
         } finally {
             restore_error_handler();
             session_write_close();
