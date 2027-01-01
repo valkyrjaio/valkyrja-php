@@ -37,16 +37,21 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function array_key_exists;
 use function constant;
 use function count;
+use function error_reporting;
 use function file_get_contents;
 use function is_dir;
 use function is_file;
 use function is_string;
 use function mkdir;
+use function restore_error_handler;
 use function rmdir;
 use function scandir;
+use function set_error_handler;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
+
+use const E_ALL;
 
 final class UploadedFileTest extends TestCase
 {
@@ -353,6 +358,40 @@ final class UploadedFileTest extends TestCase
         // Should fail since this is not a valid uploaded file
         $uploadedFile2 = new UnableToWriteFileExceptionFixture(file: Directory::storagePath('/uploadedFileTest-testUnableToWriteFileException.txt'));
         $uploadedFile2->moveTo(Directory::storagePath('/uploadedFileTest-testUnableToWriteFileException2.txt'));
+    }
+
+    public function testMoveToAPathThatCannotBeOpenedRaisesNoWarning(): void
+    {
+        $errors = [];
+
+        $stream = new Stream();
+        $stream->write('test');
+
+        $uploadedFile = new UploadedFile(stream: $stream);
+
+        // PHPUnit removes the warnings from the level, which makes each one look silenced
+        $errorReporting = error_reporting(E_ALL);
+
+        set_error_handler(static function (int $level, string $message) use (&$errors): bool {
+            // PHP calls the handler for a silenced error as well
+            if ((error_reporting() & $level) !== 0) {
+                $errors[] = $message;
+            }
+
+            return true;
+        });
+
+        try {
+            // A directory cannot be opened as a file
+            $uploadedFile->moveTo(Directory::storagePath());
+
+            self::fail('The move to a directory did not fail');
+        } catch (UploadedFileUnableToWriteFileException) {
+            self::assertSame([], $errors);
+        } finally {
+            restore_error_handler();
+            error_reporting($errorReporting);
+        }
     }
 
     public function testGetSize(): void

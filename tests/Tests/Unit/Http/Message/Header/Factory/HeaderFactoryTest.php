@@ -24,6 +24,8 @@ use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
+use function restore_error_handler;
+use function set_error_handler;
 
 final class HeaderFactoryTest extends TestCase
 {
@@ -343,6 +345,26 @@ final class HeaderFactoryTest extends TestCase
     {
         // CR not followed by LF should be removed
         self::assertSame('testvalue', HeaderFactory::filterValue("test\rvalue"));
+    }
+
+    public function testFilterValueReadsNothingPastTheEndOfTheValue(): void
+    {
+        $errors = [];
+
+        set_error_handler(static function (int $level, string $message) use (&$errors): bool {
+            $errors[] = $message;
+
+            return true;
+        });
+
+        try {
+            self::assertSame('test', HeaderFactory::filterValue("test\r"));
+            self::assertSame('test', HeaderFactory::filterValue("test\r\n"));
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $errors);
     }
 
     public function testAssertValidHeaderDoesNotThrowForHeader(): void
