@@ -333,6 +333,14 @@ final class RequestFactoryTest extends TestCase
         });
     }
 
+    public function testFromGlobalsRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+        $this->expectExceptionMessage('Invalid request method `PROPFIND` provided');
+
+        RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'PROPFIND']);
+    }
+
     protected function getUploadedFiles(): array
     {
         $stream = new Stream();
@@ -360,13 +368,5 @@ final class RequestFactoryTest extends TestCase
         );
 
         return [$uploadedFile, $uploadedFile2];
-    }
-
-    public function testFromGlobalsRejectsAnUnknownMethod(): void
-    {
-        $this->expectException(HttpRequestInvalidMethodException::class);
-        $this->expectExceptionMessage('Invalid request method `PROPFIND` provided');
-
-        RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'PROPFIND']);
     }
 }

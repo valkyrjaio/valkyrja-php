@@ -144,6 +144,13 @@ final class PsrRequestFactoryTest extends TestCase
         self::assertSame(ProtocolVersion::V2, $request->getProtocolVersion());
     }
 
+    public function testFromPsrRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+
+        PsrRequestFactory::fromPsr(new GuzzleServerRequest('PROPFIND', '/'));
+    }
+
     protected function getUploadedFiles(): array
     {
         $stream = new Stream();
@@ -171,12 +178,5 @@ final class PsrRequestFactoryTest extends TestCase
         );
 
         return [$uploadedFile, $uploadedFile2];
-    }
-
-    public function testFromPsrRejectsAnUnknownMethod(): void
-    {
-        $this->expectException(HttpRequestInvalidMethodException::class);
-
-        PsrRequestFactory::fromPsr(new GuzzleServerRequest('PROPFIND', '/'));
     }
 }
