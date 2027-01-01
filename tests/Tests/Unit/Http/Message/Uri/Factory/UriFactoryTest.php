@@ -13,9 +13,11 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Uri\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumentException;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidFromStringException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPathException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
@@ -455,6 +457,17 @@ final class UriFactoryTest extends TestCase
         $this->expectException(HttpMessageInvalidArgumentException::class);
 
         UriFactory::fromString('//');
+    }
+
+    #[TestWith(['https:'])]
+    #[TestWith(['https:example.com'])]
+    #[TestWith(['https:/example.com'])]
+    public function testFromStringRejectsASchemeWithNoHost(string $uri): void
+    {
+        $this->expectException(HttpUriInvalidFromStringException::class);
+        $this->expectExceptionMessage("Invalid uri `$uri` provided");
+
+        UriFactory::fromString($uri);
     }
 
     public function testFilterScheme(): void

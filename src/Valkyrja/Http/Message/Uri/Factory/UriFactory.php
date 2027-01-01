@@ -55,7 +55,8 @@ abstract class UriFactory
 
         $parts = parse_url($uri);
 
-        if ($parts === false) {
+        // A browser reads `https:/host` as a uri with a host, so a scheme needs a host here
+        if ($parts === false || (isset($parts['scheme']) && ! isset($parts['host']))) {
             throw new HttpUriInvalidFromStringException("Invalid uri `$uri` provided");
         }
 
