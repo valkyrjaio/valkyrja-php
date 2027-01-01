@@ -19,6 +19,7 @@ use Valkyrja\Auth\Data\Retrieval\RetrievalByUsername;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
+use Valkyrja\Auth\Store\InMemoryStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
 use Valkyrja\Auth\Throwable\Exception\AuthNoCurrentUserException;
 use Valkyrja\Auth\Throwable\Exception\AuthNoImpersonatedUserException;
@@ -370,5 +371,53 @@ final class AuthenticatorTest extends TestCase
 
         self::assertSame($result1, $result2);
         self::assertSame($impersonatedUser, $result1);
+    }
+
+    public function testTheUserFollowsAChangeOfTheAuthenticatedUsers(): void
+    {
+        $authenticator = $this->authenticatorWithTwoUsers(new AuthenticatedUsers(self::USER_ID, self::USER_ID_2));
+
+        self::assertSame(self::USER_ID, $authenticator->getAuthenticated()->getIdValue());
+        self::assertSame(self::USER_ID_2, $authenticator->getImpersonated()->getIdValue());
+
+        $authenticator->getAuthenticatedUsers()->setCurrent(self::USER_ID_2);
+        $authenticator->getAuthenticatedUsers()->setImpersonated(self::USER_ID);
+
+        self::assertSame(self::USER_ID_2, $authenticator->getAuthenticated()->getIdValue());
+        self::assertSame(self::USER_ID, $authenticator->getImpersonated()->getIdValue());
+    }
+
+    public function testTheUserFollowsAReplacementOfTheAuthenticatedUsers(): void
+    {
+        $authenticator = $this->authenticatorWithTwoUsers(new AuthenticatedUsers(self::USER_ID, self::USER_ID_2));
+
+        self::assertSame(self::USER_ID, $authenticator->getAuthenticated()->getIdValue());
+        self::assertSame(self::USER_ID_2, $authenticator->getImpersonated()->getIdValue());
+
+        $authenticator->setAuthenticatedUsers(new AuthenticatedUsers(self::USER_ID_2, self::USER_ID));
+
+        self::assertSame(self::USER_ID_2, $authenticator->getAuthenticated()->getIdValue());
+        self::assertSame(self::USER_ID, $authenticator->getImpersonated()->getIdValue());
+    }
+
+    /**
+     * Get an authenticator with a store that holds two users.
+     */
+    private function authenticatorWithTwoUsers(AuthenticatedUsers $authenticatedUsers): AuthenticatorFixture
+    {
+        $this->store->expects($this->never())->method(self::anything());
+        $this->hasher->expects($this->never())->method(self::anything());
+
+        $otherUser           = new User();
+        $otherUser->id       = self::USER_ID_2;
+        $otherUser->username = 'otheruser';
+        $otherUser->password = 'password';
+
+        return new AuthenticatorFixture(
+            store: new InMemoryStore([$this->user, $otherUser]),
+            hasher: $this->hasher,
+            entity: User::class,
+            authenticatedUsers: $authenticatedUsers,
+        );
     }
 }
