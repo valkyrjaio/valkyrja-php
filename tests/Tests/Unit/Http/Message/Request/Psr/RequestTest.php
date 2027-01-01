@@ -41,6 +41,13 @@ final class RequestTest extends TestCase
         self::assertSame($protocolVersion->value, $psrRequest2->getProtocolVersion());
     }
 
+    public function testWithMethodRejectsAnUnknownMethod(): void
+    {
+        $this->expectException(HttpRequestInvalidMethodException::class);
+
+        new PsrRequest(new Request())->withMethod('PROPFIND');
+    }
+
     public function testHeaders(): void
     {
         $request    = new Request(headers: new HeaderCollection(new Header('Test', $value = 'test')));
@@ -182,12 +189,5 @@ final class RequestTest extends TestCase
         $psrRequest = new PsrRequest(new Request())->withProtocolVersion('2.0');
 
         self::assertSame(ProtocolVersion::V2->value, $psrRequest->getProtocolVersion());
-    }
-
-    public function testWithMethodRejectsAnUnknownMethod(): void
-    {
-        $this->expectException(HttpRequestInvalidMethodException::class);
-
-        new PsrRequest(new Request())->withMethod('PROPFIND');
     }
 }
