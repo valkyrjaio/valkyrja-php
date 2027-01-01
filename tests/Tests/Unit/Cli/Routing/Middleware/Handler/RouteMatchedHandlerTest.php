@@ -10,19 +10,20 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Cli\Middleware\Handler;
+namespace Valkyrja\Tests\Unit\Cli\Routing\Middleware\Handler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Middleware\Handler\RouteMatchedHandler;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\Handler\RouteMatchedHandlerFixture;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\LabelMiddlewareLogFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareChangedFixture;
-use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\Handler\RouteMatchedHandlerFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Cli\Routing\Middleware\RouteMatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Unit\Cli\Middleware\Handler\HandlerTestCase;
 
 /**
  * Test the route matched handler.

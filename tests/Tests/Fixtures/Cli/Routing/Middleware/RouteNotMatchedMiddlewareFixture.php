@@ -10,16 +10,15 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Cli\Middleware;
+namespace Valkyrja\Tests\Fixtures\Cli\Routing\Middleware;
 
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
-use Valkyrja\Cli\Interaction\Output\Output;
-use Valkyrja\Cli\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Cli\Middleware\Trait\MiddlewareCounterTrait;
 
-final class RouteNotMatchedMiddlewareChangedFixture implements RouteNotMatchedMiddlewareContract
+final class RouteNotMatchedMiddlewareFixture implements RouteNotMatchedMiddlewareContract
 {
     use MiddlewareCounterTrait;
 
@@ -27,7 +26,6 @@ final class RouteNotMatchedMiddlewareChangedFixture implements RouteNotMatchedMi
     {
         $this->updateCounter();
 
-        // Return a different output instead of calling the handler to simulate early exit
-        return new Output();
+        return $handler->routeNotMatched($input, $output);
     }
 }

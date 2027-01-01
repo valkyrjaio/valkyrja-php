@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Cli\Routing\Provider;
 
 use PHPUnit\Framework\MockObject\Exception;
+use ReflectionProperty;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
+use Valkyrja\Cli\Application\Data\CliConfig;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Routing\Caster\Caster;
 use Valkyrja\Cli\Routing\Caster\Contract\CasterContract;
@@ -31,6 +31,12 @@ use Valkyrja\Cli\Routing\Data\CliRoutingData;
 use Valkyrja\Cli\Routing\Data\Route;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Cli\Routing\Provider\CliRoutingServiceProvider;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Container;
@@ -53,6 +59,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertArrayHasKey(RouteCollectionContract::class, new CliRoutingServiceProvider()->publishers());
         self::assertArrayHasKey(CliRoutingData::class, new CliRoutingServiceProvider()->publishers());
         self::assertArrayHasKey(CasterContract::class, new CliRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteMatchedHandlerContract::class, new CliRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteNotMatchedHandlerContract::class, new CliRoutingServiceProvider()->publishers());
+        self::assertArrayHasKey(RouteDispatchedHandlerContract::class, new CliRoutingServiceProvider()->publishers());
     }
 
     public function testPublishCaster(): void
@@ -233,6 +242,99 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertInstanceOf(RouteCollection::class, $collection = $this->container->getSingleton(RouteCollectionContract::class));
         self::assertFalse($collection->has('test'));
         self::assertFalse($collection->has('test-provider'));
+    }
+
+    public function testPublishRouteDispatchedHandler(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteDispatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeDispatchedMiddleware: ['test']));
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteDispatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteDispatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteDispatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame(['test'], $middleware);
+    }
+
+    public function testPublishRouteMatchedHandler(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteMatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeMatchedMiddleware: ['test']));
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame(['test'], $middleware);
+    }
+
+    public function testPublishRouteNotMatchedHandler(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig());
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+    }
+
+    public function testPublishRouteNotMatchedHandlerWithCustomConfig(): void
+    {
+        $this->container->setSingleton(CliConfigContract::class, new CliConfig(routeNotMatchedMiddleware: ['test']));
+
+        $callback = new CliRoutingServiceProvider()->publishers()[RouteNotMatchedHandlerContract::class];
+        $callback($this->container);
+
+        self::assertInstanceOf(
+            RouteNotMatchedHandler::class,
+            $handler = $this->container->getSingleton(RouteNotMatchedHandlerContract::class)
+        );
+
+        $reflection = new ReflectionProperty($handler, 'middleware');
+        $middleware = $reflection->getValue($handler);
+
+        self::assertSame(['test'], $middleware);
     }
 
     public function testTheCollectionHasTheRoutesOfEveryProvider(): void

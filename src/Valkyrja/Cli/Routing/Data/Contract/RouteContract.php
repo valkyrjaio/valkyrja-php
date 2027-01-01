@@ -15,9 +15,9 @@ namespace Valkyrja\Cli\Routing\Data\Contract;
 use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Middleware\Contract\ProcessExitingMiddlewareContract;
-use Valkyrja\Cli\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Cli\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Cli\Middleware\Contract\ThrowableCaughtMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Cli\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 
 interface RouteContract

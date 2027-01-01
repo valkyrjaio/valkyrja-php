@@ -15,12 +15,10 @@ namespace Valkyrja\Cli\Routing\Provider;
 use Override;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
+use Valkyrja\Cli\Application\Data\Contract\CliConfigContract;
 use Valkyrja\Cli\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Cli\Interaction\Output\Factory\Contract\OutputFactoryContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
-use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Routing\Caster\Caster;
 use Valkyrja\Cli\Routing\Caster\Contract\CasterContract;
@@ -31,6 +29,12 @@ use Valkyrja\Cli\Routing\Collector\Contract\RouteCollectorContract;
 use Valkyrja\Cli\Routing\Data\CliRoutingData;
 use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Routing\Dispatcher\Router;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Cli\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
 use Valkyrja\Reflection\Provider\ReflectionServiceProvider;
@@ -161,17 +165,77 @@ class CliRoutingServiceProvider implements ServiceProviderContract
     }
 
     /**
+     * Publish the RouteDispatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteDispatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(CliConfigContract::class);
+
+        $middleware = $config->routeDispatchedMiddleware;
+
+        $container->setSingleton(
+            RouteDispatchedHandlerContract::class,
+            $handler = new RouteDispatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
+     * Publish the RouteMatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteMatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(CliConfigContract::class);
+
+        $middleware = $config->routeMatchedMiddleware;
+
+        $container->setSingleton(
+            RouteMatchedHandlerContract::class,
+            $handler = new RouteMatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
+     * Publish the RouteNotMatchedHandler service.
+     *
+     * @param ContainerContract $container The container
+     */
+    public static function publishRouteNotMatchedHandler(ContainerContract $container): void
+    {
+        $config = $container->getSingleton(CliConfigContract::class);
+
+        $middleware = $config->routeNotMatchedMiddleware;
+
+        $container->setSingleton(
+            RouteNotMatchedHandlerContract::class,
+            $handler = new RouteNotMatchedHandler($container)
+        );
+
+        $handler->add(...$middleware);
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
     public function publishers(): array
     {
         return [
-            RouteCollectorContract::class  => [self::class, 'publishAttributeRouteCollector'],
-            CasterContract::class          => [self::class, 'publishCaster'],
-            RouterContract::class          => [self::class, 'publishRouter'],
-            RouteCollectionContract::class => [self::class, 'publishRouteCollection'],
-            CliRoutingData::class          => [self::class, 'publishData'],
+            RouteCollectorContract::class         => [self::class, 'publishAttributeRouteCollector'],
+            CasterContract::class                 => [self::class, 'publishCaster'],
+            RouterContract::class                 => [self::class, 'publishRouter'],
+            RouteCollectionContract::class        => [self::class, 'publishRouteCollection'],
+            CliRoutingData::class                 => [self::class, 'publishData'],
+            RouteMatchedHandlerContract::class    => [self::class, 'publishRouteMatchedHandler'],
+            RouteNotMatchedHandlerContract::class => [self::class, 'publishRouteNotMatchedHandler'],
+            RouteDispatchedHandlerContract::class => [self::class, 'publishRouteDispatchedHandler'],
         ];
     }
 }
