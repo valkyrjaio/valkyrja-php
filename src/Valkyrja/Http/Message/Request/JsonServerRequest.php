@@ -51,7 +51,8 @@ use const JSON_THROW_ON_ERROR;
 
 class JsonServerRequest extends ServerRequest implements JsonServerRequestContract
 {
-    private const int MAX_DEPTH = 512;
+    /** @var int<1, 2147483646> */
+    protected const int MAX_DEPTH = 512;
 
     protected bool $hadParsedBody = true;
 
@@ -143,10 +144,10 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
         try {
             // json_decode() rejects a body that nests as many levels as its depth
             /** @var scalar|array<array-key, mixed>|null $parsed */
-            $parsed = json_decode($contents, true, self::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
+            $parsed = json_decode($contents, true, static::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             $message = $exception->getCode() === JSON_ERROR_DEPTH
-                ? 'The JSON body must not nest more than ' . ((string) self::MAX_DEPTH) . ' levels'
+                ? 'The JSON body must not nest more than ' . ((string) static::MAX_DEPTH) . ' levels'
                 : 'The body is not valid JSON';
 
             throw new HttpRequestInvalidJsonBodyException($message, previous: $exception);
