@@ -128,7 +128,9 @@ new HttpConfig(providers: [
 ```
 
 A callback in the `callbacks` of the config runs before all component providers. Move a
-replacement that a callback registers into a service provider of your component.
+service provider that a callback passes to `$container->register()` into your component
+provider. A binding that a callback makes with `setSingleton()` or `bindSingleton()`
+does not change.
 
 ### Http
 
