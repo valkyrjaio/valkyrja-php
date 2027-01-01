@@ -64,6 +64,21 @@ public function __toString(): string;
 Templates are created via `RendererContract::createTemplate()` and are the
 objects available inside PHP and Orka template files as `$template`.
 
+A layout receives the variables of its page. A value that the page sets while
+it renders wins over a value that the page was rendered with:
+
+```php
+// The controller
+$renderer->render('pages/post', ['title' => 'Posts']);
+
+// pages/post.phtml
+$template->setLayout('layouts/app');
+$template->setVariable('title', 'Intro to views');
+
+// layouts/app.phtml
+echo $template->escape($title); // Intro to views
+```
+
 ## PHP Renderer
 
 The PHP renderer executes `.phtml` files directly. Template variables are
