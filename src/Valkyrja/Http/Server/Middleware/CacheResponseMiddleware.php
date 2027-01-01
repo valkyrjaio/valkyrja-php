@@ -30,6 +30,9 @@ use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Support\Time\Time;
 
+use function array_filter;
+use function array_map;
+use function array_values;
 use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
@@ -41,6 +44,7 @@ use function json_decode;
 use function json_encode;
 use function max;
 use function md5;
+use function strval;
 use function trim;
 use function unlink;
 
@@ -127,8 +131,8 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
 
         foreach ($response->getHeaders()->getAll() as $header) {
             $headers[] = [
-                'name'  => $header->getName(),
-                'value' => $header->getHeaderLine(),
+                'name'   => $header->getName(),
+                'values' => array_map(strval(...), array_values($header->getValues())),
             ];
         }
 
@@ -191,19 +195,10 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         /** @var class-string<Response> $class */
         $class = $data['class'];
 
-        $headers = [];
+        $headers = $this->deserializeHeaders($data['headers']);
 
-        /** @var mixed $header */
-        foreach ($data['headers'] as $header) {
-            if (
-                is_array($header)
-                && isset($header['name'], $header['value'])
-                && is_string($header['name'])
-                && $header['name'] !== ''
-                && is_string($header['value'])
-            ) {
-                $headers[] = new Header($header['name'], $header['value']);
-            }
+        if ($headers === null) {
+            return null;
         }
 
         $stream = new Stream();
@@ -221,6 +216,35 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         }
 
         return $response;
+    }
+
+    /**
+     * Reconstruct the headers from their JSON cache representation.
+     *
+     * @param array<array-key, mixed> $data The cached headers
+     *
+     * @return list<Header>|null
+     */
+    protected function deserializeHeaders(array $data): array|null
+    {
+        $headers = [];
+
+        /** @var mixed $header */
+        foreach ($data as $header) {
+            if (
+                ! is_array($header)
+                || ! isset($header['name'], $header['values'])
+                || ! is_string($header['name'])
+                || $header['name'] === ''
+                || ! is_array($header['values'])
+            ) {
+                return null;
+            }
+
+            $headers[] = new Header($header['name'], ...array_values(array_filter($header['values'], is_string(...))));
+        }
+
+        return $headers;
     }
 
     /**
@@ -243,6 +267,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         // A replayed response has an Age. A stage 1 middleware can change the path, so the
         // path of the given request can differ from the path that the response belongs to.
         return $response->getHeaders()->has(HeaderName::AGE)
+            || $response->getHeaders()->has(HeaderName::SET_COOKIE)
             || $response->getStatusCode()->value >= StatusCode::INTERNAL_SERVER_ERROR->value
             || is_file($this->getCachePathForRequest($request));
     }

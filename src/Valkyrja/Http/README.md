@@ -1628,6 +1628,9 @@ it. In debug mode the middleware still writes the cache, but it never reads it.
 A cache hit returns before route matching, so only the `SendingResponse` and
 `ResponseSent` stages still run.
 
+The middleware never stores a response that has a `Set-Cookie` header, because
+the cookie and the body can belong to one visitor.
+
 A replayed response holds an `Age` header with the seconds since the middleware
 stored it. The middleware never stores a response that has an `Age` header, so
 a replayed response is not stored again.
