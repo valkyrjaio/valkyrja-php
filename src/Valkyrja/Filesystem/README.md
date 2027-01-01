@@ -113,7 +113,7 @@ implement several of them at once.
 
 #### A bucket with access control lists disabled
 
-AWS disables the access control lists (ACLs) of each new bucket. Such a bucket
+By default, AWS disables the access control lists (ACLs) of a new bucket. Such a bucket
 [accepts an upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html)
 only with no ACL, or with an ACL that gives the bucket owner full control. The adapter
 sends an ACL with each upload and each copy, so set the one that AWS accepts:
