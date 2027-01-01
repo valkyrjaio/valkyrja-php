@@ -57,6 +57,20 @@ final class RequestMappingTest extends TestCase
     }
 
     /**
+     * Every method that a request can have, which ANY is not.
+     *
+     * @return array<string, array{RequestMethod}>
+     */
+    public static function provideServerRequestMethods(): array
+    {
+        $methods = self::provideRequestMethods();
+
+        unset($methods[RequestMethod::ANY->value]);
+
+        return $methods;
+    }
+
+    /**
      * @return array<string, array{string, ProtocolVersion}>
      */
     public static function provideProtocolVersions(): array
@@ -132,9 +146,9 @@ final class RequestMappingTest extends TestCase
     }
 
     /**
-     * Every request method spelled in $_SERVER maps onto the enum case.
+     * Every method of a request, spelled in $_SERVER, maps onto the enum case.
      */
-    #[DataProvider('provideRequestMethods')]
+    #[DataProvider('provideServerRequestMethods')]
     public function testRequestMethodMapsFromServer(RequestMethod $method): void
     {
         $request = RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => $method->value]);

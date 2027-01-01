@@ -17,10 +17,10 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
-use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Header\Factory\PsrHeaderFactory;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\RequestContract;
+use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Stream\Factory\PsrStreamFactory;
 use Valkyrja\Http\Message\Stream\Psr\Stream;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
@@ -228,7 +228,7 @@ class Request implements RequestInterface
     {
         $new = clone $this;
 
-        $new->request = $this->request->withMethod(RequestMethod::from($method));
+        $new->request = $this->request->withMethod(RequestFactory::getRequestMethod($method));
 
         return $new;
     }

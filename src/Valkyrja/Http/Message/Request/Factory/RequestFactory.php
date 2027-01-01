@@ -26,6 +26,7 @@ use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
 use Valkyrja\Http\Message\Stream\Stream;
@@ -90,7 +91,7 @@ abstract class RequestFactory
 
         return new $class(
             uri: $uri,
-            method: RequestMethod::from($server['REQUEST_METHOD']),
+            method: self::getRequestMethod($server['REQUEST_METHOD']),
             body: $stream,
             headers: HeaderCollection::fromArray($headers),
             server: ServerParamCollection::fromArray($server),
@@ -100,6 +101,23 @@ abstract class RequestFactory
             protocol: static::getProtocolVersionFromServer($server),
             files: UploadedFileFactory::normalizeFiles($files),
         );
+    }
+
+    /**
+     * Get the request method from its name.
+     *
+     * @throws HttpRequestInvalidMethodException
+     */
+    public static function getRequestMethod(string $method): RequestMethod
+    {
+        $requestMethod = RequestMethod::tryFrom($method);
+
+        // Only a route can name ANY, and a request with it would match a route of any method
+        if ($requestMethod === null || $requestMethod === RequestMethod::ANY) {
+            throw new HttpRequestInvalidMethodException("Invalid request method `$method` provided");
+        }
+
+        return $requestMethod;
     }
 
     /**
