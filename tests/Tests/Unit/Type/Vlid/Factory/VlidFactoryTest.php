@@ -94,6 +94,25 @@ final class VlidFactoryTest extends VlidTestCase
     /**
      * @throws Exception
      */
+    public function testARejectedDateDoesNotChangeTheNextId(): void
+    {
+        $time = '400000000000000000';
+        VlidFactoryFixture::setTime($time);
+        VlidFactoryFixture::setRandomBytes([1 => 1, 2 => 2, 3 => 3]);
+
+        try {
+            VlidFactoryFixture::generate(new DateTime('@92233720368'));
+            self::fail('The date must be rejected.');
+        } catch (InvalidArgumentException) {
+            VlidFactoryFixture::generate();
+        }
+
+        self::assertSame($time, VlidFactoryFixture::getStoredTime());
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testTheLastDateIsValid(): void
     {
         $dateTime = new DateTime('@92233720367.999999');
@@ -107,7 +126,7 @@ final class VlidFactoryTest extends VlidTestCase
     public function testADateThatDoesNotFitThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('The date must be before October of the year 4892.');
+        $this->expectExceptionMessage('The date must not be after October 7 of the year 4892.');
 
         VlidFactory::generate(new DateTime('@92233720368'));
     }

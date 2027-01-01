@@ -76,9 +76,12 @@ class VlidFactory extends UlidFactory
             static::$time = '';
         }
 
+        $vlid = parent::generate($dateTime, $lowerCase);
+
+        // A rejected date does not replace the time, so it does not reach this line
         static::$isTimeFromDateTime = $dateTime !== null;
 
-        return parent::generate($dateTime, $lowerCase);
+        return $vlid;
     }
 
     /**
@@ -157,7 +160,7 @@ class VlidFactory extends UlidFactory
     protected static function getTimeFromDateTime(DateTimeInterface $dateTime): string
     {
         if ($dateTime->getTimestamp() > static::MAX_TIMESTAMP) {
-            throw new InvalidArgumentException('The date must be before October of the year 4892.');
+            throw new InvalidArgumentException('The date must not be after October 7 of the year 4892.');
         }
 
         // microtime() has eight decimals, and a date has six

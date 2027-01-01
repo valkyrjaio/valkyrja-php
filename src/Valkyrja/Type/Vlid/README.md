@@ -82,7 +82,7 @@ $v4 = VlidFactory::v4();
 ```
 
 An id from a given date sorts by that date among the ids from the current
-time. A date before 1970, or from October of the year 4892 on, throws an
+time. A date before 1970, or after October 7 of the year 4892, throws an
 `InvalidArgumentException`, because the time of a VLID cannot hold it.
 
 The version factories (`VlidV1Factory` through `VlidV4Factory`) expose the
