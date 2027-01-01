@@ -131,7 +131,8 @@ The entry class also enables its throwable handler.
 The HTTP entry class of the framework uses [Whoops](https://github.com/filp/whoops),
 which renders full stack traces in the browser. The skeleton uses its own
 `App\Throwable\Handler\ThrowableHandler` instead. Its `enable()` method is empty,
-so PHP reports the error until you add your own handling there.
+so PHP reports an HTTP error until you add your own handling there. The CLI
+prints its own report for an error in a command.
 
 Never run `debugMode: true` in production. Beyond the performance difference,
 the error output may expose internals you do not want visible to users.
