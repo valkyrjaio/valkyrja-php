@@ -159,4 +159,32 @@ final class LogCacheTest extends TestCase
 
         self::assertInstanceOf(TaggerContract::class, $tagger);
     }
+
+    /**
+     * @throws JsonException
+     */
+    public function testManyLogsEachKeyWithThePrefix(): void
+    {
+        $this->logger
+            ->expects($this->once())
+            ->method('info')
+            ->with(LogCache::class . ' many: ["app:key1","app:key2"]');
+
+        new LogCache($this->logger, 'app:')->many('key1', 'key2');
+    }
+
+    /**
+     * PHP turns a key of digits into an integer, and the cache still prefixes it.
+     *
+     * @throws JsonException
+     */
+    public function testPutManyLogsEachKeyWithThePrefix(): void
+    {
+        $this->logger
+            ->expects($this->once())
+            ->method('info')
+            ->with(LogCache::class . ' putMany: {"app:key1":"value1","app:2":"value2"}, seconds 10');
+
+        new LogCache($this->logger, 'app:')->putMany(['key1' => 'value1', '2' => 'value2'], 10);
+    }
 }

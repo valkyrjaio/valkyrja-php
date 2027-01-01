@@ -20,6 +20,8 @@ use Valkyrja\Cache\Tagger\Tagger;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
 
+use function array_map;
+
 class LogCache implements CacheContract
 {
     public function __construct(
@@ -62,7 +64,7 @@ class LogCache implements CacheContract
     #[Override]
     public function many(string ...$keys): array
     {
-        $keysString = ArrayFactory::toString($keys);
+        $keysString = ArrayFactory::toString(array_map($this->getKey(...), $keys));
 
         $this->logger->info(self::class . " many: $keysString");
 
@@ -88,7 +90,13 @@ class LogCache implements CacheContract
     #[Override]
     public function putMany(array $values, int $seconds): void
     {
-        $valuesString = ArrayFactory::toString($values);
+        $prefixedValues = [];
+
+        foreach ($values as $key => $value) {
+            $prefixedValues[$this->getKey((string) $key)] = $value;
+        }
+
+        $valuesString = ArrayFactory::toString($prefixedValues);
 
         $this->logger->info(self::class . " putMany: $valuesString, seconds $seconds");
     }
