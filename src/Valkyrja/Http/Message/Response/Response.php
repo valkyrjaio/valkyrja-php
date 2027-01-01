@@ -20,6 +20,7 @@ use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\SetCookie;
 use Valkyrja\Http\Message\Header\Value\Contract\CookieContract;
+use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Stream;
@@ -27,6 +28,8 @@ use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamInvalidStreamException;
 use Valkyrja\Http\Message\Trait\Message;
 
+use function array_map;
+use function array_values;
 use function flush;
 use function header;
 use function ob_flush;
@@ -217,24 +220,27 @@ class Response implements ResponseContract
      */
     protected function sendHeader(HeaderContract $header): void
     {
-        if ($header->getNormalizedName() === 'set-cookie') {
-            $this->sendCookies($header);
-
-            return;
+        foreach ($this->getHeaderLines($header) as $line) {
+            $this->header($line, false);
         }
-
-        $this->header($header->__toString(), false);
     }
 
     /**
-     * Send the Set-Cookie header of the response.
+     * Get the lines that send one header of the response.
+     *
+     * @return list<string>
      */
-    protected function sendCookies(HeaderContract $header): void
+    protected function getHeaderLines(HeaderContract $header): array
     {
         // A browser does not split a Set-Cookie line, so each cookie needs its own
-        foreach ($header->getValues() as $value) {
-            $this->header($header->withValues($value)->__toString(), false);
+        if ($header->getNormalizedName() !== 'set-cookie') {
+            return [$header->__toString()];
         }
+
+        return array_map(
+            static fn (ValueContract|string $value): string => $header->withValues($value)->__toString(),
+            array_values($header->getValues())
+        );
     }
 
     /**
