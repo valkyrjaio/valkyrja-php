@@ -16,14 +16,17 @@ use Valkyrja\Cli\Application\Data\CliConfig;
 use Valkyrja\Cli\Interaction\Output\Factory\OutputFactory;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
 use Valkyrja\Cli\Server\Command\VersionCommand;
+use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Routing\Cli\Command\ListCommand;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
 use Valkyrja\Http\Routing\Data\DynamicRoute;
+use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
 use function ob_start;
 use function strpos;
+use function substr_count;
 
 /**
  * Test the ListCommand service.
@@ -106,6 +109,39 @@ final class ListCommandTest extends TestCase
         self::assertIsInt($zebraPos);
         // The usort comparator runs with 2 routes; /apple sorts before /zebra.
         self::assertLessThan($zebraPos, $applePos);
+    }
+
+    public function testListsEachRouteThatSharesAPathOnce(): void
+    {
+        $outputFactory = new OutputFactory();
+        $version       = new VersionCommand($outputFactory, new CliConfig(), self::createStub(RouteContract::class));
+        $collection    = new RouteCollection();
+
+        $collection->add(new Route(
+            path: '/users',
+            name: 'users.index',
+            handler: static fn (): null => null,
+            requestMethods: [RequestMethod::GET, RequestMethod::HEAD],
+        ));
+        $collection->add(new Route(
+            path: '/users',
+            name: 'users.create',
+            handler: static fn (): null => null,
+            requestMethods: [RequestMethod::POST],
+        ));
+
+        $output = new ListCommand()->run(
+            version: $version,
+            collection: $collection,
+            outputFactory: $outputFactory
+        );
+
+        ob_start();
+        $output->writeMessages();
+        $contents = (string) ob_get_clean();
+
+        self::assertSame(1, substr_count($contents, 'users.index'));
+        self::assertSame(1, substr_count($contents, 'users.create'));
     }
 
     public function testNoRoutes(): void
