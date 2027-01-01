@@ -550,6 +550,26 @@ final class PhpSessionTest extends TestCase
         self::assertSame(['close', 'cookie', 'id', 'open'], $session->steps);
     }
 
+    public function testASubclassCanReadWhetherTheSessionEnded(): void
+    {
+        $session = new class($this->cookieConfig) extends PhpSession {
+            public function hasEnded(): bool
+            {
+                return $this->isDestroyed;
+            }
+        };
+
+        self::assertFalse($session->hasEnded());
+
+        $session->destroy();
+
+        self::assertTrue($session->hasEnded());
+
+        $session->start();
+
+        self::assertFalse($session->hasEnded());
+    }
+
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
     {
         $strictMode = ini_get('session.use_strict_mode');
@@ -651,6 +671,23 @@ final class PhpSessionTest extends TestCase
         $session->clear();
 
         self::assertSame([], $session->all());
+    }
+
+    public function testClearRemovesTheValuesOfASessionThatStartedAgain(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $id = $session->getId();
+
+        // The application restarts the session, so the values of the manager are no longer those of PHP
+        session_write_close();
+        session_start();
+
+        $session->clear();
+
+        self::assertSame([], $session->all());
+        self::assertSame([], self::readStoredSession($id));
     }
 
     public function testClearOfASessionThatDidNotStartRemovesTheValues(): void
