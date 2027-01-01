@@ -24,6 +24,7 @@ use Valkyrja\Http\Message\Uri\Uri;
 
 use function ltrim;
 use function parse_url;
+use function preg_match;
 use function preg_replace;
 use function preg_replace_callback;
 use function rawurlencode;
@@ -46,9 +47,8 @@ abstract class UriFactory
     {
         if (
             $uri !== ''
-            && ! str_starts_with($uri, '/')
-            && ! str_starts_with($uri, Scheme::HTTP->value)
-            && ! str_starts_with($uri, Scheme::HTTPS->value)
+            // A host can start with `http` too, as `httpbin.org` does
+            && preg_match('#^(?:/|http[^/.:]*:)#i', $uri) !== 1
         ) {
             $uri = '//' . $uri;
         }
