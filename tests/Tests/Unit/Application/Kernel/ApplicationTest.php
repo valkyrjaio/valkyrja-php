@@ -42,7 +42,6 @@ use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteComponentProviderFixtur
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRouteProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CliRoutingDataProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\ComponentProviderFixture;
-use Valkyrja\Tests\Fixtures\Application\Provider\CycleEndComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\CycleStartComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\DiamondComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Application\Provider\EventComponentProviderFixture;
@@ -317,8 +316,8 @@ final class ApplicationTest extends TestCase
 
         $this->expectException(ApplicationProviderCycleException::class);
         $this->expectExceptionMessage(
-            'Component provider `' . SelfCycleComponentProviderFixture::class . '` names itself through its dependencies: '
-            . SelfCycleComponentProviderFixture::class . ' -> ' . SelfCycleComponentProviderFixture::class . '.'
+            'Component provider `SelfCycleComponentProviderFixture` names itself through its dependencies: '
+            . 'SelfCycleComponentProviderFixture -> SelfCycleComponentProviderFixture.'
         );
 
         $application->getProviders();
@@ -331,7 +330,8 @@ final class ApplicationTest extends TestCase
 
         $this->expectException(ApplicationProviderCycleException::class);
         $this->expectExceptionMessage(
-            CycleStartComponentProviderFixture::class . ' -> ' . CycleEndComponentProviderFixture::class . ' -> ' . CycleStartComponentProviderFixture::class . '.'
+            'Component provider `CycleStartComponentProviderFixture` names itself through its dependencies: '
+            . 'CycleStartComponentProviderFixture -> CycleEndComponentProviderFixture -> CycleStartComponentProviderFixture.'
         );
 
         $application->getProviders();
