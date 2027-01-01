@@ -30,7 +30,7 @@ final class SoftDeleteMetadataTest extends TestCase
     {
         $metadata = new SoftDeleteMetadata();
 
-        self::assertSame('deleted_at', $metadata->dateDeletedField);
+        self::assertSame('deleted_at', $metadata->deletedAtField);
     }
 
     public function testCustomFormat(): void
@@ -42,9 +42,9 @@ final class SoftDeleteMetadataTest extends TestCase
 
     public function testCustomField(): void
     {
-        $metadata = new SoftDeleteMetadata(dateDeletedField: 'date_deleted');
+        $metadata = new SoftDeleteMetadata(deletedAtField: 'date_deleted');
 
-        self::assertSame('date_deleted', $metadata->dateDeletedField);
+        self::assertSame('date_deleted', $metadata->deletedAtField);
     }
 
     public function testReadonlyClass(): void

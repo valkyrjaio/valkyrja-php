@@ -1412,6 +1412,22 @@ a 404 when no other route matches the path.
    new Parameter(name: 'id', regex: '[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}');
    ```
 
+### Orm
+
+#### `Repository` has new names for two methods
+
+This change affects an application with a class that extends
+`Valkyrja\Orm\Repository\Repository` and that overrides or calls one of these methods.
+Rename each one:
+
+| Name in version 26    | Name in version 27 |
+| --------------------- | ------------------ |
+| `stampDateModified()` | `stampUpdatedAt()` |
+| `stampDateDeleted()`  | `stampDeletedAt()` |
+
+Warning: PHP reports no error for an old override that has no `#[Override]` attribute.
+The override never runs.
+
 ### Validation
 
 #### The `Email` rule moves to the rules for text

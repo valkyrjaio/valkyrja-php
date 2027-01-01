@@ -17,14 +17,14 @@ use Valkyrja\Orm\Constant\DateFormat;
 readonly class DatedMetadata
 {
     /**
-     * @param non-empty-string $format            The format for the created and modified date
-     * @param non-empty-string $dateCreatedField  The date created field
-     * @param non-empty-string $dateModifiedField The date modified field
+     * @param non-empty-string $format         The format for the created and modified date
+     * @param non-empty-string $createdAtField The created at field
+     * @param non-empty-string $updatedAtField The updated at field
      */
     public function __construct(
         public string $format = DateFormat::DEFAULT,
-        public string $dateCreatedField = 'created_at',
-        public string $dateModifiedField = 'updated_at',
+        public string $createdAtField = 'created_at',
+        public string $updatedAtField = 'updated_at',
     ) {
     }
 }

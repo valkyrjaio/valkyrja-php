@@ -17,7 +17,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class DatedFieldsTest extends TestCase
 {
-    public function testHasDateCreatedProperty(): void
+    public function testHasCreatedAtProperty(): void
     {
         $class = new class {
             use DatedFields;
@@ -28,7 +28,7 @@ final class DatedFieldsTest extends TestCase
         self::assertSame('01-26-2026 12:00:00 UTC', $class->created_at);
     }
 
-    public function testHasDateModifiedProperty(): void
+    public function testHasUpdatedAtProperty(): void
     {
         $class = new class {
             use DatedFields;

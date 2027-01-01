@@ -17,7 +17,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class SoftDeleteFieldsTest extends TestCase
 {
-    public function testHasDateDeletedPropertyWithDefaultNull(): void
+    public function testHasDeletedAtPropertyWithDefaultNull(): void
     {
         $class = new class {
             use SoftDeleteFields;
@@ -26,7 +26,7 @@ final class SoftDeleteFieldsTest extends TestCase
         self::assertNull($class->deleted_at);
     }
 
-    public function testDateDeletedCanBeSet(): void
+    public function testDeletedAtCanBeSet(): void
     {
         $class = new class {
             use SoftDeleteFields;

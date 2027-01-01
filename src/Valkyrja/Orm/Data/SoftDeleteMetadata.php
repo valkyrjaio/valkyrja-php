@@ -17,12 +17,12 @@ use Valkyrja\Orm\Constant\DateFormat;
 readonly class SoftDeleteMetadata
 {
     /**
-     * @param non-empty-string $format           The format for the deleted date
-     * @param non-empty-string $dateDeletedField The date deleted field
+     * @param non-empty-string $format         The format for the deleted date
+     * @param non-empty-string $deletedAtField The deleted at field
      */
     public function __construct(
         public string $format = DateFormat::DEFAULT,
-        public string $dateDeletedField = 'deleted_at',
+        public string $deletedAtField = 'deleted_at',
     ) {
     }
 }

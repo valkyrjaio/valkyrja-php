@@ -269,12 +269,12 @@ Each part of `EntityMetadata` is optional, and each part's arguments default to 
 new EntityMetadata(
     dated: new DatedMetadata(
         format: DateFormat::MICROSECOND,
-        dateCreatedField: 'created_at',
-        dateModifiedField: 'updated_at',
+        createdAtField: 'created_at',
+        updatedAtField: 'updated_at',
     ),
     softDelete: new SoftDeleteMetadata(
         format: DateFormat::DEFAULT,
-        dateDeletedField: 'deleted_at',
+        deletedAtField: 'deleted_at',
     ),
 );
 ```
@@ -283,7 +283,7 @@ An application with a different schema registers its own names:
 
 ```php
 new EntityMetadata(
-    dated: new DatedMetadata(dateCreatedField: 'date_created', dateModifiedField: 'date_modified'),
+    dated: new DatedMetadata(createdAtField: 'date_created', updatedAtField: 'date_modified'),
 );
 ```
 
