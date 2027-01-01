@@ -14,12 +14,16 @@ namespace Valkyrja\Tests\Fixtures\Session;
 
 use Override;
 use SessionHandlerInterface;
+use SessionIdInterface;
 use SessionUpdateTimestampHandlerInterface;
+
+use function bin2hex;
+use function random_bytes;
 
 /**
  * A session store that holds an id only after a write, as a cache server does.
  */
-final class LazySessionHandlerFixture implements SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
+final class LazySessionHandlerFixture implements SessionHandlerInterface, SessionIdInterface, SessionUpdateTimestampHandlerInterface
 {
     /** @var array<string, string> */
     public array $sessions = [];
@@ -88,6 +92,15 @@ final class LazySessionHandlerFixture implements SessionHandlerInterface, Sessio
     public function gc(int $max_lifetime): int
     {
         return 0;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function create_sid(): string
+    {
+        return bin2hex(random_bytes(16));
     }
 
     /**

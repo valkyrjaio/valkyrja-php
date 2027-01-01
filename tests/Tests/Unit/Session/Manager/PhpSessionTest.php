@@ -168,11 +168,14 @@ final class PhpSessionTest extends TestCase
 
     public function testSetIdOpensTheSessionThatTheStoreHoldsUnderTheId(): void
     {
+        // Strict mode, which PHP 8.6 turns on by default, gives a new session another id
+        ini_set('session.use_strict_mode', '0');
         session_id($this->newId);
         session_start();
         $_SESSION['user'] = 'two';
         session_write_close();
         session_id('');
+        ini_set('session.use_strict_mode', '1');
 
         $session = new PhpSession($this->cookieConfig);
         $session->set('user', 'one');
