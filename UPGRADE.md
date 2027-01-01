@@ -930,7 +930,6 @@ This change affects an application that does one of these:
 - It extends a session class of the framework, and its class already has a method
   with one of these names.
 - It overrides the protected `sessionCreateId()` of `PhpSession`.
-- It uses a session handler with its own `create_sid()`.
 
 Every other application changes nothing.
 
@@ -965,10 +964,6 @@ id.
 
 3. In your class that overrides the protected `sessionCreateId()` of `PhpSession`,
    override `generateId()` instead.
-
-4. When your session handler makes the ids itself with `create_sid()`, override
-   `generateId()` of `PhpSession` to return such an id. The session takes its id
-   after `destroy()` from there.
 
 ### Server Handlers
 
