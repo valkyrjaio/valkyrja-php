@@ -114,8 +114,8 @@ values. `CacheSession` also opens a stored session without values.
 Warning: never pass an id from a request to the `setId()` of a `PhpSession`. PHP
 reads the id of the visitor from the session cookie itself. With an id that
 someone else chose, that person can open the session of the visitor. A
-`CacheSession` has no other way to learn the id, so replace the id when the
-visitor signs in.
+`CacheSession` takes the id of the visitor from your application, as the next
+section shows, so replace that id when the visitor signs in.
 
 ### Carry the Id of a `CacheSession`
 

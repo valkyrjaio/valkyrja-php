@@ -17,7 +17,7 @@ use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Session\Manager\CacheSession;
 
 /**
- * A cache session that had a lifetime of its own before the framework offered one.
+ * A cache session that declares a lifetime of its own and stores its values with it.
  */
 final class CacheSessionWithOwnLifetimeFixture extends CacheSession
 {

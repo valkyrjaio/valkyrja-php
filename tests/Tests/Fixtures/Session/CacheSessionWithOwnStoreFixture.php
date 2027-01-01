@@ -16,7 +16,7 @@ use Override;
 use Valkyrja\Session\Manager\CacheSession;
 
 /**
- * A cache session that stores its values itself.
+ * A cache session that overrides how its values are stored, as a subclass in an application can.
  */
 final class CacheSessionWithOwnStoreFixture extends CacheSession
 {
