@@ -56,4 +56,18 @@ final class ViewRouteNotMatchedMiddlewareTest extends TestCase
         self::assertSame($templateText, (string) $response->getBody());
         self::assertSame($statusCode, $response->getStatusCode());
     }
+
+    public function testTheBodyReadsFromItsStart(): void
+    {
+        $view = self::createStub(RendererContract::class);
+        $view->method('render')->willReturn('Error: 404');
+
+        $response = new ViewRouteNotMatchedMiddleware(renderer: $view)->routeNotMatched(
+            new ServerRequest(),
+            new Response(statusCode: StatusCode::NOT_FOUND),
+            new RouteNotMatchedHandler()
+        );
+
+        self::assertSame('Error: 404', $response->getBody()->getContents());
+    }
 }

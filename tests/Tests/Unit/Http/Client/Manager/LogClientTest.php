@@ -76,4 +76,16 @@ final class LogClientTest extends TestCase
             ];
         });
     }
+
+    public function testSendRequestLogsTheMethodAndTheUri(): void
+    {
+        $logger = $this->createMock(LoggerContract::class);
+        $logger->expects($this->once())
+            ->method('info')
+            ->with(self::stringStartsWith(LogClient::class . ' request: POST, uri https://example.com/path'));
+
+        new LogClient($logger)->sendRequest(
+            new Request(UriFactory::fromString('https://example.com/path'), RequestMethod::POST)
+        );
+    }
 }
