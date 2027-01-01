@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Application\Entry\RoadRunner;
 
+use RuntimeException;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
 use Spiral\RoadRunner\WorkerInterface;
@@ -23,6 +24,7 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner\RoadRunnerHttpFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -143,5 +145,29 @@ final class RoadRunnerHttpTest extends TestCase
             [$response->getHeaders()->getHeaderLine('Content-Type')],
             RoadRunnerHttpFixture::$sentHeaders['Content-Type']
         );
+    }
+
+    public function testARequestThatIsNotValidGetsA400AndTheLoopGoesOn(): void
+    {
+        RoadRunnerHttpFixture::$requests         = [new Request(), new Request(), null];
+        RoadRunnerHttpFixture::$requestThrowable = new HttpUriInvalidPortException('Invalid port');
+
+        RoadRunnerHttpFixture::run(new HttpConfig());
+
+        self::assertSame(2, RoadRunnerHttpFixture::$getRequestFromRoadRunnerRequestCallCount);
+        self::assertSame(0, RoadRunnerHttpFixture::$handleRoadRunnerRequestCallCount);
+        self::assertSame(StatusCode::BAD_REQUEST->value, RoadRunnerHttpFixture::$sentStatus);
+        self::assertSame(['Connection' => ['close']], RoadRunnerHttpFixture::$sentHeaders);
+        self::assertSame('', RoadRunnerHttpFixture::$sentBody);
+    }
+
+    public function testAnErrorThatIsNotAboutTheRequestLeavesTheLoop(): void
+    {
+        RoadRunnerHttpFixture::$requests         = [new Request()];
+        RoadRunnerHttpFixture::$requestThrowable = $throwable = new RuntimeException('Failure');
+
+        $this->expectExceptionObject($throwable);
+
+        RoadRunnerHttpFixture::run(new HttpConfig());
     }
 }

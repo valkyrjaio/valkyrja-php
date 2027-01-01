@@ -141,4 +141,17 @@ final class OpenSwooleHttpTest extends TestCase
 
         OpenSwooleHttp::onStart(OpenSwooleHttp::getSwooleServer());
     }
+
+    public function testARequestThatIsNotValidGetsA400(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->header = ['host' => 'a:99999'];
+
+        OpenSwooleHttpFixture::onRequest(OpenSwooleHttpFixture::$app, new ContainerData(), $swooleRequest, new Response());
+
+        self::assertSame(0, OpenSwooleHttpFixture::$handleSwooleRequestCallCount);
+        self::assertSame(StatusCode::BAD_REQUEST->value, OpenSwooleHttpFixture::$sentStatus['statusCode'] ?? null);
+        self::assertSame([['name' => 'Connection', 'value' => 'close']], OpenSwooleHttpFixture::$sentHeaders);
+        self::assertSame('', OpenSwooleHttpFixture::$sentBody);
+    }
 }

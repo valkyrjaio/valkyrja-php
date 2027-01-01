@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner;
 use Override;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
+use Throwable;
 use Valkyrja\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Application\Entry\RoadRunner\RoadRunnerHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -44,6 +45,8 @@ final class RoadRunnerHttpFixture extends RoadRunnerHttp
 
     public static int $getRequestFromRoadRunnerRequestCallCount = 0;
 
+    public static Throwable|null $requestThrowable = null;
+
     public static int|null $sentStatus = null;
 
     public static string|null $sentBody = null;
@@ -61,6 +64,7 @@ final class RoadRunnerHttpFixture extends RoadRunnerHttp
         self::$requests                                 = [];
         self::$waitForRequestCallCount                  = 0;
         self::$getRequestFromRoadRunnerRequestCallCount = 0;
+        self::$requestThrowable                         = null;
         self::$sentStatus                               = null;
         self::$sentBody                                 = null;
         self::$sentHeaders                              = [];
@@ -98,6 +102,10 @@ final class RoadRunnerHttpFixture extends RoadRunnerHttp
     public static function getRequestFromRoadRunnerRequest(Request $roadRunnerRequest): ServerRequestContract
     {
         self::$getRequestFromRoadRunnerRequestCallCount++;
+
+        if (self::$requestThrowable !== null) {
+            throw self::$requestThrowable;
+        }
 
         return new ServerRequest();
     }

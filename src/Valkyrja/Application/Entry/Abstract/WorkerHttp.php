@@ -18,10 +18,16 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 /**
  * HTTP entry point for persistent worker runtimes (FrankenPHP, RoadRunner, Swoole, etc.).
@@ -149,5 +155,16 @@ abstract class WorkerHttp extends App
         return $container->isSingleton(ServerRequestContract::class)
             ? $container->getSingleton(ServerRequestContract::class)
             : $request;
+    }
+
+    /**
+     * Get the response to a request that is not valid.
+     */
+    protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
+    {
+        return new Response(
+            statusCode: StatusCode::BAD_REQUEST,
+            headers: new HeaderCollection(new Header('Connection', 'close'))
+        );
     }
 }

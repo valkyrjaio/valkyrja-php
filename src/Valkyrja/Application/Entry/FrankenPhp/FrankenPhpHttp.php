@@ -15,6 +15,7 @@ namespace Valkyrja\Application\Entry\FrankenPhp;
 use Throwable;
 use Valkyrja\Application\Data\HttpConfig;
 use Valkyrja\Application\Entry\Abstract\WorkerHttp;
+use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
 use function frankenphp_handle_request;
 use function gc_collect_cycles;
@@ -38,7 +39,15 @@ class FrankenPhpHttp extends WorkerHttp
         // Handler outside the loop for better performance (doing less work)
         $handler = static function () use ($app, $data): void {
             try {
-                static::handle($app, $data, static::getRequest());
+                try {
+                    $request = static::getRequest();
+                } catch (HttpInvalidArgumentException $exception) {
+                    static::getInvalidRequestResponse($exception)->send();
+
+                    return;
+                }
+
+                static::handle($app, $data, $request);
             } catch (Throwable) {
                 // Currently not handled
             }

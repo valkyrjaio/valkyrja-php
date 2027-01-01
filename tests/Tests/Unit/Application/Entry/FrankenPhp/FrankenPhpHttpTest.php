@@ -17,6 +17,8 @@ use Valkyrja\Application\Entry\FrankenPhp\FrankenPhpHttp;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Tests\Fixtures\Application\Entry\FrankenPhp\FrankenPhpHttpFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -84,5 +86,18 @@ final class FrankenPhpHttpTest extends TestCase
         } finally {
             unset($_SERVER['MAX_REQUESTS']);
         }
+    }
+
+    public function testARequestThatIsNotValidGetsA400(): void
+    {
+        FrankenPhpHttpFixture::$requestThrowable   = new HttpUriInvalidPortException('Invalid port');
+        FrankenPhpHttpFixture::$keepRunningReturns = [true, false];
+
+        FrankenPhpHttpFixture::run(new HttpConfig());
+
+        self::assertSame(0, FrankenPhpHttpFixture::$handleCallCount);
+        self::assertSame(2, FrankenPhpHttpFixture::$handleFrankenPhpRequestCallCount);
+        self::assertSame(StatusCode::BAD_REQUEST->value, FrankenPhpHttpFixture::$invalidRequestResponse->responseCode);
+        self::assertSame(['HTTP/1.1 400 Bad Request', true, 'Connection: close', false], FrankenPhpHttpFixture::$invalidRequestResponse->sentHeaders);
     }
 }
