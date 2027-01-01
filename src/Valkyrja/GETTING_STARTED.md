@@ -58,8 +58,8 @@ skips all provider registration, service binding, and route collection on every
 request — the container is populated in a single step from the pre-generated
 file.
 
-Generate the cache for each deployment that changes configuration or adds new
-routes or services:
+Generate the cache for each deployment. Git ignores the generated classes, and
+the skeleton does not start with `debugMode: false` until you generate them:
 
 ```bash
 # Generate the data cache of every protocol
@@ -74,7 +74,8 @@ cache before you install the production dependencies.
 
 Set `debugMode: true` in your config during development. The skeleton then loads
 everything from the providers and reflects code changes immediately. A new
-project starts with `debugMode: true`, so set it to `false` for production.
+project starts with `debugMode: true`. For production, generate the cache and set
+`debugMode` to `false`.
 
 ## Directory Structure
 
@@ -118,16 +119,20 @@ php app/bin/cli
 php app/bin/cli <command-name>
 
 # Get help for a specific command
-php app/bin/cli help <command-name>
+php app/bin/cli help --command=<command-name>
 ```
 
 ## Debug Mode
 
-Setting `debugMode: true` in your configuration has two effects: the application
-skeleton bypasses the data cache (components always load fresh from providers),
-and Valkyrja installs a detailed throwable handler
-via [Whoops](https://github.com/filp/whoops) that renders full stack traces in
-the browser or terminal.
+Setting `debugMode: true` in your configuration has two effects. The application
+skeleton bypasses the data cache, so components always load fresh from providers.
+The entry class also enables its throwable handler.
+
+The entry classes of the framework use [Whoops](https://github.com/filp/whoops),
+which renders full stack traces in the browser or terminal. The skeleton uses its
+own `App\Throwable\Handler\ThrowableHandler`, and the `enable()` method of that
+class is empty. Call `parent::enable($errorReportingLevel, $displayErrors)` in it
+to use Whoops.
 
 Never run `debugMode: true` in production. Beyond the performance difference,
 the error output may expose internals you do not want visible to users.
