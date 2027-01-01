@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Auth\Authenticator;
 
+use Override;
+use Random\RandomException;
 use Valkyrja\Auth\Authenticator\Abstract\Authenticator;
 use Valkyrja\Auth\Constant\SessionItemId;
+use Valkyrja\Auth\Data\Attempt\Contract\AuthenticationAttemptContract;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
 use Valkyrja\Auth\Data\Contract\AuthenticatedUsersContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
@@ -21,9 +24,15 @@ use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
+use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
+use Valkyrja\Session\Manager\PhpSession;
+use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 
+use function bin2hex;
 use function is_string;
+use function random_bytes;
+use function serialize;
 use function unserialize;
 
 /**
@@ -54,6 +63,75 @@ class SessionAuthenticator extends Authenticator
             authenticatedUsers: $authenticatedUsers
                 ?? $this->getAuthenticatedUsersFromSession()
         );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function setAuthenticatedUsers(AuthenticatedUsersContract $authenticatedUsers): static
+    {
+        parent::setAuthenticatedUsers($authenticatedUsers);
+
+        $this->setAuthenticatedUsersInSession();
+
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws RandomException
+     */
+    #[Override]
+    public function authenticate(AuthenticationAttemptContract $attempt): UserContract
+    {
+        $user = parent::authenticate($attempt);
+
+        $this->setGeneratedSessionId();
+        $this->setAuthenticatedUsersInSession();
+
+        return $user;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function unauthenticate(int|string $id): static
+    {
+        parent::unauthenticate($id);
+
+        $this->setAuthenticatedUsersInSession();
+
+        return $this;
+    }
+
+    /**
+     * Give the session a random id when a user signs in.
+     *
+     * @throws RandomException
+     */
+    protected function setGeneratedSessionId(): void
+    {
+        // The id of any other session can be something else, such as the name of a cookie
+        if (! $this->session instanceof PhpSession && ! $this->session instanceof CacheSession) {
+            return;
+        }
+
+        try {
+            $this->session->setId(bin2hex(random_bytes(32)));
+        } catch (SessionIdFailureException) {
+            // The headers are sent already, and the visitor must be able to sign in without a new id
+        }
+    }
+
+    /**
+     * Set the authenticated users in the session.
+     */
+    protected function setAuthenticatedUsersInSession(): void
+    {
+        $this->session->set($this->sessionItemId, serialize($this->authenticatedUsers));
     }
 
     /**
