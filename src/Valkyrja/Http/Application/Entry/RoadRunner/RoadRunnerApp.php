@@ -250,23 +250,23 @@ class RoadRunnerApp extends WorkerApp
         $headers = [];
 
         foreach ($response->getHeaders()->getAll() as $header) {
-            $headers = static::addRoadRunnerHeader($headers, $header);
+            $headers = static::getRoadRunnerHeadersWithHeader($headers, $header);
         }
 
         return $headers;
     }
 
     /**
-     * Add one header of a framework response to the RoadRunner header map.
+     * Get a copy of the RoadRunner header map with one header of a framework response.
      *
      * @param array<string, list<string>> $headers
      *
      * @return array<string, list<string>>
      */
-    protected static function addRoadRunnerHeader(array $headers, HeaderContract $header): array
+    protected static function getRoadRunnerHeadersWithHeader(array $headers, HeaderContract $header): array
     {
         if ($header->getNormalizedName() === 'set-cookie') {
-            return static::addRoadRunnerCookies($headers, $header);
+            return static::getRoadRunnerHeadersWithCookies($headers, $header);
         }
 
         $headers[$header->getName()][] = $header->getHeaderLine();
@@ -275,13 +275,13 @@ class RoadRunnerApp extends WorkerApp
     }
 
     /**
-     * Add the Set-Cookie header of a framework response to the RoadRunner header map.
+     * Get a copy of the RoadRunner header map with the Set-Cookie header of a framework response.
      *
      * @param array<string, list<string>> $headers
      *
      * @return array<string, list<string>>
      */
-    protected static function addRoadRunnerCookies(array $headers, HeaderContract $header): array
+    protected static function getRoadRunnerHeadersWithCookies(array $headers, HeaderContract $header): array
     {
         // A browser does not split a Set-Cookie line, so each cookie needs its own
         foreach ($header->getValues() as $value) {

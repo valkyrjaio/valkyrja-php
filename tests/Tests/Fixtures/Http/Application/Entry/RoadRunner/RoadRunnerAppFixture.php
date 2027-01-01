@@ -118,11 +118,11 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
     }
 
     #[Override]
-    protected static function addRoadRunnerHeader(array $headers, HeaderContract $header): array
+    protected static function getRoadRunnerHeadersWithHeader(array $headers, HeaderContract $header): array
     {
         return $header->getName() === self::$skippedHeader
             ? $headers
-            : parent::addRoadRunnerHeader($headers, $header);
+            : parent::getRoadRunnerHeadersWithHeader($headers, $header);
     }
 
     /**
