@@ -12,9 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Provider;
 
+use Aws\MockHandler;
+use Aws\Result;
+use Aws\S3\S3Client;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\Config;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use PHPUnit\Framework\MockObject\Exception;
+use ReflectionProperty;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Filesystem\Data\Contract\FilesystemConfigContract;
 use Valkyrja\Filesystem\Data\Contract\FilesystemFlysystemConfigContract;
@@ -211,7 +216,23 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback = new FilesystemServiceProvider()->publishers()[AwsS3V3Adapter::class];
         $callback($this->container);
 
-        self::assertInstanceOf(AwsS3V3Adapter::class, $this->container->getSingleton(AwsS3V3Adapter::class));
+        $adapter = $this->container->getSingleton(AwsS3V3Adapter::class);
+
+        self::assertInstanceOf(AwsS3V3Adapter::class, $adapter);
+
+        $client = new ReflectionProperty(AwsS3V3Adapter::class, 'client')->getValue($adapter);
+
+        self::assertInstanceOf(S3Client::class, $client);
+
+        $handler = new MockHandler([new Result()]);
+        $client->getHandlerList()->setHandler($handler);
+
+        $adapter->createDirectory('dir', new Config());
+
+        $command = $handler->getLastCommand();
+
+        self::assertSame('dir/', $command['Key']);
+        self::assertSame('private', $command['ACL']);
     }
 
     public function testPublishInMemoryFilesystem(): void
