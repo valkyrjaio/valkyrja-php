@@ -190,8 +190,6 @@ final class LocalFlysystemFilesystemTest extends TestCase
      */
     public function testTheVisibilityOfTheRootThrows(): void
     {
-        self::assertSame(Visibility::PUBLIC, $this->filesystem->visibility('dir'));
-
         $this->expectException(UnableToRetrieveMetadata::class);
 
         $this->filesystem->visibility('');

@@ -836,7 +836,7 @@ gives the result of the matching shell command:
 | `createDir()` of the root                               | `true`                                  | `false`                      |
 | `read()` of a directory, on local disk                  | An empty string                         | An exception                 |
 | `timestamp()` of a directory, on local disk             | The time of the directory               | An exception                 |
-| `visibility()` of the root, on local disk               | The visibility of the root folder       | An exception                 |
+| `read()`, `size()`, or another fact of the root         | An answer, or an exception              | An exception                 |
 | `timestamp()` of a copy, in memory                      | The time of the original                | The time of the copy         |
 
 This change affects an application that calls one of these methods for such a path.
