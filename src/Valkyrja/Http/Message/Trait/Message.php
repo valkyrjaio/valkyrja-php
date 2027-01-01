@@ -16,6 +16,7 @@ use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
+use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 
 trait Message
 {
@@ -95,9 +96,7 @@ trait Message
 
         $new->setBody($body);
 
-        if ($body->isSeekable()) {
-            $body->rewind();
-        }
+        StreamPosition::rewind($body);
 
         return $new;
     }
