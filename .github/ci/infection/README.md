@@ -19,8 +19,8 @@ The reports are in `.github/ci/infection/build/<Component>`. `infection.log` lis
 mutant with its diff.
 
 `run-component.sh` states the environment variables that change a run. Set `VALKYRJA_VECTORS_PATH`
-to an architecture checkout at the revision that `parity.json` pins, or the vector tests are
-skipped and the mutants that only a vector catches escape.
+to an architecture checkout at the revision that `parity.json` pins. Infection does not start for a
+component with vector tests when the variable is missing.
 
 Warning: Infection counts a timeout as a caught mutant. A busy computer causes false timeouts, so
 run nothing heavy beside it, and read the timeouts in the log.
