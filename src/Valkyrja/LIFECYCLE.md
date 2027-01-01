@@ -102,9 +102,9 @@ container.
 
 ### Without the Data Cache
 
-When the application registers no data classes, it iterates
-through the component providers listed in your configuration's `providers`
-array. Each component provider is asked for its container service providers,
+When `debugMode` is `true`, or when the application registers no data classes,
+the application iterates through the component providers listed in your
+configuration's `providers` array. Each component provider is asked for its container service providers,
 which are registered into the container's deferred service map. Routes and
 events are loaded the same way via `getHttpProviders()`, `getCliProviders()`,
 `getQueueProviders()`, and `getEventProviders()`.
@@ -115,9 +115,9 @@ what exists and how to create it. Services are resolved lazily, on first access.
 ### With the Data Cache
 
 In production, a pre-generated PHP data class captures the fully resolved
-container state. When the application registers this class, the framework loads it
-directly — no provider iteration, no service binding logic, no
-reflection. The container is populated in a single step.
+container state. When `debugMode` is `false` and the application registers this
+class, the framework loads it directly — no provider iteration, no service
+binding logic, no reflection. The container is populated in a single step.
 
 This is what makes Valkyrja faster than a micro-framework in production.
 [Sindri](https://github.com/valkyrjaio/sindri-php), a development dependency of
@@ -128,10 +128,13 @@ vendor/bin/sindri data:generate app/src/App/Cli/Config.php    # CLI data
 vendor/bin/sindri data:generate app/src/App/Http/Config.php   # HTTP data
 ```
 
-> Note: A service provider must provide the data class of each component that you
-> expect to load from the cache. Otherwise, the framework builds the default data
-> class from the providers, as it does without the data cache. The skeleton
-> uses its data classes only when `debugMode` is `false`.
+> Note: A service provider must provide the routing and event data classes that
+> you expect to load from the cache. A callback in the `callbacks` of your config
+> must register the container data class, because the framework reads that class
+> before it registers the service providers. Otherwise, the framework builds the
+> default data class from the providers. The callback must also check `debugMode`,
+> as the callback of the skeleton does, because the framework does not check it
+> for the container data class.
 
 ## HTTP: Handling the Request
 

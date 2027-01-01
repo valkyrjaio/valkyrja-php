@@ -915,7 +915,9 @@ unrelated errors.
 2. After bootstrap, the entry class registers a `WhoopsThrowableHandler` as the
    `ThrowableHandlerContract` singleton and enables it.
 
-That is the whole effect. `debugMode` changes no other bootstrap behavior.
+`debugMode: true` also makes the framework load the routes and the events from the
+providers, and ignore their generated data classes.
+
 Override `getThrowableHandler()` in an entry subclass to use a different
 handler.
 

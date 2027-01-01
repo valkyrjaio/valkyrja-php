@@ -128,11 +128,10 @@ Setting `debugMode: true` in your configuration has two effects. The application
 skeleton bypasses the data cache, so components always load fresh from providers.
 The entry class also enables its throwable handler.
 
-The entry classes of the framework use [Whoops](https://github.com/filp/whoops),
-which renders full stack traces in the browser or terminal. The skeleton uses its
-own `App\Throwable\Handler\ThrowableHandler`, and the `enable()` method of that
-class is empty. Call `parent::enable($errorReportingLevel, $displayErrors)` in it
-to use Whoops.
+The HTTP entry class of the framework uses [Whoops](https://github.com/filp/whoops),
+which renders full stack traces in the browser. The skeleton uses its own
+`App\Throwable\Handler\ThrowableHandler` instead. Its `enable()` method is empty,
+so PHP reports the error until you add your own handling there.
 
 Never run `debugMode: true` in production. Beyond the performance difference,
 the error output may expose internals you do not want visible to users.
