@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\FrankenPhp;
 
 use RuntimeException;
-use Valkyrja\Http\Message\Enum\StatusCode;
-use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\FrankenPhp\FrankenPhpApp;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\FrankenPhp\FrankenPhpAppFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
