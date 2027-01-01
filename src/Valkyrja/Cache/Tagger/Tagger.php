@@ -128,12 +128,14 @@ class Tagger implements TaggerContract
      * @inheritDoc
      *
      * @throws JsonException
+     *
+     * @psalm-suppress RedundantCastGivenDocblockType PHP turns an array key of digits into an integer
      */
     #[Override]
     public function putMany(array $values, int $seconds): void
     {
         foreach ($values as $key => $value) {
-            $this->put($key, $value, $seconds);
+            $this->put((string) $key, $value, $seconds);
         }
     }
 
