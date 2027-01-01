@@ -21,6 +21,7 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Entry\OpenSwoole\OpenSwooleApp;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response as FrameworkResponse;
@@ -53,6 +54,11 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     public static string|null $sentBody = null;
 
     /**
+     * The name of a header that the entry does not emit.
+     */
+    public static string|null $skippedHeader = null;
+
+    /**
      * Reset all recorded state between tests.
      */
     public static function reset(): void
@@ -66,6 +72,7 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
         self::$sentStatus                   = null;
         self::$sentHeaders                  = [];
         self::$sentBody                     = null;
+        self::$skippedHeader                = null;
     }
 
     #[Override]
@@ -87,6 +94,14 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     {
         self::$serverStarted = true;
         self::$server        = $server;
+    }
+
+    #[Override]
+    protected static function emitSwooleHeader(HeaderContract $header, Response $swooleResponse): void
+    {
+        if ($header->getName() !== self::$skippedHeader) {
+            parent::emitSwooleHeader($header, $swooleResponse);
+        }
     }
 
     #[Override]

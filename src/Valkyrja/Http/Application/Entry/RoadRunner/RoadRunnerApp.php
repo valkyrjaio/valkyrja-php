@@ -20,6 +20,7 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -249,16 +250,42 @@ class RoadRunnerApp extends WorkerApp
         $headers = [];
 
         foreach ($response->getHeaders()->getAll() as $header) {
-            // A browser does not split a Set-Cookie line, so each cookie needs its own
-            if ($header->getNormalizedName() === 'set-cookie') {
-                foreach ($header->getValues() as $value) {
-                    $headers[$header->getName()][] = $header->withValues($value)->getHeaderLine();
-                }
+            $headers = static::addRoadRunnerHeader($headers, $header);
+        }
 
-                continue;
-            }
+        return $headers;
+    }
 
-            $headers[$header->getName()][] = $header->getHeaderLine();
+    /**
+     * Add one header of a framework response to the RoadRunner header map.
+     *
+     * @param array<string, list<string>> $headers
+     *
+     * @return array<string, list<string>>
+     */
+    protected static function addRoadRunnerHeader(array $headers, HeaderContract $header): array
+    {
+        if ($header->getNormalizedName() === 'set-cookie') {
+            return static::addRoadRunnerCookies($headers, $header);
+        }
+
+        $headers[$header->getName()][] = $header->getHeaderLine();
+
+        return $headers;
+    }
+
+    /**
+     * Add the Set-Cookie header of a framework response to the RoadRunner header map.
+     *
+     * @param array<string, list<string>> $headers
+     *
+     * @return array<string, list<string>>
+     */
+    protected static function addRoadRunnerCookies(array $headers, HeaderContract $header): array
+    {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        foreach ($header->getValues() as $value) {
+            $headers[$header->getName()][] = $header->withValues($value)->getHeaderLine();
         }
 
         return $headers;

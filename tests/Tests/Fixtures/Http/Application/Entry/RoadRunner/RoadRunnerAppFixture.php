@@ -20,6 +20,7 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Entry\RoadRunner\RoadRunnerApp;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -55,6 +56,11 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
     public static array $sentHeaders = [];
 
     /**
+     * The name of a header that the entry does not add.
+     */
+    public static string|null $skippedHeader = null;
+
+    /**
      * Reset all recorded state between tests.
      */
     public static function reset(): void
@@ -68,6 +74,7 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
         self::$sentStatus                               = null;
         self::$sentBody                                 = null;
         self::$sentHeaders                              = [];
+        self::$skippedHeader                            = null;
     }
 
     #[Override]
@@ -108,6 +115,14 @@ final class RoadRunnerAppFixture extends RoadRunnerApp
         }
 
         return new ServerRequest();
+    }
+
+    #[Override]
+    protected static function addRoadRunnerHeader(array $headers, HeaderContract $header): array
+    {
+        return $header->getName() === self::$skippedHeader
+            ? $headers
+            : parent::addRoadRunnerHeader($headers, $header);
     }
 
     /**
