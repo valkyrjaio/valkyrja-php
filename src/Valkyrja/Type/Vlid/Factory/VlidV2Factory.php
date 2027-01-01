@@ -40,6 +40,9 @@ class VlidV2Factory extends VlidFactory
     /** @var string */
     protected static string $time = '';
 
+    /** @var bool */
+    protected static bool $isTimeFromDateTime = false;
+
     /** @var array<int, int> */
     protected static array $randomBytes = [];
 
