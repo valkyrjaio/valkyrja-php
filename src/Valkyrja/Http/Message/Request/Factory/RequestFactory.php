@@ -26,6 +26,7 @@ use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
@@ -129,6 +130,8 @@ abstract class RequestFactory
      * @param array<array-key, mixed>|null $cookies [optional] A cookie array
      * @param array<array-key, mixed>|null $files   [optional] $_FILES superglobal
      * @param StreamContract|null          $stream  [optional] The raw body
+     *
+     * @throws HttpRequestInvalidJsonBodyException
      */
     public static function jsonFromGlobals(
         array|null $server = null,

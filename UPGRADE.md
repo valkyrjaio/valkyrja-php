@@ -311,6 +311,40 @@ return new JsonResponse([], StatusCode::UNPROCESSABLE_ENTITY);
 return new JsonResponse([], StatusCode::UNPROCESSABLE_CONTENT);
 ```
 
+#### `JsonServerRequest` throws one exception for a body that it cannot parse
+
+This change affects an application that builds a `JsonServerRequest`, for example with
+`RequestFactory::jsonFromGlobals()`. The constructor now throws
+`Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException`:
+
+| Body                                                    | Version 26                                 |
+| :------------------------------------------------------ | :----------------------------------------- |
+| Not valid JSON                                          | Throws `JsonException`                     |
+| `null`, a string, a boolean, or a number other than `0` | Throws `ArrayInvalidEncodedArrayException` |
+| `0`                                                     | Gives an empty collection                  |
+
+The entry classes of Http answer with the status code 400 when they get the new exception
+while they build the request. They did not answer 400 for the two exceptions of version 26.
+
+1. Remove a catch of these two exceptions in an entry class that only answers 400.
+2. Replace every other catch of these two exceptions around code that builds the request:
+
+   ```php
+   // Before
+   try {
+       $request = RequestFactory::jsonFromGlobals();
+   } catch (JsonException|ArrayInvalidEncodedArrayException $exception) {
+       // Answer with the status code 400
+   }
+
+   // After
+   try {
+       $request = RequestFactory::jsonFromGlobals();
+   } catch (HttpRequestInvalidJsonBodyException $exception) {
+       // Answer with the status code 400
+   }
+   ```
+
 ### Cli
 
 #### The CLI application classes move to `Valkyrja\Cli\Application`

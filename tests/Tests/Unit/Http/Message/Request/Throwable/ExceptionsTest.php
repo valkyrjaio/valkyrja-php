@@ -16,6 +16,7 @@ use Throwable;
 use Valkyrja\Http\Message\Request\Throwable\Contract\HttpRequestThrowable;
 use Valkyrja\Http\Message\Request\Throwable\Exception\Abstract\HttpRequestInvalidArgumentException;
 use Valkyrja\Http\Message\Request\Throwable\Exception\Abstract\HttpRequestRuntimeException;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidMethodException;
 use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidRequestTargetException;
 use Valkyrja\Http\Message\Throwable\Contract\HttpMessageThrowable;
@@ -46,6 +47,11 @@ final class ExceptionsTest extends TestCase
     public function testInvalidRequestTargetException(): void
     {
         self::isA(HttpRequestInvalidArgumentException::class, HttpRequestInvalidRequestTargetException::class);
+    }
+
+    public function testInvalidJsonBodyException(): void
+    {
+        self::isA(HttpRequestInvalidArgumentException::class, HttpRequestInvalidJsonBodyException::class);
     }
 
     public function testInvalidMethodException(): void

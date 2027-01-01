@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Request;
 
+use JsonException;
 use Override;
 use Valkyrja\Http\Message\Constant\ContentTypeValue;
 use Valkyrja\Http\Message\Constant\HeaderName;
@@ -32,21 +33,28 @@ use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Param\ServerParamCollection;
 use Valkyrja\Http\Message\Request\Contract\JsonServerRequestContract;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Uri;
-use Valkyrja\Type\Array\Factory\ArrayFactory;
 
 use function explode;
+use function is_array;
+use function json_decode;
 use function strtolower;
 use function trim;
+
+use const JSON_THROW_ON_ERROR;
 
 class JsonServerRequest extends ServerRequest implements JsonServerRequestContract
 {
     protected bool $hadParsedBody = true;
 
+    /**
+     * @throws HttpRequestInvalidJsonBodyException
+     */
     public function __construct(
         UriContract $uri = new Uri(),
         RequestMethod $method = RequestMethod::GET,
@@ -78,11 +86,11 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
         if ($this->isJson($contentType)) {
             $bodyContents = (string) $body;
 
-            if (empty($bodyContents)) {
+            if ($bodyContents === '') {
                 return;
             }
 
-            $this->parsedJson = ParsedJsonParamCollection::fromArray(ArrayFactory::fromString($bodyContents));
+            $this->parsedJson = $this->parseJson($bodyContents);
 
             if (empty($parsedBody->getAll())) {
                 $this->hadParsedBody = false;
@@ -120,5 +128,26 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
         $mediaType = explode(';', $contentType, 2)[0];
 
         return strtolower(trim($mediaType)) === ContentTypeValue::APPLICATION_JSON;
+    }
+
+    /**
+     * Parse a JSON body, which must be an object or an array.
+     *
+     * @throws HttpRequestInvalidJsonBodyException
+     */
+    protected function parseJson(string $contents): ParsedJsonParamCollectionContract
+    {
+        try {
+            /** @var scalar|array<array-key, mixed>|null $parsed */
+            $parsed = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new HttpRequestInvalidJsonBodyException('The body is not valid JSON', previous: $exception);
+        }
+
+        if (! is_array($parsed)) {
+            throw new HttpRequestInvalidJsonBodyException('The JSON body must be an object or an array');
+        }
+
+        return ParsedJsonParamCollection::fromArray($parsed);
     }
 }
