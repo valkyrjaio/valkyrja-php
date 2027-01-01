@@ -54,8 +54,8 @@ class Attributes implements AttributesContract
         $attributes = [];
 
         /**
-         * @var array-key $name
-         * @var mixed     $values
+         * @var array-key                                           $name
+         * @var scalar|object|array<array-key, mixed>|resource|null $values
          */
         foreach ($data as $name => $values) {
             $attributes[(string) $name] = static::normalizeValues($values);
@@ -75,7 +75,7 @@ class Attributes implements AttributesContract
         if (is_array($values)) {
             $normalized = [];
 
-            /** @var mixed $value */
+            /** @var scalar|object|array<array-key, mixed>|resource|null $value */
             foreach ($values as $value) {
                 $normalized[] = static::normalizeValue($value);
             }
