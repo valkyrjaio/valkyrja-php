@@ -52,8 +52,27 @@ class VlidFactory extends UlidFactory
     /** @var string */
     protected static string $time = '';
 
+    /** @var bool */
+    protected static bool $isTimeFromDateTime = false;
+
     /** @var array<int, int> */
     protected static array $randomBytes = [];
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function generate(DateTimeInterface|null $dateTime = null, bool $lowerCase = false): string
+    {
+        // A current time never continues from the time of a given date, which can be in the future
+        if ($dateTime === null && static::$isTimeFromDateTime) {
+            static::$time = '';
+        }
+
+        static::$isTimeFromDateTime = $dateTime !== null;
+
+        return parent::generate($dateTime, $lowerCase);
+    }
 
     /**
      * Generate a VLID v1.
@@ -130,7 +149,8 @@ class VlidFactory extends UlidFactory
     #[Override]
     protected static function getTimeFromDateTime(DateTimeInterface $dateTime): string
     {
-        return $dateTime->format('Uu');
+        // microtime() has eight decimals, and a date has six
+        return $dateTime->format('Uu') . '00';
     }
 
     /**

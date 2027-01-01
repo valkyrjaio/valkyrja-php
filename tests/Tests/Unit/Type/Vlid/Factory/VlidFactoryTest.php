@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Type\Vlid\Factory;
 use DateTime;
 use Exception;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Tests\Fixtures\Type\Vlid\VlidFactoryFixture;
 use Valkyrja\Tests\Unit\Type\Vlid\Factory\Abstract\VlidTestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -26,10 +27,26 @@ use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidException;
 
+use function strcmp;
 use function strlen;
+use function substr;
 
 final class VlidFactoryTest extends VlidTestCase
 {
+    /**
+     * @return array<string, array{class-string<VlidFactory>}>
+     */
+    public static function factories(): array
+    {
+        return [
+            'default' => [VlidFactory::class],
+            'v1'      => [VlidV1Factory::class],
+            'v2'      => [VlidV2Factory::class],
+            'v3'      => [VlidV3Factory::class],
+            'v4'      => [VlidV4Factory::class],
+        ];
+    }
+
     #[Override]
     protected function setUp(): void
     {
@@ -126,21 +143,15 @@ final class VlidFactoryTest extends VlidTestCase
         VlidFactory::validate($vlid);
     }
 
-    /**
-     * Test getTimeFromDateTime returns timestamp with microseconds (line 133).
-     */
-    public function testGetTimeFromDateTime(): void
+    public function testGetTimeFromDateTimeHasTheScaleOfTheCurrentTime(): void
     {
-        $dateTime = new DateTime('2024-01-15 12:30:45.123456');
+        $dateTime = new DateTime('2024-01-15 12:30:45.123456 UTC');
 
-        $result = VlidFactoryFixture::testGetTimeFromDateTime($dateTime);
+        self::assertSame('170532184512345600', VlidFactoryFixture::testGetTimeFromDateTime($dateTime));
 
-        // Should return Unix timestamp with microseconds (Uu format)
-        self::assertIsString($result);
-        self::assertMatchesRegularExpression('/^\d+$/', $result);
-        // The result should be longer than Ulid's (which uses Uv - milliseconds)
-        // Vlid uses Uu which includes microseconds (6 digits instead of 3)
-        self::assertGreaterThanOrEqual(16, strlen($result));
+        VlidFactoryFixture::generate();
+
+        self::assertSame(18, strlen(VlidFactoryFixture::getStoredTime()));
     }
 
     /**
@@ -210,5 +221,55 @@ final class VlidFactoryTest extends VlidTestCase
         $vlid = VlidFactoryFixture::generate($dateTime);
 
         self::assertTrue(VlidFactoryFixture::isValid($vlid));
+    }
+
+    /**
+     * @param class-string<VlidFactory> $factory The factory
+     *
+     * @throws Exception
+     */
+    #[DataProvider('factories')]
+    public function testIdsFromADateSortWithIdsFromTheCurrentTime(string $factory): void
+    {
+        $current = $factory::generate();
+        $before  = $factory::generate(new DateTime('-1 minute'));
+        $after   = $factory::generate(new DateTime('+1 minute'));
+
+        self::assertLessThan(0, strcmp($before, $current));
+        self::assertLessThan(0, strcmp($current, $after));
+    }
+
+    /**
+     * @param class-string<VlidFactory> $factory The factory
+     *
+     * @throws Exception
+     */
+    #[DataProvider('factories')]
+    public function testAnIdAfterAFutureDateHasTheCurrentTime(string $factory): void
+    {
+        $future  = $factory::generate(new DateTime('+1 minute'));
+        $current = $factory::generate();
+        $next    = $factory::generate();
+
+        self::assertLessThan(0, strcmp($current, $future));
+        self::assertLessThan(0, strcmp($current, $next));
+        self::assertLessThan(0, strcmp($next, $future));
+    }
+
+    /**
+     * @param class-string<VlidFactory> $factory The factory
+     *
+     * @throws Exception
+     */
+    #[DataProvider('factories')]
+    public function testIdsFromTheSameDateStaySorted(string $factory): void
+    {
+        $dateTime = new DateTime('2024-06-15 10:30:00.123456');
+
+        $first  = $factory::generate($dateTime);
+        $second = $factory::generate($dateTime);
+
+        self::assertLessThan(0, strcmp($first, $second));
+        self::assertSame(substr($first, 0, 14), substr($second, 0, 14));
     }
 }

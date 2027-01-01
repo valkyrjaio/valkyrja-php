@@ -5,7 +5,7 @@
 The VLID subcomponent generates and validates Valkyrja Universally Unique
 Lexicographically Sortable Identifiers. The VLID format is a
 Valkyrja-specific extension of the ULID format with microsecond time
-precision (`DateTimeInterface` format `'Uu'`). Every VLID starts with a
+precision. Every VLID starts with a
 13-character Crockford Base32 timestamp, then a version digit at index 13,
 then the version's random segment:
 
@@ -81,12 +81,18 @@ $v3 = VlidFactory::v3(new DateTime('2024-01-01 12:00:00.123456'));
 $v4 = VlidFactory::v4();
 ```
 
+An id from a given date sorts by that date among the ids from the current
+time.
+
 The version factories (`VlidV1Factory` through `VlidV4Factory`) expose the
 same generation as `generate()` with the same signature.
 
 Like the ULID factory, each VLID factory increments the previous random value
 when it generates again at the same microsecond, so the identifiers stay
 sorted.
+
+Unlike the ULID factory, a VLID factory goes back to the current time after
+an id from a future date.
 
 ## Validation
 
