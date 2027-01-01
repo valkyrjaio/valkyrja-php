@@ -1038,9 +1038,14 @@ a 404 when no other route matches the path.
    $order->parent_id = null;
    ```
 
+   Change each query that compares the column with the nil UUID too. A comparison with
+   `=` never matches `null`, and it reports no error. The `README.md` of the Orm
+   component shows how to write `IS NULL`.
+
 2. Where another stored id is not valid, replace the id, or read the property as a
    string without the `Uuid` or `Vlid` type.
-3. Where a route must match one of these values, give the parameter a pattern of your own:
+3. Where a route must match one of these values, give the parameter a pattern of your own.
+   Remove a `Uuid` or `Vlid` cast from that parameter, because the type rejects the value:
 
    ```php
    // Before
