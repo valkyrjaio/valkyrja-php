@@ -460,9 +460,20 @@ final class PhpSessionTest extends TestCase
 
     public function testASubclassCanOverrideTheStepsOfStart(): void
     {
+        // The close step runs only when another manager left its session open
+        new PhpSession($this->cookieConfig);
+
         $session = new class($this->cookieConfig) extends PhpSession {
             /** @var list<string> */
             public array $steps = [];
+
+            #[Override]
+            protected function closeLeftOpenSession(): void
+            {
+                $this->steps[] = 'close';
+
+                parent::closeLeftOpenSession();
+            }
 
             #[Override]
             protected function setSessionCookieParams(): void
@@ -489,11 +500,7 @@ final class PhpSessionTest extends TestCase
             }
         };
 
-        $session->destroy();
-        $session->steps = [];
-        $session->start();
-
-        self::assertSame(['cookie', 'id', 'open'], $session->steps);
+        self::assertSame(['close', 'cookie', 'id', 'open'], $session->steps);
     }
 
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
