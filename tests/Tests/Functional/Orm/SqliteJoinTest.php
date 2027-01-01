@@ -14,13 +14,16 @@ namespace Valkyrja\Tests\Functional\Orm;
 
 use Override;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Orm\Data\Join;
 use Valkyrja\Orm\Data\Join\InnerJoin;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\Data\Where;
 use Valkyrja\Orm\Data\Where\OrWhere;
 use Valkyrja\Orm\Enum\Comparison;
 use Valkyrja\Orm\Enum\JoinOperator;
+use Valkyrja\Orm\Enum\JoinType;
 use Valkyrja\Orm\Manager\SqliteManager;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
@@ -29,6 +32,18 @@ final class SqliteJoinTest extends TestCase
     private PDO $pdo;
 
     private SqliteManager $manager;
+
+    /**
+     * @return array<string, array{JoinType, int[]}>
+     */
+    public static function joinsThatMatch(): array
+    {
+        return [
+            'default' => [JoinType::DEFAULT, [4]],
+            'inner'   => [JoinType::INNER, [4]],
+            'left'    => [JoinType::LEFT, []],
+        ];
+    }
 
     #[Override]
     protected function setUp(): void
@@ -69,5 +84,59 @@ final class SqliteJoinTest extends TestCase
             [1 => 'archived', 2 => 'archived', 3 => 'new', 4 => 'new'],
             $this->pdo->query('SELECT id, status FROM posts')->fetchAll(PDO::FETCH_KEY_PAIR)
         );
+    }
+
+    public function testDeleteRemovesOnlyTheJoinedRows(): void
+    {
+        $banned = new Value('banned', 1);
+        $left   = new Value('left_site', 1);
+        $delete = $this->manager
+            ->createQueryBuilder()
+            ->delete('posts')
+            ->withAlias('p')
+            ->withJoin(
+                new InnerJoin('authors', 'p.author_id', 'authors.id', Comparison::EQUALS, JoinOperator::ON)
+            )
+            ->withWhere(new Where($banned), new OrWhere($left));
+
+        $statement = $this->manager->prepare((string) $delete);
+        $statement->bindValue($banned);
+        $statement->bindValue($left);
+        $statement->execute();
+
+        self::assertSame([3, 4], $this->getPostIds());
+    }
+
+    /**
+     * @param int[] $remaining The ids that remain
+     */
+    #[DataProvider('joinsThatMatch')]
+    public function testDeleteAcceptsEachJoinTypeOfSqlite(JoinType $type, array $remaining): void
+    {
+        $delete = $this->manager
+            ->createQueryBuilder()
+            ->delete('posts')
+            ->withJoin(
+                new Join(
+                    'authors',
+                    'posts.author_id',
+                    'authors.id',
+                    Comparison::EQUALS,
+                    JoinOperator::ON,
+                    $type
+                )
+            );
+
+        $this->manager->query((string) $delete);
+
+        self::assertSame($remaining, $this->getPostIds());
+    }
+
+    /**
+     * @return int[]
+     */
+    private function getPostIds(): array
+    {
+        return $this->pdo->query('SELECT id FROM posts ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     }
 }

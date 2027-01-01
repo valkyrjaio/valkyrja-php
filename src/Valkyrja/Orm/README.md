@@ -756,7 +756,7 @@ $update = $orm->createQueryBuilder()
 
 With any other type, the cast to `string` throws an `OrmUnsupportedJoinException`.
 
-The `SqlQueryBuilderFactory` belongs to no database. The `NullManager` returns it, and a manager of your own that extends `PdoManager` inherits it. Its update renders the joins before the `SET` and accepts every join type. Override `createQueryBuilder()` when your database needs another form.
+The `SqlQueryBuilderFactory` belongs to no database. The `NullManager` returns it, and a manager of your own that extends `PdoManager` inherits it. Its update renders the joins before the `SET`, its delete names the table before the `FROM`, and both accept every join type. Override `createQueryBuilder()` when your database needs another form.
 
 ### Delete
 
@@ -773,6 +773,47 @@ $delete = $orm->createQueryBuilder()
 // (string) $delete renders:
 // DELETE FROM posts WHERE id = :id
 ```
+
+A delete with a [join](#joins) removes only the rows of its own table. Each database has a form of its own here too:
+
+```php
+use Valkyrja\Orm\Data\Join\InnerJoin;
+use Valkyrja\Orm\Data\Value;
+use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Enum\Comparison;
+use Valkyrja\Orm\Enum\JoinOperator;
+
+$delete = $orm->createQueryBuilder()
+    ->delete('posts')
+    ->withJoin(new InnerJoin(
+        table: 'authors',
+        column: 'posts.author_id',
+        joinColumn: 'authors.id',
+        comparison: Comparison::EQUALS,
+        operator: JoinOperator::ON,
+    ))
+    ->withWhere(new Where(new Value('banned', true)));
+
+// (string) $delete renders, on one line, on MySQL:
+// DELETE posts FROM posts INNER JOIN authors ON posts.author_id = authors.id
+//     WHERE banned = :banned
+//
+// On PostgreSQL:
+// DELETE FROM posts USING authors
+//     WHERE posts.author_id = authors.id AND (banned = :banned)
+//
+// On SQLite:
+// DELETE FROM posts WHERE _rowid_ IN (SELECT posts._rowid_ FROM posts
+//     INNER JOIN authors ON posts.author_id = authors.id WHERE banned = :banned)
+```
+
+| Database   | Join types in a delete                                                          |
+| :--------- | :------------------------------------------------------------------------------ |
+| MySQL      | the default `JOIN`, `INNER`, `LEFT`, `RIGHT`                                    |
+| PostgreSQL | the default `JOIN`, `INNER`                                                     |
+| SQLite     | the default `JOIN`, `INNER`, `LEFT`, and from SQLite 3.39 `RIGHT`, `FULL OUTER` |
+
+With any other type, the cast to `string` throws an `OrmUnsupportedJoinException`. SQLite finds the rows by their `_rowid_`, so a delete with a join does not work on a `WITHOUT ROWID` table.
 
 ### Joins
 

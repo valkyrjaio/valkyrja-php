@@ -142,6 +142,28 @@ final class SqlDeleteQueryBuilderTest extends TestCase
         self::assertStringContainsString('INNER JOIN comments', $query);
     }
 
+    public function testJoinIsBeforeWhere(): void
+    {
+        $join    = new Join(
+            'posts',
+            'users.id',
+            'posts.user_id',
+            Comparison::GREATER_THAN,
+            JoinOperator::WHERE,
+            JoinType::LEFT
+        );
+        $builder = $this->builder->withJoin($join)->withWhere(new Where(new Value('active', true)));
+
+        self::assertSame(
+            'DELETE users FROM users LEFT JOIN posts ON users.id > posts.user_id WHERE active = :active',
+            (string) $builder
+        );
+        self::assertSame(
+            'DELETE u FROM users u LEFT JOIN posts ON users.id > posts.user_id WHERE active = :active',
+            (string) $builder->withAlias('u')
+        );
+    }
+
     public function testImmutability(): void
     {
         $originalQuery = (string) $this->builder;

@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Orm\QueryBuilder\Factory;
 
 use Override;
+use Valkyrja\Orm\QueryBuilder\Contract\DeleteQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Contract\UpdateQueryBuilderContract;
+use Valkyrja\Orm\QueryBuilder\SqliteDeleteQueryBuilder;
 use Valkyrja\Orm\QueryBuilder\SqliteUpdateQueryBuilder;
 
 class SqliteQueryBuilderFactory extends SqlQueryBuilderFactory
@@ -25,5 +27,14 @@ class SqliteQueryBuilderFactory extends SqlQueryBuilderFactory
     public function update(string $table): UpdateQueryBuilderContract
     {
         return new SqliteUpdateQueryBuilder(from: $table);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function delete(string $table): DeleteQueryBuilderContract
+    {
+        return new SqliteDeleteQueryBuilder(from: $table);
     }
 }
