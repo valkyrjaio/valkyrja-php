@@ -24,6 +24,7 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
+use Valkyrja\Http\Message\Response\TextResponse;
 use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Support\Time\Time;
@@ -605,5 +606,19 @@ final class ResponseTest extends TestCase
         $response->sendHeaders();
 
         self::assertSame(StatusCode::CREATED->value, http_response_code());
+    }
+
+    public function testSendBodyMovesTheContentOutOfTheInnerOutputBuffer(): void
+    {
+        ob_start();
+        ob_start();
+
+        new TextResponse('test')->sendBody();
+
+        $inner = ob_get_clean();
+        $outer = ob_get_clean();
+
+        self::assertSame('', $inner);
+        self::assertSame('test', $outer);
     }
 }
