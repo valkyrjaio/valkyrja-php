@@ -259,6 +259,7 @@ final class RequestTest extends TestCase
         });
     }
 
+<<<<<<< HEAD
     public function testDetachingTheBodyOfACopyKeepsTheBodyOfTheOriginal(): void
     {
         $request = new Request();
@@ -267,5 +268,15 @@ final class RequestTest extends TestCase
         $copy->getBody()->detach();
 
         self::assertTrue($request->getBody()->isReadable());
+=======
+    public function testHostHeaderKeepsTheHostZero(): void
+    {
+        $uri      = UriFactory::fromString('http://0/path');
+        $request  = new Request(uri: $uri);
+        $replaced = new Request(uri: UriFactory::fromString('http://example.com'))->withUri($uri);
+
+        self::assertSame('0', $request->getHeaders()->getHeaderLine(HeaderName::HOST));
+        self::assertSame('0', $replaced->getHeaders()->getHeaderLine(HeaderName::HOST));
+>>>>>>> 60c1a3f7a ([Http] fix: Reject a uri with a scheme and no host (#1676))
     }
 }

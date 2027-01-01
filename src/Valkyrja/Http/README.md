@@ -959,7 +959,7 @@ $permanent = new RedirectResponse(new Uri(path: '/dashboard'), StatusCode::MOVED
 ```
 
 Two helpers rewrite the target from the current request. `back()` returns to
-the `Referer` header, or to `/` when the referer is missing or external.
+the `Referer` header, or to `/` when the referer is missing, invalid, or external.
 `secure()` targets an `https` URI on the current host:
 
 ```php
