@@ -114,8 +114,8 @@ composer phpunit-path-coverage-shard Http
 wipes `Directory::storagePath()` after every test. Running shards concurrently
 in one working copy would let one shard delete another's fixtures mid-assertion.
 `bootstrap.php` therefore honors `VALKYRJA_TEST_STORAGE_PATH`, which the harness
-sets per shard. It is unset everywhere else, so normal runs — and CI, where each
-matrix shard is its own checkout — behave exactly as before.
+sets per shard. The mutation tests in `.github/ci/infection` set it for each
+process. A normal run leaves it unset and uses `tests/storage`.
 
 **Some branches can never be executed.** Even within a single process, a handful
 of reported branches are unreachable by any test:

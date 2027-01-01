@@ -6,4 +6,5 @@
 !bootstrap.php
 !infection.json5.template
 !phpunit.xml.template
+!README.md
 !run-component.sh

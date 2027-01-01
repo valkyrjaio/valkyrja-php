@@ -22,8 +22,8 @@ require __DIR__ . '/../../../tests/bootstrap.php';
 // this one working copy, so they must not share the storage directory that
 // Valkyrja\Tests\Abstract\TestCase::tearDown() wipes after every test. When
 // VALKYRJA_TEST_STORAGE_PATH is set (to a path relative to the tests directory),
-// point storage at that per-shard directory instead. It is unset everywhere else
-// -- normal runs and CI, where each shard is its own checkout, are unaffected.
+// point storage at that directory instead. The mutation tests set it as well, once
+// for each process (see ../infection/bootstrap.php).
 $shardStoragePath = getenv('VALKYRJA_TEST_STORAGE_PATH');
 
 if (is_string($shardStoragePath) && $shardStoragePath !== '') {
