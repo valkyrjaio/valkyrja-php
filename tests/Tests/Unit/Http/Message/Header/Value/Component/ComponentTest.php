@@ -60,6 +60,16 @@ final class ComponentTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function textWithAnEqualsSignProvider(): iterable
+    {
+        yield 'a base64 text' => ['token=dG9rZW4=', 'token', 'dG9rZW4='];
+
+        yield 'a quoted text' => ['boundary="a=b"', 'boundary', '"a=b"'];
+    }
+
+    /**
      * @return array<string, string>
      */
     private static function projectVectorComponent(Component $component): array
@@ -121,6 +131,16 @@ final class ComponentTest extends TestCase
 
             return self::projectVectorComponent($component->withToken((string) $input['withToken']));
         });
+    }
+
+    #[DataProvider('textWithAnEqualsSignProvider')]
+    public function testFromValueSplitsAtTheFirstEqualsSignOnly(string $value, string $token, string $text): void
+    {
+        $component = Component::fromValue($value);
+
+        self::assertSame($token, $component->getToken());
+        self::assertSame($text, $component->getText());
+        self::assertSame($value, $component->__toString());
     }
 
     /**

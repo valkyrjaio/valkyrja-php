@@ -81,6 +81,18 @@ final class HeaderTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function valueWithAColonProvider(): iterable
+    {
+        yield 'a host with a port' => ['Host: example.com:8080', 'example.com:8080'];
+
+        yield 'a date with a time' => ['Last-Modified: Sun, 06 Nov 1994 08:49:37 GMT', 'Sun, 06 Nov 1994 08:49:37 GMT'];
+
+        yield 'a full url' => ['Location: https://example.com:8443/a', 'https://example.com:8443/a'];
+    }
+
+    /**
      * @param array<array-key, mixed> $values
      *
      * @return array<int, Value|string>
@@ -219,6 +231,15 @@ final class HeaderTest extends TestCase
         self::assertCount(3, $header3->getValues());
         self::assertSame('test, foo, bar', $header3->getHeaderLine());
         self::assertSame(HeaderName::HOST . ': test, foo, bar', $header3->__toString());
+    }
+
+    #[DataProvider('valueWithAColonProvider')]
+    public function testFromValueSplitsAtTheFirstColonOnly(string $value, string $headerLine): void
+    {
+        $header = Header::fromValue($value);
+
+        self::assertSame($headerLine, $header->getHeaderLine());
+        self::assertSame($value, $header->__toString());
     }
 
     public function testName(): void
