@@ -904,6 +904,24 @@ $filesystem->copy('report.txt', 'archive/report.txt');
 Warning: `false` is the only sign that nothing moved. On the local filesystem, a call
 that ignores the result now continues with no error.
 
+#### `InMemoryFilesystem` creates a private directory
+
+`InMemoryFilesystem` made each new directory public. It now makes each one private, as the
+local adapter does. An existing directory keeps its visibility.
+
+This change affects an application that reads the visibility of a directory from
+`InMemoryFilesystem`, which is most often a test. Set the visibility where the code needs a
+public directory:
+
+```php
+// Before
+$filesystem->createDir('avatars');
+
+// After
+$filesystem->createDir('avatars');
+$filesystem->setVisibilityPublic('avatars');
+```
+
 #### `visibility()` reports a private directory on local disk
 
 `visibility()` of `LocalFlysystemFilesystem` reported `PUBLIC` for each directory. It now

@@ -197,6 +197,23 @@ enum:
 | `PUBLIC`  | `'public'`  |
 | `PRIVATE` | `'private'` |
 
+Each directory that the component creates is private: one that `createDir` makes, and each
+missing directory of a new path. S3 has no visibility for a directory.
+
+Warning: on local disk, another program cannot read a public file in a private directory.
+Where another program, such as a web server, must read the file, make each directory of the
+path public. A new directory in a public directory is private too:
+
+```php
+$filesystem->createDir('avatars/2026');
+$filesystem->setVisibilityPublic('avatars');
+$filesystem->setVisibilityPublic('avatars/2026');
+```
+
+No call changes the visibility of the root, and the local adapter makes a missing root
+private. So where another program must read a file, create the root folder yourself, with
+permissions that let that program open the folder.
+
 ## Implementations
 
 | Class                      | Description                                             |

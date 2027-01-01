@@ -397,7 +397,7 @@ class InMemoryFilesystem implements FilesystemContract
     protected function addDirectories(string ...$paths): void
     {
         foreach ($paths as $path) {
-            $this->directories[$path] ??= new InMemoryFile($path);
+            $this->directories[$path] ??= new InMemoryFile($path, metadata: new InMemoryMetadata(visibility: Visibility::PRIVATE));
         }
     }
 
