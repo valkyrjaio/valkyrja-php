@@ -933,7 +933,9 @@ $created  = new JsonResponse(['id' => 42], StatusCode::CREATED);
 ```
 
 `Response::create()` builds the body stream from a string, so most code uses it
-over the stream-based constructor. The `StatusCode` enum backs every status by
+over the stream-based constructor. `HtmlResponse::create()`,
+`TextResponse::create()` and `XmlResponse::create()` take a string too, and set
+their own content type. The `StatusCode` enum backs every status by
 its integer code and answers `code()`, `asPhrase()`, `isRedirect()`,
 `isClientError()`, `isServerError()`, and `isError()`. The classes follow RFC
 9110: `isRedirect()` covers 3xx, `isClientError()` covers 4xx,

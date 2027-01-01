@@ -141,6 +141,29 @@ final class XmlResponseTest extends TestCase
         self::assertSame(ContentTypeValue::APPLICATION_XML_UTF8, $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
     }
 
+    public function testCreateDefaults(): void
+    {
+        $response = XmlResponse::create();
+
+        self::assertSame('', $response->getBody()->getContents());
+        self::assertSame(StatusCode::OK, $response->getStatusCode());
+        self::assertSame('application/xml; charset=utf-8', $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
+    }
+
+    public function testCreateKeepsTheContentTheStatusAndTheHeaders(): void
+    {
+        $response = XmlResponse::create(
+            '<p>test</p>',
+            StatusCode::CREATED,
+            new HeaderCollection(new Header('Random-Header', 'test'))
+        );
+
+        self::assertSame('<p>test</p>', $response->getBody()->getContents());
+        self::assertSame(StatusCode::CREATED, $response->getStatusCode());
+        self::assertSame('test', $response->getHeaders()->getHeaderLine('Random-Header'));
+        self::assertSame('application/xml; charset=utf-8', $response->getHeaders()->getHeaderLine(HeaderName::CONTENT_TYPE));
+    }
+
     public function testCannotReplaceContentTypeFromConstruct(): void
     {
         $response = new XmlResponse(self::XML, headers: HeaderCollection::fromArray([new ContentType('xml')]));

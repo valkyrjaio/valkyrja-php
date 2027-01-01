@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Http\Message\Response;
 
 use InvalidArgumentException;
+use Override;
 use RuntimeException;
 use Valkyrja\Http\Message\Constant\ContentTypeValue;
 use Valkyrja\Http\Message\Constant\HeaderName;
@@ -46,6 +47,22 @@ class XmlResponse extends Response implements HtmlResponseContract
             $body,
             $statusCode,
             $this->injectHeader(new Header(HeaderName::CONTENT_TYPE, ContentTypeValue::APPLICATION_XML_UTF8), $headers, true)
+        );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public static function create(
+        string|null $content = null,
+        StatusCode|null $statusCode = null,
+        HeaderCollectionContract|null $headers = null
+    ): static {
+        return new static(
+            xml: $content ?? '',
+            statusCode: $statusCode ?? StatusCode::OK,
+            headers: $headers ?? new HeaderCollection()
         );
     }
 }
