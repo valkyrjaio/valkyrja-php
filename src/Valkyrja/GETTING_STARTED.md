@@ -10,18 +10,12 @@ composer create-project valkyrja/application your-project
 cd your-project
 ```
 
-This clones the application skeleton and installs all dependencies. Once
-complete, run the post-install setup command:
-
-```bash
-composer post-root-package-install
-```
-
-This copies the configuration example files into their working counterparts.
-These config files are environment-specific and are excluded from version
-control by default — whether you commit them is your choice. The power of
-Valkyrja's configuration model lies in being able to maintain a distinct, typed
-config class per environment and generate a data cache tailored to each one.
+This clones the application skeleton and installs all dependencies. It also
+copies the configuration example files into their working counterparts. These
+config files are environment-specific and are excluded from version control by
+default — whether you commit them is your choice. The power of Valkyrja's
+configuration model lies in being able to maintain a distinct, typed config class
+per environment and generate a data cache tailored to each one.
 
 ## Configuration
 
@@ -29,10 +23,11 @@ Valkyrja is configured through **typed PHP classes**, not `.env` files or flat
 array files. Your application's configuration lives in PHP objects with typed
 constructor parameters and sensible defaults.
 
-After installation, you will find your config classes in the `app/` directory.
-HTTP applications use an `HttpConfig` instance, and CLI applications use a
-`CliConfig` instance — both extending the base
-`Valkyrja\Application\Data\Config` class.
+Each protocol has its own config class. After installation, the config class for
+HTTP is in `app/src/App/Http/Config.php`, and the config class for the CLI is in
+`app/src/App/Cli/Config.php`. The first extends
+`Valkyrja\Application\Data\HttpConfig`, and the second extends
+`Valkyrja\Application\Data\CliConfig`.
 
 Because configuration is plain PHP, it can contain any logic you need. Reading
 from environment variables, PHP ini values, deployment secrets, or computed
@@ -56,32 +51,30 @@ generate a distinct data cache for each.
 
 ## The Data Cache
 
-For production deployments, Valkyrja can generate a data cache class that
-captures the fully resolved container and routing state from your configuration.
-With this cache active, the framework skips all provider registration, service
-binding, and route collection on every request — the container is populated in a
-single step from the pre-generated file.
+For production deployments, [Sindri](https://github.com/valkyrjaio/sindri-php)
+can generate data cache classes that capture the fully resolved container and
+routing state from your configuration. With this cache active, the framework
+skips all provider registration, service binding, and route collection on every
+request — the container is populated in a single step from the pre-generated
+file.
 
-Generate the cache after any deployment that changes configuration or adds new
+Generate the cache for each deployment that changes configuration or adds new
 routes or services:
 
 ```bash
-# Generate the CLI component data cache
-php app/bin/cli data:generate
+# Generate the data cache of every protocol
+composer sindri-generate
 
-# Generate the HTTP component data cache
-php app/bin/cli http:data:generate
+# Generate the data cache of one protocol
+vendor/bin/sindri data:generate app/src/App/Http/Config.php
 ```
 
-These commands are available out of the box. The framework ships with
-pre-registered CLI route providers (
-`Valkyrja\Cli\Routing\Provider\CliRouteProvider` for CLI and
-`Valkyrja\Http\Routing\Provider\CliRouteProvider` for HTTP) that are included in
-the default component providers.
+Sindri is a development dependency of the application skeleton. Generate the
+cache before you install the production dependencies.
 
-The cache is bypassed automatically during development — set `debugMode: true`
-in your config and the framework always loads fresh from providers, reflecting
-code changes immediately.
+Set `debugMode: true` in your config during development. The skeleton then loads
+everything from the providers and reflects code changes immediately. A new
+project starts with `debugMode: true`, so set it to `false` for production.
 
 ## Directory Structure
 
@@ -93,9 +86,16 @@ app/
     cli                  # CLI entry point
   public/
     index.php            # HTTP entry point
-  Provider/
-    Data/                # Generated data cache classes (gitignored by default)
+    queue.php            # HTTP entry point for pushed queue jobs
+  src/
+    App/
+      Cli/               # CLI config, commands, and providers
+        Data/            # Generated data cache classes (gitignored by default)
+      Http/              # HTTP config, controllers, and providers
+        Data/            # Generated data cache classes (gitignored by default)
 ```
+
+The skeleton has a directory of the same shape for gRPC and for queues.
 
 The framework itself lives in `vendor/valkyrja/valkyrja`. Your application
 code — providers, controllers, commands, events — lives wherever you choose,
@@ -123,9 +123,9 @@ php app/bin/cli help <command-name>
 
 ## Debug Mode
 
-Setting `debugMode: true` in your configuration has two effects: the data cache
-is bypassed entirely (components always load fresh from providers), and Valkyrja
-installs a detailed throwable handler
+Setting `debugMode: true` in your configuration has two effects: the application
+skeleton bypasses the data cache (components always load fresh from providers),
+and Valkyrja installs a detailed throwable handler
 via [Whoops](https://github.com/filp/whoops) that renders full stack traces in
 the browser or terminal.
 

@@ -120,11 +120,11 @@ loads it directly — no provider iteration, no service binding logic, no
 reflection. The container is populated in a single step.
 
 This is what makes Valkyrja faster than a micro-framework in production.
-Generate the cache after any deployment:
+Generate the cache for each deployment:
 
 ```bash
-php app/bin/cli data:generate        # CLI routing data
-php app/bin/cli http:data:generate   # HTTP routing data
+vendor/bin/sindri data:generate app/src/App/Cli/Config.php    # CLI data
+vendor/bin/sindri data:generate app/src/App/Http/Config.php   # HTTP data
 ```
 
 > Note: That a service provider must exist that provides the data classes
