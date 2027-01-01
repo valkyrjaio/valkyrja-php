@@ -54,7 +54,7 @@ declare(strict_types=1);
  * distinct opcode paths through the same lines collapse onto one key, which
  * silently reports every path as covered. Read paths from a run in one process:
  *
- *   composer phpunit-path-coverage
+ *   COMPOSER_PROCESS_TIMEOUT=0 composer phpunit-path-coverage
  */
 
 use SebastianBergmann\CodeCoverage\Report\Facade as ReportFacade;
@@ -205,7 +205,7 @@ if ($filesWithoutBranchData > 0) {
 
 printf("  Branches merged from %d shard(s), re-keyed by line range.\n", count($shardFiles));
 echo "  Path coverage is not shown: it cannot be merged across shards. Run\n";
-echo "  `composer phpunit-path-coverage` for it.\n";
+echo "  `COMPOSER_PROCESS_TIMEOUT=0 composer phpunit-path-coverage` for it.\n";
 
 echo "\n";
 
