@@ -303,7 +303,8 @@ class UploadedFile implements UploadedFileContract
      */
     protected function openStream(string $filename)
     {
-        return fopen($filename, 'wb+');
+        // The return value reports the failure
+        return @fopen($filename, 'wb+');
     }
 
     /**
@@ -354,7 +355,8 @@ class UploadedFile implements UploadedFileContract
      */
     protected function moveUploadedFile(string $from, string $to): bool
     {
-        return move_uploaded_file($from, $to);
+        // The return value reports the failure
+        return @move_uploaded_file($from, $to);
     }
 
     /**
