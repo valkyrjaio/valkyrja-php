@@ -718,6 +718,7 @@ final class AppTest extends TestCase
         }
     }
 
+    #[RunInSeparateProcess]
     public function testStartRecordsTheStartTime(): void
     {
         self::assertFalse(defined('APP_START'));
