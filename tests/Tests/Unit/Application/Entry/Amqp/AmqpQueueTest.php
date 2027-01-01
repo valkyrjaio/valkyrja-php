@@ -422,8 +422,6 @@ final class AmqpQueueTest extends TestCase
     {
         AmqpQueueFixture::reset();
 
-        // A connect that failed before it opened a channel still reaches the
-        // loop's finally, so the teardown has to tolerate no channel
         AmqpQueueFixture::disconnect();
 
         self::assertSame([], $this->channel->getCalls('close'));
