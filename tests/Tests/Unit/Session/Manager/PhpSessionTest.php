@@ -28,6 +28,7 @@ use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
 use Valkyrja\Tests\Fixtures\Session\FailingDestroySessionHandlerFixture;
+use Valkyrja\Tests\Fixtures\Session\LazySessionHandlerFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithAlreadyActiveFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingGetIdFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingGetNameFixture;
@@ -173,18 +174,47 @@ final class PhpSessionTest extends TestCase
         }
     }
 
-    public function testSetIdBeforeTheStartNamesTheSessionThatStarts(): void
+    public function testSetIdMovesASessionWithoutValuesInStrictMode(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        $lazyWrite  = ini_get('session.lazy_write');
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.lazy_write', '1');
+        session_set_save_handler($store = new LazySessionHandlerFixture());
+
+        try {
+            $session = new PhpSession($this->cookieConfig);
+            $session->setId('new-session-id');
+
+            self::assertSame('new-session-id', $session->getId());
+            self::assertSame(['new-session-id' => ''], $store->sessions);
+            self::assertSame('1', ini_get('session.lazy_write'));
+        } finally {
+            session_destroy();
+            ini_set('session.save_handler', 'files');
+            ini_set('session.use_strict_mode', (string) $strictMode);
+            ini_set('session.lazy_write', (string) $lazyWrite);
+        }
+    }
+
+    public function testSetIdBeforeTheStartSelectsTheStoredSession(): void
     {
         $session = new PhpSession($this->cookieConfig);
-        $session->destroy();
+        $session->set('user', 'one');
 
-        $session->setId('new-session-id');
+        $id = $session->getId();
+
+        session_write_close();
+        session_id('');
+
+        $session->setId($id);
 
         self::assertFalse($session->isActive());
 
         $session->start();
 
-        self::assertSame('new-session-id', $session->getId());
+        self::assertSame($id, $session->getId());
+        self::assertSame(['user' => 'one'], $session->all());
     }
 
     public function testSetIdThrowsWhenTheHeadersAreSent(): void
