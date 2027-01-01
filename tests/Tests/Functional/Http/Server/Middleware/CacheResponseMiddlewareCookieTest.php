@@ -231,7 +231,7 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/^Set-Cookie:/mi', implode("\n", http_get_last_response_headers() ?? []));
 
         self::assertSame('no token', file_get_contents("$this->url$path?read"));
-        // A page that the cache holds by now does not go to the signed-in visitor either
+        // The cache holds the page of a cookie session by now, and the signed-in visitor must not get it
         self::assertSame($token, file_get_contents("$this->url$path?read", context: $context));
     }
 }

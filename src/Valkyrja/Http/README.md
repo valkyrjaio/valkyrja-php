@@ -1578,7 +1578,8 @@ It implements two contracts, and both registrations are required: the
 The cache key holds the path and the method of the request. List
 `CacheResponseMiddleware` after each `RequestReceived` middleware that changes
 one of them. Otherwise the read side looks for the path that arrived, and the
-write side stores under the path that was dispatched.
+write side stores under the path that was dispatched. List it also after a
+middleware that changes the cookies, because both sides refuse a request with a cookie.
 
 ```php
 use Valkyrja\Application\Data\HttpConfig;
