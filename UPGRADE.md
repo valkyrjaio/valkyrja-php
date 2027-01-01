@@ -423,6 +423,30 @@ new CliConfig(providers: [
 ]);
 ```
 
+#### `version --short` has no short name
+
+This change affects an application that calls `version -s` for the version number, and
+that does one of these two things:
+
+- It gives `--silent` another short name with `CliSilentInteractionConfigContract`.
+- It leaves `CheckGlobalInteractionOptionsMiddleware` out of `inputReceivedMiddleware`.
+
+In every other application `-s` already meant `--silent`, and `version -s` prints nothing
+in both versions.
+
+Warning: `version -s` gives no error in an affected application. It prints the full
+header instead of the version number.
+
+Call the option by its name:
+
+```bash
+# Before
+app/bin/cli version -s
+
+# After
+app/bin/cli version --short
+```
+
 #### Generate the data of the CLI application again
 
 This change affects a CLI application that runs with generated data. Do it after every
