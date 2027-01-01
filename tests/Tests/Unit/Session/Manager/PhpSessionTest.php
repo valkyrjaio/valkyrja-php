@@ -435,12 +435,12 @@ final class PhpSessionTest extends TestCase
     {
         $strictMode = ini_get('session.use_strict_mode');
         $session    = new class($this->cookieConfig) extends PhpSession {
-            public string|false $createdId = false;
+            public string $createdId = '';
 
             #[Override]
-            protected function sessionCreateId(): string|false
+            public function generateId(): string
             {
-                return $this->createdId = parent::sessionCreateId();
+                return $this->createdId = parent::generateId();
             }
         };
 
@@ -456,24 +456,6 @@ final class PhpSessionTest extends TestCase
             $session->destroy();
             ini_set('session.use_strict_mode', (string) $strictMode);
         }
-    }
-
-    public function testStartAfterDestroyThrowsWhenNoIdCanBeCreated(): void
-    {
-        $session = new class($this->cookieConfig) extends PhpSession {
-            #[Override]
-            protected function sessionCreateId(): false
-            {
-                return false;
-            }
-        };
-
-        $session->destroy();
-
-        $this->expectException(SessionIdFailureException::class);
-        $this->expectExceptionMessage('Creation of a session id failed');
-
-        $session->start();
     }
 
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void

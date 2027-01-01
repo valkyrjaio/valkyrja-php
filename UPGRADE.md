@@ -958,6 +958,9 @@ id.
 2. In your class that extends a session class of the framework, give each of the two
    methods the signature above, or another name.
 
+3. In your class that overrides the protected `sessionCreateId()` of `PhpSession`,
+   override `generateId()` instead.
+
 ### Server Handlers
 
 #### `ServiceHandlerContract` and `JobHandlerContract` have new method names
