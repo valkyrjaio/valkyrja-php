@@ -59,6 +59,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_diff_key;
 use function array_flip;
+use function dirname;
 use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
@@ -1179,6 +1180,26 @@ final class CacheResponseMiddlewareTest extends TestCase
 
         self::assertFalse($middleware->isVisibleDuringWrite);
         self::assertSame([$path], $files);
+    }
+
+    public function testEachWriteHasATemporaryFileOfItsOwnBesideTheEntry(): void
+    {
+        $middleware = new ObservedWriteCacheMiddlewareFixture($this->filePath);
+        $request    = new ServerRequest(uri: new Uri(path: '/temporary-file-test'));
+        $path       = $this->getCachePathForRequest($request);
+
+        self::storeResponse($middleware, $request, new TextResponse('Text'));
+        unlink($path);
+        self::storeResponse($middleware, $request, new TextResponse('Text'));
+        unlink($path);
+
+        [$first, $second] = $middleware->writtenPaths;
+
+        // Two processes can store the same entry at the same time
+        self::assertNotSame($first, $second);
+        // A rename to another directory can copy the file, and a reader then meets a part of it
+        self::assertSame(dirname($path), dirname($first));
+        self::assertSame(dirname($path), dirname($second));
     }
 
     /**
