@@ -12,9 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Throwable\Factory;
 
+use Throwable;
+use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaInvalidArgumentExceptionFixture;
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Throwable\Factory\ThrowableFactory;
+
+use function array_map;
 
 final class ThrowableFactoryTest extends TestCase
 {
@@ -31,5 +35,26 @@ final class ThrowableFactoryTest extends TestCase
         self::assertSame($traceCode, $traceCode2);
         self::assertSame($traceCode, $traceCode3);
         self::assertSame($traceCode2, $traceCode3);
+    }
+
+    public function testGetTraceCodeDiffersForAnotherClassWithTheSameTrace(): void
+    {
+        $throwables = array_map(
+            static fn (string $class): Throwable => new $class(),
+            [ValkyrjaRuntimeExceptionFixture::class, ValkyrjaInvalidArgumentExceptionFixture::class]
+        );
+
+        self::assertSame($throwables[0]->getTraceAsString(), $throwables[1]->getTraceAsString());
+        self::assertNotSame(ThrowableFactory::getTraceCode($throwables[0]), ThrowableFactory::getTraceCode($throwables[1]));
+    }
+
+    public function testGetTraceCodeDiffersForAnotherTrace(): void
+    {
+        $create = static fn (): Throwable => new ValkyrjaRuntimeExceptionFixture();
+
+        self::assertNotSame(
+            ThrowableFactory::getTraceCode($create()),
+            ThrowableFactory::getTraceCode(new ValkyrjaRuntimeExceptionFixture())
+        );
     }
 }
