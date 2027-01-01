@@ -80,7 +80,7 @@ class Header implements HeaderContract
         $deliminator = ':';
 
         if (str_contains($header, $deliminator)) {
-            [$header, $valuesAsString] = explode($deliminator, $value);
+            [$header, $valuesAsString] = explode($deliminator, $value, 2);
             $values                    = [$valuesAsString];
         }
 
