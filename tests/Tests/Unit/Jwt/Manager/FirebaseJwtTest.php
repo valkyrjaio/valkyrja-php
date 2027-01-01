@@ -12,10 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Jwt\Manager;
 
+use Firebase\JWT\SignatureInvalidException;
+use UnexpectedValueException;
 use Valkyrja\Jwt\Enum\Algorithm;
 use Valkyrja\Jwt\Manager\Contract\JwtContract;
 use Valkyrja\Jwt\Manager\FirebaseJwt;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function str_repeat;
 
 final class FirebaseJwtTest extends TestCase
 {
@@ -93,5 +97,26 @@ final class FirebaseJwtTest extends TestCase
         $encoded = $this->jwt->encode([]);
 
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $encoded);
+    }
+
+    public function testDecodeThrowsForATokenSignedWithAnotherKey(): void
+    {
+        $key   = 'another-secret-key-for-hs256-algorithm';
+        $token = new FirebaseJwt($key, $key, Algorithm::HS256)->encode(['role' => 'admin']);
+
+        $this->expectException(SignatureInvalidException::class);
+
+        $this->jwt->decode($token);
+    }
+
+    public function testDecodeDoesNotAcceptTheAlgorithmFromTheToken(): void
+    {
+        $key   = str_repeat('a', 64);
+        $token = new FirebaseJwt($key, $key, Algorithm::HS512)->encode(['role' => 'admin']);
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Incorrect key for this algorithm');
+
+        new FirebaseJwt($key, $key, Algorithm::HS256)->decode($token);
     }
 }
