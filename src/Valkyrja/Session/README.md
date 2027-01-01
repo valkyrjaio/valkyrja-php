@@ -173,9 +173,7 @@ send that id to the visitor. An application that uses one fixed id sets it again
 with `setId()`.
 
 `PhpSession` is not active after `destroy()`, and it does not store a value until
-you call `start()`. It then gives the visitor a new id. To choose the id yourself,
-call `setId()` after `start()`, because PHP replaces an id that it does not know
-when `session.use_strict_mode` is on:
+you call `start()`. It then gives the visitor a new id:
 
 ```php
 $session->destroy();
@@ -186,6 +184,9 @@ if (! $session->isActive()) {
 
 $session->set('notice', 'You are signed out.');
 ```
+
+To choose the id of a `PhpSession` yourself, call `setId()` after `start()`. PHP
+replaces an id that it does not know when `session.use_strict_mode` is on.
 
 Warning: do not call `start()` on an active session after `destroy()`. A cookie,
 token, or JWT session then reads the values of the request again, with the user

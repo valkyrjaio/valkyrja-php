@@ -391,13 +391,16 @@ final class CacheSessionTest extends TestCase
             ->willThrowException(new RuntimeException('The cache failed'));
 
         $session = new CacheSession($cache, 'session-id');
+        $failure = null;
 
         try {
             $session->destroy();
-            self::fail('The failure of the cache must reach the caller');
-        } catch (RuntimeException) {
-            self::assertNotSame('session-id', $session->getId());
+        } catch (RuntimeException $exception) {
+            $failure = $exception->getMessage();
         }
+
+        self::assertSame('The cache failed', $failure);
+        self::assertNotSame('session-id', $session->getId());
     }
 
     public function testAnApplicationCanKeepItsIdAfterDestroy(): void
