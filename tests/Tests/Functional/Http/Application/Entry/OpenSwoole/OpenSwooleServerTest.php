@@ -27,6 +27,7 @@ use function proc_close;
 use function proc_open;
 use function proc_terminate;
 use function stream_context_create;
+use function stream_get_contents;
 use function var_export;
 
 use const PHP_BINARY;
@@ -52,7 +53,7 @@ final class OpenSwooleServerTest extends TestCase
         $config   = HttpConfig::class;
 
         $server = proc_open(
-            [PHP_BINARY, '-d', 'xdebug.mode=off', '-r', "require $autoload; $entry::run(new $config());"],
+            [PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'display_errors=stderr', '-r', "require $autoload; $entry::run(new $config());"],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $this->pipes
         );
@@ -62,7 +63,13 @@ final class OpenSwooleServerTest extends TestCase
         $this->server = $server;
 
         // The system chooses a free port, and the entry prints it
-        $port = (int) fgets($this->pipes[1]);
+        $line = fgets($this->pipes[1]);
+
+        if ($line === false) {
+            self::fail('The server did not start: ' . stream_get_contents($this->pipes[2]));
+        }
+
+        $port = (int) $line;
 
         self::assertGreaterThan(0, $port);
 
