@@ -619,6 +619,49 @@ other entry of this section. The generated data holds the services and the comma
 the component providers that the config listed when you generated it. With old data,
 the services of a new provider are missing, and its commands are absent or fail.
 
+### Grpc
+
+#### The route stages of the middleware move to `Valkyrja\Grpc\Routing\Middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that overrides one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                 | Version 27                                                                         |
+   | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+   | `Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract`         | `Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract`         |
+   | `Valkyrja\Grpc\Middleware\Handler\Contract\RouteMatchedHandlerContract`    | `Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract`    |
+   | `Valkyrja\Grpc\Middleware\Handler\RouteMatchedHandler`                     | `Valkyrja\Grpc\Routing\Middleware\Handler\RouteMatchedHandler`                     |
+   | `Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract`      | `Valkyrja\Grpc\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract`      |
+   | `Valkyrja\Grpc\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` | `Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract` |
+   | `Valkyrja\Grpc\Middleware\Handler\RouteNotMatchedHandler`                  | `Valkyrja\Grpc\Routing\Middleware\Handler\RouteNotMatchedHandler`                  |
+   | `Valkyrja\Grpc\Middleware\Contract\RouteDispatchedMiddlewareContract`      | `Valkyrja\Grpc\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract`      |
+   | `Valkyrja\Grpc\Middleware\Handler\Contract\RouteDispatchedHandlerContract` | `Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract` |
+   | `Valkyrja\Grpc\Middleware\Handler\RouteDispatchedHandler`                  | `Valkyrja\Grpc\Routing\Middleware\Handler\RouteDispatchedHandler`                  |
+
+   ```php
+   // Before
+   use Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Grpc\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+
+   // After
+   use Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+   use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+   ```
+
+2. Move an override of `publishRouteMatchedHandler()`, `publishRouteNotMatchedHandler()`
+   or `publishRouteDispatchedHandler()` from a subclass of `GrpcMiddlewareServiceProvider`
+   to a subclass of `GrpcRoutingServiceProvider`. Move its entry in `publishers()` with it.
+
+   Warning: an override without `#[Override]` that stays in the old subclass gives no
+   error. The application then uses the framework's own handler, because
+   `GrpcRoutingServiceProvider` binds it later.
+
+3. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Auth
 
 #### `AuthenticatorContract`, `StoreContract`, and `AuthenticationAttemptContract` declare new methods

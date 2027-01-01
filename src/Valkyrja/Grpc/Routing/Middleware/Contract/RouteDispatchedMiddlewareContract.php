@@ -10,20 +10,17 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Grpc\Middleware\Handler\Contract;
+namespace Valkyrja\Grpc\Routing\Middleware\Contract;
 
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteDispatchedMiddlewareContract;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 
-/**
- * @extends HandlerContract<RouteDispatchedMiddlewareContract>
- */
-interface RouteDispatchedHandlerContract extends HandlerContract
+interface RouteDispatchedMiddlewareContract
 {
     /**
      * Middleware handler for after the user handler produces a response.
      */
-    public function routeDispatched(ServiceCallContract $call, ServiceResponseContract $response, RouteContract $route): ServiceResponseContract;
+    public function routeDispatched(ServiceCallContract $call, ServiceResponseContract $response, RouteContract $route, RouteDispatchedHandlerContract $handler): ServiceResponseContract;
 }

@@ -10,14 +10,14 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Grpc\Middleware;
+namespace Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware;
 
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Message\Response\ServiceResponse;
 use Valkyrja\Grpc\Message\Status\Status;
-use Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\Trait\MiddlewareCounterTrait;
 
 final class RouteNotMatchedMiddlewareChangedFixture implements RouteNotMatchedMiddlewareContract

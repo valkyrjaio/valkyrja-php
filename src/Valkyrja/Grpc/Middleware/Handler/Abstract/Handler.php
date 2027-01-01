@@ -19,12 +19,12 @@ use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Middleware\Contract\CallReceivedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ResponseSentMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\SendingResponseMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Handler\Contract\HandlerContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Grpc\Support\Cancellation;
 
 use function array_merge;

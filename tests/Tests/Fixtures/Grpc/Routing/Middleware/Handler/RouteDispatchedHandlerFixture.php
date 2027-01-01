@@ -10,13 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Fixtures\Grpc\Middleware\Handler;
+namespace Valkyrja\Tests\Fixtures\Grpc\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\RouteDispatchedHandler;
 
 final class RouteDispatchedHandlerFixture extends RouteDispatchedHandler
 {

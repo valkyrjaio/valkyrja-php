@@ -118,9 +118,9 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->container->setSingleton(GrpcRoutingData::class, new GrpcRoutingData());
 
         GrpcMiddlewareServiceProvider::publishCallReceivedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteMatchedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteNotMatchedHandler($this->container);
-        GrpcMiddlewareServiceProvider::publishRouteDispatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteMatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteNotMatchedHandler($this->container);
+        GrpcRoutingServiceProvider::publishRouteDispatchedHandler($this->container);
         GrpcMiddlewareServiceProvider::publishThrowableCaughtHandler($this->container);
         GrpcMiddlewareServiceProvider::publishSendingResponseHandler($this->container);
         GrpcMiddlewareServiceProvider::publishResponseSentHandler($this->container);

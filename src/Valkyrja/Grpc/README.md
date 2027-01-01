@@ -373,7 +373,7 @@ A handler that does not check runs to completion after the caller has gone.
 
 ## Middleware
 
-Seven stages run around a call, and each one has its own contract. An
+These stages run around a call, and each one has its own contract. An
 application implements the contract for the stage it wants, and one class may
 implement several.
 
@@ -544,6 +544,11 @@ The component ships one provider per area, and they bind:
 | each stage handler contract | that stage's handler, as a singleton                  |
 | `ServiceHandlerContract`    | the handler that runs a call end to end               |
 | each shipped middleware     | bound under its own name                              |
+
+`GrpcRoutingServiceProvider` binds the handlers of `RouteMatched`, `RouteNotMatched` and
+`RouteDispatched`, and `Valkyrja\Grpc\Routing\Middleware\Contract` holds the contracts of
+these stages. `GrpcMiddlewareServiceProvider` binds the handlers of the others, and
+`Valkyrja\Grpc\Middleware\Contract` holds their contracts.
 
 ```php
 final class GrpcServerServiceProvider implements ServiceProviderContract

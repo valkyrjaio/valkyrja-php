@@ -10,15 +10,15 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Grpc\Middleware\Handler;
+namespace Valkyrja\Grpc\Routing\Middleware\Handler;
 
 use Override;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
-use Valkyrja\Grpc\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Handler\Abstract\Handler;
-use Valkyrja\Grpc\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
+use Valkyrja\Grpc\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 
 /**
  * @extends Handler<RouteMatchedMiddlewareContract>
