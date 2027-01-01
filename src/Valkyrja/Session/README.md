@@ -89,7 +89,7 @@ move the values to the new id and remove the session under the previous id, so
 an id that someone captured before the sign-in stops working:
 
 ```php
-$session->regenerateId();
+$session->setId(bin2hex(random_bytes(32)));
 $session->set('user.id', $user->id);
 ```
 
@@ -98,17 +98,14 @@ before the application sends the response headers, because `PhpSession` throws
 `SessionIdFailureException` after that. `CacheSession` sends nothing, so the
 application gives the visitor the new id, which `getId()` returns.
 
-`regenerateId()` is a method of the framework's session classes and not of
-`SessionContract`. `CookieSession` and `EncryptedCookieSession` keep their id,
-because it is the name of the cookie. The log, null, token, and JWT sessions
-store nothing under their id, so a new id moves nothing.
-Override `generateId()` in your own class to make the id in another way.
+The id of `CookieSession` and `EncryptedCookieSession` is the name of the cookie,
+so do not replace it. The log, null, token, and JWT sessions store nothing under
+their id, so a new id moves nothing.
 
-`setId()` takes an id of your own. When the store already holds a session with
-values under that id, `PhpSession` and `CacheSession` open that session and do
-not move the current values. `CacheSession` also opens a stored session without
-values. So a `CacheSession` reads the session of a visitor from the id that the
-visitor sent:
+When the store already holds a session with values under the id, `setId()` of
+`PhpSession` and `CacheSession` opens that session and does not move the current
+values. `CacheSession` also opens a stored session without values. So a
+`CacheSession` reads the session of a visitor from the id that the visitor sent:
 
 ```php
 $session->setId($visitorSessionId);

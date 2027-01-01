@@ -397,31 +397,6 @@ final class CacheSessionTest extends TestCase
         self::assertSame('new-id', $session->getId());
     }
 
-    public function testRegenerateIdMovesTheSessionToARandomId(): void
-    {
-        $cache = $this->createMock(CacheContract::class);
-
-        $cache
-            ->method('has')
-            ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
-
-        $cache
-            ->method('get')
-            ->willReturn('{"key":"value"}');
-
-        $cache
-            ->expects($this->once())
-            ->method('forget')
-            ->with('session-id_session')
-            ->willReturn(true);
-
-        $session = new CacheSession($cache, 'session-id');
-        $session->regenerateId();
-
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
-        self::assertSame(['key' => 'value'], $session->all());
-    }
-
     public function testConstructorWithSessionNameSetsName(): void
     {
         $cache = $this->createMock(CacheContract::class);
@@ -436,11 +411,11 @@ final class CacheSessionTest extends TestCase
         self::assertSame('MY_SESSION', $session->getName());
     }
 
-    public function testRegenerateIdKeepsTheValuesWithACacheThatHoldsNothing(): void
+    public function testSetIdKeepsTheValuesWithACacheThatHoldsNothing(): void
     {
         $session = new CacheSession(new NullCache(), 'session-id');
         $session->set('key', 'value');
-        $session->regenerateId();
+        $session->setId('new-id');
 
         self::assertSame(['key' => 'value'], $session->all());
     }

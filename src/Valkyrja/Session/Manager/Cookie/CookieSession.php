@@ -68,15 +68,6 @@ class CookieSession extends Session
 
     /**
      * @inheritDoc
-     */
-    #[Override]
-    public function regenerateId(): void
-    {
-        // The id is the name of the cookie that holds the values, and it identifies no visitor
-    }
-
-    /**
-     * @inheritDoc
      *
      * @throws JsonException
      */
