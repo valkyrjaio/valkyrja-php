@@ -20,7 +20,6 @@ use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidValueExcep
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumentException;
 
 use function array_key_exists;
-use function in_array;
 use function is_string;
 use function ord;
 use function preg_match;
