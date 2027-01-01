@@ -200,6 +200,17 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame([['name' => 'set-cookie', 'value' => ['a=1', 'b=2']]], OpenSwooleAppFixture::$sentHeaders);
     }
 
+    public function testASubclassCanOverrideTheEmitOfOneHeader(): void
+    {
+        OpenSwooleAppFixture::$skippedHeader = 'X-First';
+
+        $headers = new HeaderCollection(new Header('X-First', '1'), new Header('X-Second', '2'));
+
+        OpenSwooleAppFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame([['name' => 'X-Second', 'value' => '2']], OpenSwooleAppFixture::$sentHeaders);
+    }
+
     public function testOnStartDoesNotThrow(): void
     {
         $this->expectNotToPerformAssertions();

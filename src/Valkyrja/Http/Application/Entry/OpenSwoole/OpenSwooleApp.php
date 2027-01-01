@@ -20,6 +20,7 @@ use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -172,19 +173,7 @@ class OpenSwooleApp extends WorkerApp
         );
 
         foreach ($response->getHeaders()->getAll() as $header) {
-            // A browser does not split a Set-Cookie line, so each cookie needs its own
-            if ($header->getNormalizedName() === 'set-cookie' && count($header->getValues()) > 1) {
-                $lines = array_map(
-                    static fn (ValueContract|string $value): string => $header->withValues($value)->getHeaderLine(),
-                    array_values($header->getValues())
-                );
-
-                static::sendSwooleHeaderLines($swooleResponse, $header->getName(), $lines);
-
-                continue;
-            }
-
-            static::sendSwooleHeader($swooleResponse, $header->getName(), $header->getHeaderLine());
+            static::emitSwooleHeader($header, $swooleResponse);
         }
 
         $body = $response->getBody();
@@ -248,6 +237,34 @@ class OpenSwooleApp extends WorkerApp
         }
 
         return $server;
+    }
+
+    /**
+     * Write one header of a framework response through the OpenSwoole response.
+     */
+    protected static function emitSwooleHeader(HeaderContract $header, Response $swooleResponse): void
+    {
+        if ($header->getNormalizedName() === 'set-cookie' && count($header->getValues()) > 1) {
+            static::emitSwooleCookies($header, $swooleResponse);
+
+            return;
+        }
+
+        static::sendSwooleHeader($swooleResponse, $header->getName(), $header->getHeaderLine());
+    }
+
+    /**
+     * Write a Set-Cookie header with several cookies through the OpenSwoole response.
+     */
+    protected static function emitSwooleCookies(HeaderContract $header, Response $swooleResponse): void
+    {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        $lines = array_map(
+            static fn (ValueContract|string $value): string => $header->withValues($value)->getHeaderLine(),
+            array_values($header->getValues())
+        );
+
+        static::sendSwooleHeaderLines($swooleResponse, $header->getName(), $lines);
     }
 
     /**
