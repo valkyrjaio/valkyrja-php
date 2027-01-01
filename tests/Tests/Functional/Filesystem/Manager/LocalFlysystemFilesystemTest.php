@@ -188,6 +188,19 @@ final class LocalFlysystemFilesystemTest extends TestCase
     /**
      * @throws FilesystemException
      */
+    #[TestWith(['metadata'])]
+    #[TestWith(['mimetype'])]
+    #[TestWith(['size'])]
+    public function testAnotherFactOfADirectoryThrows(string $method): void
+    {
+        $this->expectException(UnableToRetrieveMetadata::class);
+
+        $this->filesystem->{$method}('dir');
+    }
+
+    /**
+     * @throws FilesystemException
+     */
     public function testTheVisibilityOfTheRootThrows(): void
     {
         $this->expectException(UnableToRetrieveMetadata::class);
