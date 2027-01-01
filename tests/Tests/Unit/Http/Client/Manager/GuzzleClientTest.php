@@ -14,6 +14,9 @@ namespace Valkyrja\Tests\Unit\Http\Client\Manager;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use PHPUnit\Framework\MockObject\Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
@@ -84,7 +87,7 @@ final class GuzzleClientTest extends TestCase
                 $stringUri,
                 self::logicalAnd(
                     self::arrayHasKey('headers'),
-                    self::arrayHasKey('cookies'),
+                    self::callback(static fn (array $options): bool => $options['headers']['Cookie'] === 'cookie1=value1'),
                     // The raw body is sent as is, so the parsed body does not replace it.
                     self::callback(static fn (array $options): bool => $options['body'] === 'test'),
                     self::logicalNot(self::arrayHasKey('form_params')),
@@ -199,11 +202,92 @@ final class GuzzleClientTest extends TestCase
     }
 
     /**
+     * Each cookie of the request reaches the server, with a value that the server decodes to the same text.
+     */
+    public function testSendRequestSendsEachCookie(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                cookies: new CookieParamCollection(['first' => ['1', '2'], 'second' => ['x; admin=1']]),
+            ),
+            ['headers' => ['Host' => 'example.com', 'Cookie' => 'first=1; first=2; second=x%3B+admin%3D1']]
+        );
+    }
+
+    /**
+     * A cookie name cannot add a second cookie, and a name that a header can hold stays as it is.
+     */
+    public function testSendRequestEncodesTheNameOfACookie(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                cookies: new CookieParamCollection(['a=1; admin' => ['1'], 'user%5Bid%5D' => ['2']]),
+            ),
+            ['headers' => ['Host' => 'example.com', 'Cookie' => 'a%3D1%3B%20admin=1; user%5Bid%5D=2']]
+        );
+    }
+
+    /**
+     * A cookie header that the request carries is not replaced.
+     */
+    public function testSendRequestKeepsTheCookieHeader(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                headers: new HeaderCollection(new Header('Cookie', 'first=1; second=2')),
+                cookies: new CookieParamCollection(['first' => ['1']]),
+            ),
+            ['headers' => ['Cookie' => 'first=1; second=2', 'Host' => 'example.com']]
+        );
+    }
+
+    /**
+     * A client with a base URI takes a request whose URI has no host, so the request has no Host header.
+     */
+    public function testSendRequestSendsTheCookiesOfARequestWithoutAHeader(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(uri: UriFactory::fromString('/path'), cookies: CookieParamCollection::fromArray(['first' => 'one'])),
+            ['headers' => ['Cookie' => 'first=one']],
+            '/path'
+        );
+    }
+
+    /**
+     * A redirect to another host does not get the cookies.
+     */
+    public function testSendRequestKeepsTheCookiesFromAnotherHost(): void
+    {
+        $handler = new MockHandler([
+            new PsrResponse(302, ['Location' => 'https://other.example.com/']),
+            new PsrResponse(),
+        ]);
+        $client  = new GuzzleClient(
+            client: new Client(['handler' => HandlerStack::create($handler)]),
+            responseFactory: new ResponseFactory()
+        );
+
+        $client->sendRequest(new ServerRequest(
+            uri: UriFactory::fromString('https://example.com/'),
+            cookies: CookieParamCollection::fromArray(['first' => 'one']),
+        ));
+
+        $request = $handler->getLastRequest();
+
+        self::assertNotNull($request);
+        self::assertSame('other.example.com', $request->getUri()->getHost());
+        self::assertSame('', $request->getHeaderLine('Cookie'));
+    }
+
+    /**
      * Assert the options the client passes to Guzzle for a request.
      *
      * @param array<string, mixed> $expected The expected options
      */
-    private function assertGuzzleOptions(ServerRequest $request, array $expected): void
+    private function assertGuzzleOptions(ServerRequest $request, array $expected, string $uri = 'https://example.com/'): void
     {
         $guzzle       = $this->createMock(Client::class);
         $psr7Response = self::createStub(ResponseInterface::class);
@@ -215,7 +299,7 @@ final class GuzzleClientTest extends TestCase
         $psr7Body->method('getContents')->willReturn('');
         $guzzle->expects($this->once())
             ->method('request')
-            ->with('GET', 'https://example.com/', $expected)
+            ->with('GET', $uri, $expected)
             ->willReturn($psr7Response);
 
         new GuzzleClient(client: $guzzle, responseFactory: new ResponseFactory())->sendRequest($request);
