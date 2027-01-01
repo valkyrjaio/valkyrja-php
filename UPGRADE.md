@@ -990,3 +990,31 @@ if (! $validator->isValid()) {
 
 Warning: an override with the old name never runs. PHP reports it only when the
 method has the `#[Override]` attribute.
+
+#### Every `isValid()` call of the validator starts with no failures
+
+This change affects an application that calls `isValid()` more than one time on one
+validator, and expects the last answer or the messages to cover every call.
+
+Read the answer and the messages after each call:
+
+```php
+// Before
+$validator->setRules($accountRules);
+$validator->validateRules();
+$validator->setRules($addressRules);
+
+$isValid = $validator->validateRules();
+
+// After
+$validator->setRules($accountRules);
+
+$isValid = $validator->isValid();
+
+$validator->setRules($addressRules);
+
+$isValid = $validator->isValid() && $isValid;
+```
+
+Warning: nothing reports a missed step. The last call returns `true` for valid rules,
+although an earlier call failed.
