@@ -290,7 +290,8 @@ class OpenSwooleHttp extends WorkerHttp
     protected static function sendSwooleHeaderLines(Response $response, string $name, array $values): void
     {
         // A second call with the same name would replace the first line
-        $response->header($name, $values);
+        /** @psalm-suppress InvalidArgument The extension accepts a list, and its signature declares a string */
+        $response->header($name, $values); // @phpstan-ignore argument.type
     }
 
     /**
