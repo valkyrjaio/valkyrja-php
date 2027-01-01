@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Auth\Authenticator;
 
+use Override;
 use Valkyrja\Auth\Authenticator\Abstract\Authenticator;
 use Valkyrja\Auth\Constant\SessionItemId;
+use Valkyrja\Auth\Data\Attempt\Contract\AuthenticationAttemptContract;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
 use Valkyrja\Auth\Data\Contract\AuthenticatedUsersContract;
 use Valkyrja\Auth\Entity\Contract\UserContract;
@@ -24,6 +26,7 @@ use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersE
 use Valkyrja\Session\Manager\Contract\SessionContract;
 
 use function is_string;
+use function serialize;
 use function unserialize;
 
 /**
@@ -54,6 +57,53 @@ class SessionAuthenticator extends Authenticator
             authenticatedUsers: $authenticatedUsers
                 ?? $this->getAuthenticatedUsersFromSession()
         );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function setAuthenticatedUsers(AuthenticatedUsersContract $authenticatedUsers): static
+    {
+        parent::setAuthenticatedUsers($authenticatedUsers);
+
+        $this->setAuthenticatedUsersInSession();
+
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function authenticate(AuthenticationAttemptContract $attempt): UserContract
+    {
+        $user = parent::authenticate($attempt);
+
+        $this->setAuthenticatedUsersInSession();
+
+        return $user;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function unauthenticate(int|string $id): static
+    {
+        parent::unauthenticate($id);
+
+        $this->setAuthenticatedUsersInSession();
+
+        return $this;
+    }
+
+    /**
+     * Set the authenticated users in the session.
+     */
+    protected function setAuthenticatedUsersInSession(): void
+    {
+        $this->session->set($this->sessionItemId, serialize($this->authenticatedUsers));
     }
 
     /**

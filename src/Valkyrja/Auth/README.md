@@ -182,6 +182,18 @@ default. On construction, the authenticator reads and deserializes this value.
 It accepts only the classes in `sessionAllowedClasses`, which prevents unsafe
 deserialization.
 
+It writes the value when a user authenticates or unauthenticates, and when the
+application calls `setAuthenticatedUsers()`. A change that the application makes
+to the collection itself lasts only for the current request. Set the collection
+back to keep it:
+
+```php
+$users = $authenticator->getAuthenticatedUsers();
+$users->setImpersonated($customerId);
+
+$authenticator->setAuthenticatedUsers($users);
+```
+
 The `auth.passwordConfirmedTimestamp` session key is also reserved for
 password-confirmation flows.
 

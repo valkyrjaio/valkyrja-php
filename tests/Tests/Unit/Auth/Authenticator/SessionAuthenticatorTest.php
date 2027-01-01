@@ -16,13 +16,17 @@ use PHPUnit\Framework\MockObject\MockObject;
 use stdClass;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
 use Valkyrja\Auth\Constant\SessionItemId;
+use Valkyrja\Auth\Data\Attempt\AuthenticationAttempt;
 use Valkyrja\Auth\Data\AuthenticatedUsers;
+use Valkyrja\Auth\Data\Retrieval\RetrievalById;
 use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
+use Valkyrja\Auth\Store\InMemoryStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
 use Valkyrja\Session\Manager\Contract\SessionContract;
+use Valkyrja\Session\Manager\NullSession;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function serialize;
@@ -299,5 +303,80 @@ final class SessionAuthenticatorTest extends TestCase
         );
 
         self::assertTrue($authenticator->isAuthenticated());
+    }
+
+    public function testASignInLastsForTheNextRequest(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+
+        $this->signIn($session);
+
+        $nextRequest = $this->getAuthenticator($session);
+
+        self::assertTrue($nextRequest->isAuthenticated());
+        self::assertSame(self::USER_ID, $nextRequest->getAuthenticatedUsers()->getCurrent());
+    }
+
+    public function testASignOutLastsForTheNextRequest(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+
+        $this->signIn($session)->unauthenticate(self::USER_ID);
+
+        self::assertFalse($this->getAuthenticator($session)->isAuthenticated());
+    }
+
+    public function testAReplacedSetLastsForTheNextRequest(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+
+        $this->getAuthenticator($session)->setAuthenticatedUsers(new AuthenticatedUsers('user-456', self::USER_ID));
+
+        $users = $this->getAuthenticator($session)->getAuthenticatedUsers();
+
+        self::assertSame('user-456', $users->getCurrent());
+        self::assertSame(self::USER_ID, $users->getImpersonated());
+    }
+
+    /**
+     * Get a session that holds its values for the length of a test.
+     */
+    private function getSessionWithoutMocks(): SessionContract
+    {
+        $this->session->expects($this->never())->method(self::anything());
+
+        return new NullSession();
+    }
+
+    /**
+     * Sign a user in.
+     */
+    private function signIn(SessionContract $session): SessionAuthenticator
+    {
+        $authenticator = $this->getAuthenticator($session);
+
+        $authenticator->authenticate(new AuthenticationAttempt(new RetrievalById(self::USER_ID), 'password'));
+
+        return $authenticator;
+    }
+
+    /**
+     * Get an authenticator as a new request makes it.
+     */
+    private function getAuthenticator(SessionContract $session): SessionAuthenticator
+    {
+        $user           = new User();
+        $user->id       = self::USER_ID;
+        $user->password = 'hash';
+
+        $hasher = self::createStub(PasswordHasherContract::class);
+        $hasher->method('confirmPassword')->willReturn(true);
+
+        return new SessionAuthenticator(
+            session: $session,
+            store: new InMemoryStore([$user]),
+            hasher: $hasher,
+            entity: User::class,
+        );
     }
 }
