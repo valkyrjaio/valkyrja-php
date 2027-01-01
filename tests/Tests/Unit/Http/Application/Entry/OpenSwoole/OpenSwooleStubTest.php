@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\OpenSwoole;
 
 use ReflectionClass;
-use ReflectionClassConstant;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
@@ -50,16 +49,7 @@ final class OpenSwooleStubTest extends TestCase
             $stub      = new ReflectionClass($class);
             $extension = new ReflectionClass(str_replace(self::STUB_NAMESPACE, 'OpenSwoole\\', $class));
 
-            foreach ($stub->getReflectionConstants() as $constant) {
-                $name = $constant->getName();
-
-                self::assertTrue($extension->hasConstant($name), "$class::$name");
-                self::assertSame(
-                    $this->describeConstant(new ReflectionClassConstant($extension->getName(), $name)),
-                    $this->describeConstant($constant),
-                    "$class::$name"
-                );
-            }
+            self::assertSame([], $stub->getConstants(), "The test compares no constant, and $class declares one");
 
             foreach ($stub->getProperties() as $property) {
                 $name = $property->getName();
@@ -106,17 +96,6 @@ final class OpenSwooleStubTest extends TestCase
             get_declared_classes(),
             static fn (string $class): bool => str_starts_with($class, self::STUB_NAMESPACE)
         );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function describeConstant(ReflectionClassConstant $constant): array
-    {
-        return [
-            'modifiers' => $constant->getModifiers(),
-            'value'     => $constant->getValue(),
-        ];
     }
 
     /**
