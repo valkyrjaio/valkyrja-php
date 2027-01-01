@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager;
 
 use Override;
+use Random\RandomException;
 use ReflectionReference;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
@@ -70,6 +71,8 @@ class PhpSession extends Session
 
     /**
      * @inheritDoc
+     *
+     * @throws RandomException
      */
     #[Override]
     public function start(): void

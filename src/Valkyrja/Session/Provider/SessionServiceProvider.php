@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Session\Provider;
 
+use JsonException;
 use Override;
+use Random\RandomException;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
@@ -185,6 +187,9 @@ class SessionServiceProvider implements ServiceProviderContract
 
     /**
      * Publish the cache session service.
+     *
+     * @throws JsonException
+     * @throws RandomException
      */
     public static function publishCacheSession(ContainerContract $container): void
     {

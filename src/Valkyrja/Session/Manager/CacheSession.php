@@ -30,6 +30,9 @@ class CacheSession extends Session
      * @param string|null           $sessionId   The session id, or null or an empty string for a random one
      * @param non-empty-string|null $sessionName The session id
      * @param positive-int|null     $lifetime    The seconds that an unused session stays in the cache, or null for no end
+     *
+     * @throws JsonException
+     * @throws RandomException
      */
     public function __construct(
         protected CacheContract $cache,
