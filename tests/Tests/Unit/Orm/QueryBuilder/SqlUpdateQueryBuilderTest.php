@@ -184,7 +184,7 @@ final class SqlUpdateQueryBuilderTest extends TestCase
                     'profiles',
                     'u.id',
                     'profiles.user_id',
-                    Comparison::EQUALS,
+                    Comparison::GREATER_THAN,
                     JoinOperator::WHERE,
                     JoinType::LEFT
                 )
@@ -192,7 +192,7 @@ final class SqlUpdateQueryBuilderTest extends TestCase
 
         // SET cannot follow a WHERE, so the join condition is always after ON
         self::assertSame(
-            'UPDATE users u LEFT JOIN profiles ON u.id = profiles.user_id SET name = :name WHERE active = :active',
+            'UPDATE users u LEFT JOIN profiles ON u.id > profiles.user_id SET name = :name WHERE active = :active',
             (string) $builder
         );
     }

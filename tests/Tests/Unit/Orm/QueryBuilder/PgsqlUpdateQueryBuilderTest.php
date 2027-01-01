@@ -112,10 +112,18 @@ final class PgsqlUpdateQueryBuilderTest extends TestCase
     {
         $builder = $this->builder
             ->withSet(new Value('name', 'John'))
-            ->withJoin($this->createJoin(JoinType::INNER));
+            ->withJoin(
+                new InnerJoin(
+                    'profiles',
+                    'users.id',
+                    'profiles.user_id',
+                    Comparison::GREATER_THAN,
+                    JoinOperator::WHERE
+                )
+            );
 
         self::assertSame(
-            'UPDATE users SET name = :name FROM profiles WHERE users.id = profiles.user_id',
+            'UPDATE users SET name = :name FROM profiles WHERE users.id > profiles.user_id',
             (string) $builder
         );
     }
