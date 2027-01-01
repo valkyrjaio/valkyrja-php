@@ -68,6 +68,14 @@ final class OpenSwooleHttpSmokeFixture extends OpenSwooleHttp
     }
 
     #[Override]
+    protected static function sendSwooleHeaderLines(Response $response, string $name, array $values): void
+    {
+        foreach ($values as $value) {
+            self::sendSwooleHeader($response, $name, $value);
+        }
+    }
+
+    #[Override]
     protected static function sendSwooleBody(Response $response, string $body): void
     {
         self::$sentBody = $body;

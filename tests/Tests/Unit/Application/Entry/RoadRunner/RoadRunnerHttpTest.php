@@ -251,4 +251,13 @@ final class RoadRunnerHttpTest extends TestCase
             RoadRunnerHttpFixture::$sentHeaders
         );
     }
+
+    public function testASetCookieHeaderInAnotherCaseIsSplitToo(): void
+    {
+        $headers = new HeaderCollection(new Header('set-cookie', 'a=1', 'b=2'));
+
+        RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new TextResponse('body')->withHeaders($headers));
+
+        self::assertSame(['set-cookie' => ['a=1', 'b=2']], RoadRunnerHttpFixture::$sentHeaders);
+    }
 }

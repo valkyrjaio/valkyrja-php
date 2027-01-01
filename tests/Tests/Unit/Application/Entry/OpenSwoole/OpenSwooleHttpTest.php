@@ -230,4 +230,13 @@ final class OpenSwooleHttpTest extends TestCase
             OpenSwooleHttpFixture::$sentHeaders
         );
     }
+
+    public function testASetCookieHeaderInAnotherCaseIsSplitToo(): void
+    {
+        $headers = new HeaderCollection(new Header('set-cookie', 'a=1', 'b=2'));
+
+        OpenSwooleHttpFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame([['name' => 'set-cookie', 'value' => ['a=1', 'b=2']]], OpenSwooleHttpFixture::$sentHeaders);
+    }
 }
