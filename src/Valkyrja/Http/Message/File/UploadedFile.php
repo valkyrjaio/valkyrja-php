@@ -23,6 +23,7 @@ use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileMoveFailureExcept
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileUnableToWriteFileException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileUploadErrorException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamInvalidStreamException;
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumentException;
@@ -88,8 +89,8 @@ class UploadedFile implements UploadedFileContract
             throw new UploadedFileInvalidUploadedFileException('One of file or stream are required');
         }
 
-        // Set the stream as a new native stream
-        $this->stream = new Stream($this->file);
+        // The default mode of a stream empties the file
+        $this->stream = new Stream($this->file, Mode::READ);
 
         return $this->stream;
     }
