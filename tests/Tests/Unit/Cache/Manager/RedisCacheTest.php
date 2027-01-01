@@ -14,13 +14,15 @@ namespace Valkyrja\Tests\Unit\Cache\Manager;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use Predis\Client;
+use Predis\Command\CommandInterface;
+use Predis\Connection\NodeConnectionInterface;
+use Predis\Connection\Parameters;
+use Predis\Response\Status;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cache\Manager\RedisCache;
 use Valkyrja\Cache\Tagger\Contract\TaggerContract;
 use Valkyrja\Tests\Fixtures\Vendor\Predis\ClientFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-
-use function is_callable;
 
 final class RedisCacheTest extends TestCase
 {
@@ -111,59 +113,6 @@ final class RedisCacheTest extends TestCase
         $this->cache->put('my-key', 'my-value', 10);
     }
 
-    public function testPutManyStoresMultipleValuesInTransaction(): void
-    {
-        $client     = $this->client;
-        $values     = ['key1' => 'value1', 'key2' => 'value2'];
-        $seconds    = 10;
-        $countKey   = 0;
-        $countValue = 0;
-
-        $client
-            ->expects($this->once())
-            ->method('transaction')
-            ->with(
-                self::callback(
-                    static function (mixed $callback) use ($client): bool {
-                        $callback($client);
-
-                        return is_callable($callback);
-                    }
-                )
-            );
-
-        $client
-            ->expects($this->exactly(2))
-            ->method('setex')
-            ->with(
-                self::callback(
-                    function (string $key) use (&$countKey): bool {
-                        if ($countKey === 0) {
-                            $countKey++;
-
-                            return $key === $this->prefix . 'key1';
-                        }
-
-                        return $key === $this->prefix . 'key2';
-                    }
-                ),
-                $seconds,
-                self::callback(
-                    static function (string $value) use (&$countValue): bool {
-                        if ($countValue === 0) {
-                            $countValue++;
-
-                            return $value === 'value1';
-                        }
-
-                        return $value === 'value2';
-                    }
-                ),
-            );
-
-        $this->cache->putMany($values, $seconds);
-    }
-
     public function testIncrementIncrementsValue(): void
     {
         $this->client
@@ -247,21 +196,41 @@ final class RedisCacheTest extends TestCase
     /**
      * PHP turns an array key of digits into an integer.
      */
-    public function testPutManyStoresAKeyOfDigits(): void
+    public function testPutManyStoresEachValueInOneTransaction(): void
     {
-        $client = $this->client;
+        $sent = [];
 
-        $client
-            ->expects($this->once())
-            ->method('transaction')
-            ->willReturnCallback(static function (callable $callback) use ($client): void {
-                $callback($client);
-            });
-        $client
-            ->expects($this->once())
-            ->method('setex')
-            ->with($this->prefix . '42', 10, 'value');
+        $connection = self::createStub(NodeConnectionInterface::class);
+        $connection->method('isConnected')->willReturn(true);
+        $connection->method('getParameters')->willReturn(new Parameters());
+        $connection->method('executeCommand')->willReturnCallback(
+            static function (CommandInterface $command) use (&$sent): Status|array {
+                $sent[] = [$command->getId(), ...$command->getArguments()];
 
-        $this->cache->putMany(['42' => 'value'], 10);
+                return match ($command->getId()) {
+                    'MULTI' => new Status('OK'),
+                    'EXEC'  => [new Status('OK'), new Status('OK')],
+                    default => new Status('QUEUED'),
+                };
+            }
+        );
+
+        // A real client, because its transaction calls back with another class than the client
+        $cache = new RedisCache(new Client($connection), $this->prefix);
+
+        $this->client->expects($this->never())->method('transaction');
+
+        // PHP turns the key of digits into an integer
+        $cache->putMany(['name' => 'first', '42' => 'second'], 10);
+
+        self::assertSame(
+            [
+                ['MULTI'],
+                ['SETEX', $this->prefix . 'name', 10, 'first'],
+                ['SETEX', $this->prefix . '42', 10, 'second'],
+                ['EXEC'],
+            ],
+            $sent
+        );
     }
 }
