@@ -317,6 +317,17 @@ final class SessionAuthenticatorTest extends TestCase
         self::assertSame(self::USER_ID, $nextRequest->getAuthenticatedUsers()->getCurrent());
     }
 
+    public function testTheSetIsStoredUnderTheConfiguredItemId(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+
+        $this->getAuthenticator($session, 'orders.auth.users')
+            ->setAuthenticatedUsers(new AuthenticatedUsers(self::USER_ID));
+
+        self::assertTrue($this->getAuthenticator($session, 'orders.auth.users')->isAuthenticated());
+        self::assertFalse($this->getAuthenticator($session)->isAuthenticated());
+    }
+
     public function testASignOutLastsForTheNextRequest(): void
     {
         $session = $this->getSessionWithoutMocks();
@@ -363,8 +374,10 @@ final class SessionAuthenticatorTest extends TestCase
     /**
      * Get an authenticator as a new request makes it.
      */
-    private function getAuthenticator(SessionContract $session): SessionAuthenticator
-    {
+    private function getAuthenticator(
+        SessionContract $session,
+        string $sessionItemId = SessionItemId::AUTHENTICATED_USERS
+    ): SessionAuthenticator {
         $user           = new User();
         $user->id       = self::USER_ID;
         $user->password = 'hash';
@@ -377,6 +390,7 @@ final class SessionAuthenticatorTest extends TestCase
             store: new InMemoryStore([$user]),
             hasher: $hasher,
             entity: User::class,
+            sessionItemId: $sessionItemId,
         );
     }
 }

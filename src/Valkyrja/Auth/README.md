@@ -194,6 +194,12 @@ $users->setImpersonated($customerId);
 $authenticator->setAuthenticatedUsers($users);
 ```
 
+List the class of your own collection in `sessionAllowedClasses`. The next
+request fails without it.
+
+A JWT session and a token session only read what the client sends, so a sign-in
+with one of them lasts for the current request.
+
 The `auth.passwordConfirmedTimestamp` session key is also reserved for
 password-confirmation flows.
 
