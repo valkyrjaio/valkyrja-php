@@ -46,6 +46,7 @@ use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Http\Server\Middleware\CacheResponseMiddleware;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Http\Middleware\HostPathPrefixMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\PartialWriteCacheMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RemovedCacheFileMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\Trait\MiddlewareHandlerVectorTrait;
@@ -1068,7 +1069,7 @@ final class CacheResponseMiddlewareTest extends TestCase
         }
     }
 
-    public function testAFailedWriteReportsNoErrorAndLeavesNoEntry(): void
+    public function testAFailedWriteReportsNoError(): void
     {
         $directory = $this->filePath . '/no-such-directory';
         $request   = new ServerRequest(uri: new Uri(path: '/failed-write-test'));
@@ -1076,6 +1077,15 @@ final class CacheResponseMiddlewareTest extends TestCase
         self::storeResponse(new CacheResponseMiddleware($directory), $request, new TextResponse('Text'));
 
         self::assertDirectoryDoesNotExist($directory);
+    }
+
+    public function testAPartialWriteLeavesNoEntry(): void
+    {
+        $request = new ServerRequest(uri: new Uri(path: '/partial-write-test'));
+
+        self::storeResponse(new PartialWriteCacheMiddlewareFixture($this->filePath), $request, new TextResponse('Text'));
+
+        self::assertFileDoesNotExist($this->getCachePathForRequest($request));
     }
 
     /**

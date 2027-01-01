@@ -105,7 +105,8 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     {
         $key = $this->getCacheKey($request);
 
-        if ($this->shouldCacheResponse($request, $response, $key)) {
+        // No protected method makes this check, so an override cannot drop it
+        if ($request->getAttributes()->get(static::KEY_ATTRIBUTE) === $key && $this->isCacheableResponse($response)) {
             $this->cacheResponse($this->getCachePath($key), $response);
         }
 
@@ -119,7 +120,7 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     {
         $uri = $request->getUri();
 
-        // No part holds a line break, so two parts cannot run together
+        // Uri encodes a line break in the path and in the query, so two parts cannot run together
         return implode("\n", [
             $request->getMethod()->value,
             $uri->getScheme()->value,
@@ -172,16 +173,6 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
-     * Determine if the response to a request should be stored.
-     */
-    protected function shouldCacheResponse(ServerRequestContract $request, ResponseContract $response, string $key): bool
-    {
-        return $request->getAttributes()->get(static::KEY_ATTRIBUTE) === $key
-            && $this->isCacheableResponse($response)
-            && ! is_file($this->getCachePath($key));
-    }
-
-    /**
      * Cache a response by serializing it to JSON.
      *
      * Storing the response as JSON (status code, headers, body — plus the uri for
@@ -190,6 +181,10 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
      */
     protected function cacheResponse(string $filePath, ResponseContract $response): void
     {
+        if (is_file($filePath)) {
+            return;
+        }
+
         try {
             $json = $this->serializeResponse($response);
         } catch (Throwable) {
@@ -197,10 +192,18 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
             return;
         }
 
-        if (@file_put_contents($filePath, $json) !== strlen($json)) {
+        if ($this->writeEntry($filePath, $json) !== strlen($json)) {
             // A full disk can leave a part of the entry behind
             @unlink($filePath);
         }
+    }
+
+    /**
+     * Write an entry, and get the number of bytes that were written.
+     */
+    protected function writeEntry(string $filePath, string $json): int|false
+    {
+        return @file_put_contents($filePath, $json);
     }
 
     /**
