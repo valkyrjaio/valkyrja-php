@@ -22,6 +22,15 @@ use Valkyrja\Tests\Fixtures\Cli\Interaction\Message\QuestionFalseFopenFixture;
 use Valkyrja\Tests\Fixtures\Cli\Interaction\Message\QuestionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function dirname;
+use function fclose;
+use function fwrite;
+use function proc_close;
+use function proc_open;
+use function stream_get_contents;
+
+use const PHP_BINARY;
+
 /**
  * Test the Question class.
  */
@@ -154,6 +163,29 @@ final class QuestionTest extends TestCase
         self::assertSame($answer, $askedAnswer);
         self::assertSame($defaultResponse, $askedAnswer->getUserResponse());
         self::assertFalse($askedAnswer->hasBeenAnswered());
+    }
+
+    public function testEachQuestionReadsTheNextLineOfTheStandardInput(): void
+    {
+        $bootstrap = dirname(__DIR__, 6) . '/.github/ci/phpunit/bootstrap.php';
+        $code      = 'require $argv[1];'
+            . 'for ($i = 0; $i < 4; $i++) {'
+            . '$answer = new ' . Answer::class . '("default");'
+            . 'echo new ' . Question::class . '("text", static fn ($output) => $output, $answer)->ask()->getUserResponse(), ",";'
+            . '}';
+
+        $process = proc_open([PHP_BINARY, '-r', $code, '--', $bootstrap], [['pipe', 'r'], ['pipe', 'w']], $pipes);
+
+        self::assertIsResource($process);
+
+        fwrite($pipes[0], "first\r\n\nthïrd");
+        fclose($pipes[0]);
+
+        $output = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+
+        self::assertSame(0, proc_close($process));
+        self::assertSame('first,default,thïrd,default,', $output);
     }
 
     public function questionCallable(OutputContract $output, Answer $answer): OutputContract

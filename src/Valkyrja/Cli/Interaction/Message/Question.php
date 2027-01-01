@@ -21,6 +21,7 @@ use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 
 use function fgets;
 use function fopen;
+use function stream_set_chunk_size;
 use function trim;
 
 class Question extends Message implements QuestionContract
@@ -101,6 +102,9 @@ class Question extends Message implements QuestionContract
         if ($handle === false) {
             return $answer;
         }
+
+        // Each question opens its own handle, so a line that this one reads ahead is lost.
+        stream_set_chunk_size($handle, 1);
 
         $line = $this->fgets($handle);
 
