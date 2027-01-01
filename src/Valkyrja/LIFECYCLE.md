@@ -57,7 +57,7 @@ FrankenPhpApp::run(new HttpConfig(
 ));
 ```
 
-See
+The framework provides the worker entry classes — see
 [Worker Mode](#worker-mode-persistent-runtimes) below for the lifecycle details
 and the available runtime integrations.
 
@@ -110,9 +110,9 @@ container.
 
 ### Without the Data Cache
 
-When `debugMode` is `true` (or no data cache exists), the application iterates
-through the component providers listed in your configuration's `providers`
-array. Each component provider is asked for its container service providers,
+When `debugMode` is `true`, or when the application registers no data classes,
+the application iterates through the component providers listed in your
+configuration's `providers` array. Each component provider is asked for its container service providers,
 which are registered into the container's deferred service map. Routes and
 events are loaded the same way via `getHttpProviders()`, `getCliProviders()`,
 `getQueueProviders()`, and `getEventProviders()`.
@@ -123,22 +123,26 @@ what exists and how to create it. Services are resolved lazily, on first access.
 ### With the Data Cache
 
 In production, a pre-generated PHP data class captures the fully resolved
-container state. When this file exists and `debugMode` is `false`, the framework
-loads it directly — no provider iteration, no service binding logic, no
-reflection. The container is populated in a single step.
+container state. When `debugMode` is `false` and the application registers this
+class, the framework loads it directly — no provider iteration, no service
+binding logic, no reflection. The container is populated in a single step.
 
 This is what makes Valkyrja faster than a micro-framework in production.
-Generate the cache after any deployment:
+[Sindri](https://github.com/valkyrjaio/sindri-php), a development dependency of
+the application skeleton, generates the cache. Generate it for each deployment:
 
 ```bash
-php app/bin/cli data:generate        # CLI routing data
-php app/bin/cli http:data:generate   # HTTP routing data
+vendor/bin/sindri data:generate app/src/App/Cli/Config.php    # CLI data
+vendor/bin/sindri data:generate app/src/App/Http/Config.php   # HTTP data
 ```
 
-> Note: That a service provider must exist that provides the data classes
-> respective for each of the components you expect to load data from with debug
-> mode disabled. Otherwise, even with debug mode disabled, the default data
-> class will be generated via the same logic loop as without the data cache.
+> Note: A service provider must provide the routing and event data classes that
+> you expect to load from the cache. A callback in the `callbacks` of your config
+> must register the container data class, because the framework reads that class
+> before it registers the service providers. Otherwise, the framework builds the
+> default data class from the providers. The callback must also check `debugMode`,
+> as the callback of the skeleton does, because the framework does not check it
+> for the container data class.
 
 ## HTTP: Handling the Request
 
