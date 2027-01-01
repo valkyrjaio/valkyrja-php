@@ -211,4 +211,11 @@ final class StatusCodeTest extends TestCase
     {
         self::assertSame($status->asPhrase(), StatusText::{$status->name}->value);
     }
+
+    public function testTheCurrentReasonPhrases(): void
+    {
+        self::assertSame('Content Too Large', StatusCode::PAYLOAD_TOO_LARGE->asPhrase());
+        self::assertSame('I\'m a teapot', StatusCode::I_AM_A_TEAPOT->asPhrase());
+        self::assertSame('Unprocessable Content', StatusCode::UNPROCESSABLE_ENTITY->asPhrase());
+    }
 }
