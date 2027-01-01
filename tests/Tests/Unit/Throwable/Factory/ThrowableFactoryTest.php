@@ -72,7 +72,7 @@ final class ThrowableFactoryTest extends TestCase
     {
         ini_set('zend.exception_ignore_args', $ignoreArguments);
 
-        [$first, $second] = array_map($this->getThrowable(...), ['4821', '9137']);
+        [$first, $second] = array_map($this->getThrowable(...), [4821, 9137]);
 
         self::assertSame($ignoreArguments === '1', $first->getTrace() === $second->getTrace());
         self::assertSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
@@ -111,15 +111,15 @@ final class ThrowableFactoryTest extends TestCase
     {
         ini_set('zend.exception_ignore_args', $ignoreArguments);
 
-        $first  = $this->getThrowable('4821');
-        $second = $this->getThrowable('4821');
+        $first  = $this->getThrowable(4821);
+        $second = $this->getThrowable(4821);
 
         self::assertNotSame(ThrowableFactory::getTraceCode($first), ThrowableFactory::getTraceCode($second));
     }
 
     public function testGetTraceCodeDiffersForAnotherFile(): void
     {
-        $throwable = $this->getThrowable('4821');
+        $throwable = $this->getThrowable(4821);
         $traceCode = ThrowableFactory::getTraceCode($throwable);
 
         new ReflectionProperty(Exception::class, 'file')->setValue($throwable, '/other.php');
@@ -133,7 +133,7 @@ final class ThrowableFactoryTest extends TestCase
     #[DataProvider('provideOtherFrames')]
     public function testGetTraceCodeDiffersForAnotherFrame(array $frame): void
     {
-        $throwable = $this->getThrowable('4821');
+        $throwable = $this->getThrowable(4821);
         $trace     = new ReflectionProperty(Exception::class, 'trace');
 
         $trace->setValue($throwable, [['file' => '/orders.php', 'line' => 12, 'class' => 'Orders', 'function' => 'cancel']]);
@@ -144,7 +144,7 @@ final class ThrowableFactoryTest extends TestCase
         self::assertNotSame($traceCode, ThrowableFactory::getTraceCode($throwable));
     }
 
-    private function getThrowable(string $argument): Throwable
+    private function getThrowable(int $argument): Throwable
     {
         return new ValkyrjaRuntimeExceptionFixture("Order $argument failed");
     }
