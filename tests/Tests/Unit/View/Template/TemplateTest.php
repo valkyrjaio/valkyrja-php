@@ -33,7 +33,11 @@ final class TemplateTest extends TestCase
     {
         return [
             'setVariable'  => [static fn (Template $template): Template => $template->setVariable('title', 'Page')],
-            'setVariables' => [static fn (Template $template): Template => $template->setVariables(['title' => 'Page'])],
+            'setVariables' => [
+                static fn (Template $template): Template => $template
+                    ->setVariables(['title' => 'Page'])
+                    ->setVariables(['other' => 'Page']),
+            ],
             'in a partial' => [
                 static function (Template $template): void {
                     $template->setVariable('title', 'Page');
@@ -573,7 +577,7 @@ final class TemplateTest extends TestCase
             static function (string $path, array $variables) use ($template): string {
                 match ($path) {
                     'page'          => $template->setVariable('title', 'Page')->setLayout('layouts/inner'),
-                    'layouts/inner' => $template->setLayout('layouts/outer'),
+                    'layouts/inner' => $template->setVariable('title', 'Layout')->setLayout('layouts/outer'),
                     default         => null,
                 };
 
