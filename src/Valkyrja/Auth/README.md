@@ -360,9 +360,8 @@ class AppAuthenticator extends SessionAuthenticator
 Bind your class in a service provider of your application, and set it as the
 `defaultAuthenticator`.
 
-Only `PhpSession`, `CacheSession`, and the classes that extend them get a new id.
-Every other session keeps its id, and so does a `PhpSession` after the
-application sent the response headers. With a `CacheSession`, sign the user in
+A cookie session keeps its id, because the id is the name of the cookie. A
+`PhpSession` keeps its id after the application sent the response headers. With a `CacheSession`, sign the user in
 before you send the headers, because the visitor must get the new id.
 
 `SessionAuthenticator` serializes the `AuthenticatedUsers` object and stores it
@@ -404,14 +403,14 @@ When the code is right, sign in the user that your session holds:
 $userId = $session->get('pending.user');
 
 $session->remove('pending.user');
-$session->setId(bin2hex(random_bytes(32)));
+$session->setGeneratedId();
 
 $authenticator->setAuthenticatedUsers(new AuthenticatedUsers($userId));
 ```
 
-Replace the id only with a `PhpSession`, before you send the response headers, or
-with a `CacheSession` whose id your application carries. Another session keeps its
-id.
+Call `setGeneratedId()` before you send the response headers, because a
+`PhpSession` cannot change its id after that. Leave the call out with a
+`CacheSession` that uses one fixed id.
 
 Warning: do not call `authenticate()` and then `unauthenticate()` in its place. A
 cookie session sends a cookie for each write, and the first one still holds the

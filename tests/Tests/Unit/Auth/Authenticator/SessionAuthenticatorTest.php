@@ -428,30 +428,9 @@ final class SessionAuthenticatorTest extends TestCase
         }
     }
 
-    public function testASignInReplacesTheIdOfAPhpSession(): void
+    public function testASignInAsksASessionWithOnlyTheContractForANewId(): void
     {
-        $this->getSessionWithoutMocks();
-
-        $session = $this->createMock(PhpSession::class);
-        $session->expects($this->once())->method('setId')->with(self::matchesRegularExpression('/^[0-9a-f]{64}$/'));
-
-        $this->signIn($session);
-    }
-
-    public function testASignInKeepsTheIdOfAnotherSessionOfTheFramework(): void
-    {
-        $this->getSessionWithoutMocks();
-
-        $session = new NullSession('session-id');
-
-        $this->signIn($session);
-
-        self::assertSame('session-id', $session->getId());
-    }
-
-    public function testASignInKeepsTheIdOfASessionWithOnlyTheContract(): void
-    {
-        $this->session->expects($this->never())->method('setId');
+        $this->session->expects($this->once())->method('setGeneratedId');
         $this->session->expects($this->once())->method('set')->with(SessionItemId::AUTHENTICATED_USERS);
 
         self::assertTrue($this->signIn($this->session)->isAuthenticated());
