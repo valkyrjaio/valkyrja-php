@@ -105,7 +105,11 @@ class JsonResponse extends Response implements JsonResponseContract
         $body->write((string) json_encode($data, JSON_THROW_ON_ERROR | $this->encodingOptions));
         $body->rewind();
 
-        return $this->withBody($body);
+        $new = $this->withBody($body);
+
+        $new->data = $data;
+
+        return $new;
     }
 
     /**

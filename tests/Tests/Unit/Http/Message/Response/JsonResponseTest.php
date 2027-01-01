@@ -288,6 +288,15 @@ final class JsonResponseTest extends TestCase
         self::assertSame(['updated' => true], $response->getBodyAsJson());
     }
 
+    public function testWithoutCallbackWritesTheReplacedData(): void
+    {
+        $response = new JsonResponse(['key' => 'value']);
+        $restored = $response->withJsonAsBody(['key' => 'other'])->withCallback('test')->withoutCallback();
+
+        self::assertSame('{"key":"other"}', $restored->getBody()->getContents());
+        self::assertSame('{"key":"value"}', $response->withoutCallback()->getBody()->getContents());
+    }
+
     /**
      * @param array<string, mixed> $case The vector case
      */
