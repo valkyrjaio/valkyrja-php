@@ -125,6 +125,8 @@ class JsonResponse extends Response implements JsonResponseContract
             $this->headers->withHeader(new ContentType(ContentTypeValue::TEXT_JAVASCRIPT))
         );
 
+        $this->stream->rewind();
+
         $new->stream = new Stream();
         $new->stream->write(sprintf('/**/%s(%s);', $callback, $this->stream->getContents()));
         $new->stream->rewind();
