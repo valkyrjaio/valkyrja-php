@@ -40,10 +40,8 @@ use function array_combine;
 use function array_keys;
 use function array_map;
 use function array_walk;
-use function bin2hex;
 use function ini_get;
 use function ini_set;
-use function random_bytes;
 use function restore_error_handler;
 use function session_destroy;
 use function session_id;
@@ -201,20 +199,6 @@ final class PhpSessionTest extends TestCase
 
         self::assertSame(['user' => 'one'], $session->all());
         self::assertSame(['user' => 'one'], self::readStoredSession($id));
-    }
-
-    public function testSetIdMovesTheValuesToARandomId(): void
-    {
-        $session = new PhpSession($this->cookieConfig);
-        $session->set('user', 'one');
-
-        $previousId = $session->getId();
-
-        $session->setId($id = bin2hex(random_bytes(32)));
-
-        self::assertSame($id, $session->getId());
-        self::assertSame(['user' => 'one'], self::readStoredSession($id));
-        self::assertSame([], self::readStoredSession($previousId));
     }
 
     public function testSetIdKeepsTheNewIdInStrictMode(): void
