@@ -19,6 +19,7 @@ use LogicException;
 use ReflectionException;
 use RuntimeException;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Grpc\Message\Enum\StatusCode as GrpcStatusCode;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Reflection\Reflector\Reflector;
 use Valkyrja\Reflection\Throwable\Exception\ReflectionInvalidClassConstantException;
@@ -127,7 +128,7 @@ final class ReflectorTest extends TestCase
             }
         }
 
-        foreach ([StatusCode::class => ['OK', 'NOT_FOUND'], ReflectableFixture::class => ['STRING']] as $class => $names) {
+        foreach ([StatusCode::class => ['OK', 'NOT_FOUND'], GrpcStatusCode::class => ['OK', 'NOT_FOUND']] as $class => $names) {
             foreach ($names as $name) {
                 $reflection = $reflector->forClassConstant($class, $name);
 
