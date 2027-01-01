@@ -107,6 +107,10 @@ messages array uses that key. `isValid()` of the validator iterates every rule,
 catches `ValidationRuleFailureException`, and collects the failures. It returns
 `true` if all rules passed and `false` if any failed.
 
+Warning: a validator keeps the error messages of an earlier `isValid()` call, so a
+second call still returns `false` after a failure. Build a new `Validator` for a
+second set of values.
+
 ## A Complete Example
 
 ```php
