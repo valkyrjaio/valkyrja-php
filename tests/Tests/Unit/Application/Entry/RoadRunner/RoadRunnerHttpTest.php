@@ -23,6 +23,10 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\File\Enum\UploadError;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Header\SetCookie;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
@@ -223,5 +227,26 @@ final class RoadRunnerHttpTest extends TestCase
         RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new Response($body));
 
         self::assertSame('est', RoadRunnerHttpFixture::$sentBody);
+    }
+
+    public function testRespondToWorkerSendsEachCookieOnALineOfItsOwn(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Vary', 'Accept', 'Origin'),
+            new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+        );
+
+        RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new TextResponse('body')->withHeaders($headers));
+
+        self::assertSame(
+            [
+                'Vary'       => ['Accept, Origin'],
+                'Set-Cookie' => [
+                    'a=1; path=/; httponly; samesite=lax',
+                    'b=2; path=/; httponly; samesite=lax',
+                ],
+            ],
+            RoadRunnerHttpFixture::$sentHeaders
+        );
     }
 }

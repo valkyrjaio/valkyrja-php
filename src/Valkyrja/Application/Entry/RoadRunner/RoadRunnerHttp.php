@@ -249,6 +249,15 @@ class RoadRunnerHttp extends WorkerHttp
         $headers = [];
 
         foreach ($response->getHeaders()->getAll() as $header) {
+            // A browser does not split a Set-Cookie line, so each cookie needs its own
+            if ($header->getNormalizedName() === 'set-cookie') {
+                foreach ($header->getValues() as $value) {
+                    $headers[$header->getName()][] = $header->withValues($value)->getHeaderLine();
+                }
+
+                continue;
+            }
+
             $headers[$header->getName()][] = $header->getHeaderLine();
         }
 

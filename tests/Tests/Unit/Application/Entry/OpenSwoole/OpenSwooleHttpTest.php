@@ -24,6 +24,10 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Header\SetCookie;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Response as FrameworkResponse;
 use Valkyrja\Http\Message\Response\TextResponse;
@@ -187,5 +191,41 @@ final class OpenSwooleHttpTest extends TestCase
         OpenSwooleHttpFixture::emitSwooleResponse(new FrameworkResponse($body), new Response());
 
         self::assertSame('est', OpenSwooleHttpFixture::$sentBody);
+    }
+
+    public function testEmitSwooleResponseSendsEachCookieOnALineOfItsOwn(): void
+    {
+        $headers = new HeaderCollection(
+            new Header('Vary', 'Accept', 'Origin'),
+            new SetCookie(new Cookie('a', '1'), new Cookie('b', '2')),
+        );
+
+        OpenSwooleHttpFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame(
+            [
+                ['name' => 'Vary', 'value' => 'Accept, Origin'],
+                [
+                    'name'  => 'Set-Cookie',
+                    'value' => [
+                        'a=1; path=/; httponly; samesite=lax',
+                        'b=2; path=/; httponly; samesite=lax',
+                    ],
+                ],
+            ],
+            OpenSwooleHttpFixture::$sentHeaders
+        );
+    }
+
+    public function testEmitSwooleResponseSendsOneCookieAsOneHeader(): void
+    {
+        $headers = new HeaderCollection(new SetCookie(new Cookie('a', '1')));
+
+        OpenSwooleHttpFixture::emitSwooleResponse(new TextResponse('body')->withHeaders($headers), new Response());
+
+        self::assertSame(
+            [['name' => 'Set-Cookie', 'value' => 'a=1; path=/; httponly; samesite=lax']],
+            OpenSwooleHttpFixture::$sentHeaders
+        );
     }
 }
