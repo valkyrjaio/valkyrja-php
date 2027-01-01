@@ -14,8 +14,10 @@ namespace Valkyrja\Filesystem\Provider;
 
 use Aws\S3\S3Client;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\AwsS3V3\PortableVisibilityConverter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\Visibility;
 use Override;
 use Valkyrja\Application\Data\Contract\ConfigContract;
 use Valkyrja\Application\Directory\Directory;
@@ -211,6 +213,7 @@ class FilesystemServiceProvider implements ServiceProviderContract
                 client: new S3Client($clientConfig),
                 bucket: $bucket,
                 prefix: $prefix,
+                visibility: new PortableVisibilityConverter(Visibility::PRIVATE),
                 options: $options
             ),
         );
