@@ -145,6 +145,23 @@ final class UriTest extends TestCase
         self::assertNotSame($uri->getPort(), $psr->getPort());
     }
 
+    public function testWithPortNullRemovesThePort(): void
+    {
+        $psr = new Uri(UriFactory::fromString(self::URI_ALL_PARTS));
+
+        self::assertNull($psr->withPort(null)->getPort());
+        self::assertSame('https://username:password@example.com/path?arg=value#anchor', $psr->withPort(null)->__toString());
+        self::assertSame(self::URI_ALL_PARTS, $psr->__toString());
+    }
+
+    public function testWithPortNullReturnsNullWithoutAScheme(): void
+    {
+        $psr = new Uri(UriFactory::fromString('//example.com:9090/a%20path'));
+
+        self::assertNull($psr->withPort(null)->getPort());
+        self::assertSame('//example.com/a%20path', $psr->withPort(null)->__toString());
+    }
+
     public function testWithPath(): void
     {
         $value = '/example';
