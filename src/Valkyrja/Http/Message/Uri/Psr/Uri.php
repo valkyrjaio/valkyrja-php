@@ -16,6 +16,7 @@ use Override;
 use Psr\Http\Message\UriInterface;
 use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Enum\Scheme;
+use Valkyrja\Http\Message\Uri\Uri as HttpUri;
 
 class Uri implements UriInterface
 {
@@ -147,9 +148,18 @@ class Uri implements UriInterface
     {
         $new = clone $this;
 
-        if ($port !== null) {
-            $new->uri = $this->uri->withPort($port);
-        }
+        // The contract has no method that removes a port, so build the URI again without one
+        $new->uri = $port !== null
+            ? $this->uri->withPort($port)
+            : new HttpUri(
+                scheme: $this->uri->getScheme(),
+                username: $this->uri->getUsername(),
+                password: $this->uri->getPassword(),
+                host: $this->uri->getHost(),
+                path: $this->uri->getPath(),
+                query: $this->uri->getQuery(),
+                fragment: $this->uri->getFragment(),
+            );
 
         return $new;
     }
