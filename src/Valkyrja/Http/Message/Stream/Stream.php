@@ -99,7 +99,9 @@ class Stream implements StreamContract
         /** @var string|null $mode */
         $mode = $this->getMetadataItem('mode');
 
-        return StreamFactory::isModeReadable((string) $mode);
+        // PHP opens some streams in a wider mode than the one asked for
+        return $this->mode->isReadable()
+            && StreamFactory::isModeReadable((string) $mode);
     }
 
     /**
@@ -141,7 +143,8 @@ class Stream implements StreamContract
         /** @var string|null $mode */
         $mode = $this->getMetadataItem('mode');
 
-        return StreamFactory::isModeWriteable((string) $mode);
+        return $this->mode->isWriteable()
+            && StreamFactory::isModeWriteable((string) $mode);
     }
 
     /**

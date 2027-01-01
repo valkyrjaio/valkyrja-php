@@ -346,6 +346,25 @@ while they build the request. They did not answer 400 for the two exceptions of 
    }
    ```
 
+#### A stream that is opened to write only does not read
+
+This change affects code that opens a `Stream` with `Mode::WRITE`,
+`Mode::WRITE_END`, `Mode::CREATE_WRITE` or `Mode::WRITE_CREATE`. A stream in
+memory could still read in the first two modes. `read()` and `getContents()` now
+throw `HttpStreamUnreadableStreamException`, and the stream as a string is empty.
+Such a stream also serializes without its content.
+
+Warning: a response with such a body sends its headers, and then throws. Open a
+body with the default mode, which reads and writes:
+
+```php
+// Before
+$body = new Stream(mode: Mode::WRITE);
+
+// After
+$body = new Stream();
+```
+
 #### The route stages of the middleware move to `Valkyrja\Http\Routing\Middleware`
 
 This change affects an application that has middleware for `RouteMatched`,

@@ -28,8 +28,10 @@ use Valkyrja\Http\Message\Stream\Throwable\Exception\HttpStreamUnwritableStreamE
 
 use function fopen;
 use function get_resource_type;
+use function in_array;
 use function is_resource;
 use function str_contains;
+use function str_starts_with;
 
 abstract class StreamFactory
 {
@@ -49,12 +51,17 @@ abstract class StreamFactory
         Mode $mode = Mode::WRITE_READ,
         ModeTranslation $modeTranslation = ModeTranslation::BINARY_SAFE
     ) {
-        // Set the mode
-        $fopenMode = $mode->value . $modeTranslation->value;
-
         $streamType = $stream instanceof PhpWrapper
             ? $stream->value
             : $stream;
+
+        // PHP opens an in-memory stream as read only for these two modes
+        if (self::isInMemory($streamType) && in_array($mode, [Mode::CREATE_WRITE, Mode::WRITE_CREATE], true)) {
+            $mode = Mode::WRITE;
+        }
+
+        // Set the mode
+        $fopenMode = $mode->value . $modeTranslation->value;
 
         // Open a new resource stream
         $resource = self::openStream($streamType, $fopenMode);
@@ -230,6 +237,15 @@ abstract class StreamFactory
     private static function openStream(string $filename, string $mode)
     {
         return fopen($filename, $mode);
+    }
+
+    /**
+     * Determine if a stream is held in memory.
+     */
+    private static function isInMemory(string $stream): bool
+    {
+        return str_starts_with($stream, PhpWrapper::memory->value)
+            || str_starts_with($stream, PhpWrapper::temp->value);
     }
 
     /**

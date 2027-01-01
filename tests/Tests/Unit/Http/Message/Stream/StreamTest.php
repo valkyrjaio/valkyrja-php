@@ -170,6 +170,19 @@ final class StreamTest extends TestCase
     }
 
     /**
+     * @return array<string, array{Mode}>
+     */
+    public static function provideWriteOnlyModes(): array
+    {
+        return [
+            'w' => [Mode::WRITE],
+            'a' => [Mode::WRITE_END],
+            'x' => [Mode::CREATE_WRITE],
+            'c' => [Mode::WRITE_CREATE],
+        ];
+    }
+
+    /**
      * Build the stream that a vector input names, run its steps, and project each result.
      *
      * @return list<mixed>
@@ -250,6 +263,47 @@ final class StreamTest extends TestCase
         $result = $stream->read(4096);
 
         self::assertEmpty($result);
+    }
+
+    #[DataProvider('provideWriteOnlyModes')]
+    public function testWriteOnlyModeWritesAndDoesNotRead(Mode $mode): void
+    {
+        foreach ([PhpWrapper::temp, PhpWrapper::memory, 'php://temp/maxmemory:1024'] as $wrapper) {
+            $stream = new Stream($wrapper, $mode);
+
+            self::assertTrue($stream->isWritable());
+            self::assertFalse($stream->isReadable());
+            self::assertSame(4, $stream->write('test'));
+            self::assertSame(4, $stream->getSize());
+            self::assertSame('', $stream->__toString());
+        }
+    }
+
+    #[DataProvider('provideWriteOnlyModes')]
+    public function testReadOfAWriteOnlyModeThrows(Mode $mode): void
+    {
+        $this->expectException(HttpStreamUnreadableStreamException::class);
+
+        new Stream(mode: $mode)->read(1);
+    }
+
+    #[DataProvider('provideWriteOnlyModes')]
+    public function testGetContentsOfAWriteOnlyModeThrows(Mode $mode): void
+    {
+        $this->expectException(HttpStreamUnreadableStreamException::class);
+
+        new Stream(mode: $mode)->getContents();
+    }
+
+    public function testTheWrapperLimitsTheMode(): void
+    {
+        self::assertFalse(new Stream(PhpWrapper::input)->isWritable());
+        self::assertFalse(new Stream(PhpWrapper::output)->isReadable());
+    }
+
+    public function testTheModeLimitsTheWrapper(): void
+    {
+        self::assertFalse(new Stream(PhpWrapper::output, Mode::READ)->isWritable());
     }
 
     public function testReadOfZeroBytesReturnsAnEmptyString(): void
