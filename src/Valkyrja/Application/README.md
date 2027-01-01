@@ -350,20 +350,20 @@ values.
 `Valkyrja\Application\Data\Config` carries the properties that every entry
 config shares:
 
-| Property          | Default                          | Description                                          |
-| ----------------- | -------------------------------- | ---------------------------------------------------- |
-| `namespace`       | `'App'`                          | The application's root namespace                     |
-| `dir`             | `__DIR__`                        | The application's root directory — set it explicitly |
-| `version`         | `ApplicationInfo::VERSION`       | The application's version string                     |
-| `environment`     | `'production'`                   | The environment name                                 |
-| `debugMode`       | `false`                          | Enable the Whoops throwable handler                  |
-| `timezone`        | `'UTC'`                          | PHP's default timezone, set at boot                  |
-| `key`             | `''`                             | The application secret key — no default, so set it   |
-| `dataPath`        | `'App/Provider/Data'`            | The framework does not read this property            |
-| `dataNamespace`   | `'App\\Provider\\Data'`          | The framework does not read this property            |
-| `applicationName` | `'valkyrja'`                     | The application's name                               |
-| `providers`       | `[ApplicationComponentProvider]` | The component providers to load                      |
-| `callbacks`       | `[]`                             | Callables the bootstrap invokes with the application |
+| Property          | Default                          | Description                                                                 |
+| ----------------- | -------------------------------- | --------------------------------------------------------------------------- |
+| `namespace`       | `'App'`                          | The application's root namespace                                            |
+| `dir`             | `__DIR__`                        | The application's root directory — set it explicitly                        |
+| `version`         | `ApplicationInfo::VERSION`       | The application's version string                                            |
+| `environment`     | `'production'`                   | The environment name                                                        |
+| `debugMode`       | `false`                          | Enable the throwable handler, and load routes and events from the providers |
+| `timezone`        | `'UTC'`                          | PHP's default timezone, set at boot                                         |
+| `key`             | `''`                             | The application secret key — no default, so set it                          |
+| `dataPath`        | `'App/Provider/Data'`            | The framework does not read this property                                   |
+| `dataNamespace`   | `'App\\Provider\\Data'`          | The framework does not read this property                                   |
+| `applicationName` | `'valkyrja'`                     | The application's name                                                      |
+| `providers`       | `[ApplicationComponentProvider]` | The component providers to load                                             |
+| `callbacks`       | `[]`                             | Callables the bootstrap invokes with the application                        |
 
 Warning: `key` has no default. A default key is a published key, because every
 installation of the framework carries the same one. Set `key` to a secret of the
