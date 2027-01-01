@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Factory;
 
+use Psr\Http\Message\UploadedFileInterface;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Factory\PsrUploadedFileFactory;
 use Valkyrja\Http\Message\File\Psr\UploadedFile as PsrUploadedFile;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidParamException;
 use Valkyrja\Http\Message\File\UploadedFile;
+use Valkyrja\Http\Message\Stream\Psr\Stream as PsrStream;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -147,5 +149,18 @@ final class PsrUploadedFileFactoryTest extends TestCase
         self::assertIsArray($result['form']);
         self::assertInstanceOf(PsrUploadedFile::class, $result['form']['photo']);
         self::assertSame($contents, $result['form']['photo']->getStream()->getContents());
+    }
+
+    public function testFromPsrReadsAnUnknownSizeAsNoSize(): void
+    {
+        $psrFile = self::createStub(UploadedFileInterface::class);
+        $psrFile->method('getStream')->willReturn(new PsrStream());
+        $psrFile->method('getError')->willReturn(0);
+        $psrFile->method('getSize')->willReturn(null);
+
+        $file = PsrUploadedFileFactory::fromPsr($psrFile);
+
+        self::assertFalse($file->hasSize());
+        self::assertSame(0, $file->getSize());
     }
 }

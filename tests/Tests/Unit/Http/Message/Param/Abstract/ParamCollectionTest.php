@@ -477,4 +477,11 @@ final class ParamCollectionTest extends TestCase
         self::assertSame('second', $paramData->get(2));
         self::assertNull($paramData->get(3));
     }
+
+    public function testWithAddedParamsThrowsForInvalidParam(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->paramData->withAdded(['invalid' => new stdClass()]);
+    }
 }

@@ -258,4 +258,14 @@ final class RequestTest extends TestCase
             ];
         });
     }
+
+    public function testACopyHasItsOwnBody(): void
+    {
+        $request = new Request();
+        $copy    = $request->withMethod(RequestMethod::POST);
+
+        $copy->getBody()->detach();
+
+        self::assertTrue($request->getBody()->isReadable());
+    }
 }

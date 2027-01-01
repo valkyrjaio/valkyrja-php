@@ -464,4 +464,28 @@ final class MarshalUriFactoryTest extends TestCase
 
         self::assertSame('', $uri->getFragment());
     }
+
+    public function testTheHostHeaderComesBeforeTheServerName(): void
+    {
+        $accumulator = new HostPortAccumulator();
+
+        MarshalUriFactory::marshalHostAndPortFromHeaders(
+            $accumulator,
+            ['SERVER_NAME' => 'server.example.com', 'SERVER_PORT' => '8080'],
+            ['host' => new Header('Host', 'www.example.com')]
+        );
+
+        self::assertSame('www.example.com', $accumulator->host);
+        self::assertSame(0, $accumulator->port);
+    }
+
+    public function testAnIpv6HostHeaderWithoutAPortKeepsTheWholeAddress(): void
+    {
+        $accumulator = new HostPortAccumulator();
+
+        MarshalUriFactory::marshalHostAndPortFromHeaders($accumulator, [], ['host' => new Header('Host', '[2001:0db8::1]')]);
+
+        self::assertSame('[2001:0db8::1]', $accumulator->host);
+        self::assertSame(0, $accumulator->port);
+    }
 }

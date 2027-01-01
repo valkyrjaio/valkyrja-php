@@ -113,4 +113,9 @@ final class ParamFactoryTest extends TestCase
             ParamFactory::getNested(['a' => ['1'], 'a[b]' => ['2']])
         );
     }
+
+    public function testGetNestedKeepsANameWithTextAfterTheBracketsAsOneName(): void
+    {
+        self::assertSame(['a[b]c' => '1'], ParamFactory::getNested(['a[b]c' => ['1']]));
+    }
 }

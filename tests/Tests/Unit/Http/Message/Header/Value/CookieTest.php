@@ -311,4 +311,14 @@ final class CookieTest extends TestCase
         self::assertSame(SameSite::LAX, $cookie2->getSameSite());
         self::assertSame('test=test; path=/; httponly; samesite=lax', $cookie2->__toString());
     }
+
+    public function testMaxAgeOfACookieWithoutAnExpiryIsZero(): void
+    {
+        self::assertSame(0, new Cookie(name: self::COOKIE_NAME, value: 'test')->getMaxAge());
+    }
+
+    public function testWithHttpOnlyWithoutAFlagTurnsTheAttributeOff(): void
+    {
+        self::assertFalse(new Cookie(name: self::COOKIE_NAME, value: 'test')->withHttpOnly()->isHttpOnly());
+    }
 }

@@ -195,4 +195,12 @@ final class ComponentTest extends TestCase
         self::assertSame('', $component->getToken());
         self::assertSame('', $component->getText());
     }
+
+    public function testFromValueTrimsTheTokenAndTheText(): void
+    {
+        $component = Component::fromValue(' charset = utf-8 ');
+
+        self::assertSame('charset', $component->getToken());
+        self::assertSame('utf-8', $component->getText());
+    }
 }

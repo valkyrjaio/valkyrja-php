@@ -68,4 +68,24 @@ final class StreamTest extends TestCase
         $psrStream->close();
         $psrStream->detach();
     }
+
+    public function testCloseClosesTheStream(): void
+    {
+        $stream    = new Stream();
+        $psrStream = new PsrStream($stream);
+
+        $psrStream->close();
+
+        self::assertFalse($stream->isReadable());
+    }
+
+    public function testDetachReturnsTheResource(): void
+    {
+        $psrStream = new PsrStream(new Stream());
+
+        $resource = $psrStream->detach();
+
+        self::assertIsResource($resource);
+        self::assertNull($psrStream->detach());
+    }
 }

@@ -37,6 +37,7 @@ use function array_key_exists;
 use function array_map;
 use function array_values;
 use function file_put_contents;
+use function http_response_code;
 use function ob_get_clean;
 use function ob_start;
 use function strtolower;
@@ -589,5 +590,18 @@ final class ResponseTest extends TestCase
                 Time::unfreeze();
             }
         });
+    }
+
+    public function testSendSetsTheStatusCodeOnce(): void
+    {
+        $response = new Response(statusCode: StatusCode::CREATED, headers: HeaderCollection::fromArray([new ContentType('text/html')]));
+
+        $response->sendHttpLine();
+
+        self::assertSame(StatusCode::CREATED->value, http_response_code());
+
+        $response->sendHeaders();
+
+        self::assertSame(StatusCode::CREATED->value, http_response_code());
     }
 }

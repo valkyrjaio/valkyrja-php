@@ -1054,4 +1054,11 @@ final class UriTest extends TestCase
         // Test to ensure cached to string value from $uri isn't used again
         self::assertSame('//' . self::URI . '/test', $uri3->__toString());
     }
+
+    public function testWithPortThrowsForAnInvalidPort(): void
+    {
+        $this->expectException(HttpUriInvalidPortException::class);
+
+        new Uri()->withPort(65536);
+    }
 }

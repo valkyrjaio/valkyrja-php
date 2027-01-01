@@ -197,4 +197,22 @@ final class MessageTest extends TestCase
         self::assertSame($body, $message->getBody());
         self::assertSame('est', $message->getBody()->getContents());
     }
+
+    public function testWithBodyRewindsTheBody(): void
+    {
+        $body = new Stream();
+        $body->write('test');
+
+        self::assertSame('test', new MessageFixture()->withBody($body)->getBody()->getContents());
+    }
+
+    public function testACopyHasItsOwnBody(): void
+    {
+        $message = new MessageFixture();
+        $copy    = $message->withProtocolVersion(ProtocolVersion::V2);
+
+        $copy->getBody()->detach();
+
+        self::assertTrue($message->getBody()->isReadable());
+    }
 }

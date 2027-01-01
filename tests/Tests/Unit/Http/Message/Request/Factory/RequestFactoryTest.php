@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Enum\UploadError;
@@ -347,6 +349,15 @@ final class RequestFactoryTest extends TestCase
         $this->expectExceptionMessage('Invalid request method `ANY` provided');
 
         RequestFactory::fromGlobals(server: ['REQUEST_METHOD' => 'ANY']);
+    }
+
+    #[TestWith(['XHTTP/1.1'])]
+    #[TestWith(['HTTP/1.1x'])]
+    public function testProtocolVersionWithOtherTextIsInvalid(string $protocol): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+
+        RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => $protocol]);
     }
 
     protected function getUploadedFiles(): array

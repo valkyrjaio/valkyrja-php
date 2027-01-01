@@ -30,6 +30,7 @@ use function array_map;
 use function array_values;
 use function implode;
 use function is_array;
+use function iterator_to_array;
 use function json_encode;
 use function strtolower;
 
@@ -527,5 +528,14 @@ final class HeaderTest extends TestCase
 
         self::assertCount(3, $updated->getValues());
         self::assertSame(HeaderName::HOST . ': original, added', $updated->__toString());
+    }
+
+    public function testIterationReturnsEachValueInOrder(): void
+    {
+        $header = new Header(HeaderName::ACCEPT, 'test', 'foo', 'bar');
+
+        self::assertSame(['test', 'foo', 'bar'], iterator_to_array($header));
+        // A second iteration starts from the first value again
+        self::assertSame(['test', 'foo', 'bar'], iterator_to_array($header));
     }
 }

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Stream;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Http\Message\Stream\Enum\Mode;
 use Valkyrja\Http\Message\Stream\Enum\ModeTranslation;
 use Valkyrja\Http\Message\Stream\Enum\PhpWrapper;
@@ -39,8 +40,11 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function constant;
 use function count;
 use function is_array;
+use function restore_error_handler;
 use function serialize;
+use function set_error_handler;
 use function str_repeat;
+use function unlink;
 use function unserialize;
 
 use const SEEK_END;
@@ -820,5 +824,30 @@ final class StreamTest extends TestCase
     public function testWriteVectors(array $case): void
     {
         self::assertVector($case, self::runStreamVector(...));
+    }
+
+    public function testAWriteOnlyStreamIsAnEmptyStringWithoutANotice(): void
+    {
+        $file   = Directory::storagePath('/StreamTest-testAWriteOnlyStreamIsAnEmptyStringWithoutANotice.txt');
+        $stream = new Stream($file, Mode::WRITE);
+        $stream->write('test');
+
+        $notices = [];
+        set_error_handler(static function (int $level, string $message) use (&$notices): bool {
+            $notices[] = $message;
+
+            return true;
+        });
+
+        try {
+            $contents = $stream->__toString();
+        } finally {
+            restore_error_handler();
+            $stream->close();
+            unlink($file);
+        }
+
+        self::assertSame('', $contents);
+        self::assertSame([], $notices);
     }
 }

@@ -157,4 +157,9 @@ final class ServerRequestTest extends TestCase
         self::assertNull($psrRequest3->getAttribute('test'));
         self::assertSame('value2', $psrRequest3->getAttribute('test2'));
     }
+
+    public function testGetAttributeReturnsTheDefaultForAMissingName(): void
+    {
+        self::assertSame('default', new PsrServerRequest(new ServerRequest())->getAttribute('missing', 'default'));
+    }
 }

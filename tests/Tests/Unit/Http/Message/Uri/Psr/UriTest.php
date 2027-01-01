@@ -209,4 +209,27 @@ final class UriTest extends TestCase
 
         self::assertSame($uri->__toString(), $psr->__toString());
     }
+
+    public function testWithUserInfoWithoutAPassword(): void
+    {
+        $psr = new Uri(UriFactory::fromString(self::URI_ALL_PARTS));
+
+        self::assertSame('user', $psr->withUserInfo('user')->getUserInfo());
+        self::assertSame('user:secret', $psr->withUserInfo('user', 'secret')->getUserInfo());
+    }
+
+    public function testEachWithMethodKeepsTheOriginal(): void
+    {
+        $psr = new Uri(UriFactory::fromString(self::URI_ALL_PARTS));
+
+        $psr->withScheme('http');
+        $psr->withUserInfo('user');
+        $psr->withHost('localhost');
+        $psr->withPort(8080);
+        $psr->withPath('/other');
+        $psr->withQuery('other=1');
+        $psr->withFragment('other');
+
+        self::assertSame(self::URI_ALL_PARTS, $psr->__toString());
+    }
 }

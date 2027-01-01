@@ -57,4 +57,12 @@ final class PortTest extends TestCase
     {
         self::assertVector($case, static fn (mixed $input): mixed => Port::isValid((int) $input));
     }
+
+    public function testIsValidAcceptsTheFirstAndTheLastPort(): void
+    {
+        self::assertTrue(Port::isValid(1));
+        self::assertTrue(Port::isValid(65535));
+        self::assertFalse(Port::isValid(0));
+        self::assertFalse(Port::isValid(65536));
+    }
 }
