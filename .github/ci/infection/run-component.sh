@@ -68,6 +68,8 @@ render() {
 render "$infection_dir/phpunit.xml.template" > "$build/phpunit.xml"
 render "$infection_dir/infection.json5.template" > "$build/infection.json5"
 
+export MUTATION_STORAGE="$build/storage"
+
 cd "$infection_dir"
 exec php -d memory_limit=-1 vendor/bin/infection run \
   --configuration="$build/infection.json5" --threads="${THREADS:-4}" --no-progress --show-mutations=0 --only-covering-test-cases "$@"
