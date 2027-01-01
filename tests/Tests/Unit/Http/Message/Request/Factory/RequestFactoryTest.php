@@ -14,7 +14,6 @@ namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
-use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Enum\UploadError;
@@ -355,7 +354,7 @@ final class RequestFactoryTest extends TestCase
     #[TestWith(['HTTP/1.1x'])]
     public function testProtocolVersionWithOtherTextIsInvalid(string $protocol): void
     {
-        $this->expectException(UnexpectedValueException::class);
+        $this->expectException(HttpMessageInvalidProtocolVersionException::class);
 
         RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => $protocol]);
     }
