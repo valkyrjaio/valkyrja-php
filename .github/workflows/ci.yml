@@ -78,6 +78,7 @@ jobs:
       php-version-bleeding-edge: '8.6'
       phpunit-extensions: 'mbstring, intl, sodium, fileinfo, pdo, php-mysql, php-sqlite3, php-pgsql, pdo_sqlite, pdo_pgsql, pdo_mysql, openswoole, xdebug'
       psalm-run-script: 'psalm-shepherd-with-stats'
+      psalm-require-type-coverage: true
       source-paths: |
         bin/valkyrja
         functions/**/*.php
