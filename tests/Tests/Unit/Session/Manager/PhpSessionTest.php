@@ -258,6 +258,8 @@ final class PhpSessionTest extends TestCase
 
         $id = $previous->getId();
 
+        unset($previous);
+
         $next = new PhpSession($this->cookieConfig);
 
         self::assertSame([], $next->all());
