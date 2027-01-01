@@ -26,14 +26,10 @@ use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
-use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
-use Valkyrja\Session\Manager\PhpSession;
 use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 
-use function bin2hex;
 use function is_string;
-use function random_bytes;
 use function serialize;
 use function unserialize;
 
@@ -118,13 +114,8 @@ class SessionAuthenticator extends Authenticator
      */
     protected function setGeneratedSessionId(): void
     {
-        // The id of any other session can be something else, such as the name of a cookie
-        if (! $this->session instanceof PhpSession && ! $this->session instanceof CacheSession) {
-            return;
-        }
-
         try {
-            $this->session->setId(bin2hex(random_bytes(32)));
+            $this->session->setGeneratedId();
         } catch (SessionIdFailureException) {
             // The headers are sent already, and the visitor must be able to sign in without a new id
         }
