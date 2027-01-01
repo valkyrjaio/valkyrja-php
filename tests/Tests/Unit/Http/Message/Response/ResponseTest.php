@@ -338,7 +338,10 @@ final class ResponseTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'valkyrja');
         file_put_contents($file, 'test');
 
-        $response = new ResponseSendRecorderFixture(new UnseekableStreamExceptionFixture($file, Mode::READ));
+        $stream = new UnseekableStreamExceptionFixture($file, Mode::READ);
+        $stream->read(1);
+
+        $response = new ResponseSendRecorderFixture()->withBody($stream);
 
         ob_start();
 
@@ -349,7 +352,7 @@ final class ResponseTest extends TestCase
             unlink($file);
         }
 
-        self::assertSame('test', $contents);
+        self::assertSame('est', $contents);
         self::assertTrue($response->flushCalled);
     }
 

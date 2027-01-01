@@ -95,7 +95,9 @@ trait Message
 
         $new->setBody($body);
 
-        $body->rewind();
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
 
         return $new;
     }
