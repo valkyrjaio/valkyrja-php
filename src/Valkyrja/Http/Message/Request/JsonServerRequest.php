@@ -146,11 +146,7 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
             /** @var scalar|array<array-key, mixed>|null $parsed */
             $parsed = json_decode($contents, true, static::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            $message = $exception->getCode() === JSON_ERROR_DEPTH
-                ? 'The JSON body must not nest more than ' . ((string) static::MAX_DEPTH) . ' levels'
-                : 'The body is not valid JSON';
-
-            throw new HttpRequestInvalidJsonBodyException($message, previous: $exception);
+            throw new HttpRequestInvalidJsonBodyException($this->getJsonErrorMessage($exception), previous: $exception);
         }
 
         if (! is_array($parsed)) {
@@ -158,5 +154,15 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
         }
 
         return ParsedJsonParamCollection::fromArray($parsed);
+    }
+
+    /**
+     * Get the message for a body that is not valid JSON.
+     */
+    protected function getJsonErrorMessage(JsonException $exception): string
+    {
+        return $exception->getCode() === JSON_ERROR_DEPTH
+            ? 'The JSON body must not nest more than ' . ((string) static::MAX_DEPTH) . ' levels'
+            : 'The body is not valid JSON';
     }
 }

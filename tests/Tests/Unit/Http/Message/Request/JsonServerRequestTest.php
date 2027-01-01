@@ -27,6 +27,7 @@ use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Fixtures\Http\Message\Request\JsonPatchServerRequestFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Request\ShallowJsonServerRequestFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -354,6 +355,20 @@ final class JsonServerRequestTest extends TestCase
         $request = self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
 
         self::assertSame(512, self::countLevels($request->getParsedJson()));
+    }
+
+    public function testASubclassCanChangeTheDepthLimit(): void
+    {
+        $headers = new HeaderCollection(new Header(HeaderName::CONTENT_TYPE, 'application/json'));
+        $request = new ShallowJsonServerRequestFixture(body: self::vectorStream('[[]]'), headers: $headers);
+
+        self::assertSame(2, self::countLevels($request->getParsedJson()));
+
+        $this->expectExceptionObject(
+            new HttpRequestInvalidJsonBodyException('The JSON body must not nest more than 2 levels')
+        );
+
+        new ShallowJsonServerRequestFixture(body: self::vectorStream('[[[]]]'), headers: $headers);
     }
 
     public function testTheExceptionOfAnInvalidJsonBodyHoldsTheReason(): void
