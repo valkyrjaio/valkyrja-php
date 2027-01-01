@@ -44,7 +44,7 @@ abstract class PsrHeaderFactory
     /**
      * Conver valkyrja headers to psr headers.
      *
-     * @return array<string, string[]>
+     * @return array<array-key, string[]>
      */
     public static function toPsr(HeaderCollectionContract $headers): array
     {
