@@ -29,6 +29,7 @@ use Valkyrja\Queue\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Queue\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Queue\Routing\Dispatcher\Router;
 use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
+use Valkyrja\Queue\Server\Middleware\ThrowableCaught\RetryPolicyThrowableCaughtMiddleware;
 
 class JobHandler implements JobHandlerContract
 {
@@ -57,8 +58,16 @@ class JobHandler implements JobHandlerContract
         try {
             $result = $this->capRetries($job, $this->dispatchRouter($job));
         } catch (Throwable $throwable) {
-            $result = $this->getResultFromThrowable($throwable);
-            $result = $this->throwableCaughtHandler->throwableCaught($this->getDispatchedJob($job), $result, $throwable);
+            $result        = $this->getResultFromThrowable($throwable);
+            $dispatchedJob = $this->getDispatchedJob($job);
+
+            try {
+                // A middleware runs here, so the stage belongs under a guard of its own.
+                $result = $this->throwableCaughtHandler->throwableCaught($dispatchedJob, $result, $throwable);
+            } catch (Throwable) {
+                // The default policy maps the first throwable, because the stage did not finish.
+                $result = new RetryPolicyThrowableCaughtMiddleware()->throwableCaught($dispatchedJob, $result, $throwable, new ThrowableCaughtHandler());
+            }
         }
 
         return $result;
