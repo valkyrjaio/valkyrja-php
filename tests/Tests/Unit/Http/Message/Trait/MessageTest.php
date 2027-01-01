@@ -206,7 +206,7 @@ final class MessageTest extends TestCase
         self::assertSame('test', new MessageFixture()->withBody($body)->getBody()->getContents());
     }
 
-    public function testACopyHasItsOwnBody(): void
+    public function testDetachingTheBodyOfACopyKeepsTheBodyOfTheOriginal(): void
     {
         $message = new MessageFixture();
         $copy    = $message->withProtocolVersion(ProtocolVersion::V2);

@@ -259,7 +259,7 @@ final class RequestTest extends TestCase
         });
     }
 
-    public function testACopyHasItsOwnBody(): void
+    public function testDetachingTheBodyOfACopyKeepsTheBodyOfTheOriginal(): void
     {
         $request = new Request();
         $copy    = $request->withMethod(RequestMethod::POST);

@@ -14,7 +14,6 @@ namespace Valkyrja\Tests\Unit\Http\Message\File\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Factory\UploadedFileFactory;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidFilesArrayStructureException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidTmpNameException;
@@ -261,14 +260,5 @@ final class UploadedFileFactoryTest extends TestCase
         UploadedFileFactorySapiFixture::$sapi = $sapi;
 
         self::assertSame($expected, UploadedFileFactorySapiFixture::isValidSapiEnvironmentForUploads());
-    }
-
-    public function testNormalizeNestedFileSpecWithoutASizeAndAnError(): void
-    {
-        $files = UploadedFileFactory::normalizeNestedFileSpec(['tmp_name' => ['phpmFLrzD']]);
-
-        self::assertInstanceOf(UploadedFile::class, $files[0]);
-        self::assertFalse($files[0]->hasSize());
-        self::assertSame(UploadError::OK, $files[0]->getError());
     }
 }

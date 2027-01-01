@@ -592,7 +592,7 @@ final class ResponseTest extends TestCase
         });
     }
 
-    public function testSendSetsTheStatusCodeOnce(): void
+    public function testSendHeadersKeepsTheStatusCode(): void
     {
         $response = new Response(statusCode: StatusCode::CREATED, headers: HeaderCollection::fromArray([new ContentType('text/html')]));
 
