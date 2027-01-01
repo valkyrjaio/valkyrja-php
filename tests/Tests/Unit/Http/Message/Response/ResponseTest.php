@@ -313,6 +313,27 @@ final class ResponseTest extends TestCase
         self::assertSame(['Content-Type: text/html', false], $response->sentHeaders);
     }
 
+    public function testSendHeadersSendsEachCookieOnALineOfItsOwn(): void
+    {
+        $response = new ResponseSendRecorderFixture(new Stream(), StatusCode::OK, HeaderCollection::fromArray([new Header('Vary', 'Accept', 'Origin')]))
+            ->withCookie(new Cookie('a', '1'))
+            ->withCookie(new Cookie('b', '2'));
+
+        $response->sendHeaders();
+
+        self::assertSame(
+            [
+                'Vary: Accept, Origin',
+                false,
+                'Set-Cookie: a=1; path=/; httponly; samesite=lax',
+                false,
+                'Set-Cookie: b=2; path=/; httponly; samesite=lax',
+                false,
+            ],
+            $response->sentHeaders
+        );
+    }
+
     public function testSendBody(): void
     {
         $stream = new Stream();

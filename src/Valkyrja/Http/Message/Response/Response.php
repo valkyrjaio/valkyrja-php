@@ -169,6 +169,15 @@ class Response implements ResponseContract
     public function sendHeaders(): static
     {
         foreach ($this->headers->getAll() as $header) {
+            // A browser does not split a Set-Cookie line, so each cookie needs its own
+            if ($header->getNormalizedName() === 'set-cookie') {
+                foreach ($header->getValues() as $value) {
+                    $this->header($header->withValues($value)->__toString(), false);
+                }
+
+                continue;
+            }
+
             $this->header($header->__toString(), false);
         }
 
