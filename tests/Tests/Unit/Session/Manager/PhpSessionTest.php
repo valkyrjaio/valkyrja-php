@@ -458,7 +458,7 @@ final class PhpSessionTest extends TestCase
         }
     }
 
-    public function testASubclassCanOverrideEachStepOfStart(): void
+    public function testASubclassCanOverrideTheStepsOfStart(): void
     {
         $session = new class($this->cookieConfig) extends PhpSession {
             /** @var list<string> */

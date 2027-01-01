@@ -95,6 +95,9 @@ class PhpSession extends Session
         $this->setSessionCookieParams();
         $this->replaceEndedSessionId();
         $this->openSession();
+
+        $this->isDestroyed = false;
+
         $this->holdActiveSession();
     }
 
@@ -301,8 +304,6 @@ class PhpSession extends Session
         if (! $this->sessionStart()) {
             throw new SessionStartFailureException('The session failed to start');
         }
-
-        $this->isDestroyed = false;
     }
 
     /**
