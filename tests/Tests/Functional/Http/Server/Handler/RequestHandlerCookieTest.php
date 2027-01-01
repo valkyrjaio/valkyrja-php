@@ -55,8 +55,6 @@ use function uniqid;
 use function unlink;
 
 /**
- * Tests that the cookies which code adds to the collection reach the client and the last stage.
- *
  * @phpstan-type VectorCookie array{name: string, value?: string, expire?: int, path?: string, domain?: string, sameSite?: string}
  * @phpstan-type VectorInput array{add?: array<string, list<VectorCookie>>, response?: list<VectorCookie>, arrival?: string, route?: string, sending?: string, sender?: string, before?: list<VectorCookie>, earlier?: list<VectorCookie>, handle?: bool, cached?: bool}
  */
