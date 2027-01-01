@@ -74,6 +74,8 @@ class RedisCache implements CacheContract
 
     /**
      * @inheritDoc
+     *
+     * @psalm-suppress RedundantCastGivenDocblockType PHP turns an array key of digits into an integer
      */
     #[Override]
     public function putMany(array $values, int $seconds): void
