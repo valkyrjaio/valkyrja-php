@@ -35,6 +35,7 @@ use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
 use Valkyrja\Filesystem\Manager\NullFilesystem;
 use Valkyrja\Filesystem\Manager\S3FlysystemFilesystem;
+use Valkyrja\Filesystem\Support\LocalVisibilityConverter;
 
 class FilesystemServiceProvider implements ServiceProviderContract
 {
@@ -165,7 +166,8 @@ class FilesystemServiceProvider implements ServiceProviderContract
         $container->setSingleton(
             LocalFilesystemAdapter::class,
             new LocalFilesystemAdapter(
-                location: Directory::basePath(path: $config->flysystemLocalPath)
+                location: Directory::basePath(path: $config->flysystemLocalPath),
+                visibility: new LocalVisibilityConverter()
             )
         );
     }

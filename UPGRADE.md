@@ -882,6 +882,27 @@ $filesystem->copy('report.txt', 'archive/report.txt');
 Warning: `false` is the only sign that nothing moved. On the local filesystem, a call
 that ignores the result now continues with no error.
 
+#### `visibility()` reports a private directory on local disk
+
+`visibility()` of `LocalFlysystemFilesystem` reported `PUBLIC` for each directory. It now
+reports `PRIVATE` for a directory that only its owner can use. The local adapter makes each
+new directory so.
+
+The same holds for a file whose permissions another program set, such as `0400`. A `copy()`
+of such a file now stays private.
+
+This change affects an application that reads the visibility of a directory. When you
+construct the `LocalFilesystemAdapter` yourself, pass it the converter that the service
+provider passes:
+
+```php
+// Before
+new LocalFilesystemAdapter('/storage/app');
+
+// After
+new LocalFilesystemAdapter('/storage/app', new LocalVisibilityConverter());
+```
+
 #### `S3FlysystemFilesystem` renames a directory
 
 `rename()` of a directory threw a Flysystem exception on S3. It now moves every object

@@ -232,6 +232,17 @@ implement several of them at once.
 | :------------------- | :--------------- | :------------------------ |
 | `flysystemLocalPath` | `'/storage/app'` | Root path for local files |
 
+When you construct a `LocalFilesystemAdapter` yourself, pass it a
+`LocalVisibilityConverter`. Without it, `visibility` reports `PUBLIC` for a private
+directory:
+
+```php
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use Valkyrja\Filesystem\Support\LocalVisibilityConverter;
+
+$adapter = new LocalFilesystemAdapter('/storage/app', new LocalVisibilityConverter());
+```
+
 ### `FilesystemFlysystemS3ConfigContract`
 
 | Property             | Default       | Description           |

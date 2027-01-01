@@ -24,6 +24,7 @@ use Valkyrja\Filesystem\Manager\Contract\FilesystemContract;
 use Valkyrja\Filesystem\Manager\InMemoryFilesystem;
 use Valkyrja\Filesystem\Manager\LocalFlysystemFilesystem;
 use Valkyrja\Filesystem\Manager\S3FlysystemFilesystem;
+use Valkyrja\Filesystem\Support\LocalVisibilityConverter;
 use Valkyrja\Tests\Fixtures\Filesystem\Client\S3HandlerFixture;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 
@@ -117,7 +118,7 @@ final class FilesystemVectorFixture
             }
         }
 
-        return new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($root)));
+        return new LocalFlysystemFilesystem(new Filesystem(new LocalFilesystemAdapter($root, new LocalVisibilityConverter())));
     }
 
     /**
