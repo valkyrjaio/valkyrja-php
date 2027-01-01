@@ -150,7 +150,7 @@ final class CookieTest extends TestCase
         self::assertSame(SameSite::LAX, $cookie->getSameSite());
 
         self::assertSame(
-            'test; path=/; httponly; samesite=lax',
+            'test=; path=/; httponly; samesite=lax',
             $cookie->__toString()
         );
 
@@ -169,8 +169,41 @@ final class CookieTest extends TestCase
         self::assertSame('test=foo; path=/; httponly; samesite=lax', $cookie->__toString());
 
         self::assertSame(
-            'test=delete; expires=Tuesday, 19-Dec-2023 20:19:34 GMT; max-age=-31536001; path=/; httponly; samesite=lax',
+            'test=delete; expires=Tue, 19 Dec 2023 20:19:34 GMT; path=/; httponly; samesite=lax',
             $cookie2->__toString()
+        );
+
+        Time::unfreeze();
+    }
+
+    public function testMaxAgeIsWrittenOnlyForAnExpiryInTheFuture(): void
+    {
+        Time::freeze(1734553175);
+
+        $future = new Cookie(name: self::COOKIE_NAME, value: 'foo', expire: 1734553176);
+        $now    = new Cookie(name: self::COOKIE_NAME, value: 'foo', expire: 1734553175);
+
+        self::assertSame(
+            'test=foo; expires=Wed, 18 Dec 2024 20:19:36 GMT; max-age=1; path=/; httponly; samesite=lax',
+            $future->__toString()
+        );
+        self::assertSame(
+            'test=foo; expires=Wed, 18 Dec 2024 20:19:35 GMT; path=/; httponly; samesite=lax',
+            $now->__toString()
+        );
+
+        Time::unfreeze();
+    }
+
+    public function testDeleteOfACookieWithAFutureExpiryWritesNoMaxAge(): void
+    {
+        Time::freeze(1734553175);
+
+        $cookie = new Cookie(name: self::COOKIE_NAME, value: 'foo', expire: 1734553176)->delete();
+
+        self::assertSame(
+            'test=delete; expires=Tue, 19 Dec 2023 20:19:34 GMT; path=/; httponly; samesite=lax',
+            $cookie->__toString()
         );
 
         Time::unfreeze();
@@ -215,13 +248,13 @@ final class CookieTest extends TestCase
 
         self::assertSame($expire, $cookie->getExpire());
         self::assertSame(
-            'test=test; expires=Thursday, 01-Jan-1970 00:00:10 GMT; max-age=-1734553165; path=/; httponly; samesite=lax',
+            'test=test; expires=Thu, 01 Jan 1970 00:00:10 GMT; path=/; httponly; samesite=lax',
             $cookie->__toString()
         );
 
         self::assertSame($expire2, $cookie2->getExpire());
         self::assertSame(
-            'test=test; expires=Thursday, 01-Jan-1970 00:00:20 GMT; max-age=-1734553155; path=/; httponly; samesite=lax',
+            'test=test; expires=Thu, 01 Jan 1970 00:00:20 GMT; path=/; httponly; samesite=lax',
             $cookie2->__toString()
         );
 

@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Header\Value;
 
-use DateTimeInterface;
 use Override;
 use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Http\Message\Header\Value\Component\Component;
@@ -61,16 +60,20 @@ class Cookie extends Value implements CookieContract
 
         if ($this->delete) {
             $expire = Time::get() - 31536001;
-            $maxAge = -31536001;
+            $maxAge = 0;
             $value  = 'delete';
         }
 
         $arr = [
-            new Component(urlencode($this->name), urlencode($value)),
+            // A component with no text drops the equals sign, and the browser then reads the name as the value
+            urlencode($this->name) . '=' . urlencode($value),
         ];
 
         if ($expire !== 0) {
-            $arr[] = new Component('expires', gmdate(DateTimeInterface::COOKIE, $expire));
+            $arr[] = new Component('expires', gmdate('D, d M Y H:i:s \G\M\T', $expire));
+        }
+
+        if ($maxAge > 0) {
             $arr[] = new Component('max-age', (string) $maxAge);
         }
 
