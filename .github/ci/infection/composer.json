@@ -3,10 +3,10 @@
     "php" : ">=8.4.27"
   },
   "require-dev"       : {
-    "infection/infection" : "^0.32.7"
+    "infection/infection" : "^0.35.16"
   },
   "scripts"           : {
-    "check" : "php -d memory_limit=-1 vendor/bin/infection --threads=4"
+    "check" : "bash run-component.sh"
   },
   "minimum-stability" : "dev",
   "prefer-stable"     : true,

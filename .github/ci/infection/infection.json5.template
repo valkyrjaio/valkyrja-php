@@ -1,0 +1,41 @@
+{
+    "bootstrap": "@INFECTION_DIR@/autoloader.php",
+    "source": {
+        "directories": ["@ROOT@/src/Valkyrja/@COMPONENT@"]
+    },
+    "timeout": @TIMEOUT@,
+    "logs": {
+        "text": "@BUILD@/infection.log",
+        "json": "@BUILD@/infection.json",
+        "summaryJson": "@BUILD@/summary.json"
+    },
+    "tmpDir": "@BUILD@/tmp",
+    "phpUnit": {
+        "configDir": "@BUILD@",
+        "customPath": "@INFECTION_DIR@/../phpunit/vendor/bin/phpunit"
+    },
+    "mutators": {
+        "@default": true,
+        // Changes a visibility, which the contracts and the static analysis check already
+        "@function_signature": false,
+        // The strict types and the static analysis check a cast already
+        "CastArray": false,
+        "CastString": false,
+        // The text of a log entry or of an exception message is not behavior
+        "Concat": {
+            "ignoreSourceCodeByRegex": [".*->logger->(debug|info|warning|error)\\(.*", ".*throw new .*"]
+        },
+        "ConcatOperandRemoval": {
+            "ignoreSourceCodeByRegex": [".*->logger->(debug|info|warning|error)\\(.*", ".*throw new .*"]
+        },
+        // The default code of an exception is not behavior
+        "DecrementInteger": {
+            "ignoreSourceCodeByRegex": [".*int \\$code = 0,.*"]
+        },
+        "IncrementInteger": {
+            "ignoreSourceCodeByRegex": [".*int \\$code = 0,.*"]
+        }
+    },
+    "testFramework": "phpunit",
+    "initialTestsPhpOptions": "-d memory_limit=-1"
+}

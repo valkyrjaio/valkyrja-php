@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
+         bootstrap="@INFECTION_DIR@/bootstrap.php"
+         executionOrder="default"
+         resolveDependencies="true"
+         backupGlobals="false"
+         backupStaticProperties="false"
+>
+    <testsuites>
+        <testsuite name="@COMPONENT@">
+@TEST_DIRECTORIES@
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>@ROOT@/src/Valkyrja/@COMPONENT@</directory>
+        </include>
+    </source>
+</phpunit>
