@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager;
 
 use Override;
-use Random\RandomException;
 use ReflectionReference;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
@@ -23,12 +22,11 @@ use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
 
-use function bin2hex;
 use function headers_sent;
 use function ini_get;
 use function ini_set;
 use function preg_match;
-use function random_bytes;
+use function session_create_id;
 use function session_destroy;
 use function session_id;
 use function session_name;
@@ -73,8 +71,6 @@ class PhpSession extends Session
 
     /**
      * @inheritDoc
-     *
-     * @throws RandomException
      */
     #[Override]
     public function start(): void
@@ -113,7 +109,7 @@ class PhpSession extends Session
 
         if ($this->isDestroyed && session_id() === '') {
             // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
-            session_id(bin2hex(random_bytes(32)));
+            session_id((string) session_create_id());
         }
 
         // If the session failed to start

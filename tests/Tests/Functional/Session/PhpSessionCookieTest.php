@@ -166,7 +166,8 @@ final class PhpSessionCookieTest extends TestCase
         [$body, $newIds] = $this->request('/restart', $previousId);
 
         self::assertSame('{"user":"two"}', $body);
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $newIds[0] ?? '');
+        self::assertCount(1, $newIds);
+        self::assertNotSame($previousId, $newIds[0] ?? '');
         self::assertSame('{"user":"two"}', $this->request('/', $newIds[0] ?? '')[0]);
         self::assertSame('[]', $this->request('/', $previousId)[0]);
     }
