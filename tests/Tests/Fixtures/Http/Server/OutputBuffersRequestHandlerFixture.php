@@ -24,7 +24,7 @@ final class OutputBuffersRequestHandlerFixture extends RequestHandler
     public array $closed = [];
 
     /**
-     * @param list<array{del?: bool, flags?: int}> $buffers The open buffers, the innermost one last
+     * @param list<array{del?: int, flags?: int}> $buffers The open buffers, the innermost one last
      */
     public function __construct(
         private readonly array $buffers,
