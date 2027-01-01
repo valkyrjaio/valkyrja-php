@@ -17,6 +17,7 @@ use Valkyrja\Orm\Constant\Statement;
 use Valkyrja\Orm\Data\Value;
 use Valkyrja\Orm\QueryBuilder\Abstract\SqlQueryBuilder;
 use Valkyrja\Orm\QueryBuilder\Contract\InsertQueryBuilderContract;
+use Valkyrja\Orm\Throwable\Exception\OrmUnsupportedWhereException;
 
 use function array_merge;
 use function implode;
@@ -59,6 +60,10 @@ class SqlInsertQueryBuilder extends SqlQueryBuilder implements InsertQueryBuilde
     {
         $this->validateJoinTypes('An insert');
 
+        if ($this->where !== []) {
+            throw new OrmUnsupportedWhereException('An insert does not support a where');
+        }
+
         $query = Statement::INSERT
             . ' ' . Statement::INTO
             . " $this->from"
@@ -78,7 +83,6 @@ class SqlInsertQueryBuilder extends SqlQueryBuilder implements InsertQueryBuilde
         return $query
             . " ($columns)"
             . ' ' . Statement::VALUES
-            . " ($values)"
-            . $this->getWhereQuery();
+            . " ($values)";
     }
 }

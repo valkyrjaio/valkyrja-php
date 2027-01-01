@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Orm\QueryBuilder;
 use Stringable;
 use Valkyrja\Orm\Data\Join;
 use Valkyrja\Orm\Data\Value;
+use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Data\WhereGroup;
 use Valkyrja\Orm\Enum\Comparison;
 use Valkyrja\Orm\Enum\JoinOperator;
 use Valkyrja\Orm\Enum\JoinType;
@@ -22,6 +24,7 @@ use Valkyrja\Orm\QueryBuilder\Contract\InsertQueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\Contract\QueryBuilderContract;
 use Valkyrja\Orm\QueryBuilder\SqlInsertQueryBuilder;
 use Valkyrja\Orm\Throwable\Exception\OrmUnsupportedJoinException;
+use Valkyrja\Orm\Throwable\Exception\OrmUnsupportedWhereException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class SqlInsertQueryBuilderTest extends TestCase
@@ -140,6 +143,30 @@ final class SqlInsertQueryBuilderTest extends TestCase
 
         $this->expectException(OrmUnsupportedJoinException::class);
         $this->expectExceptionMessage("An insert does not support the join `$join`");
+
+        (string) $builder;
+    }
+
+    public function testWithWhereThrows(): void
+    {
+        $builder = $this->builder
+            ->withSet(new Value('name', 'John'))
+            ->withWhere(new Where(new Value('id', 1)));
+
+        $this->expectException(OrmUnsupportedWhereException::class);
+        $this->expectExceptionMessage('An insert does not support a where');
+
+        (string) $builder;
+    }
+
+    public function testWithAddedWhereGroupThrows(): void
+    {
+        $builder = $this->builder
+            ->withSet(new Value('name', 'John'))
+            ->withAddedWhere(new WhereGroup(new Where(new Value('id', 1))));
+
+        $this->expectException(OrmUnsupportedWhereException::class);
+        $this->expectExceptionMessage('An insert does not support a where');
 
         (string) $builder;
     }
