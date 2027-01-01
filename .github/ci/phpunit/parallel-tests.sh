@@ -28,7 +28,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-TESTS="../../../tests/Tests"
+ALL_TESTS="../../../tests"
+TESTS="$ALL_TESTS/Tests"
 BUILD="build/parallel"
 MODE="${1:-check}"
 
@@ -85,8 +86,9 @@ run_group() {
     cp -R ../../../tests/storage/. "$storage/"
 
     # `phpunit.path-coverage.xml.dist` names no report, and the groups must not write the same one
+    # With `exec`, the process id of the group is the one of PHP, so the trap below stops PHP
     VALKYRJA_TEST_STORAGE_PATH="../.github/ci/phpunit/$storage" \
-        php -d xdebug.mode="$xdebug_mode" -d memory_limit=-1 vendor/bin/phpunit \
+        exec php -d xdebug.mode="$xdebug_mode" -d memory_limit=-1 vendor/bin/phpunit \
         -c phpunit.path-coverage.xml.dist --random-order "${options[@]}" \
         --cache-directory "$BUILD/cache/$group" --no-progress --display-all-issues \
         "${directories[@]}" > "$BUILD/logs/$group.log" 2>&1
@@ -108,14 +110,14 @@ merge_coverage() {
         cat "$BUILD/logs/merge.log"
         return 1
     }
-    grep -A 4 'Summary:' "$BUILD/coverage.txt"
+    cat "$BUILD/coverage.txt"
 }
 
 GROUPS_OF_TESTS+=("$(list_other_directories | tr '\n' ' ')")
 
 read -r -a grouped_directories <<< "${GROUPS_OF_TESTS[*]}"
-if [[ "$(count_tests "${grouped_directories[@]}")" != "$(count_tests "$TESTS")" ]]; then
-    echo "The groups do not hold each test of $TESTS once." >&2
+if [[ "$(count_tests "${grouped_directories[@]}")" != "$(count_tests "$ALL_TESTS")" ]]; then
+    echo "The groups do not hold each test of $ALL_TESTS once." >&2
     exit 1
 fi
 
@@ -123,6 +125,10 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/cov" "$BUILD/logs"
 
 pids=()
+# Ctrl-C does not reach a background process of a script, so stop each group here
+trap '[[ "${#pids[@]}" -eq 0 ]] || kill "${pids[@]}" 2> /dev/null || true' EXIT
+trap 'exit 130' INT TERM
+
 for group in "${!GROUPS_OF_TESTS[@]}"; do
     run_group "$group" "${GROUPS_OF_TESTS[$group]}" &
     pids+=("$!")
