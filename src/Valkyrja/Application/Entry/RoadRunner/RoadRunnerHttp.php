@@ -197,15 +197,20 @@ class RoadRunnerHttp extends WorkerHttp
         /** @var array<array-key, mixed> $upload */
         foreach ($uploads as $name => $upload) {
             // A field with several files holds a list or a map of uploads
-            $files[$name] = is_string($upload['tmpName'] ?? null)
-                ? [
-                    'name'     => $upload['name'] ?? '',
-                    'type'     => $upload['mime'] ?? '',
-                    'tmp_name' => $upload['tmpName'],
-                    'error'    => $upload['error'] ?? 0,
-                    'size'     => $upload['size'] ?? 0,
-                ]
-                : static::getFilesFromRoadRunnerUploads($upload);
+            if (! is_string($upload['tmpName'] ?? null)) {
+                $files[$name] = static::getFilesFromRoadRunnerUploads($upload);
+
+                continue;
+            }
+
+            /** @var array{name: string, mime: string, tmpName: string, error: int, size: int} $upload */
+            $files[$name] = [
+                'name'     => $upload['name'],
+                'type'     => $upload['mime'],
+                'tmp_name' => $upload['tmpName'],
+                'error'    => $upload['error'],
+                'size'     => $upload['size'],
+            ];
         }
 
         return $files;
