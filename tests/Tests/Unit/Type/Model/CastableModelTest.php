@@ -20,6 +20,7 @@ use Valkyrja\Tests\Fixtures\Enum\StringEnum;
 use Valkyrja\Tests\Fixtures\Type\Model\CastableModelFixture;
 use Valkyrja\Tests\Fixtures\Type\Model\EmptyCastableModelFixture;
 use Valkyrja\Tests\Fixtures\Type\Model\ModelFixture;
+use Valkyrja\Tests\Fixtures\Type\Model\SimpleCastableModelFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Array\ArrayT;
 use Valkyrja\Type\Bool\BoolT;
@@ -631,6 +632,18 @@ final class CastableModelTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         EmptyCastableModelFixture::fromArray(['pie' => 'yes']);
+    }
+
+    public function testAPropertyWithoutACastKeepsItsValue(): void
+    {
+        $model = SimpleCastableModelFixture::fromArray(['name' => 'value']);
+
+        self::assertSame('value', $model->name);
+    }
+
+    public function testANullValueInAnArrayOfTypesStaysNull(): void
+    {
+        $this->propertyTest(CastableModelFixture::ARRAY_ARRAY_PROPERTY, [null, ['test']], [null, ['test']]);
     }
 
     /**

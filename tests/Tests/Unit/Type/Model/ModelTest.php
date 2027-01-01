@@ -22,6 +22,7 @@ use Valkyrja\Tests\Fixtures\Type\Model\ModelInvalidIssetMethodFixture;
 use Valkyrja\Tests\Fixtures\Type\Model\SimpleModelFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
+use Valkyrja\Type\Array\Throwable\Exception\ArrayInvalidStringKeysException;
 use Valkyrja\Type\Contract\TypeContract;
 use Valkyrja\Type\Model\Abstract\Model;
 use Valkyrja\Type\Model\Contract\ModelContract;
@@ -496,5 +497,24 @@ final class ModelTest extends TestCase
         );
 
         self::assertSame('VALUE', $model->name);
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public function testFromValueThrowsForIntKeys(): void
+    {
+        $this->expectException(ArrayInvalidStringKeysException::class);
+
+        ModelFixture::fromValue(['value']);
+    }
+
+    public function testCloneStopsTheRecordingOfOriginalValues(): void
+    {
+        $clone         = clone new ModelFixture();
+        $clone->public = 'value';
+
+        self::assertSame([], $clone->asOriginalArray());
+        self::assertSame('value', $clone->asChangedArray()[ModelFixture::PUBLIC]);
     }
 }

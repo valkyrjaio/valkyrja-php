@@ -80,4 +80,10 @@ final class FloatTest extends TestCase
 
         self::assertSame(json_encode(self::VALUE), json_encode($type));
     }
+
+    public function testFromBoolValue(): void
+    {
+        self::assertSame(1.0, FloatT::fromValue(true)->asValue());
+        self::assertSame(0.0, FloatT::fromValue(false)->asValue());
+    }
 }

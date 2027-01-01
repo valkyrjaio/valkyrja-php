@@ -15,11 +15,14 @@ namespace Valkyrja\Tests\Unit\Type\String\Factory;
 use Exception;
 use JsonException;
 use stdClass;
+use TypeError;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\String\Factory\StringFactory;
 
+use function base64_decode;
 use function fopen;
+use function str_repeat;
 
 final class StringFactoryTest extends TestCase
 {
@@ -172,5 +175,42 @@ final class StringFactoryTest extends TestCase
         self::assertSame('{"foo":"bar"}', StringFactory::fromMixed(['foo' => 'bar']));
         self::assertSame('{"foo":"bar"}', StringFactory::fromMixed($obj));
         self::assertSame('resource', StringFactory::fromMixed($resource));
+    }
+
+    public function testMinAndMaxDefaults(): void
+    {
+        self::assertTrue(StringFactory::min(''));
+        self::assertTrue(StringFactory::max(str_repeat('a', 256)));
+        self::assertFalse(StringFactory::max(str_repeat('a', 257)));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testRandomDefaultsToTwentyBytesAsHexadecimal(): void
+    {
+        self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', StringFactory::random());
+        self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', base64_decode(StringFactory::randomBase64(), true));
+    }
+
+    public function testReplaceAllThrowsForASearchThatIsNoString(): void
+    {
+        $this->expectException(TypeError::class);
+
+        StringFactory::replaceAll('value 1', [1], ['one']);
+    }
+
+    public function testReplaceAllThrowsForAReplacementThatIsNoString(): void
+    {
+        $this->expectException(TypeError::class);
+
+        StringFactory::replaceAll('value 1', ['1'], [1]);
+    }
+
+    public function testReplaceAllWithThrowsForASearchThatIsNoString(): void
+    {
+        $this->expectException(TypeError::class);
+
+        StringFactory::replaceAllWith('value 1', [1], 'one');
     }
 }

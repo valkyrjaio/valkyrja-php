@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Type\Array\Factory;
 
+use ArrayObject;
 use JsonException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
@@ -203,5 +204,25 @@ final class ArrayFactoryTest extends TestCase
     {
         self::assertSame(['a' => 1], ArrayFactory::fromMixed('{"a":1}'));
         self::assertSame([1, 2], ArrayFactory::fromMixed([1, 2]));
+    }
+
+    public function testGetValueDotNotationReadsArrayAccessObjects(): void
+    {
+        $subject = new ArrayObject(['one' => new ArrayObject(['two' => 'value'])]);
+
+        self::assertSame('value', ArrayFactory::getValueDotNotation($subject, 'one.two', 'default'));
+    }
+
+    public function testGetValueDotNotationDoesNotReadACharacterOfAString(): void
+    {
+        self::assertSame('default', ArrayFactory::getValueDotNotation(['name' => 'value'], 'name.0', 'default'));
+    }
+
+    public function testWithoutNullRemovesNestedNullValuesAndKeepsTheRest(): void
+    {
+        $array = ['a' => null, 'b' => ['c' => null, 'd' => 1], 'e' => 2];
+
+        self::assertSame(['b' => ['d' => 1], 'e' => 2], ArrayFactory::withoutNull($array));
+        self::assertSame(['b' => ['d' => 1], 'e' => 2], $array);
     }
 }
