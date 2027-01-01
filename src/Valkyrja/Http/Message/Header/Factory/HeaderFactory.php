@@ -66,10 +66,7 @@ abstract class HeaderFactory
 
             // Detect continuation sequences
             if ($ascii === 13) {
-                $lf = ord($value[$i + 1]);
-                $ws = ord($value[$i + 2]);
-
-                if ($lf === 10 && in_array($ws, [9, 32], true)) {
+                if (in_array(substr($value, $i + 1, 2), ["\n\t", "\n "], true)) {
                     $string .= $value[$i] . $value[$i + 1];
                     $i++;
                 }
