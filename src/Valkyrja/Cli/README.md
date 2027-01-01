@@ -1246,7 +1246,8 @@ a service provider, the same as a command class.
 `InputReceivedMiddlewareContract` fires before route matching. The middleware
 returns an `InputContract` to continue, or an `OutputContract` to
 short-circuit. The middleware can rewrite the `InputContract`, as the
-built-in help and version middleware do:
+built-in help and version middleware do. Every later stage receives the
+rewritten input:
 
 ```php
 use Valkyrja\Cli\Interaction\Enum\ExitCode;

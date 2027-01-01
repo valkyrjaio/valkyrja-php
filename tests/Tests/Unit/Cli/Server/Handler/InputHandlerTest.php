@@ -41,6 +41,7 @@ use Valkyrja\Tests\Fixtures\Cli\Server\Handler\InputHandlerUnwritableReportFixtu
 use Valkyrja\Tests\Fixtures\Throwable\Exception\ValkyrjaRuntimeExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_keys;
 use function fopen;
 use function ob_get_clean;
 use function ob_start;
@@ -989,6 +990,62 @@ final class InputHandlerTest extends TestCase
         self::assertStringContainsString('The exit code failed.', (string) $runOutput);
     }
 
+    public function testTheLaterStagesGetTheInputThatWasDispatched(): void
+    {
+        $replaced = new Input();
+        $seen     = $this->runAndRecordTheStages(new Input(), $replaced, static fn (): OutputContract => new Output());
+
+        self::assertSame(['ProcessExiting'], array_keys($seen));
+        self::assertSame($replaced, $seen['ProcessExiting']);
+    }
+
+    public function testTheThrowableCaughtStageGetsTheInputThatWasDispatched(): void
+    {
+        $replaced = new Input();
+        $seen     = $this->runAndRecordTheStages(
+            new Input(),
+            $replaced,
+            static fn (): OutputContract => throw new ValkyrjaRuntimeExceptionFixture('test')
+        );
+
+        self::assertSame(['ThrowableCaught', 'ProcessExiting'], array_keys($seen));
+        self::assertSame($replaced, $seen['ThrowableCaught']);
+        self::assertSame($replaced, $seen['ProcessExiting']);
+    }
+
+    public function testTheThrowableCaughtStageGetsTheInputThatWasDispatchedAfterAFailedWrite(): void
+    {
+        $replaced = new Input();
+        $output   = self::createStub(OutputContract::class);
+        $output->method('writeMessages')->willThrowException(new ValkyrjaRuntimeExceptionFixture('test'));
+
+        $seen = $this->runAndRecordTheStages(new Input(), $replaced, static fn (): OutputContract => $output);
+
+        self::assertSame(['ThrowableCaught', 'ProcessExiting'], array_keys($seen));
+        self::assertSame($replaced, $seen['ThrowableCaught']);
+        self::assertSame($replaced, $seen['ProcessExiting']);
+    }
+
+    public function testTheLaterStagesGetTheInputThatArrivedWhenNothingWasDispatched(): void
+    {
+        $input = new Input();
+        $seen  = $this->runAndRecordTheStages($input, new Output(), static fn (): OutputContract => new Output());
+
+        self::assertSame(['ProcessExiting'], array_keys($seen));
+        self::assertSame($input, $seen['ProcessExiting']);
+    }
+
+    public function testExitWithoutHandleGetsTheGivenInput(): void
+    {
+        $input  = new Input();
+        $output = new Output();
+
+        $processExiting = $this->createMock(ProcessExitingHandlerContract::class);
+        $processExiting->expects($this->once())->method('processExiting')->with(self::identicalTo($input), $output);
+
+        new InputHandler(processExitingHandler: $processExiting)->exit($input, $output);
+    }
+
     public function testRunRegistersTheWrittenOutputOnTheSuccessPath(): void
     {
         $output = new Output()->withMessages(new Message('This is a test.'));
@@ -1093,5 +1150,55 @@ final class InputHandlerTest extends TestCase
 
         self::assertSame($output, $handler->dispatchRoute(new Input(), $route));
         self::assertSame($container, $received);
+    }
+
+    /**
+     * Run an input, and get the input that each later stage received.
+     *
+     * @param InputContract|OutputContract $received What the InputReceived stage returns
+     * @param callable():OutputContract    $dispatch What the router does
+     *
+     * @return array<string, InputContract>
+     */
+    private function runAndRecordTheStages(InputContract $input, InputContract|OutputContract $received, callable $dispatch): array
+    {
+        $seen = [];
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback($dispatch);
+
+        $inputReceived = self::createStub(InputReceivedHandler::class);
+        $inputReceived->method('inputReceived')->willReturn($received);
+
+        $throwableCaught = self::createStub(ThrowableCaughtHandler::class);
+        $throwableCaught->method('throwableCaught')->willReturnCallback(
+            static function (InputContract $input) use (&$seen): OutputContract {
+                $seen['ThrowableCaught'] = $input;
+
+                return new Output();
+            }
+        );
+
+        $processExiting = self::createStub(ProcessExitingHandlerContract::class);
+        $processExiting->method('processExiting')->willReturnCallback(
+            static function (InputContract $input) use (&$seen): void {
+                $seen['ProcessExiting'] = $input;
+            }
+        );
+
+        Exiter::freeze();
+
+        ob_start();
+        new InputHandler(
+            router: $router,
+            inputReceivedHandler: $inputReceived,
+            throwableCaughtHandler: $throwableCaught,
+            processExitingHandler: $processExiting,
+        )->run($input);
+        ob_get_clean();
+
+        Exiter::unfreeze();
+
+        return $seen;
     }
 }
