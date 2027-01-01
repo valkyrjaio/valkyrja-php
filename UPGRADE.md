@@ -349,7 +349,8 @@ while they build the request. They did not answer 400 for the two exceptions of 
 
 This change affects an application that has middleware for `RouteMatched`,
 `RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
-stages. It also affects an application that overrides one of their publishers.
+stages. It also affects an application that overrides one of their publishers, and
+every application with a generated cache.
 
 1. Replace each name:
 
@@ -380,8 +381,8 @@ stages. It also affects an application that overrides one of their publishers.
    to a subclass of `HttpRoutingServiceProvider`. Move its entry in `publishers()` with it.
 
    Warning: an override without `#[Override]` that stays in the old subclass gives no
-   error. The application then uses the framework's own handler, because
-   `HttpRoutingServiceProvider` binds it later.
+   error. The application uses the framework's own handler when
+   `HttpRoutingServiceProvider` registers after that subclass.
 
 3. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
