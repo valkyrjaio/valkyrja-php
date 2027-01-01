@@ -141,14 +141,21 @@ class CacheSession extends Session
 
     /**
      * @inheritDoc
+     *
+     * @throws RandomException
      */
     #[Override]
     public function destroy(): void
     {
         parent::destroy();
 
-        $this->cache->forget($this->getCacheSessionId());
+        $key = $this->getCacheSessionId();
+
+        // The id changes first, so a cache that fails does not leave the session under the ended id
         $this->storedId = null;
+        $this->id       = $this->createRandomId();
+
+        $this->cache->forget($key);
     }
 
     /**

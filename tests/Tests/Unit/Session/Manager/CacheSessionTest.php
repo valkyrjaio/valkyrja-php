@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Session\Manager;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cache\Manager\NullCache;
 use Valkyrja\Session\Manager\CacheSession;
@@ -364,6 +365,54 @@ final class CacheSessionTest extends TestCase
         $session->setId('session-id');
 
         self::assertSame(['key' => 'value'], $session->all());
+    }
+
+    public function testAValueAfterDestroyGoesUnderANewId(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->destroy();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
+
+        $session->set('user', 'two');
+
+        self::assertSame([$session->getId() . '_session' => '{"user":"two"}'], $cache->items);
+    }
+
+    public function testDestroyEndsTheIdWhenTheCacheFails(): void
+    {
+        $cache = $this->createMock(CacheContract::class);
+        $cache
+            ->expects($this->once())
+            ->method('forget')
+            ->with('session-id_session')
+            ->willThrowException(new RuntimeException('The cache failed'));
+
+        $session = new CacheSession($cache, 'session-id');
+        $failure = null;
+
+        try {
+            $session->destroy();
+        } catch (RuntimeException $exception) {
+            $failure = $exception->getMessage();
+        }
+
+        self::assertSame('The cache failed', $failure);
+        self::assertNotSame('session-id', $session->getId());
+    }
+
+    public function testAnApplicationCanKeepItsIdAfterDestroy(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'fixed-id');
+        $session->set('user', 'one');
+        $session->destroy();
+        $session->setId('fixed-id');
+        $session->set('user', 'two');
+
+        self::assertSame(['fixed-id_session' => '{"user":"two"}'], $cache->items);
     }
 
     public function testConstructorWithSessionNameSetsName(): void
