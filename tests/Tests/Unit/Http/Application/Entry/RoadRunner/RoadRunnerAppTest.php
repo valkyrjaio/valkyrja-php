@@ -23,6 +23,7 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\RoadRunner\RoadRunnerApp;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -36,6 +37,8 @@ use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixtu
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_keys;
 
 /**
  * Test the RoadRunnerApp entry point.
@@ -139,6 +142,33 @@ final class RoadRunnerAppTest extends TestCase
         self::assertSame([], $request->getCookieParams()->getAll());
         self::assertFalse($request->getHeaders()->has('Cookie'));
         self::assertSame([], $request->getQueryParams()->getAll());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsTheUploads(): void
+    {
+        $upload = ['name' => 'a.txt', 'error' => 0, 'tmpName' => '/tmp/upload', 'size' => 8, 'mime' => 'text/plain'];
+
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(
+            new Request(uploads: ['one' => $upload, 'many' => [$upload, ['name' => 'b.txt'] + $upload]], body: '[]', parsed: true)
+        );
+
+        $files = $request->getUploadedFiles();
+        $file  = $files->get('one');
+
+        self::assertSame('a.txt', $file->getClientFilename());
+        self::assertSame('text/plain', $file->getClientMediaType());
+        self::assertSame(8, $file->getSize());
+        self::assertSame(UploadError::OK, $file->getError());
+        self::assertSame(['one', 'many[]'], array_keys($files->getAll()));
+        self::assertSame('b.txt', $files->getValues('many[]')[1]->getClientFilename());
+    }
+
+    public function testGetRequestFromRoadRunnerRequestReadsAFailedUpload(): void
+    {
+        $upload  = ['name' => 'a.exe', 'error' => 8, 'tmpName' => '', 'size' => 0, 'mime' => ''];
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(new Request(uploads: ['one' => $upload], body: '[]', parsed: true));
+
+        self::assertSame(UploadError::EXTENSION, $request->getUploadedFiles()->get('one')->getError());
     }
 
     public function testRespondToWorkerWritesStatusHeadersAndBody(): void
