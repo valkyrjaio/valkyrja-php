@@ -3,3 +3,5 @@
 !autoload.php
 !composer.json
 !composer.lock
+!stubs/
+!stubs/**
