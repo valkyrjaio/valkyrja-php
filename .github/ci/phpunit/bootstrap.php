@@ -18,7 +18,7 @@ require __DIR__ . '/../root-and-suggested/vendor/autoload.php';
 
 require __DIR__ . '/../../../tests/bootstrap.php';
 
-// The parallel path-coverage shards (see path-coverage-shards.sh) all execute in
+// The processes of parallel-tests.sh and path-coverage-shards.sh all execute in
 // this one working copy, so they must not share the storage directory that
 // Valkyrja\Tests\Abstract\TestCase::tearDown() wipes after every test. When
 // VALKYRJA_TEST_STORAGE_PATH is set (to a path relative to the tests directory),

@@ -364,7 +364,8 @@ final class DirectoryTest extends TestCase
     #[DataProvider('providePaths')]
     public function testEachPathIsInsideTheBasePath(Closure $path, string $expected): void
     {
-        Directory::$basePath = '/srv/app';
+        Directory::$basePath    = '/srv/app';
+        Directory::$storagePath = 'storage';
 
         self::assertSame($expected, $path(null));
         self::assertSame($expected . '/file.txt', $path('file.txt'));
