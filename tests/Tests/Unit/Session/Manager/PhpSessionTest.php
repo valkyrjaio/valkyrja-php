@@ -358,12 +358,12 @@ final class PhpSessionTest extends TestCase
         $session = new PhpSession($this->cookieConfig);
         $session->set('cart', $cart);
 
-        $session->setId('new-id');
+        $session->setId($this->newId);
         $cart->append('pen');
 
         self::assertSame($cart, $session->get('cart'));
 
-        $stored = self::readStoredSession('new-id')['cart'];
+        $stored = self::readStoredSession($this->newId)['cart'];
 
         self::assertInstanceOf(ArrayObject::class, $stored);
         self::assertSame(['book', 'pen'], $stored->getArrayCopy());
