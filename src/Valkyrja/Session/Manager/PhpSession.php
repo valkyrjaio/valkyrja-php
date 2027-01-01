@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager;
 
 use Override;
+use Random\RandomException;
 use ReflectionReference;
 use Valkyrja\Session\Data\Contract\SessionPhpConfigContract;
 use Valkyrja\Session\Manager\Abstract\Session;
@@ -22,10 +23,12 @@ use Valkyrja\Session\Throwable\Exception\SessionInvalidSessionIdException;
 use Valkyrja\Session\Throwable\Exception\SessionNameFailureException;
 use Valkyrja\Session\Throwable\Exception\SessionStartFailureException;
 
+use function bin2hex;
 use function headers_sent;
 use function ini_get;
 use function ini_set;
 use function preg_match;
+use function random_bytes;
 use function session_destroy;
 use function session_id;
 use function session_name;
@@ -47,6 +50,11 @@ class PhpSession extends Session
     protected static self|null $holder = null;
 
     /**
+     * Whether the manager ended its session and started no other one since.
+     */
+    private bool $isDestroyed = false;
+
+    /**
      * @param non-empty-string|null $sessionId   The session id, which the manager validates and does not use
      * @param non-empty-string|null $sessionName The session id
      */
@@ -65,6 +73,8 @@ class PhpSession extends Session
 
     /**
      * @inheritDoc
+     *
+     * @throws RandomException
      */
     #[Override]
     public function start(): void
@@ -101,11 +111,18 @@ class PhpSession extends Session
             'samesite' => $this->cookieConfig->phpCookieSameSite->value,
         ]);
 
+        if ($this->isDestroyed && session_id() === '') {
+            // PHP otherwise takes the id of the ended session from the cookie when strict mode is off
+            session_id(bin2hex(random_bytes(32)));
+        }
+
         // If the session failed to start
         if (! $this->sessionStart()) {
             // Throw a new exception
             throw new SessionStartFailureException('The session failed to start');
         }
+
+        $this->isDestroyed = false;
 
         $this->holdActiveSession();
     }
@@ -204,6 +221,8 @@ class PhpSession extends Session
 
         if ($this->isActive()) {
             $this->sessionDestroy();
+
+            $this->isDestroyed = true;
         }
     }
 

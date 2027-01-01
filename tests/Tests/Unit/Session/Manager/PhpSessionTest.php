@@ -419,6 +419,37 @@ final class PhpSessionTest extends TestCase
         self::assertSame([], self::readStoredSession($id));
     }
 
+    public function testStartAfterDestroyGivesTheSessionANewId(): void
+    {
+        $session    = new PhpSession($this->cookieConfig);
+        $previousId = $session->getId();
+
+        $session->destroy();
+        $session->start();
+
+        self::assertTrue($session->isActive());
+        self::assertNotSame($previousId, $session->getId());
+    }
+
+    public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        $session    = new PhpSession($this->cookieConfig);
+
+        $session->destroy();
+        ini_set('session.use_strict_mode', '0');
+
+        try {
+            $session->setId('chosen-id');
+            $session->start();
+
+            self::assertSame('chosen-id', $session->getId());
+        } finally {
+            $session->destroy();
+            ini_set('session.use_strict_mode', (string) $strictMode);
+        }
+    }
+
     public function testDestroyOfASessionThatDidNotStartRemovesTheValues(): void
     {
         $session = new PhpSessionWithHeadersSentFixture($this->cookieConfig);
