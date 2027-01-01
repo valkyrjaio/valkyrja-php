@@ -45,8 +45,8 @@ the `Http` shard as the floor at ~171s.
 2. **`path-coverage-shards.sh`** runs one PHPUnit process per testsuite, capped
    at the CPU count, each writing its own serialized `.cov`.
 3. **`phpcov`** merges the shard files into a single coverage set.
-4. **`path-coverage-report.php`** prints merged line/branch/path totals and
-   optionally asserts thresholds.
+4. **`path-coverage-report.php`** prints the merged line and branch totals and
+   asserts the thresholds. It reads the shard files, not the merged file.
 
 Every shard shares the identical `<source>` denominator (all of `src`), and the
 merged report is the union of all shards, so a shard cannot quietly drop classes
@@ -56,13 +56,12 @@ from the total.
 
 All are environment variables:
 
-| Variable         | Effect                                                   |
-| ---------------- | -------------------------------------------------------- |
-| `JOBS`           | Max concurrent shards (default: CPU count)               |
-| `REQUIRE_LINE`   | Fail if merged line coverage is under this (default 100) |
-| `REQUIRE_BRANCH` | Fail if merged branch coverage is under this             |
-| `REQUIRE_PATH`   | Fail if merged path coverage is under this               |
-| `GAPS=1`         | List every file below 100% branch coverage, ranked       |
+| Variable         | Effect                                                     |
+| ---------------- | ---------------------------------------------------------- |
+| `JOBS`           | Max concurrent shards (default: CPU count)                 |
+| `REQUIRE_LINE`   | Fail if merged line coverage is under this (default 100)   |
+| `REQUIRE_BRANCH` | Fail if merged branch coverage is under this (default 100) |
+| `GAPS=1`         | List every file below 100% branch coverage, ranked         |
 
 `GAPS=1` is the useful one day to day — it turns "branch coverage is at 99.1%"
 into a ranked worklist of files and how many branches each is missing:
@@ -88,27 +87,11 @@ the combined set.
 
 ### Three things to know
 
-**Merged totals overstate the gap — badly, for branches.** Merged output reports
-more executable lines and branches than the serial run does. This is an Xdebug
-artifact, not a regression: Xdebug builds a different map for a function
-depending on whether it actually ran. A shard that _executes_ a `match` does not
-report the `match (` line as executable, while a shard that merely autoloads the
-file reports it as executable via dead-code analysis. Merging unions the two, so
-the entry ends up executable-but-uncovered.
-
-For lines this is small — a merged 100% line assertion fails at 99.97% on the
-artifact alone, which is why the enforced line gate stays on the serial
-`phpunit-coverage` run. **For branches it is large enough to be misleading**, and
-merged branch counts must not be read as a worklist. `Processor.php` is the
-worst case: merged claims 52 executable branches and 9 missing, while every
-individual shard counts 43 and hits all of them.
-
-Always confirm a branch gap against the file's own shard before writing a test
-for it:
-
-```bash
-composer phpunit-path-coverage-shard Http
-```
+**The report does not read branches from the merged file.** Xdebug numbers the
+blocks of a function differently when the function did not run in the process.
+`phpcov` merges on those numbers, so `merged.cov` holds branches that do not
+exist. The report joins the blocks of all shards by their line range instead.
+Do not read branch counts from `merged.cov` or from the merged clover file.
 
 **Shards need isolated storage.** `Valkyrja\Tests\Abstract\TestCase::tearDown()`
 wipes `Directory::storagePath()` after every test. Running shards concurrently
@@ -117,28 +100,36 @@ in one working copy would let one shard delete another's fixtures mid-assertion.
 sets per shard. It is unset everywhere else, so normal runs — and CI, where each
 matrix shard is its own checkout — behave exactly as before.
 
-**Some branches can never be executed.** Even within a single process, a handful
-of reported branches are unreachable by any test:
+**A reported gap is not always a missing test, and some gaps are not
+reported.** Read the source before you write a test for a gap:
 
-- **Process-terminating arms** — `Exiter::exit()` calls `exit($code)`, which ends
-  the run, so that arm cannot be recorded.
-- **Exhaustive `match` fall-through** — a `match (true)` whose arms already cover
-  the parameter's whole union type still carries an implicit `UnhandledMatchError`
-  branch that nothing can reach. Give the `match` a `default` arm to remove the
-  branch. Every `match` in `src` has one today.
-- **Traits used by several classes** — a trait is compiled into each using class
-  and the copies are conflated into one file entry.
-  `Type\Enum\Trait\JsonSerializable` reports 3/3 run alone but 2/3 with the full
-  `Type` suite, because a backed enum never runs `return $this->name` and a pure
-  enum never runs `return $this->value`. Adding tests _lowers_ this number.
+- **First-class callables** — Xdebug records no branch for a call through a
+  first-class callable. Line coverage does record the call. Call the method
+  directly in the test, or through an array callable:
 
-### Neither branch nor path coverage is a 100% target
+  ```php
+  // Xdebug records no branch of Status::unknown()
+  $factory = Status::unknown(...);
+  $factory('message');
+
+  // Xdebug records the branches
+  $factory = [Status::class, 'unknown'];
+  $factory('message');
+  ```
+
+- **Blocks on one line** — the report counts the blocks that share a line range
+  as one. In each shard, the last of those blocks decides the result. The report
+  can therefore miss a gap in an expression that holds several blocks.
+- **Exhaustive `match` fall-through** — a `match` without a `default` arm holds
+  an `UnhandledMatchError` branch. No test can reach that branch when the arms
+  cover every case. The branch can share a line range with the last arm, and the
+  report then does not list it.
+
+### Branch coverage is a 100% target, path coverage is not
+
+The report fails below 100% branch coverage. Set `REQUIRE_BRANCH` to a lower
+number to change the threshold for one run.
 
 Path coverage counts every distinct route through a function, which grows
-combinatorially; the suite sits around 42%. Treat it as information only.
-
-Branch coverage is far closer to complete and worth driving up, but 100% is not
-attainable either, for the reasons above — `REQUIRE_BRANCH=100` can never go
-green. Gate it at a threshold below 100 if you want regression protection, and
-prefer per-shard numbers over merged ones when deciding what is genuinely
-missing.
+combinatorially; the suite sits around 42%. Treat it as information only. The
+report does not show it, because paths cannot be merged across shards.

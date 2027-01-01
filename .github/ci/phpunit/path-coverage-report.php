@@ -44,7 +44,8 @@ declare(strict_types=1);
  *
  * The line range Xdebug reports for a block is identical under both numberings,
  * so this script re-keys each block by `line_start-line_end` and ORs the hits
- * across shards. That is exact: the two numberings describe the same blocks.
+ * across shards. Blocks that share a line range count as one, and the last of them
+ * decides the result of the shard.
  *
  * Paths are deliberately NOT reported here. A path is a *sequence of block ids*,
  * so it inherits the unstable numbering, and line ranges cannot stand in — two
@@ -146,7 +147,7 @@ foreach ($shardFiles as $shardFile) {
                 // Xdebug's block ids are per-process; the line range it reports for a block is not.
                 $key = $branch->line_start . '-' . $branch->line_end . '@' . $function;
 
-                $shardBranches[$name][$file][$key] = $branch->hit !== 0;
+                $shardBranches[$name][$file][$key] = $branch->hit !== [];
             }
         }
     }
