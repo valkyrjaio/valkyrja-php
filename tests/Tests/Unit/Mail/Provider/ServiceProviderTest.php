@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Mail\Provider;
 
 use Mailgun\HttpClient\HttpClientConfigurator;
 use Mailgun\Mailgun;
+use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer as PHPMailerClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
@@ -274,6 +275,13 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertInstanceOf(PHPMailerClient::class, $mailer);
         self::assertSame(2, $mailer->SMTPDebug);
+        self::assertSame('smtp', $mailer->Mailer);
+        self::assertTrue($mailer->SMTPAuth);
+
+        // A failure throws, because the mailer ignores the value that the client returns
+        $this->expectException(PHPMailerException::class);
+
+        $mailer->setFrom('not an address');
     }
 
     /**

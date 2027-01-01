@@ -120,4 +120,22 @@ final class PhpMailerTest extends TestCase
         $mailer = new PhpMailer($this->phpMailerClient);
         $mailer->send($message);
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testSendGivesEachKindOfRecipientToTheClient(): void
+    {
+        $message = new Message(from: new Recipient('sender@example.com'), subject: 'Subject', body: 'Body')
+            ->withAddedRecipient(new Recipient('to@example.com', 'To'))
+            ->withAddedReplyToRecipient(new Recipient('reply@example.com', 'Reply'))
+            ->withAddedCopyRecipient(new Recipient('copy@example.com', 'Copy'))
+            ->withAddedBlindCopyRecipient(new Recipient('blind@example.com', 'Blind'));
+
+        $this->phpMailerClient->expects($this->once())->method('addReplyTo')->with('reply@example.com', 'Reply');
+        $this->phpMailerClient->expects($this->once())->method('addCC')->with('copy@example.com', 'Copy');
+        $this->phpMailerClient->expects($this->once())->method('addBCC')->with('blind@example.com', 'Blind');
+
+        new PhpMailer($this->phpMailerClient)->send($message);
+    }
 }
