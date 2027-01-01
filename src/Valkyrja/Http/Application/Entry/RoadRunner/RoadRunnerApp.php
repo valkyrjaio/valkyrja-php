@@ -21,6 +21,7 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
+use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -31,6 +32,7 @@ use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
+use function array_map;
 use function array_values;
 use function implode;
 use function is_string;
@@ -265,30 +267,29 @@ class RoadRunnerApp extends WorkerApp
      */
     protected static function getRoadRunnerHeadersWithHeader(array $headers, HeaderContract $header): array
     {
-        if ($header->getNormalizedName() === 'set-cookie') {
-            return static::getRoadRunnerHeadersWithCookies($headers, $header);
+        foreach (static::getRoadRunnerHeaderLines($header) as $line) {
+            $headers[$header->getName()][] = $line;
         }
-
-        $headers[$header->getName()][] = $header->getHeaderLine();
 
         return $headers;
     }
 
     /**
-     * Get a copy of the RoadRunner header map with the Set-Cookie header of a framework response.
+     * Get the value of each line that sends one header of a framework response.
      *
-     * @param array<string, list<string>> $headers
-     *
-     * @return array<string, list<string>>
+     * @return list<string>
      */
-    protected static function getRoadRunnerHeadersWithCookies(array $headers, HeaderContract $header): array
+    protected static function getRoadRunnerHeaderLines(HeaderContract $header): array
     {
         // A browser does not split a Set-Cookie line, so each cookie needs its own
-        foreach ($header->getValues() as $value) {
-            $headers[$header->getName()][] = $header->withValues($value)->getHeaderLine();
+        if ($header->getNormalizedName() !== 'set-cookie') {
+            return [$header->getHeaderLine()];
         }
 
-        return $headers;
+        return array_map(
+            static fn (ValueContract|string $value): string => $header->withValues($value)->getHeaderLine(),
+            array_values($header->getValues())
+        );
     }
 
     /**
