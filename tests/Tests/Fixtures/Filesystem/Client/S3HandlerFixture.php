@@ -132,7 +132,7 @@ final class S3HandlerFixture
 
         return match ($name) {
             'HeadObject'    => $this->head($command, $key),
-            'GetObjectAcl'  => $this->acl($key),
+            'GetObjectAcl'  => $this->acl($command, $key),
             'GetObject'     => Create::promiseFor(new Result(['Body' => Utils::streamFor($this->contents[$key])])),
             'ListObjects',
             'ListObjectsV2' => $this->list($command, $key),
@@ -169,8 +169,12 @@ final class S3HandlerFixture
             : $this->fail($command, 404);
     }
 
-    private function acl(string $key): PromiseInterface
+    private function acl(CommandInterface $command, string $key): PromiseInterface
     {
+        if (! isset($this->objects[$key])) {
+            return $this->fail($command, 404);
+        }
+
         $grants = $this->objects[$key]['acl'] === 'public-read'
             ? [['Grantee' => ['URI' => 'http://acs.amazonaws.com/groups/global/AllUsers'], 'Permission' => 'READ']]
             : [];

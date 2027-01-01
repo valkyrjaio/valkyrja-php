@@ -1,5 +1,5 @@
 {
-  "vectors": "c4e7b6629a6d8d603d05e71a9574d0d9897cc73a",
+  "vectors": "ff857eff58e77e8dcd5d45b16c3247ecef102062",
   "components": ["sms", "mail", "broadcast", "filesystem"],
   "adapters": {
     "sms": ["vonage"],
