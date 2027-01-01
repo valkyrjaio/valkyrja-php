@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Grpc\Routing\Dispatcher;
 
+use RuntimeException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Call\ServiceCall;
@@ -188,12 +189,20 @@ final class RouterTest extends TestCase
         $this->responseSentHandler->responseSent(new ServiceCall(self::METHOD), ServiceResponse::ok());
 
         self::assertSame(1, AllMiddlewareFixture::getAndResetCounter());
+
+        $this->throwableCaughtHandler->throwableCaught(new ServiceCall(self::METHOD), ServiceResponse::ok(), new RuntimeException());
+
+        self::assertSame(1, AllMiddlewareFixture::getAndResetCounter());
     }
 
     public function testThePreCheckFastExitsAnAlreadyCancelledCall(): void
     {
         $cancellation = new CancellationToken();
         $cancellation->cancel(CancellationReason::CLIENT_CANCELLED);
+
+        // The stage handler runs its own cancellation check, so only a double shows that it is not reached.
+        $this->routeMatchedHandler = $this->createMock(RouteMatchedHandler::class);
+        $this->routeMatchedHandler->expects($this->never())->method('routeMatched');
 
         $handlerRan = false;
 
@@ -218,9 +227,10 @@ final class RouterTest extends TestCase
 
     public function testThePostCheckFastExitsACancellationRaisedByTheHandler(): void
     {
-        RouteDispatchedMiddlewareFixture::resetCounter();
-
-        $this->routeDispatchedHandler->add(RouteDispatchedMiddlewareFixture::class);
+        // RouteDispatched is a request-processing stage, so the fast-exit skips it. The stage handler runs its
+        // own cancellation check, so only a double shows that it is not reached.
+        $this->routeDispatchedHandler = $this->createMock(RouteDispatchedHandler::class);
+        $this->routeDispatchedHandler->expects($this->never())->method('routeDispatched');
 
         $cancellation = new CancellationToken();
 
@@ -242,8 +252,6 @@ final class RouterTest extends TestCase
         self::assertSame(StatusCode::DEADLINE_EXCEEDED, $response->getStatus()->getCode());
         // The overlay preserves what the handler did manage to produce.
         self::assertSame(['too late'], $response->getMessages());
-        // RouteDispatched is a request-processing stage, so the fast-exit skips it.
-        self::assertSame(0, RouteDispatchedMiddlewareFixture::getAndResetCounter());
     }
 
     public function testDispatchRouteCanBeCalledDirectly(): void
@@ -292,6 +300,28 @@ final class RouterTest extends TestCase
             // The router adds no wrapper, so the status mapping above it still sees the reason.
             self::assertSame(CancellationReason::CLIENT_CANCELLED, $exception->getReason());
         }
+    }
+
+    public function testTheRouteMatchedStageFindsTheRouteAndTheRoutedCallInTheContainer(): void
+    {
+        $route = $this->route();
+        $seen  = [];
+
+        $this->routeMatchedHandler = self::createStub(RouteMatchedHandler::class);
+        $this->routeMatchedHandler->method('routeMatched')->willReturnCallback(
+            function (ServiceCallContract $call, RouteContract $route) use (&$seen): RouteContract {
+                $seen = [
+                    $this->container->getSingleton(RouteContract::class),
+                    $this->container->getSingleton(ServiceCallContract::class)->getRoute(),
+                ];
+
+                return $route;
+            }
+        );
+
+        $this->router()->dispatchRoute(new ServiceCall(self::METHOD), $route);
+
+        self::assertSame([$route, $route], $seen);
     }
 
     private function router(): Router

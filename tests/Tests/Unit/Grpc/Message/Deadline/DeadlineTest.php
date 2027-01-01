@@ -93,4 +93,15 @@ final class DeadlineTest extends TestCase
 
         self::assertTrue($deadline->isExpired());
     }
+
+    public function testNoDeadlineKeepsItsRemainingTime(): void
+    {
+        Microtime::freeze(1000.0);
+
+        $deadline = Deadline::none();
+
+        Microtime::freeze(1010.0);
+
+        self::assertSame(Deadline::INFINITE_REMAINING, $deadline->getRemaining());
+    }
 }
