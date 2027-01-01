@@ -124,11 +124,12 @@ php app/bin/cli help --command=<command-name>
 
 ## Debug Mode
 
-Setting `debugMode: true` in your configuration has two effects. The application
-skeleton bypasses the data cache, so components always load fresh from providers.
-The entry class also enables its throwable handler.
+Set `debugMode: true` in your configuration during development. The application
+skeleton then bypasses the data cache, so components always load fresh from
+providers. The entry class also enables its throwable handler. Some components
+read the value too. For example, Orka compiles each view template again.
 
-The HTTP entry class of the framework uses [Whoops](https://github.com/filp/whoops),
+The entry classes of the framework use [Whoops](https://github.com/filp/whoops),
 which renders full stack traces in the browser. The skeleton uses its own
 `App\Throwable\Handler\ThrowableHandler` instead. Its `enable()` method is empty,
 so PHP reports an HTTP error until you add your own handling there. The CLI

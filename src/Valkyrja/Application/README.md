@@ -916,7 +916,8 @@ unrelated errors.
    `ThrowableHandlerContract` singleton and enables it.
 
 `debugMode: true` also makes the framework load the routes and the events from the
-providers, and ignore their generated data classes.
+providers, and ignore their generated data classes. Some components read the value
+too. For example, Orka compiles each view template again.
 
 Override `getThrowableHandler()` in an entry subclass to use a different
 handler.
