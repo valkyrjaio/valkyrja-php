@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\View\Template;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\View\Renderer\Contract\RendererContract;
@@ -25,6 +26,23 @@ use Valkyrja\View\Throwable\Exception\ViewEscapeEncodingFailureException;
  */
 final class TemplateTest extends TestCase
 {
+    /**
+     * @return array<string, array{callable(Template): mixed}>
+     */
+    public static function pageChanges(): array
+    {
+        return [
+            'setVariable'  => [static fn (Template $template): Template => $template->setVariable('title', 'Page')],
+            'setVariables' => [static fn (Template $template): Template => $template->setVariables(['title' => 'Page'])],
+            'in a partial' => [
+                static function (Template $template): void {
+                    $template->setVariable('title', 'Page');
+                    $template->getPartial('partial', ['title' => 'Partial']);
+                },
+            ],
+        ];
+    }
+
     /**
      * @throws Exception
      */
@@ -518,6 +536,81 @@ final class TemplateTest extends TestCase
     }
 
     /**
+     * @param callable(Template): mixed $page The page
+     *
+     * @throws Exception
+     */
+    #[DataProvider('pageChanges')]
+    public function testLayoutReceivesTheValueThatThePageSet(callable $page): void
+    {
+        $template = $this->createTemplateWithPage($page, ['title' => 'Constructor']);
+
+        self::assertSame('Page', $template->render());
+        self::assertSame('Page', $template->render(['title' => 'Render']));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testLayoutReceivesTheRenderValueThatThePageDoesNotSet(): void
+    {
+        $template = $this->createTemplateWithPage(
+            static fn (Template $template): Template => $template->setVariable('other', 'Page')
+        );
+        $template->setVariable('title', 'Before the render');
+
+        self::assertSame('Render', $template->render(['title' => 'Render']));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testEachOuterLayoutReceivesTheValueThatThePageSet(): void
+    {
+        $renderer = self::createStub(RendererContract::class);
+        $template = new Template($renderer, 'page', ['title' => 'Constructor']);
+        $renderer->method('renderFile')->willReturnCallback(
+            static function (string $path, array $variables) use ($template): string {
+                match ($path) {
+                    'page'          => $template->setVariable('title', 'Page')->setLayout('layouts/inner'),
+                    'layouts/inner' => $template->setLayout('layouts/outer'),
+                    default         => null,
+                };
+
+                return $path . ': ' . $variables['title'];
+            }
+        );
+
+        self::assertSame('layouts/outer: Page', $template->render());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testThePageCannotReplaceTheTemplateOfTheLayout(): void
+    {
+        $renderer = self::createStub(RendererContract::class);
+        $template = new Template($renderer, 'page');
+        $template->setLayout('layout');
+        $received = null;
+        $renderer->method('renderFile')->willReturnCallback(
+            static function (string $path, array $variables) use ($template, &$received): string {
+                if ($path === 'page') {
+                    $template->setVariable('template', 'replaced');
+                }
+
+                $received = $variables['template'];
+
+                return '';
+            }
+        );
+
+        $template->render();
+
+        self::assertSame($template, $received);
+    }
+
+    /**
      * @throws Exception
      */
     public function testEscapeThrowsExceptionOnEncodingFailure(): void
@@ -534,5 +627,33 @@ final class TemplateTest extends TestCase
         $this->expectExceptionMessage('Error occurred when encoding `test`');
 
         $template->escape('test');
+    }
+
+    /**
+     * Create a template whose layout renders the title that it receives.
+     *
+     * @param callable(Template): mixed      $page      The page
+     * @param array<non-empty-string, mixed> $variables [optional] The variables
+     *
+     * @throws Exception
+     */
+    private function createTemplateWithPage(callable $page, array $variables = []): Template
+    {
+        $renderer = self::createStub(RendererContract::class);
+        $template = new Template($renderer, 'page', $variables);
+        $template->setLayout('layout');
+        $renderer->method('renderFile')->willReturnCallback(
+            static function (string $path, array $variables) use ($template, $page): string {
+                if ($path === 'page') {
+                    $page($template);
+                }
+
+                return $path === 'layout'
+                    ? $variables['title']
+                    : '';
+            }
+        );
+
+        return $template;
     }
 }

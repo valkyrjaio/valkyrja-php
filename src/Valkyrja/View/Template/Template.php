@@ -62,6 +62,13 @@ class Template implements TemplateContract
     protected bool $hasLayoutChanged = false;
 
     /**
+     * The variables set since the last render began.
+     *
+     * @var array<non-empty-string, mixed>
+     */
+    protected array $changedVariables = [];
+
+    /**
      * @param non-empty-string               $name      The template name
      * @param array<non-empty-string, mixed> $variables The variables
      */
@@ -107,7 +114,8 @@ class Template implements TemplateContract
     #[Override]
     public function setVariables(array $variables = []): static
     {
-        $this->variables = array_merge($this->variables, $variables);
+        $this->variables        = array_merge($this->variables, $variables);
+        $this->changedVariables = array_merge($this->changedVariables, $variables);
 
         return $this;
     }
@@ -128,7 +136,8 @@ class Template implements TemplateContract
     public function setVariable(string $key, mixed $value): static
     {
         /** @var scalar|object|array<array-key, mixed>|null $value */
-        $this->variables[$key] = $value;
+        $this->variables[$key]        = $value;
+        $this->changedVariables[$key] = $value;
 
         return $this;
     }
@@ -268,6 +277,11 @@ class Template implements TemplateContract
         // Set the variables with the new variables and this view instance
         $variables = array_merge($this->variables, $variables, ['template' => $this]);
 
+        // A partial keeps the changes that the page made before it
+        if ($renderLayout) {
+            $this->changedVariables = [];
+        }
+
         // Render the template
         $template = $this->renderTemplate($name, $variables);
 
@@ -290,8 +304,11 @@ class Template implements TemplateContract
      */
     protected function renderLayout(string $layout, array $variables = []): string
     {
+        // A value that the page set wins over the value that the page was rendered with
+        $layoutVariables = array_merge($variables, $this->changedVariables, ['template' => $this]);
+
         // Render the layout
-        $renderedLayout = $this->renderTemplate($layout, $variables);
+        $renderedLayout = $this->renderTemplate($layout, $layoutVariables);
 
         // Check if the layout has changed
         if ($this->trackLayoutChanges && $this->hasLayoutChanged && $this->layout !== '') {
