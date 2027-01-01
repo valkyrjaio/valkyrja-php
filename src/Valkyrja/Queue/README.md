@@ -260,9 +260,9 @@ handler returns, and `ThrowableCaught` runs when any earlier stage throws.
 
 A `ThrowableCaught` middleware can itself throw. The handler then takes the
 outcome that `RetryPolicyThrowableCaughtMiddleware` gives the first throwable,
-and `SettlingResult` and `ResultSettled` still run. The handler does not report
-the second throwable, so catch and report a failure inside the middleware when
-you need a record of it.
+even when the application replaces that middleware. `SettlingResult` and
+`ResultSettled` still run. The handler does not report the second throwable, so
+catch and report a failure inside the middleware when you need a record of it.
 
 A `JobReceived` middleware can return another job. Every later stage receives
 that job. The processor settles the job that arrived, so a retry does not store
