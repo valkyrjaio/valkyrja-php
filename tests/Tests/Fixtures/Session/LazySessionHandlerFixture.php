@@ -25,6 +25,14 @@ final class LazySessionHandlerFixture implements SessionHandlerInterface, Sessio
     public array $sessions = [];
 
     /**
+     * @param string $missing The data that a read returns for an id that the store does not hold
+     */
+    public function __construct(
+        private readonly string $missing = ''
+    ) {
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -48,7 +56,7 @@ final class LazySessionHandlerFixture implements SessionHandlerInterface, Sessio
     #[Override]
     public function read(string $id): string
     {
-        return $this->sessions[$id] ?? '';
+        return $this->sessions[$id] ?? $this->missing;
     }
 
     /**

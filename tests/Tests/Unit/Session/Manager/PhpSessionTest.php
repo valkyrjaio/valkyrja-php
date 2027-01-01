@@ -36,6 +36,10 @@ use Valkyrja\Tests\Fixtures\Session\PhpSessionWithFailingStartFixture;
 use Valkyrja\Tests\Fixtures\Session\PhpSessionWithHeadersSentFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_combine;
+use function array_keys;
+use function array_map;
+use function array_walk;
 use function ini_get;
 use function ini_set;
 use function restore_error_handler;
@@ -176,24 +180,29 @@ final class PhpSessionTest extends TestCase
 
     public function testSetIdMovesASessionWithoutValuesInStrictMode(): void
     {
-        $strictMode = ini_get('session.use_strict_mode');
-        $lazyWrite  = ini_get('session.lazy_write');
-        ini_set('session.use_strict_mode', '1');
-        ini_set('session.lazy_write', '1');
-        session_set_save_handler($store = new LazySessionHandlerFixture());
+        $settings = [
+            'session.use_strict_mode'   => '1',
+            'session.lazy_write'        => '1',
+            'session.serialize_handler' => 'php_serialize',
+        ];
+        $previous = array_map(ini_get(...), array_combine(array_keys($settings), array_keys($settings)));
+
+        array_walk($settings, static fn (string $value, string $name) => ini_set($name, $value));
+
+        // A lazy write skips data that equals what the store returned, as an empty session does here
+        session_set_save_handler($store = new LazySessionHandlerFixture('a:0:{}'));
 
         try {
             $session = new PhpSession($this->cookieConfig);
             $session->setId('new-session-id');
 
             self::assertSame('new-session-id', $session->getId());
-            self::assertSame(['new-session-id' => ''], $store->sessions);
+            self::assertSame(['new-session-id' => 'a:0:{}'], $store->sessions);
             self::assertSame('1', ini_get('session.lazy_write'));
         } finally {
             session_destroy();
             ini_set('session.save_handler', 'files');
-            ini_set('session.use_strict_mode', (string) $strictMode);
-            ini_set('session.lazy_write', (string) $lazyWrite);
+            array_walk($previous, static fn (string|false $value, string $name) => ini_set($name, (string) $value));
         }
     }
 

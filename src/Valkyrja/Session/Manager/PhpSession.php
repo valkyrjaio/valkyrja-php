@@ -214,11 +214,14 @@ class PhpSession extends Session
     {
         $data       = $this->data;
         $strictMode = ini_get('session.use_strict_mode');
+        $lazyWrite  = ini_get('session.lazy_write');
 
         $this->sessionDestroy();
 
-        // Strict mode replaces an id that the store does not hold, so the first start stores it
+        // Strict mode replaces an id that the store does not hold, so the first start stores it.
+        // A lazy write can skip a session without values.
         ini_set('session.use_strict_mode', '0');
+        ini_set('session.lazy_write', '0');
 
         try {
             session_id($id);
@@ -230,6 +233,7 @@ class PhpSession extends Session
             session_write_close();
         } finally {
             ini_set('session.use_strict_mode', (string) $strictMode);
+            ini_set('session.lazy_write', (string) $lazyWrite);
         }
 
         $this->start();
