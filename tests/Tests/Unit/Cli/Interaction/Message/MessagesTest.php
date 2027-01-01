@@ -92,4 +92,9 @@ final class MessagesTest extends TestCase
             return new Messages(...InteractionVectorFixture::messages($input['messages']))->getText();
         });
     }
+
+    public function testMessagesHaveNoFormatterOfTheirOwn(): void
+    {
+        self::assertFalse(new Messages(new Message('text', new HighlightedTextFormatter()))->hasFormatter());
+    }
 }

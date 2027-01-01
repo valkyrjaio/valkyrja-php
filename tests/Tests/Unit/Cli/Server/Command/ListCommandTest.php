@@ -283,6 +283,29 @@ final class ListCommandTest extends TestCase
         });
     }
 
+    public function testRunSortsTheCommandsByName(): void
+    {
+        $collection = new RouteCollection();
+
+        foreach (['cache', 'attribute', 'binary'] as $name) {
+            $collection->add(new Route(name: $name, description: 'description', handler: static fn (): null => null));
+        }
+
+        $output = new ListCommand(
+            config: new CliConfig(),
+            route: $this->makeRoute(),
+            collection: $collection,
+            outputFactory: $this->makeOutputFactory(),
+        )->run();
+
+        ob_start();
+        $output->writeMessages();
+        $contents = ob_get_clean();
+
+        self::assertIsString($contents);
+        self::assertMatchesRegularExpression('/\battribute\b.*\bbinary\b.*\bcache\b/s', $contents);
+    }
+
     /**
      * A route that declares the namespace option, and carries a value only when one was spelled out.
      */

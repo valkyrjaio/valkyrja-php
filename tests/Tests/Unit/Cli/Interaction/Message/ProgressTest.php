@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Message;
 
+use Valkyrja\Cli\Interaction\Formatter\HighlightedTextFormatter;
 use Valkyrja\Cli\Interaction\Message\Progress;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -42,5 +43,14 @@ final class ProgressTest extends TestCase
 
         self::assertNotSame($message, $message2);
         self::assertSame(50, $message2->getPercentage());
+    }
+
+    public function testTextAndFormatter(): void
+    {
+        $formatter = new HighlightedTextFormatter();
+        $progress  = new Progress('text', formatter: $formatter);
+
+        self::assertSame('text', $progress->getText());
+        self::assertSame($formatter, $progress->getFormatter());
     }
 }

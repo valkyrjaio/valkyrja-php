@@ -185,6 +185,37 @@ final class HeaderTest extends TestCase
         self::assertStringContainsString("╰── $description · $name", $header->getText());
     }
 
+    public function testAnIconOfSeveralLinesKeepsEachLine(): void
+    {
+        $header = new Header(
+            appName: 'MyApp',
+            appVersion: '3.1.0',
+            route: $this->makeRoute('Run the test command', 'test:run'),
+            icon: "first\nsecond\nthird",
+            valkyrjaVersion: '99.0.0',
+            valkyrjaBuildDate: 'January 1 2030',
+            phpVersion: '9.0.0',
+            projectRoot: '/custom/path',
+        );
+
+        $expected = <<<'TEXT'
+            ╭── MyApp v3.1.0
+            │
+            │   first
+            │   second
+            │   third
+            │
+            │   Built on Valkyrja v99.0.0 (date: January 1 2030)
+            │   Running on PHP 9.0.0
+            │   /custom/path
+            ╰── Run the test command · test:run
+            TEXT;
+
+        self::assertSame($expected, $header->getText());
+        // A header has no formatter of its own
+        self::assertFalse($header->hasFormatter());
+    }
+
     private function makeRoute(
         string $description = 'Run command',
         string $name = 'cmd',

@@ -554,4 +554,12 @@ final class ArgumentParameterTest extends TestCase
     {
         self::assertVector($case, static fn (mixed $input): array => RouteVectorFixture::argumentParameter((array) $input)->validateValues()->getValues());
     }
+
+    public function testWithoutCastKeepsTheOriginal(): void
+    {
+        $parameter = new ArgumentParameter(name: 'name', description: 'description', cast: new Cast(CastType::string));
+
+        self::assertFalse($parameter->withoutCast()->hasCast());
+        self::assertTrue($parameter->hasCast());
+    }
 }

@@ -360,4 +360,13 @@ final class OutputTest extends TestCase
             ];
         });
     }
+
+    public function testWithMessagesKeepsTheOriginal(): void
+    {
+        $output = new Output();
+
+        $output->withMessages(new Message('text'));
+
+        self::assertSame([], $output->getMessages());
+    }
 }

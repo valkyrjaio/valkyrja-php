@@ -39,6 +39,7 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function ob_get_clean;
 use function ob_start;
+use function str_repeat;
 
 final class HelpCommandTest extends TestCase
 {
@@ -296,6 +297,57 @@ final class HelpCommandTest extends TestCase
         });
     }
 
+    public function testRunWritesEachPartOfAnOption(): void
+    {
+        $output = $this->runHelpFor(new Route(
+            name: 'foo',
+            description: 'description',
+            handler: static fn (): null => null,
+            options: [
+                new OptionParameter(
+                    name: 'level',
+                    description: 'The level',
+                    valueDisplayName: 'level',
+                    defaultValue: 'low',
+                    shortNames: ['l', 'v'],
+                    validValues: ['low', 'high'],
+                    mode: OptionMode::REQUIRED,
+                    valueMode: OptionValueMode::ARRAY,
+                ),
+            ],
+        ));
+
+        self::assertStringContainsString('  --level, -l|v ...=level' . "\n    The level\n", $output);
+        self::assertStringContainsString("- `low` (default)\n      - `high`\n", $output);
+    }
+
+    public function testRunLeavesOutTheShortNamesOfAnOptionWithoutOne(): void
+    {
+        $output = $this->runHelpFor(new Route(
+            name: 'foo',
+            description: 'description',
+            handler: static fn (): null => null,
+            options: [new OptionParameter(name: 'level', description: 'The level')],
+        ));
+
+        self::assertStringContainsString("  --level\n    The level\n", $output);
+    }
+
+    public function testRunWrapsAHelpTextAtAHundredCharacters(): void
+    {
+        $fits  = str_repeat('a', 95);
+        $wraps = str_repeat('a', 96);
+
+        // The indent of two spaces is part of the line
+        self::assertStringContainsString("
+  $fits bb
+", $this->runHelpForText("$fits bb"));
+        self::assertStringContainsString("
+  $wraps
+  bb
+", $this->runHelpForText("$wraps bb"));
+    }
+
     private function makeOutputFactory(): OutputFactoryContract
     {
         $outputFactory = $this->createMock(OutputFactoryContract::class);
@@ -318,5 +370,50 @@ final class HelpCommandTest extends TestCase
                     ->withOptions(new Option('command', $commandName)),
             ],
         );
+    }
+
+    /**
+     * Get the output of the help command for a route with a help text.
+     */
+    private function runHelpForText(string $text): string
+    {
+        $help = new class {
+            public static string $text = '';
+
+            public static function help(): MessageContract
+            {
+                return new Message(self::$text);
+            }
+        };
+
+        $help::$text = $text;
+
+        return $this->runHelpFor(new Route(
+            name: 'foo',
+            description: 'description',
+            handler: static fn (): null => null,
+            helpText: [$help, 'help'],
+        ));
+    }
+
+    /**
+     * Get the output of the help command for a route.
+     */
+    private function runHelpFor(RouteContract $route): string
+    {
+        $collection = new RouteCollection();
+        $collection->add($route);
+
+        $output = new HelpCommand(
+            config: new CliConfig(),
+            route: $this->makeHelpRoute($route->getName()),
+            collection: $collection,
+            outputFactory: $this->makeOutputFactory(),
+        )->run();
+
+        ob_start();
+        $output->writeMessages();
+
+        return (string) ob_get_clean();
     }
 }
