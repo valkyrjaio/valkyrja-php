@@ -16,6 +16,7 @@ use DateTime;
 use Exception;
 use InvalidArgumentException;
 use Override;
+use Valkyrja\Tests\Fixtures\Type\Ulid\FixedRandomUlidFactoryFixture;
 use Valkyrja\Tests\Fixtures\Type\Ulid\UlidFactoryFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -25,6 +26,8 @@ use Valkyrja\Type\Vlid\Factory\VlidV1Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV2Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
+
+use function substr;
 
 final class UlidFactoryTest extends TestCase
 {
@@ -349,5 +352,16 @@ final class UlidFactoryTest extends TestCase
         $ulid = UlidFactoryFixture::generate($dateTime);
 
         self::assertTrue(UlidFactoryFixture::isValid($ulid));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateUsesEachRandomBitOnce(): void
+    {
+        $ulid = FixedRandomUlidFactoryFixture::generate(new DateTime('2024-06-15 10:30:00'));
+
+        // The parts are 0xA1234, 0xB5678, 0xC9ABC and 0xDDEF0: four words, and the last word split over their high bits
+        self::assertSame('M4HMPNKRS6NWVQQG', substr($ulid, 10));
     }
 }
