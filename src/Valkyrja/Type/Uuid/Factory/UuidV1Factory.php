@@ -72,7 +72,7 @@ class UuidV1Factory extends UuidFactory
                 $node = md5($node);
                 // set multicast bit not IEEE 802 MAC
                 $node = sprintf('%02x', (int) hexdec(substr($node, 0, 2)) | 1) . substr($node, 2, 10);
-            } elseif (strlen($node) < 12 && ctype_digit($node)) {
+            } elseif (strlen($node) !== 12 && ctype_digit($node)) {
                 $node = sprintf('%012x', (int) $node);
             }
 

@@ -66,12 +66,14 @@ $v8 = UuidV8Factory::generate();          // optional node string
 Generation notes:
 
 - **V1** encodes the current time, a random 2-byte clock sequence, and a
-  node. A given node of 12 hexadecimal digits, such as a MAC address, stays as
-  it is. A shorter decimal number is written as hexadecimal. A node string that
-  is not hexadecimal is hashed, and a random 16-byte node is drawn when none is
-  given. A hashed or random node has the multicast bit set, so it never equals
-  the address of a network card. The factory never reads a MAC address. V6, V7,
-  and V8 build on the V1 algorithm and accept the same optional node.
+  node. A given node of 12 hexadecimal digits, such as a MAC address without
+  separators, stays as it is. A decimal number of another length is written as
+  hexadecimal. Any other hexadecimal node is filled with zeros, or cut, to 12
+  digits. A node string that is not hexadecimal is hashed. A random node is
+  drawn when none is given, or when the node is `'0'`. A hashed or random node
+  has the multicast bit set, so it never equals the address of a network card.
+  The factory never reads a MAC address. V6, V7, and V8 build on the V1
+  algorithm and accept the same optional node.
 - **V3 and V5** are deterministic: the same namespace and name always
   produce the same UUID. The namespace must be a valid UUID of any version;
   an invalid namespace throws `InvalidUuidException`.

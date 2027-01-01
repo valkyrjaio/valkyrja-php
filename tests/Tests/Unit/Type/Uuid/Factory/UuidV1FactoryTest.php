@@ -79,9 +79,19 @@ final class UuidV1FactoryTest extends UuidTestCase
     /**
      * @throws Exception
      */
-    public function testGenerateWritesAShortNumberAsHexadecimal(): void
+    #[TestWith(['255', '0000000000ff'])]
+    #[TestWith(['1234567890123', '011f71fb04cb'])]
+    public function testGenerateWritesADecimalNumberAsHexadecimal(string $node, string $expected): void
     {
-        self::assertStringEndsWith('-0000000000ff', UuidV1Factory::generate('255'));
+        self::assertStringEndsWith("-$expected", UuidV1Factory::generate($node));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateCutsALongHexadecimalNode(): void
+    {
+        self::assertStringEndsWith('-aabbccddeeff', UuidV1Factory::generate('aabbccddeeff00'));
     }
 
     /**
