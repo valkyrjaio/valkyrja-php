@@ -27,6 +27,7 @@ use Valkyrja\Http\Message\Request\Contract\RequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
+use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 
 use function implode;
 use function preg_replace_callback;
@@ -169,7 +170,7 @@ class GuzzleClient implements ClientContract
     protected function setGuzzleBody(RequestContract $request, array &$options): void
     {
         $body = $request->getBody();
-        $body->rewind();
+        StreamPosition::rewind($body);
 
         $contents = $body->getContents();
 

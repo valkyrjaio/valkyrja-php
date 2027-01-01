@@ -24,9 +24,13 @@ use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Message\Stream\Enum\Mode;
+use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidPortException;
 use Valkyrja\Tests\Fixtures\Application\Entry\RoadRunner\RoadRunnerHttpFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_keys;
@@ -199,5 +203,25 @@ final class RoadRunnerHttpTest extends TestCase
         $request = RoadRunnerHttp::getRequestFromRoadRunnerRequest(new Request(uploads: ['one' => $upload], body: '[]', parsed: true));
 
         self::assertSame(UploadError::EXTENSION, $request->getUploadedFiles()->get('one')->getError());
+    }
+
+    public function testRespondToWorkerSendsTheWholeBodyAfterAWrite(): void
+    {
+        $body = new Stream();
+        $body->write('test');
+
+        RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new Response($body));
+
+        self::assertSame('test', RoadRunnerHttpFixture::$sentBody);
+    }
+
+    public function testRespondToWorkerSendsTheRestOfABodyThatCannotSeek(): void
+    {
+        $body = new UnseekableStreamExceptionFixture('data:,test', Mode::READ);
+        $body->read(1);
+
+        RoadRunnerHttpFixture::respondToWorker(RoadRunnerHttpFixture::$worker, new Response($body));
+
+        self::assertSame('est', RoadRunnerHttpFixture::$sentBody);
     }
 }
