@@ -47,8 +47,7 @@ abstract class UriFactory
         if (
             $uri !== ''
             && ! str_starts_with($uri, '/')
-            && ! str_starts_with($uri, Scheme::HTTP->value)
-            && ! str_starts_with($uri, Scheme::HTTPS->value)
+            && ! str_starts_with(strtolower($uri), Scheme::HTTP->value)
         ) {
             $uri = '//' . $uri;
         }
