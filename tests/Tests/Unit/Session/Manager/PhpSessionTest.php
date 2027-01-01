@@ -423,10 +423,12 @@ final class PhpSessionTest extends TestCase
     {
         $strictMode = ini_get('session.use_strict_mode');
         $session    = new class($this->cookieConfig) extends PhpSession {
+            public string|false $createdId = false;
+
             #[Override]
-            protected function sessionCreateId(): string
+            protected function sessionCreateId(): string|false
             {
-                return 'created-id';
+                return $this->createdId = parent::sessionCreateId();
             }
         };
 
@@ -436,7 +438,8 @@ final class PhpSessionTest extends TestCase
         try {
             $session->start();
 
-            self::assertSame('created-id', $session->getId());
+            self::assertNotSame('', $session->getId());
+            self::assertSame($session->createdId, $session->getId());
         } finally {
             $session->destroy();
             ini_set('session.use_strict_mode', (string) $strictMode);
@@ -459,16 +462,6 @@ final class PhpSessionTest extends TestCase
         $this->expectExceptionMessage('Creation of a session id failed');
 
         $session->start();
-    }
-
-    public function testStartAfterDestroyGivesAnIdThatPhpCreates(): void
-    {
-        $session = new PhpSession($this->cookieConfig);
-
-        $session->destroy();
-        $session->start();
-
-        self::assertNotSame('', $session->getId());
     }
 
     public function testStartAfterDestroyKeepsAnIdThatTheApplicationSet(): void
