@@ -47,17 +47,20 @@ class PdoStatement implements StatementContract
         }
 
         if (is_array($value->value)) {
-            $ret = false;
-
             foreach ($value->value as $key => $item) {
-                $ret = $this->statement->bindValue(
+                $isBound = $this->statement->bindValue(
                     param: ":$value->name$key",
                     value: $item,
                     type: $this->getBindValueType($item)
                 );
+
+                if (! $isBound) {
+                    return false;
+                }
             }
 
-            return $ret;
+            // An empty list renders one parameter, and nothing binds it
+            return $value->value !== [];
         }
 
         return $this->statement->bindValue(

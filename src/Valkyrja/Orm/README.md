@@ -1057,7 +1057,7 @@ public function getErrorCode(): string;
 public function getErrorMessage(): string;
 ```
 
-`bindValue()` binds the parameter with the PDO type that matches the PHP type. That PDO type is int, bool, null, or string. An array `Value` binds one parameter per element (`:name0`, `:name1`, ...). The full flow:
+`bindValue()` binds the parameter with the PDO type that matches the PHP type. That PDO type is int, bool, null, or string. An array `Value` binds one parameter per element (`:name0`, `:name1`, ...). It stops at the first element that does not bind, and returns `false`. An empty array also returns `false`, because it renders as `(:name)` and binds nothing. The full flow:
 
 ```php
 $statement = $orm->prepare('SELECT * FROM posts WHERE status = :status');
