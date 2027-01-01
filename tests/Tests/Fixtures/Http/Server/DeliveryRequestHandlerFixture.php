@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Http\Server;
 
 use Override;
-use RuntimeException;
+use Throwable;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Server\Handler\RequestHandler;
@@ -28,7 +28,7 @@ final class DeliveryRequestHandlerFixture extends RequestHandler
 
     public ResponseContract|null $sent = null;
 
-    public bool $fails = false;
+    public Throwable|null $failure = null;
 
     #[Override]
     public function handle(ServerRequestContract $request): ResponseContract
@@ -36,13 +36,16 @@ final class DeliveryRequestHandlerFixture extends RequestHandler
         return $this->handled ?? parent::handle($request);
     }
 
+    /**
+     * @throws Throwable
+     */
     #[Override]
     public function send(ResponseContract $response): static
     {
         $this->sent = $response;
 
-        if ($this->fails) {
-            throw new RuntimeException('The client is gone');
+        if ($this->failure !== null) {
+            throw $this->failure;
         }
 
         return $this;

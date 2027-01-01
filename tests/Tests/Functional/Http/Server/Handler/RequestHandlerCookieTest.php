@@ -207,6 +207,7 @@ final class RequestHandlerCookieTest extends TestCase
 
             $handler->run(self::createRequest());
 
+            // send() returns no response in PHP, so the response of the last stage stands for it
             return [
                 ...$this->sending,
                 'sent'      => self::getCookieLines($handler->sent),
@@ -288,7 +289,7 @@ final class RequestHandlerCookieTest extends TestCase
             responseSentHandler: new ResponseSentHandler($container, ClosureMiddlewareFixture::class, ...$cache),
         );
 
-        $handler->fails = ($input['sender'] ?? 'sends') === 'throws';
+        $handler->failure = ($input['sender'] ?? 'sends') === 'throws' ? new RuntimeException('The client is gone') : null;
 
         return $handler;
     }

@@ -19,6 +19,7 @@ use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\MockObject\Exception as MockObjectException;
+use RuntimeException;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -45,6 +46,7 @@ use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareThrowingFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersWithCleanRequestHandlerFixture;
+use Valkyrja\Tests\Fixtures\Http\Server\DeliveryRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\FastCgiRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\LitespeedRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\OutputBuffersRequestHandlerFixture;
@@ -76,6 +78,17 @@ final class RequestHandlerTest extends TestCase
     use VectorTrait;
 
     /**
+     * @return array<string, array{bool}>
+     */
+    public static function provideFailingSteps(): array
+    {
+        return [
+            'the SendingResponse stage' => [true],
+            'the delivery'              => [false],
+        ];
+    }
+
+    /**
      * @return array<string, array{case: array<string, mixed>}>
      */
     public static function provideHandleVectors(): array
@@ -102,6 +115,18 @@ final class RequestHandlerTest extends TestCase
             'del keeps a buffer that can close'      => [true, 0, [['del' => 0, ...$open]], []],
             'flush stops at the target level'        => [true, 1, [$open, $open, $open], ['flush', 'flush']],
         ];
+    }
+
+    /**
+     * Get the value of each cookie on the response.
+     *
+     * @return list<string>
+     */
+    private static function getCookieValues(ResponseContract $response): array
+    {
+        preg_match_all('/collected=([^;,]*)/', $response->getHeaders()->getHeaderLine('Set-Cookie'), $matches);
+
+        return $matches[1];
     }
 
     /**
@@ -898,6 +923,48 @@ final class RequestHandlerTest extends TestCase
         self::assertSame([], $second->getAll());
     }
 
+    #[DataProvider('provideFailingSteps')]
+    public function testRunTerminatesOnceAfterAFailure(bool $stageFails): void
+    {
+        $container = new Container();
+        $failure   = new RuntimeException('The step failed');
+        $sent      = [];
+        $caught    = null;
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback(static function () use ($container): ResponseContract {
+            $container->getSingleton(ResponseCookieCollectionContract::class)->add(new Cookie('collected', 'one'));
+
+            return new Response();
+        });
+
+        $sendingResponse = self::createStub(SendingResponseHandler::class);
+        $sendingResponse->method('sendingResponse')->willReturnCallback(
+            static fn (ServerRequestContract $request, ResponseContract $response): ResponseContract => $stageFails ? throw $failure : $response
+        );
+
+        $responseSent = self::createStub(ResponseSentHandler::class);
+        $responseSent->method('responseSent')->willReturnCallback(
+            static function (ServerRequestContract $request, ResponseContract $response) use (&$sent): void {
+                $sent[] = self::getCookieValues($response);
+            }
+        );
+
+        $handler = new DeliveryRequestHandlerFixture($container, $router, sendingResponseHandler: $sendingResponse, responseSentHandler: $responseSent);
+
+        $handler->failure = $failure;
+
+        try {
+            $handler->run(new ServerRequest());
+        } catch (RuntimeException $exception) {
+            $caught = $exception;
+        }
+
+        self::assertSame($failure, $caught);
+        self::assertSame([['one']], $sent);
+        self::assertSame($stageFails, $handler->sent === null);
+    }
+
     /**
      * @throws Throwable
      */
@@ -1026,17 +1093,5 @@ final class RequestHandlerTest extends TestCase
             sendingResponseHandler: $sendingResponse,
             responseSentHandler: $responseSent,
         );
-    }
-
-    /**
-     * Get the value of each cookie on the response.
-     *
-     * @return list<string>
-     */
-    private static function getCookieValues(ResponseContract $response): array
-    {
-        preg_match_all('/collected=([^;,]*)/', $response->getHeaders()->getHeaderLine('Set-Cookie'), $matches);
-
-        return $matches[1];
     }
 }

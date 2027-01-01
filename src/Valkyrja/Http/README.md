@@ -1450,7 +1450,9 @@ register the middleware by default. Attach the middleware to a route, as
 
 `ResponseSentMiddlewareContract` runs after the client received the response.
 The middleware returns nothing, and the client sees no effect. This stage is
-therefore the place for deferred work:
+therefore the place for deferred work. The stage also runs when the
+`SendingResponse` stage or the delivery throws, so the client may have received
+nothing:
 
 ```php
 use Override;
@@ -1473,7 +1475,7 @@ class AuditLogMiddleware implements ResponseSentMiddlewareContract
         ResponseContract $response,
         ResponseSentHandlerContract $handler
     ): void {
-        $this->logger->info('Answered ' . $request->getUri()->getPath(), [
+        $this->logger->info('Handled ' . $request->getUri()->getPath(), [
             'status' => $response->getStatusCode()->code(),
         ]);
 
