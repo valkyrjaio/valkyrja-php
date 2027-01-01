@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Http\Routing\Data;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Routing\Data\Route;
+use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingNoRequestStructException;
+use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingNoResponseStructException;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareChangedFixture;
@@ -881,5 +883,19 @@ final class RouteTest extends TestCase
                 $route->withResponseSentMiddleware(...RouteVectorFixture::middlewareClasses($input['middleware']))->getResponseSentMiddleware()
             );
         });
+    }
+
+    public function testGetRequestStructThrowsWithoutAStruct(): void
+    {
+        $this->expectException(HttpRoutingNoRequestStructException::class);
+
+        new Route(path: '/', name: 'route', handler: static fn (): null => null)->getRequestStruct();
+    }
+
+    public function testGetResponseStructThrowsWithoutAStruct(): void
+    {
+        $this->expectException(HttpRoutingNoResponseStructException::class);
+
+        new Route(path: '/', name: 'route', handler: static fn (): null => null)->getResponseStruct();
     }
 }

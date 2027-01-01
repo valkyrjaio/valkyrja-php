@@ -73,6 +73,17 @@ final class MatcherTest extends TestCase
     protected RouteCollection $collection;
 
     /**
+     * @return array<string, array{list<string>}>
+     */
+    public static function provideRouteOrders(): array
+    {
+        return [
+            'static first'  => [['static', 'dynamic']],
+            'dynamic first' => [['dynamic', 'static']],
+        ];
+    }
+
+    /**
      * @return array<non-empty-string, array{non-empty-string, non-empty-string, non-empty-string|null}>
      */
     public static function matchingTypeProvider(): array
@@ -646,6 +657,32 @@ final class MatcherTest extends TestCase
 
             return RouteVectorFixture::projectMatch($matcher->match((string) $input['path'], RequestMethod::from((string) $input['method'])));
         });
+    }
+
+    /**
+     * @param list<string> $names The names of the routes, in the order the application adds them
+     */
+    #[DataProvider('provideRouteOrders')]
+    public function testAStaticRouteMatchesBeforeADynamicRouteOfTheSamePath(array $names): void
+    {
+        $routes = [
+            'static'  => new Route(path: '/users', name: 'static', handler: [RouteProviderFixture::class, 'handler']),
+            'dynamic' => new DynamicRoute(
+                path: '/users',
+                name: 'dynamic',
+                regex: '/^\/(?<name>[a-z]+)$/',
+                parameters: [new Parameter(name: 'name', regex: Regex::ALPHA)],
+                handler: [RouteProviderFixture::class, 'handler']
+            ),
+        ];
+
+        $collection = new RouteCollection();
+
+        foreach ($names as $name) {
+            $collection->add($routes[$name]);
+        }
+
+        self::assertSame('static', new Matcher($collection, new Container())->match('/users', RequestMethod::GET)?->getName());
     }
 
     /**

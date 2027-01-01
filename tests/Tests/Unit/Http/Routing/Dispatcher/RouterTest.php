@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Http\Routing\Dispatcher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
@@ -22,6 +23,11 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Uri\Factory\UriFactory;
+use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\RouteMatchedHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\SendingResponseHandlerContract;
+use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Http\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Http\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Routing\Collection\RouteCollection;
@@ -33,8 +39,12 @@ use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Routing\Processor\Processor;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\RouteDispatchedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteMatchedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\RouteNotMatchedMiddlewareChangedFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Vector\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
@@ -321,5 +331,71 @@ final class RouterTest extends TestCase
                 'hasAllowHeader' => $response->getHeaders()->has('Allow'),
             ];
         });
+    }
+
+    public function testDispatchRouteGivesTheMiddlewareOfTheRouteToEachLaterStage(): void
+    {
+        $routeDispatchedHandler = $this->createMock(RouteDispatchedHandlerContract::class);
+        $throwableCaughtHandler = $this->createMock(ThrowableCaughtHandlerContract::class);
+        $sendingResponseHandler = $this->createMock(SendingResponseHandlerContract::class);
+        $responseSentHandler    = $this->createMock(ResponseSentHandlerContract::class);
+
+        $routeDispatchedHandler->expects($this->once())->method('add')->with(RouteDispatchedMiddlewareFixture::class);
+        $throwableCaughtHandler->expects($this->once())->method('add')->with(ThrowableCaughtMiddlewareFixture::class);
+        $sendingResponseHandler->expects($this->once())->method('add')->with(SendingResponseMiddlewareFixture::class);
+        $responseSentHandler->expects($this->once())->method('add')->with(ResponseSentMiddlewareFixture::class);
+
+        $router = new Router(
+            throwableCaughtHandler: $throwableCaughtHandler,
+            routeDispatchedHandler: $routeDispatchedHandler,
+            sendingResponseHandler: $sendingResponseHandler,
+            responseSentHandler: $responseSentHandler,
+        );
+
+        $router->dispatchRoute(
+            request: new ServerRequest(),
+            route: new Route(
+                path: '/',
+                name: 'route',
+                handler: [self::class, 'dispatch'],
+                routeDispatchedMiddleware: [RouteDispatchedMiddlewareFixture::class],
+                throwableCaughtMiddleware: [ThrowableCaughtMiddlewareFixture::class],
+                sendingResponseMiddleware: [SendingResponseMiddlewareFixture::class],
+                responseSentMiddleware: [ResponseSentMiddlewareFixture::class],
+            )
+        );
+    }
+
+    public function testTheContainerHoldsTheRouteForTheMiddlewareAndForTheHandler(): void
+    {
+        $container        = new Container();
+        $forTheMiddleware = null;
+        $forTheHandler    = null;
+
+        $route = new Route(
+            path: '/',
+            name: 'route',
+            handler: static function (ContainerContract $container) use (&$forTheHandler): ResponseContract {
+                $forTheHandler = $container->getSingleton(RouteContract::class);
+
+                return self::dispatch();
+            },
+        );
+        $changedRoute = $route->withName('changed');
+
+        $routeMatchedHandler = self::createStub(RouteMatchedHandlerContract::class);
+        $routeMatchedHandler->method('routeMatched')->willReturnCallback(
+            static function () use ($container, $changedRoute, &$forTheMiddleware): RouteContract {
+                $forTheMiddleware = $container->getSingleton(RouteContract::class);
+
+                return $changedRoute;
+            }
+        );
+
+        new Router(container: $container, routeMatchedHandler: $routeMatchedHandler)
+            ->dispatchRoute(request: new ServerRequest(), route: $route);
+
+        self::assertSame($route, $forTheMiddleware);
+        self::assertSame($changedRoute, $forTheHandler);
     }
 }
