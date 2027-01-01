@@ -53,6 +53,27 @@ final class PhpSessionTest extends TestCase
 {
     protected SessionPhpConfig $cookieConfig;
 
+    /**
+     * Read the values that the session store holds under an id.
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function readStoredSession(string $id): array
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        session_id($id);
+        session_start();
+
+        $data = $_SESSION;
+
+        session_destroy();
+
+        return $data;
+    }
+
     protected function setUp(): void
     {
         $this->cookieConfig = new SessionPhpConfig(
@@ -112,27 +133,6 @@ final class PhpSessionTest extends TestCase
         $session = new PhpSession($cookieConfig);
 
         self::assertSame(PHP_SESSION_ACTIVE, session_status());
-    }
-
-    /**
-     * Read the values that the session store holds under an id.
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function readStoredSession(string $id): array
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-
-        session_id($id);
-        session_start();
-
-        $data = $_SESSION;
-
-        session_destroy();
-
-        return $data;
     }
 
     public function testSetIdMovesTheValuesToTheNewId(): void
