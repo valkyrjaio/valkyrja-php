@@ -281,6 +281,16 @@ final class RedirectResponseTest extends TestCase
         self::assertSame('https://www.example.com/new-path', $response2->getHeaders()->getHeaderLine(HeaderName::LOCATION));
     }
 
+    public function testSecureKeepsThePortOfTheRequest(): void
+    {
+        $request  = new ServerRequest(uri: UriFactory::fromString('http://example.com:8080/a'));
+        $response = new RedirectResponse()->secure('/x', $request);
+
+        self::assertSame('example.com', $response->getUri()->getHost());
+        self::assertSame(8080, $response->getUri()->getPort());
+        self::assertSame('https://example.com:8080/x', $response->getHeaders()->getHeaderLine(HeaderName::LOCATION));
+    }
+
     public function testBack(): void
     {
         $response  = new RedirectResponse(
