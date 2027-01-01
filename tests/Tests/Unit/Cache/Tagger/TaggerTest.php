@@ -473,4 +473,27 @@ final class TaggerTest extends TestCase
 
         new Tagger($this->cache, 'tag1')->putMany(['42' => 'value'], 10);
     }
+
+    /**
+     * @throws JsonException
+     */
+    public function testIncrementAndDecrementChangeTheValueByOneByDefault(): void
+    {
+        $this->cache->method('get')->willReturn('');
+        $this->cache
+            ->expects($this->once())
+            ->method('increment')
+            ->with('my-key', 1)
+            ->willReturn(2);
+        $this->cache
+            ->expects($this->once())
+            ->method('decrement')
+            ->with('my-key', 1)
+            ->willReturn(1);
+
+        $tagger = new Tagger($this->cache, 'tag1');
+
+        self::assertSame(2, $tagger->increment('my-key'));
+        self::assertSame(1, $tagger->decrement('my-key'));
+    }
 }
