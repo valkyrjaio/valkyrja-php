@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Auth\Authenticator;
 
 use Override;
+use Random\RandomException;
 use Valkyrja\Auth\Authenticator\Abstract\Authenticator;
 use Valkyrja\Auth\Constant\SessionItemId;
 use Valkyrja\Auth\Data\Attempt\Contract\AuthenticationAttemptContract;
@@ -23,7 +24,9 @@ use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
+use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Session\Manager\Contract\SessionContract;
+use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 
 use function is_string;
 use function serialize;
@@ -74,12 +77,15 @@ class SessionAuthenticator extends Authenticator
 
     /**
      * @inheritDoc
+     *
+     * @throws RandomException
      */
     #[Override]
     public function authenticate(AuthenticationAttemptContract $attempt): UserContract
     {
         $user = parent::authenticate($attempt);
 
+        $this->regenerateSessionId();
         $this->setAuthenticatedUsersInSession();
 
         return $user;
@@ -96,6 +102,25 @@ class SessionAuthenticator extends Authenticator
         $this->setAuthenticatedUsersInSession();
 
         return $this;
+    }
+
+    /**
+     * Regenerate the session id when a user signs in.
+     *
+     * @throws RandomException
+     */
+    protected function regenerateSessionId(): void
+    {
+        // The contract has no method for a random id
+        if (! $this->session instanceof Session) {
+            return;
+        }
+
+        try {
+            $this->session->regenerateId();
+        } catch (SessionIdFailureException) {
+            // The headers are sent already, and the visitor must be able to sign in without a new id
+        }
     }
 
     /**

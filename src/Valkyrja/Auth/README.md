@@ -176,6 +176,46 @@ Additional user capability contracts can be composed as needed:
 
 ## Session Storage
 
+`authenticate()` replaces the session id with a random one, so an id that someone
+captured before the sign-in does not open the session of the user. `PhpSession`
+sends the visitor the new id in its cookie. An application that carries the id
+itself, as it does with `CacheSession`, sends the new id after the sign-in:
+
+```php
+use Valkyrja\Http\Message\Header\Header;
+
+$authenticator->authenticate($attempt);
+
+return $response->withHeaders(
+    $response->getHeaders()->withHeader(new Header('X-Session-Id', $session->getId()))
+);
+```
+
+An application with a `CacheSession` and a fixed `sessionId` keeps that id.
+Override `regenerateSessionId()`, because the next request cannot know a random
+id:
+
+```php
+use Override;
+use Valkyrja\Auth\Authenticator\SessionAuthenticator;
+
+class AppAuthenticator extends SessionAuthenticator
+{
+    #[Override]
+    protected function regenerateSessionId(): void
+    {
+        // Every request of this application opens the session with the fixed id.
+    }
+}
+```
+
+Bind your class in a service provider of your application, and set it as the
+`defaultAuthenticator`.
+
+The id stays the same in three cases: with a cookie session, with a session class
+that does not extend the framework's `Session`, and when the application signs the
+user in after it sent the response headers.
+
 `SessionAuthenticator` serializes the `AuthenticatedUsers` object and stores it
 in the session under the `sessionItemId` key. The key is `auth.users` by
 default. On construction, the authenticator reads and deserializes this value.

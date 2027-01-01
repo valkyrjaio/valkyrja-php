@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Auth\Authenticator;
 
+use Override;
 use PHPUnit\Framework\MockObject\MockObject;
 use stdClass;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
@@ -24,9 +25,11 @@ use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Store\InMemoryStore;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
+use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\NullSession;
+use Valkyrja\Session\Throwable\Exception\SessionIdFailureException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function serialize;
@@ -349,6 +352,76 @@ final class SessionAuthenticatorTest extends TestCase
         self::assertSame(self::USER_ID, $users->getImpersonated());
     }
 
+    public function testASignInReplacesTheSessionId(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+        $session->setId('captured-id');
+        $session->set('cart', 'book');
+
+        $this->signIn($session);
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
+        self::assertSame('book', $session->get('cart'));
+    }
+
+    public function testAnApplicationCanKeepTheSessionId(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+        $session->setId('fixed-id');
+
+        $authenticator = new class($session, $this->getStore(), $this->getHasher(), User::class) extends SessionAuthenticator {
+            #[Override]
+            protected function regenerateSessionId(): void
+            {
+            }
+        };
+
+        $authenticator->authenticate(new AuthenticationAttempt(new RetrievalById(self::USER_ID), 'password'));
+
+        self::assertSame('fixed-id', $session->getId());
+        self::assertTrue($this->getAuthenticator($session)->isAuthenticated());
+    }
+
+    public function testASignInAfterTheHeadersAreSentKeepsTheSessionId(): void
+    {
+        $this->getSessionWithoutMocks();
+
+        $session = new class extends NullSession {
+            #[Override]
+            public function setId(string $id): void
+            {
+                throw new SessionIdFailureException('The session id cannot change after the headers are sent');
+            }
+        };
+
+        $this->signIn($session);
+
+        self::assertTrue($this->getAuthenticator($session)->isAuthenticated());
+    }
+
+    public function testASignInKeepsTheIdOfASessionWithOnlyTheContract(): void
+    {
+        $this->session->expects($this->never())->method('setId');
+        $this->session->expects($this->once())->method('set')->with(SessionItemId::AUTHENTICATED_USERS);
+
+        self::assertTrue($this->signIn($this->session)->isAuthenticated());
+    }
+
+    public function testAFailedSignInKeepsTheSessionId(): void
+    {
+        $session = $this->getSessionWithoutMocks();
+        $session->setId('visitor-id');
+
+        try {
+            $this->getAuthenticator($session)->authenticate(
+                new AuthenticationAttempt(new RetrievalById('unknown'), 'password')
+            );
+            self::fail('An unknown user must not sign in');
+        } catch (AuthInvalidAuthenticationException) {
+            self::assertSame('visitor-id', $session->getId());
+        }
+    }
+
     /**
      * Get a session that holds its values for the length of a test.
      */
@@ -378,19 +451,35 @@ final class SessionAuthenticatorTest extends TestCase
         SessionContract $session,
         string $sessionItemId = SessionItemId::AUTHENTICATED_USERS
     ): SessionAuthenticator {
+        return new SessionAuthenticator(
+            session: $session,
+            store: $this->getStore(),
+            hasher: $this->getHasher(),
+            entity: User::class,
+            sessionItemId: $sessionItemId,
+        );
+    }
+
+    /**
+     * Get a store that holds one user.
+     */
+    private function getStore(): InMemoryStore
+    {
         $user           = new User();
         $user->id       = self::USER_ID;
         $user->password = 'hash';
 
+        return new InMemoryStore([$user]);
+    }
+
+    /**
+     * Get a hasher that accepts every password.
+     */
+    private function getHasher(): PasswordHasherContract
+    {
         $hasher = self::createStub(PasswordHasherContract::class);
         $hasher->method('confirmPassword')->willReturn(true);
 
-        return new SessionAuthenticator(
-            session: $session,
-            store: new InMemoryStore([$user]),
-            hasher: $hasher,
-            entity: User::class,
-            sessionItemId: $sessionItemId,
-        );
+        return $hasher;
     }
 }
