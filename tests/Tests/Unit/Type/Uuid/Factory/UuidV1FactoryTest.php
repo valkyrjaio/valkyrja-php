@@ -20,6 +20,8 @@ use Valkyrja\Type\Uuid\Factory\UuidFactory;
 use Valkyrja\Type\Uuid\Factory\UuidV1Factory;
 use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV1Exception;
 
+use function substr;
+
 final class UuidV1FactoryTest extends UuidTestCase
 {
     protected const Version VERSION = Version::V1;
@@ -142,5 +144,42 @@ final class UuidV1FactoryTest extends UuidTestCase
 
         // The node portion should end with 'abcdef000000' (6 zeros padded)
         self::assertStringEndsWith('abcdef000000', $uuid);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheTime(): void
+    {
+        self::assertGeneratedTime(
+            static fn (): string => UuidV1Factory::generate(),
+            static fn (string $uuid): string => substr($uuid, 15, 3) . substr($uuid, 9, 4) . substr($uuid, 0, 8)
+        );
+    }
+
+    /**
+     * The sequence is random except for the variant, and the node is random except for the multicast bit.
+     *
+     * @throws Exception
+     */
+    #[TestWith([null])]
+    #[TestWith([''])]
+    #[TestWith(['0'])]
+    public function testGenerateDrawsARandomSequenceAndNode(string|null $node): void
+    {
+        self::assertGeneratedBits(
+            // The time is not random, so it is left out
+            static fn (): string => '00000000-0000-0000' . substr(UuidV1Factory::generate($node), 18),
+            changes: '00000000-0000-0000-3fff-feffffffffff',
+            fixed: '00000000-0000-0000-8000-010000000000'
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateKeepsAMacAddressInUpperCase(): void
+    {
+        self::assertStringEndsWith('-AABBCCDDEEFF', UuidV1Factory::generate('AABBCCDDEEFF'));
     }
 }

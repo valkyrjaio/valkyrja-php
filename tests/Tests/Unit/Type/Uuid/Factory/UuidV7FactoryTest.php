@@ -19,6 +19,8 @@ use Valkyrja\Type\Uuid\Factory\UuidFactory;
 use Valkyrja\Type\Uuid\Factory\UuidV7Factory;
 use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV7Exception;
 
+use function substr;
+
 final class UuidV7FactoryTest extends UuidTestCase
 {
     protected const Version VERSION = Version::V7;
@@ -69,5 +71,29 @@ final class UuidV7FactoryTest extends UuidTestCase
         $uuid = UuidV7Factory::generate();
 
         self::assertTrue(UuidV7Factory::isValid($uuid));
+    }
+
+    /**
+     * The time starts with its highest digits, so the UUIDs sort by time.
+     *
+     * @throws Exception
+     */
+    public function testGenerateHoldsTheTime(): void
+    {
+        self::assertGeneratedTime(
+            static fn (): string => UuidV7Factory::generate(),
+            static fn (string $uuid): string => substr($uuid, 0, 8) . substr($uuid, 9, 4) . substr($uuid, 15, 3)
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGenerateKeepsTheNode(): void
+    {
+        $uuid = UuidV7Factory::generate('aabbccddeeff');
+
+        self::assertTrue(UuidV7Factory::isValid($uuid));
+        self::assertStringEndsWith('-aabbccddeeff', $uuid);
     }
 }

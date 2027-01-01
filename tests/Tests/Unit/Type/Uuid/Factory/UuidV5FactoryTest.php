@@ -17,6 +17,7 @@ use Valkyrja\Tests\Unit\Type\Uuid\Factory\Abstract\UuidTestCase;
 use Valkyrja\Type\Uuid\Enum\Version;
 use Valkyrja\Type\Uuid\Factory\UuidFactory;
 use Valkyrja\Type\Uuid\Factory\UuidV5Factory;
+use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidException;
 use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV5Exception;
 
 final class UuidV5FactoryTest extends UuidTestCase
@@ -68,5 +69,32 @@ final class UuidV5FactoryTest extends UuidTestCase
         $this->expectExceptionMessage("Invalid UUID V5 $uuid provided.");
 
         UuidV5Factory::validate($uuid);
+    }
+
+    /**
+     * The example of RFC 9562, with the namespace of a domain name.
+     */
+    public function testGenerateFollowsTheExampleOfTheSpecification(): void
+    {
+        self::assertSame(
+            '2ed6657d-e927-568b-95e1-2665a8aea6a2',
+            UuidV5Factory::generate('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'www.example.com')
+        );
+    }
+
+    public function testGenerateUsesEachBitOfTheHashExceptForTheVersionAndTheVariant(): void
+    {
+        self::assertGeneratedBits(
+            static fn (int $number): string => UuidV5Factory::generate('6ba7b810-9dad-11d1-80b4-00c04fd430c8', "name-$number"),
+            changes: 'ffffffff-ffff-0fff-3fff-ffffffffffff',
+            fixed: '00000000-0000-5000-8000-000000000000'
+        );
+    }
+
+    public function testGenerateWithAnInvalidNamespaceThrows(): void
+    {
+        $this->expectException(InvalidUuidException::class);
+
+        UuidV5Factory::generate('namespace', 'name');
     }
 }

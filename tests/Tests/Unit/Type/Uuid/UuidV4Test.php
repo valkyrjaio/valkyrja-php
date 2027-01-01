@@ -16,6 +16,7 @@ use Exception;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\Type\Throwable\Exception\Abstract\TypeInvalidArgumentException;
 use Valkyrja\Type\Uuid\Factory\UuidV4Factory;
+use Valkyrja\Type\Uuid\Throwable\Exception\InvalidUuidV4Exception;
 use Valkyrja\Type\Uuid\UuidV4;
 
 use function json_encode;
@@ -86,5 +87,12 @@ final class UuidV4Test extends TestCase
         $type  = new UuidV4($value);
 
         self::assertSame(json_encode($value), json_encode($type));
+    }
+
+    public function testConstructWithAnInvalidStringThrows(): void
+    {
+        $this->expectException(InvalidUuidV4Exception::class);
+
+        new UuidV4('invalid');
     }
 }
