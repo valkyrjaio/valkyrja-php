@@ -12,23 +12,44 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\View\Factory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
+use Valkyrja\Http\Message\Response\Factory\ResponseFactory;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\View\Renderer\PartsRendererFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\View\Factory\Contract\ViewResponseFactoryContract;
 use Valkyrja\View\Factory\ViewResponseFactory;
 use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
 
+use function array_column;
+use function array_keys;
+use function array_map;
+use function array_values;
+use function strval;
+
 /**
  * Test the ResponseFactory class.
  */
 final class ResponseFactoryTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideCreateResponseFromViewVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.factory.view-response-factory.create-response-from-view');
+    }
+
     /**
      * @throws Exception
      */
@@ -208,5 +229,48 @@ final class ResponseFactoryTest extends TestCase
         $result  = $factory->createResponseFromView($templateName, $data, $statusCode, $headers);
 
         self::assertSame($response, $result);
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideCreateResponseFromViewVectors')]
+    public function testCreateResponseFromViewVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{templates: array<string, list<string|array{var: string}|array{call: string, args?: list<mixed>}>>, template: non-empty-string, data?: array<non-empty-string, mixed>, statusCode?: string, headers?: array<non-empty-string, list<string>>} $input */
+            $arguments = ['template' => $input['template']];
+
+            if (isset($input['data'])) {
+                $arguments['data'] = $input['data'];
+            }
+
+            if (isset($input['statusCode'])) {
+                $arguments['statusCode'] = array_column(StatusCode::cases(), null, 'name')[$input['statusCode']];
+            }
+
+            if (isset($input['headers'])) {
+                $arguments['headers'] = new HeaderCollection(...array_map(
+                    static fn (string $name, array $values): Header => new Header($name, ...$values),
+                    array_keys($input['headers']),
+                    $input['headers']
+                ));
+            }
+
+            $response = new ViewResponseFactory(new ResponseFactory(), new PartsRendererFixture($input['templates']))
+                ->createResponseFromView(...$arguments);
+
+            $headers = [];
+
+            foreach ($response->getHeaders()->getAll() as $header) {
+                $headers[$header->getName()] = array_values(array_map(strval(...), $header->getValues()));
+            }
+
+            return [
+                'statusCode' => $response->getStatusCode()->value,
+                'body'       => (string) $response->getBody(),
+                'headers'    => $headers,
+            ];
+        });
     }
 }
