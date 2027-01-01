@@ -42,7 +42,9 @@ use function ini_get;
 use function ini_set;
 use function restore_error_handler;
 use function session_destroy;
+use function session_get_cookie_params;
 use function session_id;
+use function session_set_cookie_params;
 use function session_set_save_handler;
 use function session_start;
 use function session_status;
@@ -129,20 +131,33 @@ final class PhpSessionTest extends TestCase
         self::assertSame(1, $session->sessionStartCount);
     }
 
-    public function testStartWithNonNullDomain(): void
+    public function testStartGivesTheSessionCookieTheConfiguredParameters(): void
     {
-        $cookieConfig = new SessionPhpConfig(
-            phpCookiePath: '/',
-            phpCookieDomain: 'example.com',
-            phpCookieLifetime: 0,
-            phpCookieSecure: false,
-            phpCookieHttpOnly: false,
-            phpCookieSameSite: SameSite::NONE,
-        );
+        $previous = session_get_cookie_params();
 
-        $session = new PhpSession($cookieConfig);
+        try {
+            new PhpSession(new SessionPhpConfig(
+                phpCookiePath: '/shop',
+                phpCookieDomain: 'example.com',
+                phpCookieLifetime: 600,
+                phpCookieSecure: true,
+                phpCookieHttpOnly: true,
+                phpCookieSameSite: SameSite::LAX,
+            ));
 
-        self::assertSame(PHP_SESSION_ACTIVE, session_status());
+            $params = session_get_cookie_params();
+
+            self::assertSame(PHP_SESSION_ACTIVE, session_status());
+            self::assertSame('/shop', $params['path']);
+            self::assertSame('example.com', $params['domain']);
+            self::assertSame(600, $params['lifetime']);
+            self::assertTrue($params['secure']);
+            self::assertTrue($params['httponly']);
+            self::assertSame(SameSite::LAX->value, $params['samesite']);
+        } finally {
+            session_destroy();
+            session_set_cookie_params($previous);
+        }
     }
 
     public function testSetIdMovesTheValuesToTheNewId(): void
@@ -287,6 +302,38 @@ final class PhpSessionTest extends TestCase
         $this->expectException(SessionIdFailureException::class);
 
         $session->setId($this->newId);
+    }
+
+    public function testSetIdThatFailsRestoresTheSettingsOfPhp(): void
+    {
+        $strictMode = ini_get('session.use_strict_mode');
+        $lazyWrite  = ini_get('session.lazy_write');
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.lazy_write', '1');
+
+        $session = new class($this->cookieConfig) extends PhpSession {
+            public bool $canStart = true;
+
+            #[Override]
+            protected function sessionStart(): bool
+            {
+                return $this->canStart && parent::sessionStart();
+            }
+        };
+
+        $session->canStart = false;
+
+        try {
+            $session->setId($this->newId);
+
+            self::fail('The session must fail to start under the new id');
+        } catch (SessionStartFailureException) {
+            self::assertSame('1', ini_get('session.use_strict_mode'));
+            self::assertSame('1', ini_get('session.lazy_write'));
+        } finally {
+            ini_set('session.use_strict_mode', (string) $strictMode);
+            ini_set('session.lazy_write', (string) $lazyWrite);
+        }
     }
 
     public function testSetIdThrowsWhenTheStoreKeepsThePreviousSession(): void
@@ -600,6 +647,16 @@ final class PhpSessionTest extends TestCase
         $session = new PhpSession($this->cookieConfig);
         $session->set('key1', 'value1');
         $session->set('key2', 'value2');
+
+        $session->clear();
+
+        self::assertSame([], $session->all());
+    }
+
+    public function testClearOfASessionThatDidNotStartRemovesTheValues(): void
+    {
+        $session = new PhpSessionWithHeadersSentFixture($this->cookieConfig);
+        $session->set('user', 'one');
 
         $session->clear();
 
