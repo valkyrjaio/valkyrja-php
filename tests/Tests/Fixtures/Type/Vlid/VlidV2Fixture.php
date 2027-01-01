@@ -68,7 +68,8 @@ final class VlidV2Fixture extends VlidV2Factory
      */
     public static function reset(): void
     {
-        self::$time        = '';
-        self::$randomBytes = [];
+        self::$time               = '';
+        self::$isTimeFromDateTime = false;
+        self::$randomBytes        = [];
     }
 }
