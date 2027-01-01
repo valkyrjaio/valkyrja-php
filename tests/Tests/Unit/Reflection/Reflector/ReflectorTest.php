@@ -12,8 +12,15 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Reflection\Reflector;
 
+use DateTime;
+use DateTimeImmutable;
+use Exception;
+use LogicException;
 use ReflectionException;
+use RuntimeException;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Grpc\Message\Enum\StatusCode as GrpcStatusCode;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Reflection\Reflector\Reflector;
 use Valkyrja\Reflection\Throwable\Exception\ReflectionInvalidClassConstantException;
 use Valkyrja\Tests\Fixtures\Reflection\ReflectableFixture;
@@ -99,6 +106,40 @@ final class ReflectorTest extends TestCase
     /**
      * @throws ReflectionException
      */
+    public function testEachMemberOfEachClassHasItsOwnReflection(): void
+    {
+        $reflector = new Reflector();
+
+        foreach ([DateTime::class, DateTimeImmutable::class] as $class) {
+            foreach (['format', 'modify'] as $method) {
+                $reflection = $reflector->forClassMethod($class, $method);
+
+                self::assertSame([$class, $method], [$reflection->class, $reflection->name]);
+            }
+        }
+
+        foreach ([LogicException::class, RuntimeException::class] as $class) {
+            foreach (['message', 'line'] as $property) {
+                // A property keeps the class that declares it, so only the reflection itself tells the classes apart
+                $reflection = $reflector->forClassProperty($class, $property);
+
+                self::assertSame($property, $reflection->name);
+                self::assertNotSame($reflection, $reflector->forClassProperty(Exception::class, $property));
+            }
+        }
+
+        foreach ([StatusCode::class, GrpcStatusCode::class] as $class) {
+            foreach (['OK', 'NOT_FOUND'] as $name) {
+                $reflection = $reflector->forClassConstant($class, $name);
+
+                self::assertSame([$class, $name], [$reflection->class, $reflection->name]);
+            }
+        }
+    }
+
+    /**
+     * @throws ReflectionException
+     */
     public function testForFunction(): void
     {
         $reflector = new Reflector();
@@ -150,5 +191,28 @@ final class ReflectorTest extends TestCase
         $dependencies = $reflector->getDependencies($reflection);
 
         self::assertSame(['container' => ContainerContract::class], $dependencies);
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testGetDependenciesReturnsEachClassAndInterfaceAndNothingElse(): void
+    {
+        $reflector = new Reflector();
+
+        $reflection = $reflector->forClosure(
+            static fn (
+                ContainerContract $container,
+                int $number,
+                StatusCode $enum,
+                MissingClass $missing,
+                Reflector $reflector
+            ): null => null
+        );
+
+        self::assertSame(
+            ['container' => ContainerContract::class, 'reflector' => Reflector::class],
+            $reflector->getDependencies($reflection)
+        );
     }
 }
