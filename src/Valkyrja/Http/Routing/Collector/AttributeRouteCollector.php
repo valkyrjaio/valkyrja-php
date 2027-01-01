@@ -83,10 +83,11 @@ class AttributeRouteCollector implements RouteCollectorContract
                 /** @var ReflectionMethod $reflection */
                 $reflection = $attribute->getReflection();
                 $method     = $reflection->getName();
-                /** @var Route $route */
-                $route      = RouteFactory::fromRoute($attribute);
 
-                $route = $this->updatePath($route, $class, $method);
+                // The full path decides whether the route is dynamic, so each Path applies first
+                /** @var Route $route */
+                $route = RouteFactory::fromRoute($this->updatePath($attribute, $class, $method));
+
                 $route = $this->updateName($route, $class, $method);
                 $route = $this->updateHandler($route, $class, $method);
                 $route = $this->updateMiddleware($route, $class, $method);
