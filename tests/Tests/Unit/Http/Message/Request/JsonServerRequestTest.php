@@ -23,6 +23,7 @@ use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
+use Valkyrja\Http\Message\Request\Throwable\Exception\HttpRequestInvalidJsonBodyException;
 use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Tests\Fixtures\Http\Message\Request\JsonPatchServerRequestFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -80,6 +81,40 @@ final class JsonServerRequestTest extends TestCase
             'json as a parameter'        => ['multipart/related; type="application/json"', false],
             'text'                       => ['text/plain', false],
             'empty'                      => ['', false],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function provideInvalidBodies(): array
+    {
+        $invalid  = 'The body is not valid JSON';
+        $noObject = 'The JSON body must be an object or an array';
+
+        return [
+            'a text'                 => ['not json', $invalid],
+            'an object and a text'   => ['{"test":"foo"} x', $invalid],
+            'bytes that are no text' => ["{\"test\":\"\xff\"}", $invalid],
+            'a string'               => ['"text"', $noObject],
+            'a number'               => ['5', $noObject],
+            'zero'                   => ['0', $noObject],
+            'true'                   => ['true', $noObject],
+            'false'                  => ['false', $noObject],
+            'null'                   => ['null', $noObject],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function provideBodiesWithoutParams(): array
+    {
+        return [
+            'an empty body'                => ['application/json', ''],
+            'an empty object'              => ['application/json', '{}'],
+            'an empty array'               => ['application/json', '[]'],
+            'a text in another media type' => ['text/plain', 'not json'],
         ];
     }
 
@@ -273,6 +308,35 @@ final class JsonServerRequestTest extends TestCase
         $request = self::vectorJsonServerRequest(['body' => '{"test":"foo"}', 'contentType' => $contentType]);
 
         self::assertSame($isParsed ? ['test' => 'foo'] : [], $request->getParsedJson()->getAll());
+    }
+
+    #[DataProvider('provideInvalidBodies')]
+    public function testAnInvalidJsonBodyThrows(string $body, string $message): void
+    {
+        $this->expectExceptionObject(new HttpRequestInvalidJsonBodyException($message));
+
+        self::vectorJsonServerRequest(['body' => $body, 'contentType' => 'application/json']);
+    }
+
+    public function testTheExceptionOfAnInvalidJsonBodyHoldsTheReason(): void
+    {
+        try {
+            self::vectorJsonServerRequest(['body' => '{', 'contentType' => 'application/json']);
+        } catch (HttpRequestInvalidJsonBodyException $exception) {
+            self::assertInstanceOf(JsonException::class, $exception->getPrevious());
+
+            return;
+        }
+
+        self::fail('The body is not valid JSON, and the request did not throw');
+    }
+
+    #[DataProvider('provideBodiesWithoutParams')]
+    public function testABodyWithoutParamsGivesAnEmptyCollection(string $contentType, string $body): void
+    {
+        $request = self::vectorJsonServerRequest(['body' => $body, 'contentType' => $contentType]);
+
+        self::assertSame([], $request->getParsedJson()->getAll());
     }
 
     public function testASubclassCanParseAnotherMediaType(): void
