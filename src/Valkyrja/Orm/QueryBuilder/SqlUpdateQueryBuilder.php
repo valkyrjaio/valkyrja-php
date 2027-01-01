@@ -60,9 +60,9 @@ class SqlUpdateQueryBuilder extends SqlQueryBuilder implements UpdateQueryBuilde
         return Statement::UPDATE
             . " $this->from"
             . $this->getAliasQuery()
+            . $this->getJoinOnQuery()
             . $this->getSetQuery()
-            . $this->getWhereQuery()
-            . $this->getJoinQuery();
+            . $this->getWhereQuery();
     }
 
     /**
@@ -73,9 +73,17 @@ class SqlUpdateQueryBuilder extends SqlQueryBuilder implements UpdateQueryBuilde
         $values = [];
 
         foreach ($this->values as $value) {
-            $values[] = "$value->name = " . ((string) $value);
+            $values[] = $this->getSetColumn($value) . ' = ' . ((string) $value);
         }
 
         return ' ' . Statement::SET . ' ' . implode(', ', $values);
+    }
+
+    /**
+     * Get the column that a value sets.
+     */
+    protected function getSetColumn(Value $value): string
+    {
+        return $value->name;
     }
 }

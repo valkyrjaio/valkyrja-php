@@ -14,12 +14,23 @@ namespace Valkyrja\Orm\Manager;
 
 use Override;
 use Valkyrja\Orm\Manager\Abstract\PdoManager;
+use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
+use Valkyrja\Orm\QueryBuilder\Factory\PgsqlQueryBuilderFactory;
 use Valkyrja\Orm\Throwable\Exception\OrmNoPgsqlLastIdException;
 
 use function is_string;
 
 class PgsqlManager extends PdoManager
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function createQueryBuilder(): QueryBuilderFactoryContract
+    {
+        return new PgsqlQueryBuilderFactory();
+    }
+
     /**
      * @inheritDoc
      */

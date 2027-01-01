@@ -699,6 +699,8 @@ $insert = $orm->createQueryBuilder()
 // INSERT INTO posts (title, status) VALUES (:title, :status)
 ```
 
+An insert cannot hold a join. With a join, the cast to `string` throws an `OrmUnsupportedJoinException`.
+
 ### Update
 
 `UpdateQueryBuilderContract` adds the same `withSet()` and `withAddedSet()`. Each `Value` renders as a `column = :column` assignment:
@@ -715,6 +717,46 @@ $update = $orm->createQueryBuilder()
 // (string) $update renders:
 // UPDATE posts SET status = :status WHERE id = :id
 ```
+
+An update with a [join](#joins) changes only the rows of its own table. Each database writes such an update in its own way, so each manager returns the builder of its database:
+
+```php
+use Valkyrja\Orm\Data\Join\InnerJoin;
+use Valkyrja\Orm\Data\Value;
+use Valkyrja\Orm\Data\Where;
+use Valkyrja\Orm\Enum\Comparison;
+use Valkyrja\Orm\Enum\JoinOperator;
+
+$update = $orm->createQueryBuilder()
+    ->update('posts')
+    ->withJoin(new InnerJoin(
+        table: 'authors',
+        column: 'posts.author_id',
+        joinColumn: 'authors.id',
+        comparison: Comparison::EQUALS,
+        operator: JoinOperator::ON,
+    ))
+    ->withSet(new Value('status', 'archived'))
+    ->withWhere(new Where(new Value('banned', true)));
+
+// (string) $update renders, on one line, on MySQL:
+// UPDATE posts INNER JOIN authors ON posts.author_id = authors.id
+//     SET posts.status = :status WHERE banned = :banned
+//
+// On PostgreSQL and SQLite:
+// UPDATE posts SET status = :status FROM authors
+//     WHERE posts.author_id = authors.id AND (banned = :banned)
+```
+
+| Database   | Join types in an update                       |
+| :--------- | :-------------------------------------------- |
+| MySQL      | the default `JOIN`, `INNER`, `LEFT`, `RIGHT`  |
+| PostgreSQL | the default `JOIN`, `INNER`                   |
+| SQLite     | the default `JOIN`, `INNER`, from SQLite 3.33 |
+
+With any other type, the cast to `string` throws an `OrmUnsupportedJoinException`.
+
+The `SqlQueryBuilderFactory` belongs to no database. The `NullManager` returns it, and a manager of your own that extends `PdoManager` inherits it. Its update renders the joins before the `SET` and accepts every join type. Override `createQueryBuilder()` when your database needs another form.
 
 ### Delete
 
@@ -1263,6 +1305,7 @@ The exceptions you meet in normal use:
 | `OrmArrayCastingException`                | an array cast meets a value that is not an array                         |
 | `OrmInvalidColumnNumberException`         | `getColumnMeta()` receives a column number the result does not hold      |
 | `OrmUnsupportedCountException`            | `getCount()` reads a count that is not an int and not a string           |
+| `OrmUnsupportedJoinException`             | a statement has a join that it cannot hold on its database               |
 | `OrmInvalidMigrationFileException`        | a `SqlFileMigration` file path does not read                             |
 | `OrmMigrationExecutionException`          | a `SqlFileMigration` statement fails                                     |
 

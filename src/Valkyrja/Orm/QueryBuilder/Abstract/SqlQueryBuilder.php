@@ -17,10 +17,15 @@ use Valkyrja\Orm\Constant\Statement;
 use Valkyrja\Orm\Data\Join;
 use Valkyrja\Orm\Data\Where;
 use Valkyrja\Orm\Data\WhereGroup;
+use Valkyrja\Orm\Enum\JoinOperator;
+use Valkyrja\Orm\Enum\JoinType;
 use Valkyrja\Orm\QueryBuilder\Contract\QueryBuilderContract;
+use Valkyrja\Orm\Throwable\Exception\OrmUnsupportedJoinException;
 
+use function array_map;
 use function array_merge;
 use function implode;
+use function in_array;
 
 abstract class SqlQueryBuilder implements QueryBuilderContract
 {
@@ -139,5 +144,70 @@ abstract class SqlQueryBuilder implements QueryBuilderContract
         return empty($this->joins)
             ? ''
             : ' ' . implode(' ', $this->joins);
+    }
+
+    /**
+     * Get the joins of a query statement, each with its condition after ON.
+     */
+    protected function getJoinOnQuery(): string
+    {
+        $joins = '';
+
+        foreach ($this->joins as $join) {
+            // No SET and no second WHERE can follow a join that has its condition after WHERE
+            $joins .= ' ' . ($join->operator === JoinOperator::ON
+                ? (string) $join
+                : (string) new Join(
+                    table: $join->table,
+                    column: $join->column,
+                    joinColumn: $join->joinColumn,
+                    comparison: $join->comparison,
+                    operator: JoinOperator::ON,
+                    type: $join->type
+                ));
+        }
+
+        return $joins;
+    }
+
+    /**
+     * Get the joined tables as a list.
+     */
+    protected function getJoinTables(): string
+    {
+        return implode(', ', array_map(static fn (Join $join): string => $join->table, $this->joins));
+    }
+
+    /**
+     * Get the where of a query statement that also holds the join conditions.
+     */
+    protected function getJoinWhereQuery(): string
+    {
+        $conditions = array_map(
+            static fn (Join $join): string => "$join->column {$join->comparison->value} $join->joinColumn",
+            $this->joins
+        );
+
+        if ($this->where !== []) {
+            // An OR in the where must not release a row from the join conditions
+            $conditions[] = '(' . implode(' ', $this->where) . ')';
+        }
+
+        return ' ' . Statement::WHERE . ' ' . implode(' ' . Statement::WHERE_AND . ' ', $conditions);
+    }
+
+    /**
+     * Validate that each join has a type that the statement supports.
+     *
+     * @param non-empty-string $statement The statement to name in the message
+     * @param JoinType         ...$types  The supported types
+     */
+    protected function validateJoinTypes(string $statement, JoinType ...$types): void
+    {
+        foreach ($this->joins as $join) {
+            if (! in_array($join->type, $types, true)) {
+                throw new OrmUnsupportedJoinException("$statement does not support the join `$join`");
+            }
+        }
     }
 }

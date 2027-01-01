@@ -12,8 +12,19 @@ declare(strict_types=1);
 
 namespace Valkyrja\Orm\Manager;
 
+use Override;
 use Valkyrja\Orm\Manager\Abstract\PdoManager;
+use Valkyrja\Orm\QueryBuilder\Factory\Contract\QueryBuilderFactoryContract;
+use Valkyrja\Orm\QueryBuilder\Factory\SqliteQueryBuilderFactory;
 
 class SqliteManager extends PdoManager
 {
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function createQueryBuilder(): QueryBuilderFactoryContract
+    {
+        return new SqliteQueryBuilderFactory();
+    }
 }

@@ -140,7 +140,7 @@ final class SqlUpdateQueryBuilderTest extends TestCase
 
         $query = (string) $newBuilder;
 
-        self::assertSame("UPDATE users SET name = :name $join", $query);
+        self::assertSame("UPDATE users $join SET name = :name", $query);
     }
 
     public function testWithAddedJoinAppendsJoinClause(): void
@@ -170,7 +170,31 @@ final class SqlUpdateQueryBuilderTest extends TestCase
 
         $query = (string) $newBuilder;
 
-        self::assertSame("UPDATE users SET name = :name $join1 $join2", $query);
+        self::assertSame("UPDATE users $join1 $join2 SET name = :name", $query);
+    }
+
+    public function testJoinIsBeforeSetAndWhereIsLast(): void
+    {
+        $builder = $this->builder
+            ->withAlias('u')
+            ->withSet(new Value('name', 'John'))
+            ->withWhere(new Where(new Value('active', true)))
+            ->withJoin(
+                new Join(
+                    'profiles',
+                    'u.id',
+                    'profiles.user_id',
+                    Comparison::GREATER_THAN,
+                    JoinOperator::WHERE,
+                    JoinType::LEFT
+                )
+            );
+
+        // SET cannot follow a WHERE, so the join condition is always after ON
+        self::assertSame(
+            'UPDATE users u LEFT JOIN profiles ON u.id > profiles.user_id SET name = :name WHERE active = :active',
+            (string) $builder
+        );
     }
 
     public function testImmutability(): void
