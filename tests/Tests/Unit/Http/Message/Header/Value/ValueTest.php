@@ -162,6 +162,28 @@ final class ValueTest extends TestCase
         });
     }
 
+    public function testFromValueLeavesOutTheWhitespaceAroundEachComponent(): void
+    {
+        $value = Value::fromValue(' text/html ; charset=utf-8');
+
+        self::assertSame(['text/html', 'charset=utf-8'], $value->getComponents());
+        self::assertSame('text/html; charset=utf-8', $value->__toString());
+    }
+
+    public function testComponentOfOnlyWhitespaceIsNotRendered(): void
+    {
+        $value = new Value('a', '  ', new Component('  '), 'b');
+
+        self::assertSame('a; b', $value->__toString());
+    }
+
+    public function testConstructorKeepsTheWhitespaceOfAComponent(): void
+    {
+        $value = new Value(' a ', '  ');
+
+        self::assertSame([' a ', '  '], $value->getComponents());
+    }
+
     public function testFromValue(): void
     {
         $value  = Value::fromValue('');

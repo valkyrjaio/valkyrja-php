@@ -24,6 +24,7 @@ use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
+use function array_keys;
 use function array_map;
 use function array_values;
 use function is_array;
@@ -449,6 +450,13 @@ final class HeaderCollectionTest extends TestCase
         self::assertArrayNotHasKey(strtolower(HeaderName::CONTENT_TYPE), $only);
     }
 
+    public function testOnlyHeadersMatchesANameInAnyCase(): void
+    {
+        $only = $this->headerData->getOnly('HOST');
+
+        self::assertSame([strtolower(HeaderName::HOST)], array_keys($only));
+    }
+
     public function testOnlyHeadersWithNonexistentNames(): void
     {
         $only = $this->headerData->getOnly('x-nonexistent');
@@ -463,6 +471,13 @@ final class HeaderCollectionTest extends TestCase
         self::assertCount(1, $except);
         self::assertArrayNotHasKey(strtolower(HeaderName::HOST), $except);
         self::assertArrayHasKey(strtolower(HeaderName::CONTENT_TYPE), $except);
+    }
+
+    public function testExceptHeadersMatchesANameInAnyCase(): void
+    {
+        $except = $this->headerData->getAllExcept('HOST');
+
+        self::assertSame([strtolower(HeaderName::CONTENT_TYPE)], array_keys($except));
     }
 
     public function testExceptHeadersWithNonexistentNames(): void

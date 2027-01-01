@@ -208,6 +208,28 @@ final class HeaderTest extends TestCase
         });
     }
 
+    public function testFromValueLeavesOutTheWhitespaceAroundEachValue(): void
+    {
+        $header = Header::fromValue('Accept: text/html , application/json');
+
+        self::assertSame(['text/html', 'application/json'], $header->getValues());
+        self::assertSame('Accept: text/html, application/json', $header->__toString());
+    }
+
+    public function testValueOfOnlyWhitespaceIsNotRendered(): void
+    {
+        $header = new Header(HeaderName::HOST, 'a', '  ', new Value('  '), 'b');
+
+        self::assertSame('a, b', $header->getHeaderLine());
+    }
+
+    public function testConstructorKeepsTheWhitespaceOfAValue(): void
+    {
+        $header = new Header(HeaderName::HOST, ' a ', '  ');
+
+        self::assertSame([' a ', '  '], $header->getValues());
+    }
+
     public function testFromValue(): void
     {
         $header  = Header::fromValue(HeaderName::HOST);

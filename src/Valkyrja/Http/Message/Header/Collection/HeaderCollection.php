@@ -20,6 +20,7 @@ use Valkyrja\Http\Message\Header\Throwable\Exception\Abstract\HttpHeaderInvalidA
 use Valkyrja\Http\Message\Header\Throwable\Exception\HttpHeaderInvalidHeaderNameException;
 
 use function array_filter;
+use function array_map;
 use function in_array;
 use function strtolower;
 
@@ -112,6 +113,8 @@ class HeaderCollection implements HeaderCollectionContract
     #[Override]
     public function getOnly(string ...$names): array
     {
+        $names = array_map(strtolower(...), $names);
+
         return array_filter(
             $this->headers,
             static fn (string $name): bool => in_array($name, $names, true),
@@ -125,6 +128,8 @@ class HeaderCollection implements HeaderCollectionContract
     #[Override]
     public function getAllExcept(string ...$names): array
     {
+        $names = array_map(strtolower(...), $names);
+
         return array_filter(
             $this->headers,
             static fn (string $name): bool => ! in_array($name, $names, true),

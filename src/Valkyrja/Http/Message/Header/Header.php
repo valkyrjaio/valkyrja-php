@@ -74,7 +74,7 @@ class Header implements HeaderContract
     {
         $parts  = explode(':', $value, 2);
         $values = isset($parts[1])
-            ? explode(',', $parts[1])
+            ? array_map(trim(...), explode(',', $parts[1]))
             : [];
 
         return new static($parts[0], ...$values);
@@ -305,15 +305,12 @@ class Header implements HeaderContract
      */
     protected function valuesToString(): string
     {
-        $filteredValues = array_filter(
-            $this->values,
-            static fn (ValueContract|string $value): bool => (is_string($value) ? $value : $value->__toString()) !== ''
+        $values = array_map(
+            static fn (ValueContract|string $value): string => trim((string) $value),
+            $this->values
         );
 
-        return implode(
-            ', ',
-            array_map(static fn (ValueContract|string $value): string => trim((string) $value), $filteredValues)
-        );
+        return implode(', ', array_filter($values, static fn (string $value): bool => $value !== ''));
     }
 
     /**
