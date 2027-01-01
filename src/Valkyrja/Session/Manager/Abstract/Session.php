@@ -100,6 +100,24 @@ abstract class Session implements SessionContract
      * @inheritDoc
      */
     #[Override]
+    public function setGeneratedId(): void
+    {
+        $this->setId($this->generateId());
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function generateId(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
     public function getName(): string
     {
         return $this->name;

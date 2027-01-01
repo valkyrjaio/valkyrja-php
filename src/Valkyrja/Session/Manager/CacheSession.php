@@ -19,9 +19,6 @@ use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
 
-use function bin2hex;
-use function random_bytes;
-
 class CacheSession extends Session
 {
     /**
@@ -60,7 +57,7 @@ class CacheSession extends Session
         $previousId  = $this->id;
         $previousKey = $this->getCacheSessionId();
 
-        parent::setId($id === '' ? $this->createRandomId() : $id);
+        parent::setId($id === '' ? $this->generateId() : $id);
 
         // The constructor sets the id first, and then starts the session
         if ($previousId === '' || $previousKey === $this->getCacheSessionId()) {
@@ -90,7 +87,7 @@ class CacheSession extends Session
     {
         if ($this->id === '') {
             // Without an id of its own, the session would share one entry with every other session
-            $this->id = $this->createRandomId();
+            $this->id = $this->generateId();
         }
 
         $this->loadCacheSession();
@@ -153,7 +150,7 @@ class CacheSession extends Session
 
         // The id changes first, so a cache that fails does not leave the session under the ended id
         $this->storedId = null;
-        $this->id       = $this->createRandomId();
+        $this->id       = $this->generateId();
 
         $this->cache->forget($key);
     }
@@ -246,17 +243,5 @@ class CacheSession extends Session
         }
 
         $this->cache->put($this->getCacheSessionId(), $value, $this->lifetime);
-    }
-
-    /**
-     * Create a random id.
-     *
-     * @throws RandomException
-     *
-     * @return non-empty-string
-     */
-    private function createRandomId(): string
-    {
-        return bin2hex(random_bytes(32));
     }
 }

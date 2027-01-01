@@ -197,6 +197,22 @@ final class PhpSessionTest extends TestCase
         self::assertSame(['user' => 'one'], self::readStoredSession($id));
     }
 
+    public function testSetGeneratedIdMovesTheValuesToARandomId(): void
+    {
+        $session = new PhpSession($this->cookieConfig);
+        $session->set('user', 'one');
+
+        $previousId = $session->getId();
+
+        $session->setGeneratedId();
+
+        $id = $session->getId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $id);
+        self::assertSame(['user' => 'one'], self::readStoredSession($id));
+        self::assertSame([], self::readStoredSession($previousId));
+    }
+
     public function testSetIdKeepsTheNewIdInStrictMode(): void
     {
         $strictMode = ini_get('session.use_strict_mode');

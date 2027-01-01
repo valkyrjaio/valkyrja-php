@@ -920,6 +920,44 @@ It also affects an application that has its own in-memory store.
    }
    ```
 
+### Session
+
+#### `SessionContract` declares `setGeneratedId()` and `generateId()`
+
+This change affects an application that has its own implementation of
+`Valkyrja\Session\Manager\Contract\SessionContract`, or that extends a session class
+of the framework and already has a method with one of these names. Every other
+application changes nothing.
+
+`generateId()` returns a random id. `setGeneratedId()` moves the session to such an
+id.
+
+1. In your implementation of the contract, add both methods:
+
+   ```php
+   // Before: the class has neither method.
+
+   // After
+   class AppSession implements SessionContract
+   {
+       public function setGeneratedId(): void
+       {
+           $this->setId($this->generateId());
+       }
+
+       public function generateId(): string
+       {
+           return bin2hex(random_bytes(32));
+       }
+   }
+   ```
+
+   Leave the body of `setGeneratedId()` empty when the id does not identify a
+   visitor, for example when it is the name of a cookie.
+
+2. In your class that extends a session class of the framework, give each of the two
+   methods the signature above, or another name.
+
 ### Server Handlers
 
 #### `ServiceHandlerContract` and `JobHandlerContract` have new method names

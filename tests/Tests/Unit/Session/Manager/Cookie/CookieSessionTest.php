@@ -254,4 +254,11 @@ final class CookieSessionTest extends TestCase
 
         self::assertSame([], $session->sentValues);
     }
+
+    public function testSetGeneratedIdKeepsTheNameOfTheCookie(): void
+    {
+        $this->session->setGeneratedId();
+
+        self::assertSame('VALKYRJA_SESSION', $this->session->getId());
+    }
 }
