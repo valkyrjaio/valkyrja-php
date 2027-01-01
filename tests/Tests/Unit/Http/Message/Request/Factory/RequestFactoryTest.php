@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use UnexpectedValueException;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Enum\UploadError;
@@ -25,6 +24,7 @@ use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -279,7 +279,7 @@ final class RequestFactoryTest extends TestCase
 
     public function testProtocolVersionInvalidValue(): void
     {
-        $this->expectException(UnexpectedValueException::class);
+        $this->expectException(HttpMessageInvalidProtocolVersionException::class);
 
         RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => 'HTTP/invalid']);
     }

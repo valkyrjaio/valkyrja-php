@@ -14,10 +14,10 @@ namespace Valkyrja\Tests\Unit\Http\Message\Enum;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
+use Valkyrja\Http\Message\Throwable\Exception\HttpMessageInvalidProtocolVersionException;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
-use ValueError;
 
 final class ProtocolVersionTest extends TestCase
 {
@@ -52,7 +52,7 @@ final class ProtocolVersionTest extends TestCase
 
     public function testFromVersionThrowsForAnUnknownVersion(): void
     {
-        $this->expectException(ValueError::class);
+        $this->expectException(HttpMessageInvalidProtocolVersionException::class);
 
         ProtocolVersion::fromVersion('2.1');
     }
