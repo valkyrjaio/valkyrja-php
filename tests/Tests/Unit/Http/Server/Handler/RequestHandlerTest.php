@@ -15,7 +15,9 @@ namespace Valkyrja\Tests\Unit\Http\Server\Handler;
 use Closure;
 use Exception;
 use LogicException;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\MockObject\Exception as MockObjectException;
 use Throwable;
 use Valkyrja\Container\Manager\Container;
@@ -42,6 +44,7 @@ use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersWithCleanRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\FastCgiRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\LitespeedRequestHandlerFixture;
+use Valkyrja\Tests\Fixtures\Http\Server\OutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\SessionCloseRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
@@ -50,6 +53,15 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function array_keys;
 use function ob_get_clean;
 use function ob_start;
+use function session_start;
+use function session_status;
+
+use const PHP_OUTPUT_HANDLER_CLEANABLE;
+use const PHP_OUTPUT_HANDLER_FLUSHABLE;
+use const PHP_OUTPUT_HANDLER_REMOVABLE;
+use const PHP_OUTPUT_HANDLER_STDFLAGS;
+use const PHP_SESSION_ACTIVE;
+use const PHP_SESSION_NONE;
 
 /**
  * Class RequestHandlerTest.
@@ -64,6 +76,23 @@ final class RequestHandlerTest extends TestCase
     public static function provideHandleVectors(): array
     {
         return VectorLoaderFixture::provide('http.server.handler.request-handler.handle');
+    }
+
+    /**
+     * @return array<string, array{bool, list<array{flags: int}>, list<string>}>
+     */
+    public static function provideOutputBuffers(): array
+    {
+        $open = ['flags' => PHP_OUTPUT_HANDLER_STDFLAGS];
+
+        return [
+            'flush closes each buffer'               => [true, [$open, $open], ['flush', 'flush']],
+            'clean closes each buffer'               => [false, [$open, $open], ['clean', 'clean']],
+            'flush stops at a buffer that must stay' => [true, [$open, ['flags' => PHP_OUTPUT_HANDLER_FLUSHABLE], $open], ['flush']],
+            'flush needs a buffer that can flush'    => [true, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_CLEANABLE]], []],
+            'clean needs a buffer that can clean'    => [false, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_FLUSHABLE]], []],
+            'no buffer'                              => [true, [], []],
+        ];
     }
 
     /**
@@ -707,6 +736,146 @@ final class RequestHandlerTest extends TestCase
         $handler->terminate($request, new Response());
 
         self::assertSame(['ResponseSent' => $request], $seen);
+    }
+
+    /**
+     * @param list<array{flags: int}> $buffers  The open buffers, the innermost one last
+     * @param list<string>            $expected How each buffer was closed
+     */
+    #[DataProvider('provideOutputBuffers')]
+    public function testCloseOutputBuffersClosesEachBufferThatCanClose(bool $flush, array $buffers, array $expected): void
+    {
+        $handler = new OutputBuffersRequestHandlerFixture($buffers);
+
+        $handler->close($flush);
+
+        self::assertSame($expected, $handler->closed);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testRunFlushesEachOutputBufferOnAWebServer(): void
+    {
+        $open    = ['flags' => PHP_OUTPUT_HANDLER_STDFLAGS];
+        $handler = new OutputBuffersRequestHandlerFixture([$open, $open]);
+
+        $handler->send(new Response());
+
+        self::assertSame(['flush', 'flush'], $handler->closed);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testEachStageFindsItsRequestInTheContainer(): void
+    {
+        $container = new Container();
+        $request   = new ServerRequest();
+        $replaced  = new ServerRequest();
+        $seen      = [];
+
+        $requestReceived = self::createStub(RequestReceivedHandler::class);
+        $requestReceived->method('requestReceived')->willReturnCallback(
+            static function () use ($container, $replaced, &$seen): ServerRequestContract {
+                $seen[] = $container->getSingleton(ServerRequestContract::class);
+
+                return $replaced;
+            }
+        );
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback(
+            static function () use ($container, &$seen): ResponseContract {
+                $seen[] = $container->getSingleton(ServerRequestContract::class);
+
+                return new Response();
+            }
+        );
+
+        new RequestHandler($container, $router, $requestReceived)->handle($request);
+
+        self::assertCount(2, $seen);
+        self::assertSame($request, $seen[0]);
+        self::assertSame($replaced, $seen[1]);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testRunKeepsTheResponseThatItSendsInTheContainer(): void
+    {
+        $container = new Container();
+        $sent      = new Response();
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturn(new Response());
+
+        $sendingResponse = self::createStub(SendingResponseHandler::class);
+        $sendingResponse->method('sendingResponse')->willReturn($sent);
+
+        new RequestHandler($container, $router, sendingResponseHandler: $sendingResponse)->run(new ServerRequest());
+
+        self::assertSame($sent, $container->getSingleton(ResponseContract::class));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testAnErrorResponseNamesTheErrorWithoutItsDetails(): void
+    {
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willThrowException(new Exception('a secret'));
+
+        $response = new RequestHandler(router: $router)->handle(new ServerRequest());
+
+        self::assertSame(StatusCode::INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame('Unknown Server Error Occurred', $response->getBody()->getContents());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testAnHttpErrorResponseGivesTheTraceCode(): void
+    {
+        $exception = new HttpResponseException(StatusCode::IM_A_TEAPOT, 'a secret');
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willThrowException($exception);
+
+        $response = new RequestHandler(router: $router)->handle(new ServerRequest());
+
+        self::assertSame(StatusCode::IM_A_TEAPOT, $response->getStatusCode());
+        self::assertSame('Unknown Server Error Occurred - ' . $exception->getTraceCode(), $response->getBody()->getContents());
+    }
+
+    #[RunInSeparateProcess]
+    public function testSendClosesAnOpenSession(): void
+    {
+        session_start(['use_cookies' => 0, 'cache_limiter' => '']);
+
+        self::assertSame(PHP_SESSION_ACTIVE, session_status());
+
+        new RequestHandler()->send(new Response());
+
+        self::assertSame(PHP_SESSION_NONE, session_status());
+    }
+
+    public function testSendClosesNoSessionWhenNoneStarted(): void
+    {
+        $handler = new class extends RequestHandler {
+            public bool $closed = false;
+
+            #[Override]
+            protected function closeSession(): void
+            {
+                $this->closed = true;
+            }
+        };
+
+        $handler->send(new Response());
+
+        self::assertFalse($handler->closed);
     }
 
     /**

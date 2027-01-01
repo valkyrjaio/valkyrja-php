@@ -33,6 +33,8 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
 
     public static bool $serverStarted = false;
 
+    public static Server|null $server = null;
+
     public static int $handleSwooleRequestCallCount = 0;
 
     public static ResponseContract $frameworkResponse;
@@ -53,6 +55,7 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     public static function reset(): void
     {
         self::$serverStarted                = false;
+        self::$server                       = null;
         self::$handleSwooleRequestCallCount = 0;
         self::$frameworkResponse            = new FrameworkResponse();
         self::$rawContent                   = '';
@@ -79,6 +82,7 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     public static function startServer(Server $server): void
     {
         self::$serverStarted = true;
+        self::$server        = $server;
     }
 
     #[Override]

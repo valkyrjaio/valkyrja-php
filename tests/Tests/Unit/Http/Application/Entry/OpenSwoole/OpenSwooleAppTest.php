@@ -16,6 +16,8 @@ use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Throwable;
+use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
@@ -24,11 +26,19 @@ use Valkyrja\Http\Application\Entry\OpenSwoole\OpenSwooleApp;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\Response as FrameworkResponse;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\OpenSwooleAppFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_column;
+use function array_keys;
 use function extension_loaded;
 
 /**
@@ -140,5 +150,81 @@ final class OpenSwooleAppTest extends TestCase
         $this->expectNotToPerformAssertions();
 
         OpenSwooleApp::onStart(OpenSwooleApp::getSwooleServer());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testHandleSwooleRequestGivesEachRequestItsOwnContainer(): void
+    {
+        $app = OpenSwooleApp::bootstrap(new HttpConfig(
+            dir: Directory::$basePath,
+            sendingResponseMiddleware: [SendingResponseMiddlewareChangedFixture::class],
+            responseSentMiddleware: [ResponseSentMiddlewareFixture::class],
+        ));
+        $container = $app->getContainer();
+        $container->bind(SendingResponseMiddlewareChangedFixture::class, static fn (): SendingResponseMiddlewareChangedFixture => new SendingResponseMiddlewareChangedFixture());
+        $container->bind(ResponseSentMiddlewareFixture::class, static fn (): ResponseSentMiddlewareFixture => new ResponseSentMiddlewareFixture());
+        ResponseSentMiddlewareFixture::resetCounter();
+
+        $child = null;
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container) use (&$child): ResponseContract {
+                $child = $container;
+
+                return new FrameworkResponse();
+            },
+        ));
+
+        $response = OpenSwooleApp::handleSwooleRequest($app, $container->getData(), new ServerRequest());
+
+        self::assertInstanceOf(ContainerContract::class, $child);
+        self::assertNotSame($container, $child);
+        self::assertSame($child, $child->getSingleton(ContainerContract::class));
+        self::assertNotSame($app, $child->getSingleton(ApplicationContract::class));
+        // The SendingResponse stage replaced the response of the route
+        self::assertSame($response, $child->getSingleton(ResponseContract::class));
+        self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
+    }
+
+    public function testRunStartsTheServerWithARequestHandler(): void
+    {
+        OpenSwooleAppFixture::run(new HttpConfig());
+
+        self::assertNotNull(OpenSwooleAppFixture::$server);
+        self::assertSame('127.0.0.1', OpenSwooleAppFixture::$server->host);
+        self::assertSame(9501, OpenSwooleAppFixture::$server->port);
+        self::assertIsCallable(OpenSwooleAppFixture::$server->getCallback('request'));
+    }
+
+    public function testTheRequestHoldsTheFilesTheHeadersAndTheBody(): void
+    {
+        OpenSwooleAppFixture::$rawContent = 'payload';
+
+        $swooleRequest         = new Request();
+        $swooleRequest->header = ['x-custom' => 'val'];
+        $swooleRequest->files  = [
+            'avatar' => ['name' => 'a.png', 'type' => 'image/png', 'tmp_name' => '/tmp/a', 'error' => 0, 'size' => 3],
+        ];
+
+        $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
+
+        self::assertSame(['avatar'], array_keys($request->getUploadedFiles()->getAll()));
+        self::assertSame('val', $request->getServerParams()->get('HTTP_X_CUSTOM'));
+        self::assertSame('payload', $request->getBody()->getContents());
+    }
+
+    public function testEmitSwooleResponseSendsTheWholeBody(): void
+    {
+        $response = new TextResponse('Hello Swoole');
+
+        // Middleware can read the body before the send
+        $response->getBody()->getContents();
+
+        OpenSwooleAppFixture::emitSwooleResponse($response, new Response());
+
+        self::assertSame('Hello Swoole', OpenSwooleAppFixture::$sentBody);
     }
 }

@@ -15,15 +15,26 @@ namespace Valkyrja\Tests\Unit\Http\Application\Entry\RoadRunner;
 use Spiral\RoadRunner\Http\HttpWorker;
 use Spiral\RoadRunner\Http\Request;
 use Spiral\RoadRunner\WorkerInterface;
+use Throwable;
+use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\RoadRunner\RoadRunnerApp;
 use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Message\Response\Contract\ResponseContract;
+use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Message\Response\TextResponse;
+use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
+use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\RoadRunner\RoadRunnerAppFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareChangedFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 /**
@@ -143,5 +154,63 @@ final class RoadRunnerAppTest extends TestCase
             [$response->getHeaders()->getHeaderLine('Content-Type')],
             RoadRunnerAppFixture::$sentHeaders['Content-Type']
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testHandleRoadRunnerRequestGivesEachRequestItsOwnContainer(): void
+    {
+        $app = RoadRunnerApp::bootstrap(new HttpConfig(
+            dir: Directory::$basePath,
+            sendingResponseMiddleware: [SendingResponseMiddlewareChangedFixture::class],
+            responseSentMiddleware: [ResponseSentMiddlewareFixture::class],
+        ));
+        $container = $app->getContainer();
+        $container->bind(SendingResponseMiddlewareChangedFixture::class, static fn (): SendingResponseMiddlewareChangedFixture => new SendingResponseMiddlewareChangedFixture());
+        $container->bind(ResponseSentMiddlewareFixture::class, static fn (): ResponseSentMiddlewareFixture => new ResponseSentMiddlewareFixture());
+        ResponseSentMiddlewareFixture::resetCounter();
+
+        $child = null;
+        $container->getSingleton(RouteCollectionContract::class)->add(new Route(
+            path: '/',
+            name: 'home',
+            handler: static function (ContainerContract $container) use (&$child): ResponseContract {
+                $child = $container;
+
+                return new Response();
+            },
+        ));
+
+        $response = RoadRunnerApp::handleRoadRunnerRequest($app, $container->getData(), new ServerRequest());
+
+        self::assertInstanceOf(ContainerContract::class, $child);
+        self::assertNotSame($container, $child);
+        self::assertSame($child, $child->getSingleton(ContainerContract::class));
+        self::assertNotSame($app, $child->getSingleton(ApplicationContract::class));
+        // The SendingResponse stage replaced the response of the route
+        self::assertSame($response, $child->getSingleton(ResponseContract::class));
+        self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
+    }
+
+    public function testTheBodyOfARequestReadsFromTheStart(): void
+    {
+        $request = RoadRunnerApp::getRequestFromRoadRunnerRequest(new Request(uri: 'http://example.com/', body: 'payload'));
+
+        self::assertSame('payload', $request->getBody()->getContents());
+    }
+
+    public function testRespondToWorkerSendsTheWholeBodyAndEachHeader(): void
+    {
+        $response = new TextResponse('RR body', headers: new HeaderCollection(new Header('X-First', '1'), new Header('X-Second', '2')));
+
+        // Middleware can read the body before the send
+        $response->getBody()->getContents();
+
+        RoadRunnerAppFixture::respondToWorker(RoadRunnerAppFixture::$worker, $response);
+
+        self::assertSame('RR body', RoadRunnerAppFixture::$sentBody);
+        self::assertSame(['1'], RoadRunnerAppFixture::$sentHeaders['X-First'] ?? null);
+        self::assertSame(['2'], RoadRunnerAppFixture::$sentHeaders['X-Second'] ?? null);
     }
 }
