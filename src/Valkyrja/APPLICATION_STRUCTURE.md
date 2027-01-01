@@ -220,9 +220,9 @@ needs. To use another component, add its component provider to
 `getHttpProviders()`, so that commands can read the HTTP routes. List an HTTP route
 provider that you add in both classes.
 
-Each component provider also holds the callback that `callbacks` names. The callback chooses
-the container data. Debug mode collects the data from the providers, and
-production uses the generated class:
+Each component provider of the application also holds the callback that
+`callbacks` names. The callback chooses the container data. Debug mode collects
+the data from the providers, and production uses the generated class:
 
 ```php
 public static function publish(ApplicationContract $app): void
