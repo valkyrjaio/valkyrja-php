@@ -235,16 +235,39 @@ $users->setImpersonated($customerId);
 $authenticator->setAuthenticatedUsers($users);
 ```
 
-Warning: to sign a user out, call `unauthenticate()` or the `destroy()` of the
-session. The user stays signed in when the application removes only a session key
-of its own.
+Warning: `authenticate()` signs the user in for the next requests too. When your
+application asks for a second factor, or refuses a locked account, do not call it
+before that check. Check the password with the store and the hasher, which signs
+nobody in:
+
+```php
+$user = $store->retrieve($attempt->getRetrieval(), User::class);
+
+$isPasswordRight = $hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue());
+```
+
+After the last check, call `authenticate()`. When the password is no longer at
+hand, replace the session id yourself and set the user:
+
+```php
+$session->setId(bin2hex(random_bytes(32)));
+
+$authenticator->setAuthenticatedUsers(new AuthenticatedUsers($user->getIdValue()));
+```
+
+To sign everyone in the session out, call the `destroy()` of the session.
+`unauthenticate()` removes one user, and another user that the session holds then
+becomes the current one. The user stays signed in when the application removes
+only a session key of its own.
 
 List the class of your own collection in `sessionAllowedClasses`. The next
 request fails without it.
 
-Warning: do not sign a user in with a plain `CookieSession`. The visitor can edit
-the cookie and name another user in it. `EncryptedCookieSession` protects the
-value.
+Warning: do not sign a user in with a plain `CookieSession`, and do not read a
+signed-in user from a `HeaderTokenSession` or an `OptionTokenSession`. Nothing
+protects their values, so a visitor can name another user in them. Use
+`EncryptedCookieSession`, `EncryptedHeaderTokenSession`,
+`EncryptedOptionTokenSession`, or a JWT session.
 
 A JWT session and a token session only read what the client sends, so a sign-in
 with one of them lasts for the current request.
