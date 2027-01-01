@@ -769,6 +769,14 @@ use Valkyrja\Http\Message\Request\Contract\JsonServerRequestContract;
 $title = $request->getParsedJson()->get('title');
 ```
 
+`JsonServerRequest` parses a body with the media type `application/json`. To
+parse another one, extend `JsonServerRequest`, override `isJson()`, and build
+your class in `getRequest()`:
+
+```php
+return RequestFactory::fromGlobals(class: JsonPatchServerRequest::class);
+```
+
 ### Uploaded files
 
 `getUploadedFiles()` maps each name to a list of `UploadedFileContract`

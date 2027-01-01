@@ -39,7 +39,9 @@ use Valkyrja\Http\Message\Uri\Contract\UriContract;
 use Valkyrja\Http\Message\Uri\Uri;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
 
-use function str_contains;
+use function explode;
+use function strtolower;
+use function trim;
 
 class JsonServerRequest extends ServerRequest implements JsonServerRequestContract
 {
@@ -73,7 +75,7 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
 
         $contentType = $headers->getHeaderLine(name: HeaderName::CONTENT_TYPE);
 
-        if (str_contains($contentType, ContentTypeValue::APPLICATION_JSON)) {
+        if ($this->isJson($contentType)) {
             $bodyContents = (string) $body;
 
             if (empty($bodyContents)) {
@@ -108,5 +110,15 @@ class JsonServerRequest extends ServerRequest implements JsonServerRequestContra
         $new->parsedJson = $params;
 
         return $new;
+    }
+
+    /**
+     * Determine whether the media type of a content type is JSON.
+     */
+    protected function isJson(string $contentType): bool
+    {
+        $mediaType = explode(';', $contentType, 2)[0];
+
+        return strtolower(trim($mediaType)) === ContentTypeValue::APPLICATION_JSON;
     }
 }
