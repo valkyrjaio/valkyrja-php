@@ -25,7 +25,7 @@ abstract class PsrHeaderFactory
     /**
      * Convert psr headers to valkyrja headers.
      *
-     * @param array<string, string[]> $headers The psr headers
+     * @param array<array-key, string[]> $headers The psr headers
      *
      * @return HeaderContract[]
      */
