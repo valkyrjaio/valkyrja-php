@@ -20,6 +20,7 @@ use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Http\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
+use Valkyrja\Http\Middleware\Handler\ResponseSentHandler;
 use Valkyrja\Http\Middleware\Provider\HttpMiddlewareServiceProvider;
 use Valkyrja\Http\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Http\Server\Data\Contract\HttpServerConfigContract;
@@ -46,6 +47,12 @@ use Valkyrja\View\Renderer\Contract\RendererContract;
 
 use function array_keys;
 use function array_map;
+use function glob;
+use function mkdir;
+use function rmdir;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
 
 /**
  * Test the ServiceProvider.
@@ -243,6 +250,30 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertInstanceOf(HttpServerConfigContract::class, $config = $this->container->getSingleton(HttpServerConfigContract::class));
         self::assertSame('/tmp/response-cache', $config->responseCacheFilePath);
+    }
+
+    /**
+     * The middleware stores a response in the configured directory.
+     */
+    public function testPublishCacheResponseMiddlewareUsesTheConfiguredPath(): void
+    {
+        $directory = sys_get_temp_dir() . '/' . uniqid('valkyrja-response-cache-', true) . '/';
+        mkdir($directory);
+
+        try {
+            $this->container->setSingleton(HttpServerConfigContract::class, new HttpServerConfigFixture($directory));
+
+            $callback = new HttpServerServiceProvider()->publishers()[CacheResponseMiddleware::class];
+            $callback($this->container);
+
+            $this->container->getSingleton(CacheResponseMiddleware::class)
+                ->responseSent(new ServerRequest(), Response::create('test'), new ResponseSentHandler());
+
+            self::assertCount(1, (array) glob($directory . '*'));
+        } finally {
+            array_map(unlink(...), (array) glob($directory . '*'));
+            rmdir($directory);
+        }
     }
 
     public function testPublishNoCacheResponseMiddleware(): void

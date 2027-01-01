@@ -12,16 +12,20 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Application\Entry\Abstract;
 
+use Override;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
+use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Http\Application\Entry\OpenSwoole\OpenSwooleApp;
 use Valkyrja\Http\Application\Kernel\ChildApplication;
 use Valkyrja\Http\Application\Kernel\Contract\ApplicationContract as HttpApplicationContract;
 use Valkyrja\Http\Application\Kernel\Valkyrja;
 use Valkyrja\Http\Message\Request\ServerRequest;
+use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Tests\Fixtures\Container\SingletonFixture;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\WorkerAppFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -284,5 +288,30 @@ final class WorkerAppTest extends TestCase
         self::assertSame(3, WorkerAppFixture::$handleRouteCallCount);
         self::assertSame(3, WorkerAppFixture::$handleRequestCallCount);
         self::assertSame(1, WorkerAppFixture::$bootstrapParentServicesCallCount);
+    }
+
+    public function testBootstrapResolvesTheRoutes(): void
+    {
+        $app = OpenSwooleApp::bootstrap(new HttpConfig(dir: Directory::$basePath));
+
+        self::assertTrue($app->getContainer()->isSingletonInstance(RouteCollectionContract::class));
+    }
+
+    public function testBootstrapCallsAnOverriddenBootstrapThrowableHandler(): void
+    {
+        $entry = new class extends WorkerApp {
+            /** @var ApplicationContract[] */
+            public static array $bootstrapped = [];
+
+            #[Override]
+            public static function bootstrapThrowableHandler(ApplicationContract $app, ContainerContract $container): void
+            {
+                self::$bootstrapped[] = $app;
+            }
+        };
+
+        $app = $entry::bootstrap(new HttpConfig(dir: Directory::$basePath));
+
+        self::assertSame([$app], $entry::$bootstrapped);
     }
 }
