@@ -20,6 +20,7 @@ use Valkyrja\Cli\Interaction\Enum\ExitCode;
 use Valkyrja\Cli\Interaction\Input\Contract\InputContract;
 use Valkyrja\Cli\Interaction\Input\Input;
 use Valkyrja\Cli\Interaction\Message\Banner;
+use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Message\Message;
 use Valkyrja\Cli\Interaction\Message\NewLine;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
@@ -48,6 +49,8 @@ use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_keys;
+use function array_map;
+use function array_slice;
 use function fopen;
 use function ob_get_clean;
 use function ob_start;
@@ -279,6 +282,10 @@ final class InputHandlerTest extends TestCase
         // The first report names the command, which the report that reads no input cannot.
         self::assertStringContainsString('Command:', (string) $handledText);
         self::assertStringContainsString('list', (string) $handledText);
+        self::assertSame(
+            ['Message:', ' The command failed.', "\n", "\n", 'Recovery message:', ' The middleware failed.', "\n"],
+            array_map(static fn (MessageContract $message): string => $message->getText(), array_slice($handledOutput->getMessages(), 6))
+        );
         self::assertSame(ExitCode::ERROR, $handledOutput->getExitCode());
         self::assertSame($handledOutput, $container->get(OutputContract::class));
     }
@@ -892,7 +899,7 @@ final class InputHandlerTest extends TestCase
 
         Exiter::unfreeze();
 
-        self::assertStringContainsString('The exit code failed.', (string) $runOutput);
+        self::assertStringContainsString(" The exit code failed.\n", (string) $runOutput);
         self::assertStringNotContainsString('Command:', (string) $runOutput);
         // The report ends the line it wrote, so the shell prompt does not land on it.
         self::assertStringEndsWith("\n" . ExitCode::ERROR->value, (string) $runOutput);
@@ -1194,6 +1201,36 @@ final class InputHandlerTest extends TestCase
 
         self::assertSame($output, $handler->dispatchRoute(new Input(), $route));
         self::assertSame($container, $received);
+    }
+
+    public function testEachStageFindsItsInputInTheContainer(): void
+    {
+        $container = new Container();
+        $arrived   = new Input(commandName: 'test-command');
+        $replaced  = new Input(commandName: 'another-command');
+        $seen      = [];
+
+        $inputReceivedHandler = self::createStub(InputReceivedHandler::class);
+        $inputReceivedHandler->method('inputReceived')->willReturnCallback(
+            static function () use (&$seen, $container, $replaced): InputContract {
+                $seen['InputReceived'] = $container->getSingleton(InputContract::class);
+
+                return $replaced;
+            }
+        );
+
+        $router = self::createStub(Router::class);
+        $router->method('dispatch')->willReturnCallback(
+            static function () use (&$seen, $container): OutputContract {
+                $seen['Router'] = $container->getSingleton(InputContract::class);
+
+                return new Output();
+            }
+        );
+
+        new InputHandler(container: $container, router: $router, inputReceivedHandler: $inputReceivedHandler)->handle($arrived);
+
+        self::assertSame(['InputReceived' => $arrived, 'Router' => $replaced], $seen);
     }
 
     /**

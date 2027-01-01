@@ -20,9 +20,11 @@ use Valkyrja\Cli\Interaction\Message\Contract\MessageContract;
 use Valkyrja\Cli\Interaction\Option\Option;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Interaction\Output\Output;
+use Valkyrja\Cli\Middleware\Handler\Contract\ProcessExitingHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Cli\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
+use Valkyrja\Cli\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;
 use Valkyrja\Cli\Routing\Collection\RouteCollection;
 use Valkyrja\Cli\Routing\Data\ArgumentParameter;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
@@ -38,6 +40,10 @@ use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingInvalidOptionWithValueExc
 use Valkyrja\Cli\Routing\Throwable\Exception\CliRoutingOptionValuesValidationException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\ProcessExitingMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteDispatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\RouteMatchedMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Cli\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Data\RouteVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
@@ -581,5 +587,71 @@ final class RouterTest extends TestCase
 
             return $result;
         });
+    }
+
+    public function testDispatchRouteGivesTheMiddlewareOfTheRouteToEachStage(): void
+    {
+        $route = new Route(
+            name: 'test-command',
+            description: 'Test Command',
+            handler: [self::class, 'dispatch'],
+            routeMatchedMiddleware: [RouteMatchedMiddlewareFixture::class],
+            routeDispatchedMiddleware: [RouteDispatchedMiddlewareFixture::class],
+            throwableCaughtMiddleware: [ThrowableCaughtMiddlewareFixture::class],
+            processExitingMiddleware: [ProcessExitingMiddlewareFixture::class],
+        );
+
+        $routeMatchedHandler = $this->createMock(RouteMatchedHandlerContract::class);
+        $routeMatchedHandler->expects($this->once())->method('add')->with(RouteMatchedMiddlewareFixture::class);
+        $routeMatchedHandler->method('routeMatched')->willReturnArgument(1);
+
+        $routeDispatchedHandler = $this->createMock(RouteDispatchedHandlerContract::class);
+        $routeDispatchedHandler->expects($this->once())->method('add')->with(RouteDispatchedMiddlewareFixture::class);
+        $routeDispatchedHandler->method('routeDispatched')->willReturnArgument(1);
+
+        $throwableCaughtHandler = $this->createMock(ThrowableCaughtHandlerContract::class);
+        $throwableCaughtHandler->expects($this->once())->method('add')->with(ThrowableCaughtMiddlewareFixture::class);
+
+        $processExitingHandler = $this->createMock(ProcessExitingHandlerContract::class);
+        $processExitingHandler->expects($this->once())->method('add')->with(ProcessExitingMiddlewareFixture::class);
+
+        $router = new Router(
+            throwableCaughtHandler: $throwableCaughtHandler,
+            routeMatchedHandler: $routeMatchedHandler,
+            routeDispatchedHandler: $routeDispatchedHandler,
+            processExitingHandler: $processExitingHandler,
+        );
+
+        $router->dispatchRoute(new Input(commandName: 'test-command'), $route);
+    }
+
+    public function testEachStageFindsItsRouteInTheContainer(): void
+    {
+        $container = new Container();
+        $seen      = [];
+        $matched   = new Route(name: 'test-command', description: 'Test Command', handler: [self::class, 'dispatch']);
+        $replaced  = new Route(
+            name: 'another-command',
+            description: 'Another Command',
+            handler: static function (ContainerContract $container) use (&$seen): OutputContract {
+                $seen['Handler'] = $container->getSingleton(RouteContract::class)->getName();
+
+                return new Output();
+            }
+        );
+
+        $routeMatchedHandler = self::createStub(RouteMatchedHandlerContract::class);
+        $routeMatchedHandler->method('routeMatched')->willReturnCallback(
+            static function () use (&$seen, $container, $replaced): RouteContract {
+                $seen['RouteMatched'] = $container->getSingleton(RouteContract::class)->getName();
+
+                return $replaced;
+            }
+        );
+
+        $router = new Router(container: $container, routeMatchedHandler: $routeMatchedHandler);
+        $router->dispatchRoute(new Input(commandName: 'test-command'), $matched);
+
+        self::assertSame(['RouteMatched' => 'test-command', 'Handler' => 'another-command'], $seen);
     }
 }
