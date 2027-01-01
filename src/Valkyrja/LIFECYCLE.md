@@ -171,7 +171,7 @@ When no route matches the request. A default 404 response is produced; global
 middleware at this stage can replace it with a custom not-found page or fallback
 handler.
 
-### Stage 4 — Route Dispatched (only if a route was found)
+### Stage 4 — Route Dispatched (only if the route handler returned a response)
 
 After the matched route's controller method has executed and returned a
 response. Global and then per-route middleware here handles post-dispatch
