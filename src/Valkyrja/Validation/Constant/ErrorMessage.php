@@ -41,7 +41,7 @@ final class ErrorMessage
     /** @var non-empty-string */
     public const string ENTITY_NOT_EXISTS = 'This field must not match an existing entity.';
     /** @var non-empty-string */
-    public const string STRING_ALPHA = 'This field must be alphanumeric.';
+    public const string STRING_ALPHA = 'This field must contain only letters.';
     /** @var non-empty-string */
     public const string STRING_CONTAINS = 'This field must contain another string.';
     /** @var non-empty-string */

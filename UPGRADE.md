@@ -906,3 +906,21 @@ new S3FlysystemFilesystem(new Filesystem($adapter));
 // After
 new S3FlysystemFilesystem(new Filesystem($adapter), $adapter);
 ```
+
+### Validation
+
+#### The `Email` rule moves to the rules for text
+
+This change affects an application that uses the `Email` rule. Replace the name:
+
+| Version 26                          | Version 27                              |
+| :---------------------------------- | :-------------------------------------- |
+| `Valkyrja\Validation\Rule\Is\Email` | `Valkyrja\Validation\Rule\String\Email` |
+
+```php
+// Before
+use Valkyrja\Validation\Rule\Is\Email;
+
+// After
+use Valkyrja\Validation\Rule\String\Email;
+```

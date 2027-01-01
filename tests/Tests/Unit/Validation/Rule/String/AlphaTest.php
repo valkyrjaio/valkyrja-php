@@ -112,7 +112,7 @@ final class AlphaTest extends TestCase
         $rule = new Alpha('hello123', errorMessage: ErrorMessage::STRING_ALPHA);
 
         $this->expectException(ValidationRuleFailureException::class);
-        $this->expectExceptionMessage(ErrorMessage::STRING_ALPHA);
+        $this->expectExceptionMessage('This field must contain only letters.');
 
         $rule->validate();
     }
