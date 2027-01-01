@@ -14,6 +14,8 @@ namespace Valkyrja\Tests\Unit\Grpc\Middleware\Handler;
 
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
 use Valkyrja\Grpc\Message\Enum\StatusCode;
+use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
+use Valkyrja\Grpc\Middleware\Contract\RouteNotMatchedMiddlewareContract;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\Handler\RouteNotMatchedHandlerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteNotMatchedMiddlewareCancelledFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\RouteNotMatchedMiddlewareChangedFixture;
@@ -107,5 +109,22 @@ final class RouteNotMatchedHandlerTest extends HandlerTestCase
 
         self::assertSame(StatusCode::CANCELLED, $result->getStatus()->getCode());
         self::assertSame(1, RouteNotMatchedMiddlewareCancelledFixture::getAndResetCounter());
+    }
+
+    public function testThePostCheckOverlaysACancellationThatTheMiddlewareCaused(): void
+    {
+        $middleware = self::createStub(RouteNotMatchedMiddlewareContract::class);
+        $middleware->method('routeNotMatched')->willReturnCallback(function (): ServiceResponseContract {
+            $this->cancellation->cancel(CancellationReason::DEADLINE_EXCEEDED);
+
+            return $this->response;
+        });
+
+        $this->container->setSingleton(RouteNotMatchedMiddlewareContract::class, $middleware);
+
+        $handler = new RouteNotMatchedHandlerFixture($this->container, RouteNotMatchedMiddlewareContract::class);
+        $result  = $handler->routeNotMatched($this->call, $this->response);
+
+        self::assertSame(StatusCode::DEADLINE_EXCEEDED, $result->getStatus()->getCode());
     }
 }

@@ -23,8 +23,10 @@ use Valkyrja\Grpc\Routing\Collection\RouteCollection;
 use Valkyrja\Grpc\Routing\Collector\AttributeRouteCollector;
 use Valkyrja\Grpc\Routing\Collector\Contract\RouteCollectorContract;
 use Valkyrja\Grpc\Routing\Data\GrpcRoutingData;
+use Valkyrja\Grpc\Routing\Data\Route;
 use Valkyrja\Grpc\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Grpc\Routing\Dispatcher\Router;
+use Valkyrja\Grpc\Routing\Provider\Contract\GrpcRouteProviderContract;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingServiceProvider;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
@@ -168,6 +170,32 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         self::assertSame([], $this->container->getSingleton(GrpcRoutingData::class)->routes);
     }
 
+    public function testTheCollectionHasTheRoutesOfEveryProvider(): void
+    {
+        $application = self::createStub(ApplicationContract::class);
+        $application->method('getDebugMode')->willReturn(true);
+        $application->method('getGrpcProviders')->willReturn([
+            $this->provider('FirstController', '/pkg.Service/First'),
+            $this->provider('SecondController', '/pkg.Service/Second'),
+        ]);
+
+        $collector = $this->createMock(RouteCollectorContract::class);
+        $collector->expects($this->once())
+            ->method('getRoutes')
+            ->with('FirstController', 'SecondController')
+            ->willReturn([]);
+
+        $this->container->setSingleton(ApplicationContract::class, $application);
+        $this->container->setSingleton(RouteCollectorContract::class, $collector);
+
+        GrpcRoutingServiceProvider::publishRouteCollection($this->container);
+
+        $collection = $this->container->getSingleton(RouteCollectionContract::class);
+
+        self::assertTrue($collection->has('/pkg.Service/First'));
+        self::assertTrue($collection->has('/pkg.Service/Second'));
+    }
+
     private function application(bool $debugMode = false, bool $withGrpc = true): ApplicationContract
     {
         return new Valkyrja(
@@ -179,5 +207,19 @@ final class ServiceProviderTest extends ServiceProviderTestCase
                     : [],
             ),
         );
+    }
+
+    /**
+     * Get a provider of one controller and one route.
+     */
+    private function provider(string $controller, string $method): GrpcRouteProviderContract
+    {
+        $provider = self::createStub(GrpcRouteProviderContract::class);
+        $provider->method('getControllerClasses')->willReturn([$controller]);
+        $provider->method('getRoutes')->willReturn([
+            new Route($method, [GrpcRouteProviderWithRoutesFixture::class, 'handler']),
+        ]);
+
+        return $provider;
     }
 }

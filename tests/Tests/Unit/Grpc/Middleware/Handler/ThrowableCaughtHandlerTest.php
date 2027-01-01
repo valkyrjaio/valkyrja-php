@@ -15,6 +15,8 @@ namespace Valkyrja\Tests\Unit\Grpc\Middleware\Handler;
 use RuntimeException;
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
 use Valkyrja\Grpc\Message\Enum\StatusCode;
+use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
+use Valkyrja\Grpc\Middleware\Contract\ThrowableCaughtMiddlewareContract;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\Handler\ThrowableCaughtHandlerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\ThrowableCaughtMiddlewareCancelledFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\ThrowableCaughtMiddlewareChangedFixture;
@@ -108,5 +110,22 @@ final class ThrowableCaughtHandlerTest extends HandlerTestCase
 
         self::assertSame(StatusCode::CANCELLED, $result->getStatus()->getCode());
         self::assertSame(1, ThrowableCaughtMiddlewareCancelledFixture::getAndResetCounter());
+    }
+
+    public function testThePostCheckOverlaysACancellationThatTheMiddlewareCaused(): void
+    {
+        $middleware = self::createStub(ThrowableCaughtMiddlewareContract::class);
+        $middleware->method('throwableCaught')->willReturnCallback(function (): ServiceResponseContract {
+            $this->cancellation->cancel(CancellationReason::DEADLINE_EXCEEDED);
+
+            return $this->response;
+        });
+
+        $this->container->setSingleton(ThrowableCaughtMiddlewareContract::class, $middleware);
+
+        $handler = new ThrowableCaughtHandlerFixture($this->container, ThrowableCaughtMiddlewareContract::class);
+        $result  = $handler->throwableCaught($this->call, $this->response, new RuntimeException('boom'));
+
+        self::assertSame(StatusCode::DEADLINE_EXCEEDED, $result->getStatus()->getCode());
     }
 }

@@ -338,4 +338,14 @@ final class AttributeRouteCollectorTest extends TestCase
             self::assertSame($reason, $exception->getReason());
         }
     }
+
+    public function testAClassWithoutAServiceDoesNotStopTheCollection(): void
+    {
+        $routes = new AttributeRouteCollector()->getRoutes(
+            UnattributedControllerFixture::class,
+            GreeterControllerFixture::class
+        );
+
+        self::assertCount(3, $routes);
+    }
 }
