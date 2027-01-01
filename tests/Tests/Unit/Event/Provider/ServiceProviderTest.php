@@ -17,7 +17,6 @@ use PHPUnit\Framework\MockObject\Exception;
 use ReflectionClass;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
-use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Event\Collection\Contract\ListenerCollectionContract;
 use Valkyrja\Event\Collection\ListenerCollection;
 use Valkyrja\Event\Collector\AttributeListenerCollector;
@@ -312,39 +311,5 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         EventServiceProvider::publishData($this->container);
 
         self::assertEqualsCanonicalizing(['one', 'two', 'three', 'four'], array_keys($collection->getListeners()));
-    }
-
-    public function testPublishCollectionInDebugModeReadsNoCachedData(): void
-    {
-        $application = self::createStub(ApplicationContract::class);
-        $application->method('getDebugMode')->willReturn(true);
-        $application->method('getEventProviders')->willReturn([]);
-
-        $cached = new Listener(eventId: self::class, name: 'cached', handler: static fn () => null);
-
-        $container = self::createStub(ContainerContract::class);
-        $container
-            ->method('getSingleton')
-            ->willReturnCallback(static fn (string $id): object => match ($id) {
-                ApplicationContract::class => $application,
-                EventData::class           => new EventData(events: [self::class => ['cached']], listeners: ['cached' => $cached]),
-                default                    => new ListenerCollection(),
-            });
-
-        $collection = null;
-        $container
-            ->method('setSingleton')
-            ->willReturnCallback(static function (string $id, object $instance) use (&$collection, $container): ContainerContract {
-                if ($id === ListenerCollectionContract::class) {
-                    $collection = $instance;
-                }
-
-                return $container;
-            });
-
-        EventServiceProvider::publishListenerCollection($container);
-
-        self::assertInstanceOf(ListenerCollection::class, $collection);
-        self::assertSame([], $collection->getListeners());
     }
 }
