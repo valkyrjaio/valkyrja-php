@@ -12,8 +12,8 @@ The component has six parts:
 - **`Http\Message`** — the request, response, URI, stream, header, and file
   classes.
 - **`Http\Routing`** — the route attributes, the collector, the matcher, the URL
-  generator, and the contracts and the handlers of the three route stages.
-- **`Http\Middleware`** — the contracts and the handlers of the other four
+  generator, and the contracts and the handlers of the route stages.
+- **`Http\Middleware`** — the contracts and the handlers of the other
   stages of the pipeline.
 - **`Http\Server`** — the request handler, the entry point services, and the
   built-in middleware.
