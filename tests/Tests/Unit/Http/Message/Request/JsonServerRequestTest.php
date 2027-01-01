@@ -21,8 +21,10 @@ use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
+use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Tests\Fixtures\Http\Message\Request\JsonPatchServerRequestFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -61,6 +63,24 @@ final class JsonServerRequestTest extends TestCase
     public static function provideWithHeadersVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.request.json-server-request.with-headers');
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function provideContentTypes(): array
+    {
+        return [
+            'json'                       => ['application/json', true],
+            'json with a parameter'      => ['application/json; charset=utf-8', true],
+            'json with a space before ;' => ['application/json ;charset=utf-8', true],
+            'json in another case'       => ['Application/JSON', true],
+            'json patch'                 => ['application/json-patch+json', false],
+            'problem details'            => ['application/problem+json', false],
+            'json as a parameter'        => ['multipart/related; type="application/json"', false],
+            'text'                       => ['text/plain', false],
+            'empty'                      => ['', false],
+        ];
     }
 
     /**
@@ -245,6 +265,26 @@ final class JsonServerRequestTest extends TestCase
 
         self::assertSame('fire', $request7->getParsedJson()->get('test3'));
         self::assertSame('pie', $request8->getParsedJson()->get('test3'));
+    }
+
+    #[DataProvider('provideContentTypes')]
+    public function testOnlyTheJsonMediaTypeIsParsed(string $contentType, bool $isParsed): void
+    {
+        $request = self::vectorJsonServerRequest(['body' => '{"test":"foo"}', 'contentType' => $contentType]);
+
+        self::assertSame($isParsed ? ['test' => 'foo'] : [], $request->getParsedJson()->getAll());
+    }
+
+    public function testASubclassCanParseAnotherMediaType(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['CONTENT_TYPE' => 'application/json-patch+json'],
+            class: JsonPatchServerRequestFixture::class,
+            stream: self::vectorStream('{"test":"foo"}'),
+        );
+
+        self::assertInstanceOf(JsonPatchServerRequestFixture::class, $request);
+        self::assertSame(['test' => 'foo'], $request->getParsedJson()->getAll());
     }
 
     /**
