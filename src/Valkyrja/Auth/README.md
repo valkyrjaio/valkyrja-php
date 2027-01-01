@@ -255,6 +255,9 @@ $session->setId(bin2hex(random_bytes(32)));
 $authenticator->setAuthenticatedUsers(new AuthenticatedUsers($user->getIdValue()));
 ```
 
+Leave the id as it is with an `EncryptedCookieSession`, because the id is the name
+of the cookie.
+
 To sign everyone in the session out, call the `destroy()` of the session.
 `unauthenticate()` removes one user, and another user that the session holds then
 becomes the current one. The user stays signed in when the application removes
