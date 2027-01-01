@@ -17,12 +17,9 @@ use DateTimeInterface;
 use Exception;
 use InvalidArgumentException;
 use Override;
-<<<<<<< HEAD
+use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\MaxRandomBytesTrait;
 use Valkyrja\Tests\Fixtures\Type\Ulid\Trait\UlidAssertionsTrait;
-=======
-use PHPUnit\Framework\Attributes\DataProvider;
->>>>>>> 455319104 ([Type] fix: Give a VLID from a date the same time scale as one from the current time (#1649))
 use Valkyrja\Tests\Fixtures\Type\Vlid\VlidFactoryFixture;
 use Valkyrja\Tests\Unit\Type\Vlid\Factory\Abstract\VlidTestCase;
 use Valkyrja\Type\Ulid\Factory\UlidFactory;
@@ -34,8 +31,8 @@ use Valkyrja\Type\Vlid\Factory\VlidV3Factory;
 use Valkyrja\Type\Vlid\Factory\VlidV4Factory;
 use Valkyrja\Type\Vlid\Throwable\Exception\InvalidVlidException;
 
-<<<<<<< HEAD
 use function str_repeat;
+use function strcmp;
 use function strlen;
 use function strtolower;
 use function strtoupper;
@@ -45,13 +42,7 @@ use function time;
 final class VlidFactoryTest extends VlidTestCase
 {
     use UlidAssertionsTrait;
-=======
-use function strcmp;
-use function strlen;
-use function substr;
 
-final class VlidFactoryTest extends VlidTestCase
-{
     /**
      * @return array<string, array{class-string<VlidFactory>}>
      */
@@ -65,7 +56,6 @@ final class VlidFactoryTest extends VlidTestCase
             'v4'      => [VlidV4Factory::class],
         ];
     }
->>>>>>> 455319104 ([Type] fix: Give a VLID from a date the same time scale as one from the current time (#1649))
 
     #[Override]
     protected function setUp(): void
@@ -327,7 +317,6 @@ final class VlidFactoryTest extends VlidTestCase
     }
 
     /**
-<<<<<<< HEAD
      * @throws Exception
      */
     public function testEachBitAfterTheTimeIsRandom(): void
@@ -387,7 +376,9 @@ final class VlidFactoryTest extends VlidTestCase
             self::assertSame(strtolower(substr($upperCase, 0, 13)), substr($lowerCase, 0, 13));
             self::assertNotSame(substr($upperCase, 0, 13), substr($lowerCase, 0, 13));
         }
-=======
+    }
+
+    /**
      * @param class-string<VlidFactory> $factory The factory
      *
      * @throws Exception
@@ -435,6 +426,5 @@ final class VlidFactoryTest extends VlidTestCase
 
         self::assertLessThan(0, strcmp($first, $second));
         self::assertSame(substr($first, 0, 14), substr($second, 0, 14));
->>>>>>> 455319104 ([Type] fix: Give a VLID from a date the same time scale as one from the current time (#1649))
     }
 }
