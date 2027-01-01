@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Routing\Dispatcher;
 
 use Override;
+use RuntimeException;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
@@ -138,10 +139,13 @@ final class RouterTest extends TestCase
 
         SettlingResultMiddlewareFixture::resetCounter();
         ResultSettledMiddlewareFixture::resetCounter();
+        ThrowableCaughtMiddlewareFixture::resetCounter();
 
+        $this->throwableCaughtHandler->throwableCaught(new Job(name: self::NAME), JobResult::RETRY, new RuntimeException());
         $this->settlingResultHandler->settlingResult(new Job(name: self::NAME), JobResult::ACK);
         $this->resultSettledHandler->resultSettled(new Job(name: self::NAME), JobResult::ACK);
 
+        self::assertSame(1, ThrowableCaughtMiddlewareFixture::getCounter());
         self::assertSame(1, SettlingResultMiddlewareFixture::getCounter());
         self::assertSame(1, ResultSettledMiddlewareFixture::getCounter());
     }
@@ -156,6 +160,34 @@ final class RouterTest extends TestCase
         // The middleware returns a result, so the handler never runs
         self::assertSame(JobResult::FAIL, $this->router()->dispatchRoute(new Job(name: self::NAME), $route));
         self::assertSame(1, RouteMatchedMiddlewareChangedFixture::getCounter());
+    }
+
+    public function testEachStageFindsItsRouteInTheContainer(): void
+    {
+        $matched  = $this->route(JobResult::ACK);
+        $seen     = [];
+        $replaced = new Route(
+            name: self::NAME,
+            description: 'Send another email',
+            handler: static function (ContainerContract $container) use (&$seen): JobResult {
+                $seen['Handler'] = $container->getSingleton(RouteContract::class);
+
+                return JobResult::ACK;
+            },
+        );
+
+        $this->routeMatchedHandler = self::createStub(RouteMatchedHandler::class);
+        $this->routeMatchedHandler->method('routeMatched')->willReturnCallback(
+            function () use (&$seen, $replaced): RouteContract {
+                $seen['RouteMatched'] = $this->container->getSingleton(RouteContract::class);
+
+                return $replaced;
+            }
+        );
+
+        $this->router()->dispatchRoute(new Job(name: self::NAME), $matched);
+
+        self::assertSame(['RouteMatched' => $matched, 'Handler' => $replaced], $seen);
     }
 
     protected function route(JobResult $result): Route
