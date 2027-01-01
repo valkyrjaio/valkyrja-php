@@ -1,181 +1,94 @@
 # Valkyrja — Application Structure
 
-This document describes the files required to run a Valkyrja application,
-how they relate to one another, and how to extend the structure with new routes
-and services. Files from the skeleton that are not listed here (models, ORM
-entities, test helpers, asset files, etc.) are optional additions.
+This document describes the files of an application that the
+[application skeleton](https://github.com/valkyrjaio/valkyrja-starter-app-php)
+creates, how they relate to one another, and how to add routes and services. The
+skeleton also contains example code, such as models and ORM entities, that an
+application does not need.
 
----
-
-## Prerequisites
-
-- PHP >= 8.4.27
-- Composer
-
-**`composer.json`** — defines dependencies and the PSR-4 autoload map.
-
-```json
-{
-   "require"  : {
-      "php"               : ">=8.4.27",
-      "monolog/monolog"   : "^3.10.0",
-      "valkyrja/valkyrja" : "^26.0.0"
-   },
-   "autoload" : {
-      "psr-4" : {
-         "App\\" : "app/src/App/"
-      }
-   },
-   "scripts"  : {
-   }
-}
-```
-
-Run `composer install` to install dependencies and generate
-`vendor/autoload.php`.
-
-> `filp/whoops` is an optional dev dependency that powers the
-> `ThrowableHandler`. Remove it and simplify `ThrowableHandler` if you do not
-> need rich error pages.
+[Getting Started](GETTING_STARTED.md) explains how to create the application and
+run it.
 
 ---
 
 ## File Tree
+
+Each protocol has a directory of its own under `app/src/App/`: `Http`, `Cli`,
+`Grpc`, and `Queue`. The directories have a similar shape, so this tree shows
+only `Http` in full:
 
 ```
 your-project/
 ├── composer.json
 └── app/
     ├── public/
-    │   └── index.php                               # HTTP entry point
+    │   ├── index.php                         # HTTP entry point
+    │   └── queue.php                         # Entry point for pushed queue jobs
     ├── bin/
-    │   └── cli                                     # CLI entry point
+    │   ├── cli                               # CLI entry point
+    │   ├── grpc                              # gRPC entry point
+    │   └── queue                             # Queue worker entry point
+    ├── resources/views/                      # View templates
+    ├── storage/                              # Logs, sessions, and cached files
     └── src/App/
         ├── Throwable/Handler/
-        │   └── ThrowableHandler.php                # Error/exception handler
+        │   └── ThrowableHandler.php          # Error handling in debug mode
         ├── Http/
-        │   ├── App.php                             # HTTP application bootstrap
-        │   ├── Config.php                          # HTTP configuration (gitignored)
-        │   ├── Config.example.php                  # Config template (committed)
-        │   ├── Controller/
-        │   │   └── Controller.php                  # Base HTTP controller
-        │   ├── Data/
-        │   │   ├── AppContainerData.php            # Pre-generated DI config (gitignored)
-        │   │   ├── AppContainerData.example.php    # Empty baseline (committed)
-        │   │   ├── AppEventData.php                # Pre-generated event config (gitignored)
-        │   │   ├── AppEventData.example.php        # Empty baseline (committed)
-        │   │   ├── AppHttpRoutingData.php          # Pre-generated route config (gitignored)
-        │   │   └── AppHttpRoutingData.example.php  # Empty baseline (committed)
+        │   ├── App.php                       # Entry class
+        │   ├── Config.php                    # Configuration (gitignored)
+        │   ├── Config.example.php            # Template of the configuration
+        │   ├── Controller/                   # Controllers
+        │   ├── Data/                         # Generated data classes (gitignored)
         │   └── Provider/
-        │       ├── ComponentProvider.php           # Wires providers together
-        │       ├── DataProvider.php                # Registers pre-generated data
-        │       ├── ServiceProvider.php             # Registers app services
-        │       └── RouteProvider.php               # Declares controller classes
-        └── Cli/
-            ├── App.php                             # CLI application bootstrap
-            ├── Config.php                          # CLI configuration (gitignored)
-            ├── Config.example.php                  # Config template (committed)
-            ├── Controller/
-            │   └── Controller.php                  # Base CLI controller
-            ├── Data/
-            │   ├── AppContainerData.php            # Pre-generated DI config (gitignored)
-            │   ├── AppContainerData.example.php    # Empty baseline (committed)
-            │   ├── AppEventData.php                # Pre-generated event config (gitignored)
-            │   ├── AppEventData.example.php        # Empty baseline (committed)
-            │   ├── AppCliRoutingData.php           # Pre-generated CLI route config (gitignored)
-            │   ├── AppCliRoutingData.example.php   # Empty baseline (committed)
-            │   ├── AppHttpRoutingData.php          # Pre-generated HTTP route config (gitignored)
-            │   └── AppHttpRoutingData.example.php  # Empty baseline (committed)
-            └── Provider/
-                ├── ComponentProvider.php
-                ├── DataProvider.php
-                ├── ServiceProvider.php
-                └── RouteProvider.php
+        │       ├── AppHttpComponentProvider.php    # Wires the providers together
+        │       ├── AppHttpDataServiceProvider.php  # Registers the generated data
+        │       ├── AppHttpRouteProvider.php        # Lists controllers, holds handlers
+        │       └── AppHttpServiceProvider.php      # Registers application services
+        ├── Cli/
+        ├── Grpc/
+        └── Queue/
 ```
+
+`app/bin/` also holds an entry point for each worker runtime, such as
+`roadrunner-worker.php`. Each one uses an entry class of its own, such as
+`App\Http\RoadRunnerApp`.
+
+The provider names carry the protocol, so `Cli` holds
+`AppCliComponentProvider`, and `Queue` holds `AppQueueComponentProvider`. `Grpc`
+and `Queue` have no service provider in a new project. Add one when you register
+services of your own there.
 
 ---
 
 ## Entry Points
 
-### HTTP — `app/public/index.php`
-
-The web server document root must point to `app/public/`. Every request is
-forwarded to this file.
+The document root of the web server must point to `app/public/`. The server
+forwards every request to `app/public/index.php`:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 use App\Http\App;
 use App\Http\Config;
 
-define('INDEX_START', microtime(true));
-
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 App::run(config: new Config());
 ```
 
-### CLI — `app/bin/cli`
-
-The CLI entry point. Make it executable (`chmod +x app/bin/cli`).
-
-```php
-#!/usr/bin/env php
-<?php
-declare(strict_types=1);
-
-use App\Cli\App;
-use App\Cli\Config;
-
-require_once __DIR__ . '/../../vendor/autoload.php';
-
-App::run(config: new Config());
-```
+`app/bin/cli` does the same with `App\Cli\App` and `App\Cli\Config`.
 
 ---
 
-## Error Handling
+## Entry Class
 
-### `app/src/App/Throwable/Handler/ThrowableHandler.php`
-
-Both `Http\App` and `Cli\App` reference this class. It extends the framework's
-`WhoopsThrowableHandler` — a `filp/whoops`-backed implementation — and is the
-single place to customize error display and reporting level.
+`App\Http\App` extends the entry class of the framework,
+`Valkyrja\Application\Entry\Http`. It replaces the throwable handler of the
+framework with the one of the application:
 
 ```php
-<?php
-declare(strict_types=1);
-
-namespace App\Throwable\Handler;
-
-use Valkyrja\Throwable\Handler\WhoopsThrowableHandler as ValkyrjaExceptionHandler;
-use const E_ALL;
-
-class ThrowableHandler extends ValkyrjaExceptionHandler
-{
-    public static function enable(int $errorReportingLevel = E_ALL, bool $displayErrors = false): void
-    {
-        parent::enable($errorReportingLevel, $displayErrors);
-    }
-}
-```
-
----
-
-## HTTP Application
-
-### `app/src/App/Http/App.php`
-
-Extends the framework's `Http` entry class. Wires in the app-level
-`ThrowableHandler`.
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http;
-
 use App\Throwable\Handler\ThrowableHandler;
 use Override;
 use Valkyrja\Application\Entry\Http;
@@ -184,277 +97,150 @@ use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 final class App extends Http
 {
     #[Override]
-    protected static function defaultExceptionHandler(): void
+    public static function defaultExceptionHandler(): void
     {
-        ThrowableHandler::enable(displayErrors: true);
+        new ThrowableHandler()->enable(displayErrors: true);
     }
 
     #[Override]
-    protected static function getThrowableHandler(): ThrowableHandlerContract
+    public static function getThrowableHandler(): ThrowableHandlerContract
     {
         return new ThrowableHandler();
     }
 }
 ```
 
-### `app/src/App/Http/Config.example.php` (committed) /
+The framework calls both methods only when `debugMode` is `true`. The `enable()`
+method of `App\Throwable\Handler\ThrowableHandler` is empty in a new project.
+Write your own error handling there, or remove the method to use
+[Whoops](https://github.com/filp/whoops).
 
-`Config.php` (gitignored)
+---
 
-`Config.example.php` is the template committed to version control.
-`Config.php` is generated from it on first `composer install` via the
-`post-root-package-install` script, and is gitignored so environment-specific
-values are not committed.
+## Configuration
 
-`Config.php` must extend `HttpConfig` and implement `ConfigContract`.
+Git ignores `Config.php`, so a value of one environment is not committed.
+Composer copies `Config.example.php` to `Config.php` when `Config.php` does not
+exist. Put a default that every environment needs in `Config.example.php`.
 
-Key constructor parameters:
-
-| Parameter                    | Purpose                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$namespace`                 | Application namespace (default `'App'`)                                                                                                       |
-| `$dir`                       | Application root directory                                                                                                                    |
-| `$version`                   | Application version string                                                                                                                    |
-| `$environment`               | `'production'` or `'development'`                                                                                                             |
-| `$debugMode`                 | Enables debug mode — attributes are scanned live, data files ignored                                                                          |
-| `$key`                       | Application secret key used for signing/encryption; generate with a cryptographically secure random string (e.g. `bin2hex(random_bytes(32))`) |
-| `$dataPath`                  | Relative path to the `Data/` directory                                                                                                        |
-| `$dataNamespace`             | PHP namespace of the `Data/` classes (e.g. `App\Http\Data`)                                                                                   |
-| `$applicationName`           | The application's name                                                                                                                        |
-| `$providers`                 | Ordered list of `ComponentClass` constants + `ComponentProvider::class`                                                                       |
-| `$callbacks`                 | Callbacks run after providers are booted (e.g. `ComponentProvider::publish`)                                                                  |
-| `$requestReceivedMiddleware` | Middleware run on every incoming request                                                                                                      |
-
-The `$providers` array uses `ComponentClass` constants to declare which
-framework components to load, and must end with your app's own
-`ComponentProvider::class`:
+`Config` extends the config class of its protocol, such as
+`Valkyrja\Application\Data\HttpConfig`, and passes the values to its
+constructor:
 
 ```php
-use Valkyrja\Application\Constant\ComponentClass;
+use App\Http\Provider\AppHttpComponentProvider;
+use Valkyrja\Application\Data\HttpConfig;
 
-array $providers = [
-    ComponentClass::CONTAINER,
-    ComponentClass::EVENT,
-    ComponentClass::HTTP_MESSAGE,
-    ComponentClass::HTTP_MIDDLEWARE,
-    ComponentClass::HTTP_ROUTING,
-    ComponentClass::HTTP_SERVER,
-    ComponentClass::LOG,
-    ComponentClass::VIEW,
-    ComponentProvider::class,  // your app's own component provider — always last
-],
-```
-
-### `app/src/App/Http/Controller/Controller.php`
-
-Abstract base controller all HTTP controllers must extend. Extends the
-framework's routing controller. Add shared methods here.
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Controller;
-
-use Valkyrja\Http\Routing\Controller\Controller as ValkyrjaController;
-
-abstract class Controller extends ValkyrjaController
+final class Config extends HttpConfig
 {
-}
-```
-
-### `app/src/App/Http/Provider/ComponentProvider.php`
-
-The single wiring point that tells the framework which application-level
-providers to register for each concern: dependency components, container
-services, events, CLI routes, HTTP routes, and queue routes. Also declares the
-`publish()` callback that selects between debug and production boot modes.
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Provider;
-
-use Override;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
-use Valkyrja\Container\Provider\ServiceProvider as ContainerServiceProvider;
-
-final class ComponentProvider implements ComponentProviderContract
-{
-    #[Override]
-    public function getComponentProviders(ApplicationContract $app): array
+    public function __construct()
     {
-        return [];
-    }
-
-    #[Override]
-    public function getContainerProviders(ApplicationContract $app): array
-    {
-        return [
-            new DataProvider(),
-            new ServiceProvider(),
-        ];
-    }
-
-    #[Override]
-    public function getEventProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    #[Override]
-    public function getCliProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    #[Override]
-    public function getHttpProviders(ApplicationContract $app): array
-    {
-        return [
-            new RouteProvider(),
-        ];
-    }
-
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [];
-    }
-
-    public static function publish(ApplicationContract $app): void
-    {
-        $container = $app->getContainer();
-
-        if ($app->getDebugMode()) {
-            // Debug mode: scan attributes at runtime (no pre-generated data needed)
-            ContainerServiceProvider::publishData(container: $container);
-            return;
-        }
-
-        // Production mode: load pre-generated data files for performance
-        DataProvider::publishContainerData(container: $container);
+        parent::__construct(
+            dir: __DIR__ . '/../../..',
+            debugMode: true,
+            key: 'some_secret_app_key',
+            dataPath: 'src/App/Http/Data',
+            dataNamespace: 'App\\Http\\Data',
+            providers: [
+                new AppHttpComponentProvider(),
+            ],
+            callbacks: [
+                [AppHttpComponentProvider::class, 'publish'],
+            ],
+        );
     }
 }
 ```
 
-> `ComponentProvider::publish` is registered as a `$callbacks` entry in
-> `Config.php` and is called by the framework after all providers are booted.
+- **`providers`** — the component providers to load. An application lists its own
+  component provider, and that provider names the components of the framework.
+- **`callbacks`** — callables that the framework calls with the application
+  before it loads the container data.
+- **`dataPath`** and **`dataNamespace`** — where Sindri writes the generated data
+  classes, and their namespace.
 
-### `app/src/App/Http/Provider/RouteProvider.php`
+The [Application component](Application/README.md) describes every property.
 
-Declares which controller classes the framework should scan for `#[Route]`
-attributes. Optionally accepts manually defined routes via `getRoutes()`.
+---
+
+## Providers
+
+### Component Provider
+
+`AppHttpComponentProvider` is the single place that connects the application to
+the framework. Each method returns the providers of one concern:
+
+| Method                    | What it returns                                                 |
+| ------------------------- | --------------------------------------------------------------- |
+| `getComponentProviders()` | The components of the framework that the application depends on |
+| `getContainerProviders()` | The service providers                                           |
+| `getEventProviders()`     | The listener providers                                          |
+| `getHttpProviders()`      | The HTTP route providers                                        |
+| `getCliProviders()`       | The CLI route providers                                         |
+| `getGrpcProviders()`      | The gRPC route providers                                        |
+| `getQueueProviders()`     | The queue route providers                                       |
+
+A method with nothing to add returns an empty array. In `AppHttpComponentProvider`,
+three methods return providers:
 
 ```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Provider;
-
-use App\Http\Controller\HomeController;
-use Override;
-use Valkyrja\Http\Routing\Provider\Contract\HttpRouteProviderContract;
-
-final class RouteProvider implements HttpRouteProviderContract
+#[Override]
+public function getComponentProviders(ApplicationContract $app): array
 {
-    #[Override]
-    public static function getControllerClasses(): array
-    {
-        return [
-            HomeController::class,
-        ];
-    }
+    return [
+        new HttpApplicationComponentProvider(),
+    ];
+}
 
-    #[Override]
-    public static function getRoutes(): array
-    {
-        return [];
-    }
+#[Override]
+public function getContainerProviders(ApplicationContract $app): array
+{
+    return [
+        new AppHttpDataServiceProvider(),
+        new AppHttpServiceProvider(),
+    ];
+}
+
+#[Override]
+public function getHttpProviders(ApplicationContract $app): array
+{
+    return [
+        new AppHttpRouteProvider(),
+    ];
 }
 ```
 
-### `app/src/App/Http/Provider/DataProvider.php`
+`HttpApplicationComponentProvider` loads the components that an HTTP application
+needs. To use another component, add its component provider to
+`getComponentProviders()`.
 
-Registers the three pre-generated data classes from `App\Http\Data` into the DI
-container. Used in production mode to skip runtime attribute scanning.
+The class also holds the callback that `callbacks` names. The callback chooses
+the container data. Debug mode collects the data from the providers, and
+production uses the generated class:
 
 ```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Provider;
-
-use App\Http\Data\AppContainerData;
-use App\Http\Data\AppEventData;
-use App\Http\Data\AppHttpRoutingData;
-use Override;
-use Valkyrja\Container\Data\ContainerData;
-use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
-use Valkyrja\Event\Data\EventData;
-use Valkyrja\Http\Routing\Data\HttpRoutingData;
-
-final class DataProvider implements ServiceProviderContract
+public static function publish(ApplicationContract $app): void
 {
-    #[Override]
-    public static function publishers(): array
-    {
-        return [
-            ContainerData::class   => [self::class, 'publishContainerData'],
-            EventData::class       => [self::class, 'publishEventData'],
-            HttpRoutingData::class => [self::class, 'publishHttpRoutingData'],
-        ];
+    $container = $app->getContainer();
+
+    if ($app->getDebugMode()) {
+        ContainerServiceProvider::publishData(container: $container);
+
+        return;
     }
 
-    public static function publishContainerData(ContainerContract $container): void
-    {
-        $container->setSingleton(ContainerData::class, new AppContainerData());
-    }
-
-    public static function publishEventData(ContainerContract $container): void
-    {
-        $container->setSingleton(EventData::class, new AppEventData());
-    }
-
-    public static function publishHttpRoutingData(ContainerContract $container): void
-    {
-        $container->setSingleton(HttpRoutingData::class, new AppHttpRoutingData());
-    }
+    AppHttpDataServiceProvider::publishContainerData(container: $container);
 }
 ```
 
-### `app/src/App/Http/Provider/ServiceProvider.php`
+### Service Provider
 
-Registers application-specific services (controllers, etc.) into the DI
-container. Add a `publishers()` entry and a corresponding `publish*` method for
-each service your app registers manually.
+`AppHttpServiceProvider` registers the services of the application, such as its
+controllers. `publishers()` maps each service to the method that creates it:
 
 ```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Provider;
-
-use App\Http\Controller\HomeController;
-use Override;
-use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
-use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
-use Valkyrja\Http\Message\Response\Factory\Contract\ResponseFactoryContract;
-
-final class ServiceProvider implements ServiceProviderContract
+final class AppHttpServiceProvider implements ServiceProviderContract
 {
-    #[Override]
-    public static function publishers(): array
-    {
-        return [
-            HomeController::class => [self::class, 'publishHomeController'],
-        ];
-    }
-
     public static function publishHomeController(ContainerContract $container): void
     {
         $container->setSingleton(
@@ -465,317 +251,142 @@ final class ServiceProvider implements ServiceProviderContract
             )
         );
     }
-}
-```
 
----
-
-## HTTP Data Classes (`App\Http\Data`)
-
-The `App\Http\Data` namespace holds the three pre-generated data classes for the
-HTTP application. Each has a committed `.example.php` counterpart containing a
-minimal empty baseline, and a gitignored `.php` counterpart populated by
-`generate:data` at build/deploy time.
-
-**`AppContainerData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Data;
-
-use Valkyrja\Container\Data\ContainerData;
-
-readonly class AppContainerData extends ContainerData
-{
-}
-```
-
-**`AppEventData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Data;
-
-use Valkyrja\Event\Data\EventData;
-
-readonly class AppEventData extends EventData
-{
-}
-```
-
-**`AppHttpRoutingData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Http\Data;
-
-use Valkyrja\Http\Routing\Data\HttpRoutingData;
-
-readonly class AppHttpRoutingData extends HttpRoutingData
-{
-}
-```
-
----
-
-## CLI Application
-
-The CLI application follows the same structure as the HTTP application — the
-same four provider files (`ComponentProvider`, `RouteProvider`, `DataProvider`,
-`ServiceProvider`) exist under the `App\Cli` namespace — with the following
-differences.
-
-### `App\Cli\App.php`
-
-Identical in shape to `Http\App` but extends the framework's `Cli` entry class.
-Wires in the same `ThrowableHandler`.
-
-### `App\Cli\Config`
-
-Extends `CliConfig` (not `HttpConfig`) and includes an `HttpConfig $http`
-property that composes the HTTP config. This gives CLI commands access to HTTP
-routing data (for URL generation, etc.).
-
-```php
-use App\Http\Config as AppHttpConfig;
-use Valkyrja\Application\Data\CliConfig;
-use Valkyrja\Cli\Server\Constant\CommandName;
-
-// Additional providers beyond the HTTP set:
-ComponentClass::CLI_INTERACTION,
-ComponentClass::CLI_MIDDLEWARE,
-ComponentClass::CLI_ROUTING,
-ComponentClass::CLI_SERVER,
-ComponentClass::HTTP_ROUTING_CLI,  // HTTP route access from CLI
-
-// Additional constructor parameters:
-string $defaultCommandName = CommandName::LIST,
-HttpConfig $http           = new AppHttpConfig(),
-```
-
-The `$dataNamespace` for the CLI config should point to `App\Cli\Data`.
-
-### `App\Cli\Provider\DataProvider.php`
-
-Same structure as the HTTP `DataProvider` but imports from `App\Cli\Data` and
-registers four data classes instead of three — adding `AppCliRoutingData`.
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Cli\Provider;
-
-use App\Cli\Data\AppCliRoutingData;
-use App\Cli\Data\AppContainerData;
-use App\Cli\Data\AppEventData;
-use App\Cli\Data\AppHttpRoutingData;
-use Override;
-use Valkyrja\Cli\Routing\Data\CliRoutingData;
-use Valkyrja\Container\Data\ContainerData;
-use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
-use Valkyrja\Event\Data\EventData;
-use Valkyrja\Http\Routing\Data\HttpRoutingData;
-
-final class DataProvider implements ServiceProviderContract
-{
     #[Override]
-    public static function publishers(): array
+    public function publishers(): array
     {
         return [
-            ContainerData::class   => [self::class, 'publishContainerData'],
-            EventData::class       => [self::class, 'publishEventData'],
-            CliRoutingData::class  => [self::class, 'publishCliRoutingData'],
-            HttpRoutingData::class => [self::class, 'publishHttpRoutingData'],
+            HomeController::class => [self::class, 'publishHomeController'],
+        ];
+    }
+}
+```
+
+### Route Provider
+
+`AppHttpRouteProvider` lists the controllers whose attributes declare routes. It
+also holds the handlers of those routes. `getRoutes()` returns the routes that you
+build without attributes:
+
+```php
+final class AppHttpRouteProvider implements HttpRouteProviderContract
+{
+    public static function textHandler(ContainerContract $container, RouteContract $route): ResponseContract
+    {
+        return HomeController::text();
+    }
+
+    #[Override]
+    public function getControllerClasses(): array
+    {
+        return [
+            HomeController::class,
         ];
     }
 
-    public static function publishContainerData(ContainerContract $container): void
+    #[Override]
+    public function getRoutes(): array
     {
-        $container->setSingleton(ContainerData::class, new AppContainerData());
-    }
-
-    public static function publishEventData(ContainerContract $container): void
-    {
-        $container->setSingleton(EventData::class, new AppEventData());
-    }
-
-    public static function publishCliRoutingData(ContainerContract $container): void
-    {
-        $container->setSingleton(CliRoutingData::class, new AppCliRoutingData());
-    }
-
-    public static function publishHttpRoutingData(ContainerContract $container): void
-    {
-        $container->setSingleton(HttpRoutingData::class, new AppHttpRoutingData());
+        return [];
     }
 }
 ```
 
-### `App\Cli\Provider\ServiceProvider.php`
+### Data Service Provider
 
-Same structure as the HTTP `ServiceProvider`. Register CLI controllers and any
-CLI-specific services here.
+`AppHttpDataServiceProvider` registers the generated data classes. Each protocol
+has container data, event data, and the routing data of that protocol. `Cli`
+also has the HTTP routing data, because some commands read the HTTP routes.
 
 ---
 
-## CLI Data Classes (`App\Cli\Data`)
+## Generated Data
 
-The `App\Cli\Data` namespace holds four pre-generated data classes — the same
-three as HTTP plus `AppCliRoutingData`. Each follows the same
-`.example.php` / `.php` pattern.
-
-**`AppContainerData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Cli\Data;
-
-use Valkyrja\Container\Data\ContainerData;
-
-readonly class AppContainerData extends ContainerData
-{
-}
-```
-
-**`AppEventData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Cli\Data;
-
-use Valkyrja\Event\Data\EventData;
-
-readonly class AppEventData extends EventData
-{
-}
-```
-
-**`AppCliRoutingData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Cli\Data;
-
-use Valkyrja\Cli\Routing\Data\CliRoutingData;
-
-readonly class AppCliRoutingData extends CliRoutingData
-{
-}
-```
-
-**`AppHttpRoutingData.example.php`**
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\Cli\Data;
-
-use Valkyrja\Http\Routing\Data\HttpRoutingData;
-
-readonly class AppHttpRoutingData extends HttpRoutingData
-{
-}
-```
-
----
-
-## Pre-generated Data Files
-
-The `.php` data classes in `App\Http\Data` and `App\Cli\Data` are
-**auto-generated** by running:
+[Sindri](https://github.com/valkyrjaio/sindri-php) generates the classes in each
+`Data/` directory from the providers:
 
 ```bash
-php app/bin/cli generate:data
+# Generate the data of every protocol
+composer sindri-generate
+
+# Generate the data of one protocol
+vendor/bin/sindri data:generate app/src/App/Http/Config.php
 ```
 
-> `generate:data` scans PHP attributes across all registered providers. All
-> providers must be correctly registered in `ComponentProvider` before running
-> this command, or the generated files will be incomplete.
+Git ignores the generated classes. Composer copies an `.example.php` class, which
+holds no data, for each one that does not exist. Generate the classes for each
+deployment, before you set `debugMode` to `false`.
 
-The generated `.php` files are gitignored and must exist at deploy time —
-either committed for that environment or generated as part of the deploy
-pipeline. In production mode (`$debugMode = false`) the framework loads them
-instead of scanning PHP attributes at runtime, which is significantly faster.
-
-In debug mode (`$debugMode = true`) these files are ignored entirely and
-attributes are scanned live on every request — so you never need to regenerate
-during development.
+With `debugMode: true`, the application does not use the generated classes, so
+you do not generate them during development.
 
 ---
 
 ## Adding a Route
 
-1. Create a controller that extends `App\Http\Controller\Controller`.
-2. Add a method annotated with a `#[Route]` attribute.
-3. Name the route's handler with a `#[Handler]` attribute on the same
-   method.
-4. Register the controller class in `RouteProvider::getControllerClasses()`.
-5. Register the controller in `ServiceProvider::publishers()`.
-6. In debug mode the route is live immediately. For production, run
-   `php app/bin/cli generate:data` to regenerate the data files.
+1. Create a controller that extends `App\Http\Controller\Abstract\Controller`.
+   Declare the route with a `#[Route]` attribute, and name its handler with a
+   `#[Handler]` attribute:
 
-```php
-use Valkyrja\Container\Manager\Contract\ContainerContract;
-use Valkyrja\Http\Message\Enum\RequestMethod;
-use Valkyrja\Http\Message\Response\Contract\TextResponseContract;
-use Valkyrja\Http\Message\Response\TextResponse;
-use Valkyrja\Http\Routing\Attribute\Route;
-use Valkyrja\Http\Routing\Attribute\Route\Handler;
-use Valkyrja\Http\Routing\Data\Contract\RouteContract;
+   ```php
+   <?php
 
-class HomeController extends Controller
-{
-    public static function welcomeHandler(
-        ContainerContract $container,
-        RouteContract $route,
-    ): TextResponseContract {
-        return $container->get(self::class)->welcome();
-    }
+   declare(strict_types=1);
 
-    #[Route(path: '/', name: 'welcome', requestMethods: [RequestMethod::GET])]
-    #[Handler([self::class, 'welcomeHandler'])]
-    public function welcome(): TextResponseContract
-    {
-        return new TextResponse('Hello World!');
-    }
-}
-```
+   namespace App\Http\Controller;
+
+   use App\Http\Controller\Abstract\Controller;
+   use App\Http\Provider\AppHttpRouteProvider;
+   use Valkyrja\Http\Message\Response\Contract\TextResponseContract;
+   use Valkyrja\Http\Message\Response\TextResponse;
+   use Valkyrja\Http\Routing\Attribute\Route;
+   use Valkyrja\Http\Routing\Attribute\Route\Handler;
+
+   class GreetingController extends Controller
+   {
+       #[Route(path: '/greeting/hello', name: 'greeting.hello')]
+       #[Handler([AppHttpRouteProvider::class, 'greetingHelloHandler'])]
+       public function hello(): TextResponseContract
+       {
+           return new TextResponse('Hello!');
+       }
+   }
+   ```
+
+2. Add the handler to `AppHttpRouteProvider`. It gets the controller from the
+   container and calls the method:
+
+   ```php
+   public static function greetingHelloHandler(ContainerContract $container, RouteContract $route): ResponseContract
+   {
+       return $container->getSingleton(GreetingController::class)->hello();
+   }
+   ```
+
+3. Add `GreetingController::class` to `getControllerClasses()` in
+   `AppHttpRouteProvider`.
+4. Register the controller in `publishers()` in `AppHttpServiceProvider`, in the
+   same way as `HomeController`.
+
+With `debugMode: true`, the route works at once. With `debugMode: false`, generate
+the data again first.
+
+A command works in the same way, in `app/src/App/Cli/Command/`, with the
+attributes of `Valkyrja\Cli\Routing\Attribute`, `AppCliRouteProvider`, and
+`AppCliServiceProvider`.
 
 ---
 
 ## Bootstrap Flow
 
 ```
-HTTP request
-└── app/public/index.php
-    └── App::run(config: new Config())
-        └── framework loads providers from $config->providers
-            └── ComponentProvider::publish() (registered in $config->callbacks)
-                ├── debug mode  → scan attributes at runtime
-                └── production → load pre-generated Data files from App\Http\Data
-                    └── router matches request → controller method → response
+app/public/index.php
+└── App::run(config: new Config())
+    └── the framework asks the component providers for their providers
+        └── AppHttpComponentProvider::publish() chooses the container data
+            ├── debug mode → collected from the providers
+            └── production → App\Http\Data\AppContainerData
+                └── the router matches the request → handler → controller → response
 ```
 
-```
-CLI invocation
-└── app/bin/cli
-    └── App::run(config: new Config())
-        └── same provider boot as HTTP
-            └── pre-generated Data files loaded from App\Cli\Data
-                └── CLI router matches command → controller method → output
-```
+[Request Lifecycle](LIFECYCLE.md) describes each step.
