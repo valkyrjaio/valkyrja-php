@@ -313,7 +313,7 @@ abstract class MarshalUriFactory
         $host = $accumulator->host;
         $port = $accumulator->port;
 
-        if (! empty($host)) {
+        if ($host !== '') {
             $uri = $uri->withHost($host);
 
             if ($port !== 0) {
