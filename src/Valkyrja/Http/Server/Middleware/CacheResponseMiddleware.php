@@ -15,9 +15,11 @@ namespace Valkyrja\Http\Server\Middleware;
 use Override;
 use Throwable;
 use Valkyrja\Http\Message\Constant\HeaderName;
+use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Header;
+use Valkyrja\Http\Message\Param\Contract\AttributeParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Response\Contract\RedirectResponseContract;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -33,9 +35,14 @@ use Valkyrja\Support\Time\Time;
 use function array_filter;
 use function array_map;
 use function array_values;
+use function bin2hex;
+use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
+use function hash;
+use function implode;
+use function in_array;
 use function is_a;
 use function is_array;
 use function is_file;
@@ -43,7 +50,10 @@ use function is_string;
 use function json_decode;
 use function json_encode;
 use function max;
-use function md5;
+use function random_bytes;
+use function rename;
+use function strlen;
+use function strtolower;
 use function strval;
 use function trim;
 use function unlink;
@@ -52,6 +62,13 @@ use const JSON_THROW_ON_ERROR;
 
 class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, ResponseSentMiddlewareContract
 {
+    /**
+     * The request attribute that holds the key of the cache entry.
+     *
+     * @var non-empty-string
+     */
+    protected const string KEY_ATTRIBUTE = 'valkyrja.http.responseCacheKey';
+
     /**
      * @param non-empty-string $filePath The file path
      */
@@ -67,27 +84,22 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     #[Override]
     public function requestReceived(ServerRequestContract $request, RequestReceivedHandlerContract $handler): ServerRequestContract|ResponseContract
     {
-        $filePath = $this->getCachePathForRequest($request);
-
-        if ($this->shouldLoadCachedResponse($filePath)) {
-            if ($this->isCachedResponseFileExpired($filePath)) {
-                @unlink($filePath);
-
-                return $handler->requestReceived($request);
-            }
-
-            $response = $this->loadCachedResponse($filePath);
-
-            // Ensure a valid response before returning it
-            if ($response !== null && $this->isValidCachedResponse($response)) {
-                return $this->withAge($response, $filePath);
-            }
-
-            // Remove the bad cache
-            @unlink($filePath);
+        if (! $this->isCacheableRequest($request)) {
+            return $handler->requestReceived($request);
         }
 
-        return $handler->requestReceived($request);
+        $key      = $this->getCacheKey($request);
+        $response = $this->getCachedResponse($this->getCachePath($key));
+
+        if ($response !== null) {
+            return $response;
+        }
+
+        // The write half stores only the response to a request that has the key
+        /** @var AttributeParamCollectionContract $attributes */
+        $attributes = $request->getAttributes()->withAdded([static::KEY_ATTRIBUTE => $key]);
+
+        return $handler->requestReceived($request->withAttributes($attributes));
     }
 
     /**
@@ -96,11 +108,73 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     #[Override]
     public function responseSent(ServerRequestContract $request, ResponseContract $response, ResponseSentHandlerContract $handler): void
     {
-        if (! $this->shouldNotCache($request, $response)) {
-            $this->cacheResponse($this->getCachePathForRequest($request), $response);
+        $key = $this->getCacheKey($request);
+
+        // No protected method makes this check, so an override cannot drop it
+        if ($request->getAttributes()->get(static::KEY_ATTRIBUTE) === $key && $this->isCacheableResponse($response)) {
+            $this->cacheResponse($this->getCachePath($key), $response);
         }
 
         $handler->responseSent($request, $response);
+    }
+
+    /**
+     * Get the text that names the cache entry of a request.
+     */
+    protected function getCacheKey(ServerRequestContract $request): string
+    {
+        $uri = $request->getUri();
+
+        // Uri encodes a line break in the path and in the query, so two parts cannot run together
+        return implode("\n", [
+            $request->getMethod()->value,
+            $uri->getScheme()->value,
+            $uri->getHostPort(),
+            $uri->getPath(),
+            $uri->getQuery(),
+        ]);
+    }
+
+    /**
+     * Determine if the cache may answer a request, and store the response to it.
+     */
+    protected function isCacheableRequest(ServerRequestContract $request): bool
+    {
+        return in_array($request->getMethod(), [RequestMethod::GET, RequestMethod::HEAD], true)
+            && ! $request->getHeaders()->has(HeaderName::AUTHORIZATION)
+            && $request->getCookieParams()->getAll() === [];
+    }
+
+    /**
+     * Determine if the cache may store a response, and replay it to every visitor.
+     */
+    protected function isCacheableResponse(ResponseContract $response): bool
+    {
+        $statusCode = $response->getStatusCode();
+        $headers    = $response->getHeaders();
+
+        return $statusCode->value < StatusCode::BAD_REQUEST->value
+            && $statusCode !== StatusCode::PARTIAL_CONTENT
+            && $statusCode !== StatusCode::NOT_MODIFIED
+            && ! $headers->has(HeaderName::SET_COOKIE)
+            && ! $headers->has(HeaderName::VARY)
+            && ! $this->hasUncacheableDirective($headers->getHeaderLine(HeaderName::CACHE_CONTROL));
+    }
+
+    /**
+     * Determine if a Cache-Control header keeps a response out of a shared cache.
+     */
+    protected function hasUncacheableDirective(string $cacheControl): bool
+    {
+        foreach (explode(',', $cacheControl) as $directive) {
+            $name = strtolower(trim(explode('=', $directive)[0]));
+
+            if (in_array($name, ['no-store', 'no-cache', 'private'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -112,11 +186,31 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
      */
     protected function cacheResponse(string $filePath, ResponseContract $response): void
     {
-        try {
-            file_put_contents($filePath, $this->serializeResponse($response));
-        } catch (Throwable) {
-            // Ignore cache write failures and continue
+        if (is_file($filePath)) {
+            return;
         }
+
+        try {
+            $json = $this->serializeResponse($response);
+        } catch (Throwable) {
+            // JSON cannot hold the response
+            return;
+        }
+
+        // A rename makes the whole entry visible at once, so no reader meets a part of it
+        $temporaryPath = $filePath . '.' . bin2hex(random_bytes(8));
+
+        if ($this->writeEntry($temporaryPath, $json) !== strlen($json) || ! @rename($temporaryPath, $filePath)) {
+            @unlink($temporaryPath);
+        }
+    }
+
+    /**
+     * Write the contents of an entry to a file, and get the number of bytes that were written.
+     */
+    protected function writeEntry(string $filePath, string $json): int|false
+    {
+        return @file_put_contents($filePath, $json);
     }
 
     /**
@@ -152,12 +246,34 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
+     * Get the cached response to replay, and remove an entry that cannot be replayed.
+     */
+    protected function getCachedResponse(string $filePath): ResponseContract|null
+    {
+        if (! $this->shouldLoadCachedResponse($filePath)) {
+            return null;
+        }
+
+        $response = $this->isCachedResponseFileExpired($filePath)
+            ? null
+            : $this->loadCachedResponse($filePath);
+
+        if ($response !== null && $this->isCacheableResponse($response)) {
+            return $this->withAge($response, $filePath);
+        }
+
+        @unlink($filePath);
+
+        return null;
+    }
+
+    /**
      * Load and reconstruct a cached response from its JSON file.
      */
     protected function loadCachedResponse(string $filePath): ResponseContract|null
     {
         try {
-            $json = file_get_contents($filePath);
+            $json = @file_get_contents($filePath);
 
             if ($json === false || $json === '') {
                 return null;
@@ -266,19 +382,6 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
-     * Determine if a response should not be cached.
-     */
-    protected function shouldNotCache(ServerRequestContract $request, ResponseContract $response): bool
-    {
-        // A replayed response has an Age. A stage 1 middleware can change the path, so the
-        // path of the given request can differ from the path that the response belongs to.
-        return $response->getHeaders()->has(HeaderName::AGE)
-            || $response->getHeaders()->has(HeaderName::SET_COOKIE)
-            || $response->getStatusCode()->value >= StatusCode::INTERNAL_SERVER_ERROR->value
-            || is_file($this->getCachePathForRequest($request));
-    }
-
-    /**
      * Determine if a cached response should be loaded.
      */
     protected function shouldLoadCachedResponse(string $filePath): bool
@@ -297,19 +400,6 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
-     * Determine if a response is valid.
-     *
-     * @psalm-assert ResponseContract $response
-     *
-     * @phpstan-assert ResponseContract $response
-     */
-    protected function isValidCachedResponse(mixed $response): bool
-    {
-        return $response instanceof ResponseContract
-            && $response->getStatusCode()->value < StatusCode::INTERNAL_SERVER_ERROR->value;
-    }
-
-    /**
      * Get the ttl.
      */
     protected function getTtl(): int
@@ -318,20 +408,12 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     }
 
     /**
-     * Get a hashed version of the request path.
-     */
-    protected function getHashedPath(ServerRequestContract $request): string
-    {
-        return md5($request->getUri()->getPath() . $request->getMethod()->value);
-    }
-
-    /**
-     * Get the cache path for a request.
+     * Get the path of the cache entry with a key.
      *
      * @return non-empty-string
      */
-    protected function getCachePathForRequest(ServerRequestContract $request): string
+    protected function getCachePath(string $key): string
     {
-        return '/' . trim($this->filePath, '/') . '/' . $this->getHashedPath($request);
+        return '/' . trim($this->filePath, '/') . '/' . hash('sha256', $key);
     }
 }
