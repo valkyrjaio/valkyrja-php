@@ -171,7 +171,9 @@ class GuzzleClient implements ClientContract
         $body = $request->getBody();
         $body->rewind();
 
-        if ($contents = $body->getContents()) {
+        $contents = $body->getContents();
+
+        if ($contents !== '') {
             $options['body'] = $contents;
         }
     }
