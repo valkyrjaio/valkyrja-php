@@ -79,7 +79,7 @@ final class RequestHandlerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{bool, int, list<array{flags: int}>, list<string>}>
+     * @return array<string, array{bool, int, list<array{del?: bool, flags?: int}>, list<string>}>
      */
     public static function provideOutputBuffers(): array
     {
@@ -92,6 +92,9 @@ final class RequestHandlerTest extends TestCase
             'flush needs a buffer that can flush'    => [true, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_CLEANABLE]], []],
             'clean needs a buffer that can clean'    => [false, 0, [['flags' => PHP_OUTPUT_HANDLER_REMOVABLE | PHP_OUTPUT_HANDLER_FLUSHABLE]], []],
             'no buffer'                              => [true, 0, [], []],
+            'a buffer without flags closes'          => [true, 0, [[]], ['flush']],
+            'del closes a buffer that must stay'     => [true, 0, [['del' => true, 'flags' => 0]], ['flush']],
+            'del keeps a buffer that can close'      => [true, 0, [['del' => false, ...$open]], []],
             'flush stops at the target level'        => [true, 1, [$open, $open, $open], ['flush', 'flush']],
         ];
     }
@@ -740,8 +743,8 @@ final class RequestHandlerTest extends TestCase
     }
 
     /**
-     * @param list<array{flags: int}> $buffers  The open buffers, the innermost one last
-     * @param list<string>            $expected How each buffer was closed
+     * @param list<array{del?: bool, flags?: int}> $buffers  The open buffers, the innermost one last
+     * @param list<string>                         $expected How each buffer was closed
      */
     #[DataProvider('provideOutputBuffers')]
     public function testCloseOutputBuffersClosesEachBufferThatCanClose(bool $flush, int $targetLevel, array $buffers, array $expected): void
