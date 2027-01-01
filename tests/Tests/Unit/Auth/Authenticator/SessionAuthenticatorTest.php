@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Auth\Authenticator;
 
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use stdClass;
 use Valkyrja\Auth\Authenticator\SessionAuthenticator;
@@ -24,6 +25,7 @@ use Valkyrja\Auth\Entity\User;
 use Valkyrja\Auth\Hasher\Contract\PasswordHasherContract;
 use Valkyrja\Auth\Store\Contract\StoreContract;
 use Valkyrja\Auth\Store\InMemoryStore;
+use Valkyrja\Auth\Throwable\Contract\AuthThrowable;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticatedUsersSessionValueException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidAuthenticationException;
 use Valkyrja\Auth\Throwable\Exception\AuthInvalidUnserializedAuthenticatedUsersException;
@@ -33,6 +35,7 @@ use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\NullSession;
 use Valkyrja\Session\Manager\PhpSession;
+use Valkyrja\Tests\Fixtures\Auth\Data\AuthenticatedUsersFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function serialize;
@@ -47,6 +50,18 @@ final class SessionAuthenticatorTest extends TestCase
     protected SessionContract&MockObject $session;
     protected StoreContract $store;
     protected PasswordHasherContract $hasher;
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function provideInvalidSessionValues(): array
+    {
+        return [
+            'not a string'      => [123],
+            'another type'      => [serialize(new stdClass())],
+            'class not allowed' => [serialize(new AuthenticatedUsersFixture(self::USER_ID))],
+        ];
+    }
 
     protected function setUp(): void
     {
@@ -455,6 +470,47 @@ final class SessionAuthenticatorTest extends TestCase
         } catch (AuthInvalidAuthenticationException) {
             self::assertSame('visitor-id', $session->getId());
         }
+    }
+
+    #[DataProvider('provideInvalidSessionValues')]
+    public function testAnInvalidSessionValueIsRemovedAndAuthenticatesNobody(mixed $value): void
+    {
+        $this->session->expects($this->never())->method(self::anything());
+
+        $session = new NullSession();
+        $session->set(SessionItemId::AUTHENTICATED_USERS, $value);
+
+        try {
+            new SessionAuthenticator(
+                session: $session,
+                store: $this->store,
+                hasher: $this->hasher,
+                entity: User::class,
+            );
+
+            self::fail('An invalid value must throw');
+        } catch (AuthThrowable) {
+            self::assertFalse($session->has(SessionItemId::AUTHENTICATED_USERS));
+        }
+    }
+
+    public function testAnApplicationAllowsItsOwnAuthenticatedUsersClass(): void
+    {
+        $this->session->expects($this->never())->method(self::anything());
+
+        $session = new NullSession();
+        $session->set(SessionItemId::AUTHENTICATED_USERS, serialize(new AuthenticatedUsersFixture(self::USER_ID)));
+
+        $authenticator = new SessionAuthenticator(
+            session: $session,
+            store: $this->store,
+            hasher: $this->hasher,
+            entity: User::class,
+            allowedClasses: [AuthenticatedUsersFixture::class],
+        );
+
+        self::assertInstanceOf(AuthenticatedUsersFixture::class, $authenticator->getAuthenticatedUsers());
+        self::assertSame(self::USER_ID, $authenticator->getAuthenticatedUsers()->getCurrent());
     }
 
     /**

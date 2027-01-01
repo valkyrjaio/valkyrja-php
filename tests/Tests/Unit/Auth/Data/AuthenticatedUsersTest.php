@@ -94,6 +94,21 @@ final class AuthenticatedUsersTest extends TestCase
         self::assertTrue($users->isUserAuthenticated(self::USER_ID_2));
     }
 
+    public function testAUserStaysAuthenticatedWhenAnotherTakesTheirPlace(): void
+    {
+        $users = new AuthenticatedUsers();
+
+        $users->setCurrent(self::USER_ID_1);
+        $users->setCurrent(self::USER_ID_2);
+        $users->setImpersonated(self::USER_ID_3);
+
+        self::assertSame(self::USER_ID_2, $users->getCurrent());
+        self::assertSame(
+            [self::USER_ID_1 => self::USER_ID_1, self::USER_ID_2 => self::USER_ID_2, self::USER_ID_3 => self::USER_ID_3],
+            $users->all()
+        );
+    }
+
     public function testAdd(): void
     {
         $users = new AuthenticatedUsers();
