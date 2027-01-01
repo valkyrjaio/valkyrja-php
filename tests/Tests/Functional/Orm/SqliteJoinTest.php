@@ -24,9 +24,6 @@ use Valkyrja\Orm\Enum\JoinOperator;
 use Valkyrja\Orm\Manager\SqliteManager;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
-/**
- * Runs the statements that hold a join on a SQLite database.
- */
 final class SqliteJoinTest extends TestCase
 {
     private PDO $pdo;
