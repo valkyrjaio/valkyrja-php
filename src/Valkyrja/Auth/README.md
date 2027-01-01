@@ -235,32 +235,12 @@ $users->setImpersonated($customerId);
 $authenticator->setAuthenticatedUsers($users);
 ```
 
-Warning: `authenticate()` signs the user in for the next requests too. When your
-application asks for a second factor, or refuses a locked account, do not call it
-before that check. Check the password with the store and the hasher, which signs
-nobody in:
+`authenticate()` signs the user in for the next requests too. When your application
+asks for a second factor, call `unauthenticate()` until the code is right. Then set
+the user, because the password is no longer at hand:
 
 ```php
-$user = $store->retrieve($attempt->getRetrieval(), User::class);
-
-$isPasswordRight = $hasher->confirmPassword($attempt->getPassword(), $user->getPasswordValue());
-```
-
-`retrieve()` throws `AuthInvalidRetrievableUserException` when no user matches.
-
-After the last check, call `authenticate()`. When the password is no longer at
-hand, set the user yourself:
-
-```php
-$authenticator->setAuthenticatedUsers(new AuthenticatedUsers($user->getIdValue()));
-```
-
-`setAuthenticatedUsers()` does not replace the session id. With a `PhpSession`, or
-a `CacheSession` whose id your application carries, replace it first, before you
-send the response headers:
-
-```php
-$session->setId(bin2hex(random_bytes(32)));
+$authenticator->setAuthenticatedUsers(new AuthenticatedUsers($userId));
 ```
 
 To sign everyone in the session out, call the `destroy()` of the session.
