@@ -52,7 +52,7 @@ Every constructor argument, with its default and what it does:
 | `dir`                    | `__DIR__`                                   | The application's root directory — set it explicitly                               |
 | `version`                | framework version                           | The application's version string                                                   |
 | `environment`            | `'production'`                              | The environment name                                                               |
-| `debugMode`              | `false`                                     | Enables the Whoops throwable handler                                               |
+| `debugMode`              | `false`                                     | Enables the Whoops handler and fresh route collection                              |
 | `timezone`               | `'UTC'`                                     | PHP's default timezone, set at boot                                                |
 | `key`                    | `''`                                        | The application secret — no default, so set it                                     |
 | `dataPath`               | `'App/Provider/Data'`                       | Names the location of generated data classes; the framework does not read this     |
