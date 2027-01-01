@@ -609,4 +609,49 @@ final class EntityRouteMatchedMiddlewareTest extends TestCase
 
         self::assertInstanceOf(DynamicRouteContract::class, $result);
     }
+
+    public function testRouteMatchedReadsAnEntityAfterAParameterOfAnotherType(): void
+    {
+        $this->container->expects($this->never())->method('get');
+        $this->responseFactory->expects($this->never())->method('createResponseFromView');
+
+        $entity     = self::createStub(EntityContract::class);
+        $repository = self::createStub(RepositoryContract::class);
+        $repository->method('find')->willReturn($entity);
+
+        $this->orm
+            ->expects($this->once())
+            ->method('createRepository')
+            ->with(EntityFixture::class)
+            ->willReturn($repository);
+
+        $text = self::createStub(ParameterContract::class);
+        $text->method('hasCast')->willReturn(false);
+
+        $id = $this->createMock(ParameterContract::class);
+        $id->method('hasCast')->willReturn(true);
+        $id->method('getCast')->willReturn(new Cast(type: EntityFixture::class));
+        $id->method('getValue')->willReturn(42);
+        $id
+            ->expects($this->once())
+            ->method('withValue')
+            ->with($entity)
+            ->willReturnSelf();
+
+        $route = $this->createMock(DynamicRouteContract::class);
+        $route->method('getParameters')->willReturn([$text, $id]);
+        $route
+            ->expects($this->once())
+            ->method('withParameters')
+            ->with($text, $id)
+            ->willReturnSelf();
+
+        $handler = self::createStub(RouteMatchedHandlerContract::class);
+        $handler->method('routeMatched')->willReturnArgument(1);
+
+        self::assertSame(
+            $route,
+            $this->middleware->routeMatched(self::createStub(ServerRequestContract::class), $route, $handler)
+        );
+    }
 }

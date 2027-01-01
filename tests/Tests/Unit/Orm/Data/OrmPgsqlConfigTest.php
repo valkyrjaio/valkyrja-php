@@ -63,4 +63,12 @@ final class OrmPgsqlConfigTest extends TestCase
         self::assertSame('require', $config->pgsqlSslMode);
         self::assertSame([], $config->pgsqlOptions);
     }
+
+    public function testDefaultOptionsThrowOnAFailureAndKeepTheTypeOfAColumn(): void
+    {
+        $options = new OrmPgsqlConfig()->pgsqlOptions;
+
+        self::assertSame(PDO::ERRMODE_EXCEPTION, $options[PDO::ATTR_ERRMODE]);
+        self::assertFalse($options[PDO::ATTR_STRINGIFY_FETCHES]);
+    }
 }

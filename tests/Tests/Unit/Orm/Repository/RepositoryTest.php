@@ -501,6 +501,21 @@ final class RepositoryTest extends TestCase
         self::assertSame('intro', $entity->id);
     }
 
+    public function testCreateLeavesNoChangeToStoreAgain(): void
+    {
+        $this->expectInsertStatementWithNoLastInsertId();
+
+        $entity = EntityStringIdFixture::fromArray(['id' => 'intro', 'name' => 'First']);
+
+        $this->repository->create($entity);
+
+        self::assertSame([], $entity->asStorableChangedArray());
+
+        $entity->__set('name', 'Second');
+
+        self::assertSame(['name' => 'Second'], $entity->asStorableChangedArray());
+    }
+
     public function testCreateKeepsACastId(): void
     {
         $this->expectInsertStatementWithNoLastInsertId();

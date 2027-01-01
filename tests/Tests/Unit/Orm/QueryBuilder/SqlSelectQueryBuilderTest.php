@@ -366,6 +366,31 @@ final class SqlSelectQueryBuilderTest extends TestCase
         self::assertStringContainsString('OFFSET 0', $query);
     }
 
+    public function testEachChangeLeavesTheEarlierBuilderAsItWas(): void
+    {
+        $builder = $this->getAliasedBuilderWithEveryClause();
+        $query   = (string) $builder;
+
+        $changed = [
+            $builder->withAlias('other'),
+            $builder->withAddedColumns('u.id'),
+            $builder->withJoin(),
+            $builder->withAddedJoin(new LeftJoin('tags t', 'u.id', 't.user_id', Comparison::EQUALS, JoinOperator::ON)),
+            $builder->withAddedWhere(new AndWhere(new Value('role', 'admin'))),
+            $builder->withGroupBy('u.id'),
+            $builder->withAddedGroupBy('u.id'),
+            $builder->withOrderBy(new OrderBy('u.id', SortOrder::ASC)),
+            $builder->withAddedOrderBy(new OrderBy('u.id', SortOrder::ASC)),
+            $builder->withOffset(2),
+        ];
+
+        self::assertSame($query, (string) $builder);
+
+        foreach ($changed as $new) {
+            self::assertNotSame($query, (string) $new);
+        }
+    }
+
     public function testImmutability(): void
     {
         $queryBuilder = (string) $this->builder;

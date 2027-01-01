@@ -447,4 +447,15 @@ final class PdoStatementTest extends TestCase
         self::assertSame('', $result);
         self::assertFalse($this->statement->hasError());
     }
+
+    public function testFetchColumnReadsTheFirstColumnByDefault(): void
+    {
+        $this->pdoStatement
+            ->expects($this->once())
+            ->method('fetchColumn')
+            ->with(0)
+            ->willReturn('first');
+
+        self::assertSame('first', $this->statement->fetchColumn());
+    }
 }

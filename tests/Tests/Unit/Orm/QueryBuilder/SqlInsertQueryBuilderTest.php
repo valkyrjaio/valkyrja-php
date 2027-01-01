@@ -161,6 +161,16 @@ final class SqlInsertQueryBuilderTest extends TestCase
         self::assertStringContainsString('LEFT JOIN another_table', $query);
     }
 
+    public function testWithAddedSetLeavesTheEarlierBuilderAsItWas(): void
+    {
+        $builder = $this->builder->withSet(new Value('name', 'John'));
+        $query   = (string) $builder;
+
+        $builder->withAddedSet(new Value('email', 'john@example.com'));
+
+        self::assertSame($query, (string) $builder);
+    }
+
     public function testImmutability(): void
     {
         $originalQuery = (string) $this->builder;
