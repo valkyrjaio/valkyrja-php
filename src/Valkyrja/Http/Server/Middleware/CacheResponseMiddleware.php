@@ -70,6 +70,10 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     #[Override]
     public function requestReceived(ServerRequestContract $request, RequestReceivedHandlerContract $handler): ServerRequestContract|ResponseContract
     {
+        if (! $this->isCacheableRequest($request)) {
+            return $handler->requestReceived($request);
+        }
+
         $filePath = $this->getCachePathForRequest($request);
 
         if ($this->shouldLoadCachedResponse($filePath)) {
@@ -99,11 +103,19 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
     #[Override]
     public function responseSent(ServerRequestContract $request, ResponseContract $response, ResponseSentHandlerContract $handler): void
     {
-        if (! $this->shouldNotCache($request, $response)) {
+        if ($this->isCacheableRequest($request) && ! $this->shouldNotCache($request, $response)) {
             $this->cacheResponse($this->getCachePathForRequest($request), $response);
         }
 
         $handler->responseSent($request, $response);
+    }
+
+    /**
+     * Determine if the cache may answer a request, and store the response to it.
+     */
+    protected function isCacheableRequest(ServerRequestContract $request): bool
+    {
+        return $request->getCookieParams()->getAll() === [];
     }
 
     /**
