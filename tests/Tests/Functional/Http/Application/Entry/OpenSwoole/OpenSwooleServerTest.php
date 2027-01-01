@@ -31,9 +31,6 @@ use function var_export;
 
 use const PHP_BINARY;
 
-/**
- * Tests the entry with a real server, because OpenSwoole builds its request object itself.
- */
 #[RequiresPhpExtension('openswoole')]
 final class OpenSwooleServerTest extends TestCase
 {

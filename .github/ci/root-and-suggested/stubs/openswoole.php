@@ -27,6 +27,10 @@ class Server
     {
     }
 
+    public function set(array $settings): bool
+    {
+    }
+
     public function start(): bool
     {
     }
