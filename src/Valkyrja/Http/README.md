@@ -1642,7 +1642,9 @@ A cache hit returns before route matching, so only the `SendingResponse` and
 `ResponseSent` stages still run.
 
 The middleware never stores a response that has a `Set-Cookie` header, because
-the cookie and the body can belong to one visitor.
+the cookie and the body can belong to one visitor. This includes a cookie that
+PHP sends without the response, such as one from `setcookie()` or from
+`session_start()`. `CookieSession` and `PhpSession` send their cookie that way.
 
 A replayed response holds an `Age` header with the seconds since the middleware
 stored it. The middleware never stores a response that has an `Age` header, so

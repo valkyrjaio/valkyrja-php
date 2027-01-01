@@ -30,12 +30,14 @@ use Valkyrja\Http\Middleware\Handler\Contract\RequestReceivedHandlerContract;
 use Valkyrja\Http\Middleware\Handler\Contract\ResponseSentHandlerContract;
 use Valkyrja\Support\Time\Time;
 
+use function array_any;
 use function array_filter;
 use function array_map;
 use function array_values;
 use function file_get_contents;
 use function file_put_contents;
 use function filemtime;
+use function headers_list;
 use function is_a;
 use function is_array;
 use function is_file;
@@ -44,6 +46,7 @@ use function json_decode;
 use function json_encode;
 use function max;
 use function md5;
+use function stripos;
 use function strval;
 use function trim;
 use function unlink;
@@ -274,8 +277,31 @@ class CacheResponseMiddleware implements RequestReceivedMiddlewareContract, Resp
         // path of the given request can differ from the path that the response belongs to.
         return $response->getHeaders()->has(HeaderName::AGE)
             || $response->getHeaders()->has(HeaderName::SET_COOKIE)
+            || $this->hasCookieOutsideTheResponse()
             || $response->getStatusCode()->value >= StatusCode::INTERNAL_SERVER_ERROR->value
             || is_file($this->getCachePathForRequest($request));
+    }
+
+    /**
+     * Determine if PHP sends a cookie that the response does not hold.
+     */
+    protected function hasCookieOutsideTheResponse(): bool
+    {
+        // setcookie() and session_start() give the cookie to PHP and not to the response
+        return array_any(
+            $this->getHeadersFromPhp(),
+            static fn (string $header): bool => stripos($header, HeaderName::SET_COOKIE . ':') === 0
+        );
+    }
+
+    /**
+     * Get the header lines that PHP sends.
+     *
+     * @return list<string>
+     */
+    protected function getHeadersFromPhp(): array
+    {
+        return headers_list();
     }
 
     /**

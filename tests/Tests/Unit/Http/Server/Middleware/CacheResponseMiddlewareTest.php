@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Server\Middleware;
 
 use JsonException;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Directory\Directory;
@@ -73,6 +74,20 @@ final class CacheResponseMiddlewareTest extends TestCase
             'a name of a number'   => [['name' => 1, 'values' => ['a']]],
             'an empty name'        => [['name' => '', 'values' => ['a']]],
             'values with one text' => [['name' => 'Link', 'values' => 'a']],
+        ];
+    }
+
+    /**
+     * @return array<string, array{list<string>, bool}>
+     */
+    public static function headersFromPhpProvider(): array
+    {
+        return [
+            'no header'                     => [[], true],
+            'no cookie'                     => [['X-Powered-By: PHP', 'X-Note: Set-Cookie: a=1'], true],
+            'a cookie'                      => [['Set-Cookie: session=one; path=/'], false],
+            'a cookie after another header' => [['X-Powered-By: PHP', 'Set-Cookie: session=one'], false],
+            'a cookie in lower case'        => [['set-cookie: session=one'], false],
         ];
     }
 
@@ -683,6 +698,42 @@ final class CacheResponseMiddlewareTest extends TestCase
         @unlink($this->getCachePathForRequest($request));
 
         self::assertSame($request, $result);
+    }
+
+    /**
+     * @param list<string> $headers
+     */
+    #[DataProvider('headersFromPhpProvider')]
+    public function testACookieThatPhpSendsKeepsTheResponseOutOfTheCache(array $headers, bool $isStored): void
+    {
+        $middleware = new class($this->filePath, $headers) extends CacheResponseMiddleware {
+            /**
+             * @param non-empty-string $filePath
+             * @param list<string>     $headersFromPhp
+             */
+            public function __construct(
+                string $filePath,
+                private readonly array $headersFromPhp,
+            ) {
+                parent::__construct($filePath);
+            }
+
+            #[Override]
+            protected function getHeadersFromPhp(): array
+            {
+                return $this->headersFromPhp;
+            }
+        };
+        $request = new ServerRequest(uri: new Uri(path: '/cookie-from-php-test'));
+        $path    = $this->getCachePathForRequest($request);
+
+        $middleware->responseSent($request, new TextResponse('A page'), new ResponseSentHandler());
+
+        $isFile = is_file($path);
+
+        @unlink($path);
+
+        self::assertSame($isStored, $isFile);
     }
 
     public function testEachValueOfAHeaderIsKept(): void
