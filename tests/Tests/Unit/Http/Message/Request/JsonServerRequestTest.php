@@ -21,8 +21,10 @@ use Valkyrja\Http\Message\Header\ContentType;
 use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Param\ParsedJsonParamCollection;
+use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Request\JsonServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Tests\Fixtures\Http\Message\Request\JsonPatchServerRequestFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -271,6 +273,18 @@ final class JsonServerRequestTest extends TestCase
         $request = self::vectorJsonServerRequest(['body' => '{"test":"foo"}', 'contentType' => $contentType]);
 
         self::assertSame($isParsed ? ['test' => 'foo'] : [], $request->getParsedJson()->getAll());
+    }
+
+    public function testASubclassCanParseAnotherMediaType(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['CONTENT_TYPE' => 'application/json-patch+json'],
+            class: JsonPatchServerRequestFixture::class,
+            stream: self::vectorStream('{"test":"foo"}'),
+        );
+
+        self::assertInstanceOf(JsonPatchServerRequestFixture::class, $request);
+        self::assertSame(['test' => 'foo'], $request->getParsedJson()->getAll());
     }
 
     /**
