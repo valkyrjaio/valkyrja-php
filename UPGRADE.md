@@ -927,8 +927,8 @@ It also affects an application that has its own in-memory store.
 This change affects an application that has its own implementation of
 `Valkyrja\Session\Manager\Contract\SessionContract`, that extends a session class
 of the framework and already has a method with one of these names, or that overrides
-the protected `sessionCreateId()` of `PhpSession`. Every other application changes
-nothing.
+the protected `sessionCreateId()` of `PhpSession`, or that uses a session handler
+with its own `create_sid()`. Every other application changes nothing.
 
 `generateId()` returns a random id. `setGeneratedId()` moves the session to such an
 id.
@@ -961,6 +961,10 @@ id.
 
 3. In your class that overrides the protected `sessionCreateId()` of `PhpSession`,
    override `generateId()` instead.
+
+4. When your session handler makes the ids itself with `create_sid()`, override
+   `generateId()` of `PhpSession` to return such an id. The session takes its id
+   after `destroy()` from there.
 
 ### Server Handlers
 
