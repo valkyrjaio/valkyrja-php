@@ -12,9 +12,14 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Collector;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionException;
+use Valkyrja\Container\Manager\Container;
+use Valkyrja\Http\Message\Enum\RequestMethod;
+use Valkyrja\Http\Routing\Collection\RouteCollection;
 use Valkyrja\Http\Routing\Collector\AttributeRouteCollector;
 use Valkyrja\Http\Routing\Data\Contract\DynamicRouteContract;
+use Valkyrja\Http\Routing\Matcher\Matcher;
 use Valkyrja\Http\Routing\Throwable\Exception\HttpRoutingNoRouteHandlerException;
 use Valkyrja\Tests\Fixtures\Http\Middleware\AllMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
@@ -24,8 +29,10 @@ use Valkyrja\Tests\Fixtures\Http\Middleware\SendingResponseMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerAttributedFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerMethodPathParameterFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerMissingHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerPartialHandlerFixture;
+use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerPathParameterFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\ControllerWithAllMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Controller\RoutingCombinationsControllerFixture;
 use Valkyrja\Tests\Fixtures\Http\Routing\Provider\RouteProviderFixture;
@@ -140,6 +147,29 @@ final class AttributeRouteCollectorTest extends TestCase
         self::assertInstanceOf(DynamicRouteContract::class, $showRoute);
         self::assertSame('/controller/show/{id}', $showRoute->getPath());
         self::assertSame([ControllerAttributedFixture::class, 'showHandler'], $showRoute->getHandler());
+    }
+
+    /**
+     * @param class-string $controller
+     *
+     * @throws ReflectionException
+     */
+    #[TestWith([ControllerPathParameterFixture::class, '/users/5/posts', 'posts'])]
+    #[TestWith([ControllerPathParameterFixture::class, '/users/5/files', 'files'])]
+    #[TestWith([ControllerMethodPathParameterFixture::class, '/posts/5', 'post'])]
+    public function testAParameterInAPathAttributeMakesTheRouteDynamic(string $controller, string $path, string $name): void
+    {
+        $collection = new RouteCollection();
+
+        foreach (new AttributeRouteCollector()->getRoutes($controller) as $route) {
+            $collection->add($route);
+        }
+
+        $matched = new Matcher(collection: $collection, container: new Container())->match($path, RequestMethod::GET);
+
+        self::assertInstanceOf(DynamicRouteContract::class, $matched);
+        self::assertSame($name, $matched->getName());
+        self::assertSame('5', $matched->getParameter('id')->getValue());
     }
 
     /**
