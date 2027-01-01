@@ -1003,6 +1003,53 @@ new S3FlysystemFilesystem(new Filesystem($adapter));
 new S3FlysystemFilesystem(new Filesystem($adapter), $adapter);
 ```
 
+### Type
+
+#### A UUID or a VLID that no version generates is not valid
+
+This change affects an application that stores or accepts one of these values:
+
+- The nil UUID, `00000000-0000-0000-0000-000000000000`, and the max UUID,
+  `ffffffff-ffff-ffff-ffff-ffffffffffff`.
+- A UUID with a version digit outside `1` to `8`.
+- A UUID with a fourth group that does not start with `8`, `9`, `a` or `b`, in either
+  case. RFC 9562 sets this variant.
+- A VLID with a length that does not belong to its version. Version 1 has 26 characters,
+  version 2 has 30, version 3 has 22, and version 4 has 18.
+
+The `Uuid` and `Vlid` types, their version types and their factories reject such a value. The
+constructor of a type and `validate()` throw, and `isValid()` returns `false`. `UuidFactory::v3()`
+and `UuidFactory::v5()` throw for such a namespace. A route parameter with a pattern of
+`Valkyrja\Http\Routing\Constant\Regex` no longer matches the value, and the request gets
+a 404 when no other route matches the path.
+
+1. Where the nil UUID stands for "none", use `null`. Make the property and the column
+   nullable, and change the stored values:
+
+   ```sql
+   UPDATE orders SET parent_id = NULL WHERE parent_id = '00000000-0000-0000-0000-000000000000';
+   ```
+
+   ```php
+   // Before
+   $order->parent_id = new Uuid('00000000-0000-0000-0000-000000000000');
+
+   // After
+   $order->parent_id = null;
+   ```
+
+2. Where another stored id is not valid, replace the id, or read the property as a
+   string without the `Uuid` or `Vlid` type.
+3. Where a route must match one of these values, give the parameter a pattern of your own:
+
+   ```php
+   // Before
+   new Parameter(name: 'id', regex: Regex::UUID);
+
+   // After
+   new Parameter(name: 'id', regex: '[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}');
+   ```
+
 ### Validation
 
 #### The `Email` rule moves to the rules for text
