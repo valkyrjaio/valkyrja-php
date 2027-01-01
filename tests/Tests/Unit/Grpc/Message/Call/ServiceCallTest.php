@@ -20,7 +20,6 @@ use Valkyrja\Grpc\Message\Enum\AddressType;
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
 use Valkyrja\Grpc\Message\Metadata\Metadata;
 use Valkyrja\Grpc\Message\Peer\Peer;
-use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
 use Valkyrja\Grpc\Throwable\Exception\GrpcConcurrentSendException;
 use Valkyrja\Grpc\Throwable\Exception\GrpcNonStreamingSendException;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -40,8 +39,6 @@ final class ServiceCallTest extends TestCase
         self::assertFalse($call->getDeadline()->hasDeadline());
         self::assertFalse($call->getCancellation()->isCancelled());
         self::assertSame('unknown', $call->getPeer()->getAddress());
-        self::assertNull($call->getRoute());
-        self::assertFalse($call->hasRoute());
         self::assertFalse($call->isStreaming());
     }
 
@@ -51,7 +48,6 @@ final class ServiceCallTest extends TestCase
         $deadline     = Deadline::fromTimeout(5.0);
         $cancellation = new CancellationToken();
         $peer         = new Peer('10.0.0.1:80', AddressType::IPV4);
-        $route        = self::createStub(RouteContract::class);
 
         $call = new ServiceCall(
             method: '/pkg.Service/Method',
@@ -60,7 +56,6 @@ final class ServiceCallTest extends TestCase
             deadline: $deadline,
             cancellation: $cancellation,
             peer: $peer,
-            route: $route,
         );
 
         self::assertSame($metadata, $call->getMetadata());
@@ -68,8 +63,6 @@ final class ServiceCallTest extends TestCase
         self::assertSame($cancellation, $call->getCancellation());
         self::assertSame($peer, $call->getPeer());
         self::assertSame(['one'], $call->getMessages());
-        self::assertSame($route, $call->getRoute());
-        self::assertTrue($call->hasRoute());
     }
 
     public function testUnary(): void
@@ -78,18 +71,6 @@ final class ServiceCallTest extends TestCase
 
         self::assertSame('/pkg.Service/Method', $call->getMethod());
         self::assertSame(['payload'], $call->getMessages());
-    }
-
-    public function testWithRoute(): void
-    {
-        $route = self::createStub(RouteContract::class);
-        $call  = new ServiceCall('/pkg.Service/Method');
-        $new   = $call->withRoute($route);
-
-        self::assertNotSame($call, $new);
-        self::assertFalse($call->hasRoute());
-        self::assertTrue($new->hasRoute());
-        self::assertSame($route, $new->getRoute());
     }
 
     public function testSendOnABufferedCallThrows(): void
@@ -177,7 +158,7 @@ final class ServiceCallTest extends TestCase
         );
 
         // The clone is taken before the send, so a per-instance flag would still read false here.
-        $clone = $call->withRoute(self::createStub(RouteContract::class));
+        $clone = clone $call;
 
         try {
             $call->send('outer');
@@ -201,7 +182,8 @@ final class ServiceCallTest extends TestCase
             },
         );
 
-        $call->withRoute(self::createStub(RouteContract::class))->send('one');
+        $clone = clone $call;
+        $clone->send('one');
 
         self::assertSame(['one'], $sent);
     }

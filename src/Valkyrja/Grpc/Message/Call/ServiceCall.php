@@ -22,7 +22,6 @@ use Valkyrja\Grpc\Message\Metadata\Contract\MetadataContract;
 use Valkyrja\Grpc\Message\Metadata\Metadata;
 use Valkyrja\Grpc\Message\Peer\Contract\PeerContract;
 use Valkyrja\Grpc\Message\Peer\Peer;
-use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
 use Valkyrja\Grpc\Throwable\Exception\GrpcConcurrentSendException;
 use Valkyrja\Grpc\Throwable\Exception\GrpcNonStreamingSendException;
 
@@ -47,12 +46,11 @@ class ServiceCall implements ServiceCallContract
         protected DeadlineContract $deadline = new Deadline(),
         protected CancellationTokenContract $cancellation = new CancellationToken(),
         protected PeerContract $peer = new Peer('unknown'),
-        protected RouteContract|null $route = null,
         callable|null $sink = null,
     ) {
         if ($sink !== null) {
-            // The guard lives with the sink, not with the call. `withRoute()` clones the call but
-            // shares the one transport, so a per-instance flag misses a nested send from a clone.
+            // The guard lives with the sink, not with the call. A clone of the call shares the one
+            // transport, so a per-instance flag misses a nested send from a clone.
             $guard = new class {
                 public bool $sending = false;
             };
@@ -166,37 +164,6 @@ class ServiceCall implements ServiceCallContract
         }
 
         $sink($message);
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function getRoute(): RouteContract|null
-    {
-        return $this->route;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function hasRoute(): bool
-    {
-        return $this->route !== null;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    #[Override]
-    public function withRoute(RouteContract $route): static
-    {
-        $new = clone $this;
-
-        $new->route = $route;
-
-        return $new;
     }
 
     /**

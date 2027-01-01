@@ -29,6 +29,7 @@ use Valkyrja\Grpc\Routing\Collector\AttributeRouteCollector;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
 use Valkyrja\Grpc\Routing\Data\Route;
 use Valkyrja\Grpc\Routing\Dispatcher\Router;
+use Valkyrja\Grpc\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Grpc\Routing\Middleware\Handler\RouteDispatchedHandler;
 use Valkyrja\Grpc\Routing\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Grpc\Routing\Middleware\Handler\RouteNotMatchedHandler;
@@ -113,7 +114,30 @@ final class RouterTest extends TestCase
         self::assertSame(['handled'], $response->getMessages());
     }
 
-    public function testAttachesTheResolvedRouteToTheCallInTheContainer(): void
+    public function testTheContainerHoldsTheRouteBeforeTheRouteMatchedMiddlewareRuns(): void
+    {
+        $route = $this->route();
+
+        $this->collection->add($route);
+
+        $container = $this->container;
+        $seen      = null;
+
+        $routeMatchedHandler = self::createStub(RouteMatchedHandlerContract::class);
+        $routeMatchedHandler->method('routeMatched')->willReturnCallback(
+            static function (ServiceCallContract $call, RouteContract $route) use ($container, &$seen): RouteContract {
+                $seen = $container->getSingleton(RouteContract::class);
+
+                return $route;
+            }
+        );
+
+        $this->router($routeMatchedHandler)->dispatch(new ServiceCall(self::METHOD));
+
+        self::assertSame($route, $seen);
+    }
+
+    public function testTheContainerHoldsTheMatchedRoute(): void
     {
         $route = $this->route();
 
@@ -121,10 +145,6 @@ final class RouterTest extends TestCase
 
         $this->router()->dispatch(new ServiceCall(self::METHOD));
 
-        $call = $this->container->getSingleton(ServiceCallContract::class);
-
-        self::assertTrue($call->hasRoute());
-        self::assertSame($route, $call->getRoute());
         self::assertSame($route, $this->container->getSingleton(RouteContract::class));
     }
 
@@ -273,10 +293,8 @@ final class RouterTest extends TestCase
         self::assertSame(['replaced'], $response->getMessages());
 
         $route = $this->container->getSingleton(RouteContract::class);
-        $call  = $this->container->getSingleton(ServiceCallContract::class);
 
         self::assertSame(RouteMatchedMiddlewareReplacingRouteFixture::REPLACEMENT_METHOD, $route->getMethod());
-        self::assertSame(RouteMatchedMiddlewareReplacingRouteFixture::REPLACEMENT_METHOD, $call->getRoute()?->getMethod());
 
         // The collection still holds the route it was given.
         $all = $this->collection->all();
@@ -302,34 +320,12 @@ final class RouterTest extends TestCase
         }
     }
 
-    public function testTheRouteMatchedStageFindsTheRouteAndTheRoutedCallInTheContainer(): void
-    {
-        $route = $this->route();
-        $seen  = [];
-
-        $this->routeMatchedHandler = self::createStub(RouteMatchedHandler::class);
-        $this->routeMatchedHandler->method('routeMatched')->willReturnCallback(
-            function (ServiceCallContract $call, RouteContract $route) use (&$seen): RouteContract {
-                $seen = [
-                    $this->container->getSingleton(RouteContract::class),
-                    $this->container->getSingleton(ServiceCallContract::class)->getRoute(),
-                ];
-
-                return $route;
-            }
-        );
-
-        $this->router()->dispatchRoute(new ServiceCall(self::METHOD), $route);
-
-        self::assertSame([$route, $route], $seen);
-    }
-
-    private function router(): Router
+    private function router(RouteMatchedHandlerContract|null $routeMatchedHandler = null): Router
     {
         return new Router(
             container: $this->container,
             collection: $this->collection,
-            routeMatchedHandler: $this->routeMatchedHandler,
+            routeMatchedHandler: $routeMatchedHandler ?? $this->routeMatchedHandler,
             routeNotMatchedHandler: $this->routeNotMatchedHandler,
             routeDispatchedHandler: $this->routeDispatchedHandler,
             throwableCaughtHandler: $this->throwableCaughtHandler,

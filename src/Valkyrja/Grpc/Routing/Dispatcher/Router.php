@@ -79,18 +79,14 @@ class Router implements RouterContract
     {
         $this->routeMatched($route);
 
-        $routedCall = $call->withRoute($route);
-
-        $this->container->setSingleton(ServiceCallContract::class, $routedCall);
-
-        $preCheck = Cancellation::checkAndFinalize($routedCall);
+        $preCheck = Cancellation::checkAndFinalize($call);
 
         if ($preCheck !== null) {
             return $preCheck;
         }
 
         $routeAfterMiddleware = $this->routeMatchedHandler->routeMatched(
-            call: $routedCall,
+            call: $call,
             route: $route
         );
 
@@ -102,24 +98,18 @@ class Router implements RouterContract
         // Set the route after middleware has potentially modified it in the service container
         $this->container->setSingleton(RouteContract::class, $routeAfterMiddleware);
 
-        // The call carries the route too, so a replacement has to reach both. Otherwise every
-        // later stage reads the route the middleware discarded.
-        $routedCall = $routedCall->withRoute($routeAfterMiddleware);
-
-        $this->container->setSingleton(ServiceCallContract::class, $routedCall);
-
         $handler = $routeAfterMiddleware->getHandler();
 
         $response = $handler($this->container, $routeAfterMiddleware);
 
-        $postCheck = Cancellation::checkAndFinalize($routedCall, $response);
+        $postCheck = Cancellation::checkAndFinalize($call, $response);
 
         if ($postCheck !== null) {
             return $postCheck;
         }
 
         return $this->routeDispatchedHandler->routeDispatched(
-            call: $routedCall,
+            call: $call,
             response: $response,
             route: $routeAfterMiddleware
         );

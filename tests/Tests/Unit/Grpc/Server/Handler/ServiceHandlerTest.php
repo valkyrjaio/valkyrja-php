@@ -344,18 +344,25 @@ final class ServiceHandlerTest extends TestCase
         self::assertSame(['payload'], $sent->getMessages());
     }
 
-    public function testTheSendingStageSeesTheRoutedCall(): void
+    public function testTheSendingStageReadsTheCallThatCallReceivedMiddlewareReturned(): void
     {
         $this->addRoute(static fn (): ServiceResponseContract => ServiceResponse::ok('handled'));
 
-        $handler = $this->handler();
-        $call    = new ServiceCall(self::METHOD);
+        $cancellation = new CancellationToken();
+        $replacement  = new ServiceCall(self::METHOD, cancellation: $cancellation);
 
-        $handler->send($call, $handler->handle($call));
+        $callReceivedHandler = self::createStub(CallReceivedHandlerContract::class);
+        $callReceivedHandler->method('callReceived')->willReturn($replacement);
 
-        // The caller's own call carries no route; the one the stages read does.
-        self::assertFalse($call->hasRoute());
-        self::assertTrue($this->container->getSingleton(ServiceCallContract::class)->hasRoute());
+        $handler  = $this->handler(callReceivedHandler: $callReceivedHandler);
+        $call     = new ServiceCall(self::METHOD);
+        $response = $handler->handle($call);
+
+        // Only the replacement holds this token, so the status shows which call the stage read.
+        $cancellation->cancel(CancellationReason::CLIENT_CANCELLED);
+
+        self::assertSame(StatusCode::OK, $response->getStatus()->getCode());
+        self::assertSame(StatusCode::CANCELLED, $handler->send($call, $response)->getStatus()->getCode());
     }
 
     public function testTheDefaultRouterHoldsTheContainerOfTheHandler(): void

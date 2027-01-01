@@ -124,9 +124,17 @@ Warning: a port that invokes the handler reflectively **constructs the
 controller with no arguments**. A controller therefore resolves its dependencies
 from the container inside the method, and it declares no constructor parameter.
 
-Warning: resolve `ServiceCallContract` from the container rather than keeping a
-reference. The router binds a copy of the call that carries the route, so a
-reference taken at an earlier stage reads a call with no route.
+A call does not carry the route. Code that does not receive the route as an argument
+takes it from the container:
+
+```php
+if ($container->has(RouteContract::class)) {
+    $route = $container->getSingleton(RouteContract::class);
+}
+```
+
+Warning: the container holds no route when no method matched, or when the call failed
+before the router ran. `getSingleton()` then throws.
 
 ## The call
 
@@ -139,14 +147,10 @@ reference taken at an earlier stage reads a call with no route.
 | `getPeer`         | who called, and how they authenticated                 |
 | `getMessages`     | the inbound messages                                   |
 | `isStreaming`     | whether the call runs under the streaming model        |
-| `getRoute`        | the route, once the router resolved one                |
-| `hasRoute`        | whether the call carries a route yet                   |
 | `send`            | pushes one outbound message, under the streaming model |
 | `cancellable`     | wraps a sequence, so iteration stops on a cancellation |
-| `withRoute`       | returns a copy of the call carrying the route          |
 
-The call is immutable, and `withRoute` is the one change. The response is
-immutable too, with a `with` form for each part of it.
+The call is immutable, and it has no `with` form. The response is immutable too, with a `with` form for each part of it.
 
 ## The four shapes, and the two models
 
