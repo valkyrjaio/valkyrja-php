@@ -33,6 +33,7 @@ use Valkyrja\Grpc\Middleware\Handler\ThrowableCaughtHandler;
 use Valkyrja\Grpc\Routing\Collection\RouteCollection;
 use Valkyrja\Grpc\Routing\Data\Contract\RouteContract;
 use Valkyrja\Grpc\Routing\Data\Route;
+use Valkyrja\Grpc\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Grpc\Routing\Dispatcher\Router;
 use Valkyrja\Grpc\Server\Handler\ServiceHandler;
 use Valkyrja\Grpc\Throwable\Exception\GrpcCancelledException;
@@ -379,6 +380,45 @@ final class ServiceHandlerTest extends TestCase
 
         self::assertSame($response, $handler->dispatchRoute(new ServiceCall(self::METHOD), $route));
         self::assertSame($container, $received);
+    }
+
+    public function testAThrowableIsNotRethrownByDefault(): void
+    {
+        $router = self::createStub(RouterContract::class);
+        $router->method('dispatch')->willThrowException(new RuntimeException('boom'));
+
+        $response = new ServiceHandler(router: $router)->handle(new ServiceCall(self::METHOD));
+
+        self::assertSame(StatusCode::INTERNAL, $response->getStatus()->getCode());
+    }
+
+    public function testEachStageFindsItsCallInTheContainer(): void
+    {
+        $arrived  = new ServiceCall(self::METHOD);
+        $replaced = new ServiceCall('/pkg.Service/Replaced');
+        $seen     = [];
+
+        $callReceivedHandler = self::createStub(CallReceivedHandlerContract::class);
+        $callReceivedHandler->method('callReceived')->willReturnCallback(
+            function () use (&$seen, $replaced): ServiceCallContract {
+                $seen['CallReceived'] = $this->container->getSingleton(ServiceCallContract::class);
+
+                return $replaced;
+            }
+        );
+
+        $router = self::createStub(RouterContract::class);
+        $router->method('dispatch')->willReturnCallback(
+            function () use (&$seen): ServiceResponseContract {
+                $seen['Router'] = $this->container->getSingleton(ServiceCallContract::class);
+
+                return ServiceResponse::ok();
+            }
+        );
+
+        new ServiceHandler(container: $this->container, router: $router, callReceivedHandler: $callReceivedHandler)->handle($arrived);
+
+        self::assertSame(['CallReceived' => $arrived, 'Router' => $replaced], $seen);
     }
 
     private function handler(bool $debug = false, CallReceivedHandlerContract|null $callReceivedHandler = null): ServiceHandler
