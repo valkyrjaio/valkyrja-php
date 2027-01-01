@@ -313,7 +313,7 @@ final class SqsQueueTest extends TestCase
 
     public function testARampOverAWholeSecondRoundsUp(): void
     {
-        $this->seed(new Job(name: self::NAME, retryDelayMs: 1500));
+        $this->seed(new Job(name: self::NAME, retryDelayMs: 1200));
 
         $job = SqsQueueFixture::receive();
 
@@ -469,6 +469,54 @@ final class SqsQueueTest extends TestCase
         SqsQueueFixture::disconnect();
 
         self::assertSame([], $this->sqs->getCalls('changeMessageVisibility'));
+    }
+
+    public function testEverySettlementNamesTheQueue(): void
+    {
+        $this->seed(new JobFactory()->create(self::NAME));
+        $job = SqsQueueFixture::receive();
+        self::assertNotNull($job);
+        SqsQueueFixture::settle($job, JobResult::ACK, new InMemoryClient());
+
+        $this->seed(new JobFactory()->create(self::NAME));
+        $job = SqsQueueFixture::receive();
+        self::assertNotNull($job);
+        SqsQueueFixture::settle($job, JobResult::RETRY, new InMemoryClient());
+
+        self::assertSame(self::QUEUE_URL, $this->sqs->getCalls('deleteMessage')[0]['QueueUrl']);
+        self::assertSame(self::QUEUE_URL, $this->sqs->getCalls('changeMessageVisibility')[0]['QueueUrl']);
+    }
+
+    public function testAnHourlyRampHoldsForThatHour(): void
+    {
+        $this->seed(new Job(name: self::NAME, retryDelayMs: 3_600_000));
+
+        $job = SqsQueueFixture::receive();
+
+        self::assertNotNull($job);
+
+        SqsQueueFixture::settle($job, JobResult::RETRY, new InMemoryClient());
+
+        self::assertSame(3_600, $this->sqs->getCalls('changeMessageVisibility')[0]['VisibilityTimeout']);
+    }
+
+    public function testTheCeilingShrinksByAWholeSecondForAPartOfOne(): void
+    {
+        $this->seed(new Job(name: self::NAME, retryDelayMs: 90_000_000));
+
+        $job = SqsQueueFixture::receive();
+
+        self::assertNotNull($job);
+
+        // A ceiling rounded the other way asks for a part of a second too much
+        Microtime::freeze(self::FROZEN_SECONDS + 30.25);
+
+        SqsQueueFixture::settle($job, JobResult::RETRY, new InMemoryClient());
+
+        self::assertSame(
+            43_200 - 31,
+            $this->sqs->getCalls('changeMessageVisibility')[0]['VisibilityTimeout']
+        );
     }
 
     /**

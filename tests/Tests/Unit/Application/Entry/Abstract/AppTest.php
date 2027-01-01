@@ -113,6 +113,8 @@ use function restore_exception_handler;
 use function set_exception_handler;
 use function unlink;
 
+use const E_ALL;
+
 /**
  * Test the App service.
  */
@@ -714,5 +716,68 @@ final class AppTest extends TestCase
                 restore_exception_handler();
             }
         }
+    }
+
+    public function testStartRecordsTheStartTime(): void
+    {
+        self::assertFalse(defined('APP_START'));
+
+        App::start(new Config(dir: Directory::$basePath));
+
+        self::assertTrue(defined('APP_START'));
+    }
+
+    public function testAppBindsItsContainerAndCallsTheCallbacks(): void
+    {
+        $received = [];
+
+        $application = App::app(new Config(
+            providers: [],
+            callbacks: [
+                static function (ApplicationContract $app) use (&$received): void {
+                    $received[] = $app;
+                },
+            ],
+        ));
+        $container = $application->getContainer();
+
+        self::assertSame($container, $container->getSingleton(ContainerContract::class));
+        self::assertSame([$application], $received);
+    }
+
+    public function testLoadContainerDataInstallsTheDataThatTheContainerHolds(): void
+    {
+        $container = new Container();
+        $container->setSingleton(
+            ContainerData::class,
+            new ContainerData(aliases: ['alias' => ApplicationContract::class]),
+        );
+
+        App::loadContainerData($container);
+
+        self::assertTrue($container->isAlias('alias'));
+    }
+
+    public function testBootstrapThrowableHandlerDisplaysErrorsWhenDebug(): void
+    {
+        $handler = $this->createMock(ThrowableHandlerContract::class);
+        $handler->expects($this->once())
+            ->method('enable')
+            ->with(E_ALL, true);
+
+        $entry = new class extends App {
+            public static ThrowableHandlerContract $handler;
+
+            #[Override]
+            public static function getThrowableHandler(): ThrowableHandlerContract
+            {
+                return self::$handler;
+            }
+        };
+        $entry::$handler = $handler;
+
+        $container = new Container();
+
+        $entry::bootstrapThrowableHandler(new Valkyrja($container, new Config(debugMode: true)), $container);
     }
 }

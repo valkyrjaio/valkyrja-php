@@ -26,6 +26,7 @@ use Pheanstalk\Values\ServerStats;
 use Pheanstalk\Values\TubeList;
 use Pheanstalk\Values\TubeName;
 use Pheanstalk\Values\TubeStats;
+use Throwable;
 
 use function array_fill_keys;
 
@@ -53,6 +54,9 @@ final class BeanstalkdFixture implements PheanstalkManagerInterface, PheanstalkP
 
     /** @var bool Whether a settlement answers that the reservation lapsed */
     public bool $throwNotFound = false;
+
+    /** @var Throwable|null What a release throws instead, when one is set */
+    public Throwable|null $releaseFailure = null;
 
     /**
      * Get the arguments of every call to a connection method.
@@ -154,6 +158,10 @@ final class BeanstalkdFixture implements PheanstalkManagerInterface, PheanstalkP
         int $delay = PheanstalkPublisherInterface::DEFAULT_DELAY
     ): void {
         $this->calls[] = ['release', [$job->getId(), $priority, $delay]];
+
+        if ($this->releaseFailure !== null) {
+            throw $this->releaseFailure;
+        }
 
         if ($this->throwNotFound) {
             throw new JobNotFoundException();

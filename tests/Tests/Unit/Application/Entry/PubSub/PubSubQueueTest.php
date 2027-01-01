@@ -436,6 +436,35 @@ final class PubSubQueueTest extends TestCase
         self::assertSame([], $this->subscription->deadlines);
     }
 
+    public function testAFirstDeliveryAttemptReplacesTheEnvelopeCount(): void
+    {
+        // The envelope can carry the count of an earlier chain
+        $this->subscription->next = [
+            new Message(
+                ['data' => new JobFactory()->toJson(new Job(name: self::NAME, attempts: 3)), 'messageId' => 'm-1'],
+                ['ackId' => 'ack-id-1', 'deliveryAttempt' => 1]
+            ),
+        ];
+
+        $job = PubSubQueueFixture::receive();
+
+        self::assertNotNull($job);
+        self::assertSame(1, $job->getAttempts());
+    }
+
+    public function testARampOverAWholeSecondRoundsUp(): void
+    {
+        $this->received();
+
+        PubSubQueueFixture::settle(
+            new Job(name: self::NAME, retryDelayMs: 1_200),
+            JobResult::RETRY,
+            new InMemoryClient()
+        );
+
+        self::assertSame(2, $this->subscription->deadlines[0][1]);
+    }
+
     protected function seed(Job $job): void
     {
         $this->subscription->next = [
