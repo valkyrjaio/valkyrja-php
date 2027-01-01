@@ -12,9 +12,12 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Filesystem\Provider;
 
+use Aws\CommandInterface;
 use Aws\MockHandler;
 use Aws\Result;
 use Aws\S3\S3Client;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Config;
 use League\Flysystem\Local\LocalFilesystemAdapter;
@@ -233,6 +236,37 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertSame('dir/', $command['Key']);
         self::assertSame('private', $command['ACL']);
+    }
+
+    public function testFlysystemAwsS3AdapterSendsTheConfiguredAclWithEachUploadAndCopy(): void
+    {
+        $this->container->setSingleton(
+            FilesystemFlysystemS3ConfigContract::class,
+            new FilesystemFlysystemS3Config(flysystemS3Options: ['ACL' => 'bucket-owner-full-control'])
+        );
+
+        $callback = new FilesystemServiceProvider()->publishers()[AwsS3V3Adapter::class];
+        $callback($this->container);
+
+        $adapter = $this->container->getSingleton(AwsS3V3Adapter::class);
+        $client  = new ReflectionProperty(AwsS3V3Adapter::class, 'client')->getValue($adapter);
+
+        self::assertInstanceOf(S3Client::class, $client);
+
+        $acls    = [];
+        $handler = static function (CommandInterface $command) use (&$acls): PromiseInterface {
+            $acls[$command->getName()][] = $command['ACL'];
+
+            return Create::promiseFor(new Result(['ContentLength' => 1, 'Grants' => []]));
+        };
+        $client->getHandlerList()->setHandler($handler);
+
+        $adapter->write('file.txt', 'contents', new Config());
+        $adapter->createDirectory('dir', new Config());
+        $adapter->copy('file.txt', 'copy.txt', new Config());
+
+        self::assertSame(['bucket-owner-full-control', 'bucket-owner-full-control'], $acls['PutObject']);
+        self::assertSame(['bucket-owner-full-control'], $acls['CopyObject']);
     }
 
     public function testPublishInMemoryFilesystem(): void
