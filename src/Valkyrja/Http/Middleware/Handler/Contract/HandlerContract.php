@@ -12,16 +12,8 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Middleware\Handler\Contract;
 
-use Valkyrja\Http\Middleware\Contract\RequestReceivedMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\ResponseSentMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\SendingResponseMiddlewareContract;
-use Valkyrja\Http\Middleware\Contract\ThrowableCaughtMiddlewareContract;
-use Valkyrja\Http\Routing\Middleware\Contract\RouteDispatchedMiddlewareContract;
-use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
-use Valkyrja\Http\Routing\Middleware\Contract\RouteNotMatchedMiddlewareContract;
-
 /**
- * @template Middleware of RequestReceivedMiddlewareContract|SendingResponseMiddlewareContract|RouteMatchedMiddlewareContract|RouteNotMatchedMiddlewareContract|RouteDispatchedMiddlewareContract|ThrowableCaughtMiddlewareContract|ResponseSentMiddlewareContract
+ * @template Middleware of object
  */
 interface HandlerContract
 {
