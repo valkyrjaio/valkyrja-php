@@ -12,11 +12,16 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Session\Manager;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Valkyrja\Cache\Manager\Contract\CacheContract;
 use Valkyrja\Cache\Manager\NullCache;
 use Valkyrja\Session\Manager\CacheSession;
 use Valkyrja\Session\Manager\Contract\SessionContract;
+use Valkyrja\Tests\Fixtures\Cache\ArrayCacheFixture;
+use Valkyrja\Tests\Fixtures\Session\CacheSessionWithOwnKeyFixture;
+use Valkyrja\Tests\Fixtures\Session\CacheSessionWithOwnLifetimeFixture;
+use Valkyrja\Tests\Fixtures\Session\CacheSessionWithOwnStoreFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 final class CacheSessionTest extends TestCase
@@ -25,6 +30,17 @@ final class CacheSessionTest extends TestCase
 
     protected CacheSession $session;
 
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function noIdProvider(): array
+    {
+        return [
+            'null'            => [null],
+            'an empty string' => [''],
+        ];
+    }
+
     protected function setUp(): void
     {
         $this->cache = $this->createMock(CacheContract::class);
@@ -32,14 +48,8 @@ final class CacheSessionTest extends TestCase
         $this->cache
             ->expects($this->once())
             ->method('has')
-            ->with('_session')
-            ->willReturn(true);
-
-        $this->cache
-            ->expects($this->once())
-            ->method('get')
-            ->with('_session')
-            ->willReturn('');
+            ->with(self::matchesRegularExpression('/^[0-9a-f]{64}_session$/'))
+            ->willReturn(false);
 
         $this->session = new CacheSession($this->cache);
     }
@@ -240,6 +250,7 @@ final class CacheSessionTest extends TestCase
         $cache = $this->createMock(CacheContract::class);
 
         $cache
+            ->expects($this->exactly(2))
             ->method('has')
             ->willReturnCallback(static fn (string $key): bool => $key === 'session-id_session');
 
@@ -355,48 +366,6 @@ final class CacheSessionTest extends TestCase
         self::assertSame(['key' => 'value'], $session->all());
     }
 
-    public function testSetIdOfASessionWithoutAnIdKeepsTheEntryOfTheEmptyId(): void
-    {
-        $cache = $this->createMock(CacheContract::class);
-
-        $cache
-            ->method('has')
-            ->willReturn(false);
-
-        $cache
-            ->expects($this->never())
-            ->method('forget');
-
-        $session = new CacheSession($cache);
-        $session->setId('new-id');
-
-        self::assertSame('new-id', $session->getId());
-    }
-
-    public function testSetIdWithoutValuesRemovesThePreviousSessionAndStoresNothing(): void
-    {
-        $cache = $this->createMock(CacheContract::class);
-
-        $cache
-            ->method('has')
-            ->willReturn(false);
-
-        $cache
-            ->expects($this->once())
-            ->method('forget')
-            ->with('session-id_session')
-            ->willReturn(true);
-
-        $cache
-            ->expects($this->never())
-            ->method('forever');
-
-        $session = new CacheSession($cache, 'session-id');
-        $session->setId('new-id');
-
-        self::assertSame('new-id', $session->getId());
-    }
-
     public function testConstructorWithSessionNameSetsName(): void
     {
         $cache = $this->createMock(CacheContract::class);
@@ -418,5 +387,170 @@ final class CacheSessionTest extends TestCase
         $session->setId('new-id');
 
         self::assertSame(['key' => 'value'], $session->all());
+    }
+
+    #[DataProvider('noIdProvider')]
+    public function testTwoSessionsWithoutAnIdDoNotShareValues(string|null $id): void
+    {
+        $cache = new ArrayCacheFixture();
+        $first = new CacheSession($cache, $id);
+        $first->set('user', 'one');
+        $second = new CacheSession($cache, $id);
+
+        self::assertSame([], $second->all());
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first->getId());
+        self::assertNotSame($first->getId(), $second->getId());
+
+        $second->set('user', 'two');
+
+        self::assertSame(['user' => 'one'], new CacheSession($cache, $first->getId())->all());
+        self::assertSame(['user' => 'two'], new CacheSession($cache, $second->getId())->all());
+    }
+
+    public function testASessionThatNeverHeldAValueLeavesNoEntry(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache);
+        $session->clear();
+        $session->setId('new-id');
+        $session->remove('user');
+        $session->clear();
+
+        self::assertSame([], $cache->items);
+    }
+
+    public function testSetIdWithAnEmptyIdMovesTheValuesToARandomId(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->setId('');
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $session->getId());
+        self::assertSame([$session->getId() . '_session' => '{"user":"one"}'], $cache->items);
+    }
+
+    public function testSetIdOpensTheStoredSessionOfAVisitor(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSession($cache, 'visitor-id')->set('user', 'one');
+
+        $session = new CacheSession($cache);
+        $session->setId('visitor-id');
+        $session->set('role', 'admin');
+
+        self::assertSame(['user' => 'one', 'role' => 'admin'], new CacheSession($cache, 'visitor-id')->all());
+    }
+
+    public function testSetIdNeverReplacesAStoredSessionWithTheCurrentValues(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSession($cache, 'visitor-id')->set('user', 'one');
+
+        $session = new CacheSession($cache, 'other-id');
+        $session->set('user', 'two');
+        $session->setId('visitor-id');
+
+        self::assertSame(['user' => 'one'], $session->all());
+        self::assertSame(['user' => 'one'], new CacheSession($cache, 'visitor-id')->all());
+        self::assertSame(['user' => 'two'], new CacheSession($cache, 'other-id')->all());
+    }
+
+    public function testSetIdWithTheCurrentIdKeepsTheSession(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->setId('session-id');
+
+        self::assertSame(['user' => 'one'], $session->all());
+        self::assertSame(['session-id_session' => '{"user":"one"}'], $cache->items);
+    }
+
+    public function testSetIdAfterClearRemovesThePreviousEntry(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->clear();
+        $session->setId('new-id');
+
+        self::assertSame([], $cache->items);
+    }
+
+    public function testClearAfterDestroyLeavesNoEntry(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->destroy();
+        $session->clear();
+
+        self::assertSame([], $cache->items);
+    }
+
+    public function testASessionHasNoLifetimeByDefault(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSession($cache, 'session-id')->set('user', 'one');
+        new CacheSession($cache, 'session-id');
+
+        self::assertSame(['session-id_session' => '{"user":"one"}'], $cache->items);
+        self::assertSame([], $cache->lifetimes);
+    }
+
+    public function testEachUseOfASessionRenewsItsLifetime(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSession($cache, 'session-id', lifetime: 60)->set('user', 'one');
+
+        self::assertSame([['session-id_session', 60]], $cache->lifetimes);
+
+        $session = new CacheSession($cache, 'session-id', lifetime: 60);
+
+        self::assertSame(['user' => 'one'], $session->all());
+        self::assertSame([['session-id_session', 60], ['session-id_session', 60]], $cache->lifetimes);
+        self::assertSame(['session-id_session' => '{"user":"one"}'], $cache->items);
+    }
+
+    public function testASessionWithoutValuesDoesNotRenewItsLifetime(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSession($cache, 'session-id', lifetime: 60);
+        $session->set('user', 'one');
+        $session->clear();
+
+        $cache->lifetimes = [];
+
+        new CacheSession($cache, 'session-id', lifetime: 60);
+
+        self::assertSame([], $cache->lifetimes);
+    }
+
+    public function testASubclassWithAKeyOfItsOwnKeepsItsSession(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSessionWithOwnKeyFixture($cache)->set('user', 'one');
+
+        self::assertSame(['user' => 'one'], new CacheSessionWithOwnKeyFixture($cache)->all());
+    }
+
+    public function testSetIdRemovesTheEntryThatASubclassStored(): void
+    {
+        $cache   = new ArrayCacheFixture();
+        $session = new CacheSessionWithOwnStoreFixture($cache, 'session-id');
+        $session->set('user', 'one');
+        $session->setId('new-id');
+
+        self::assertSame(['new-id_session' => '{"user":"one"}'], $cache->items);
+    }
+
+    public function testASubclassKeepsALifetimeOfItsOwn(): void
+    {
+        $cache = new ArrayCacheFixture();
+        new CacheSessionWithOwnLifetimeFixture($cache, 'session-id')->set('user', 'one');
+
+        self::assertSame([['session-id_session', 60]], $cache->lifetimes);
+        self::assertSame(['user' => 'one'], new CacheSessionWithOwnLifetimeFixture($cache, 'session-id')->all());
     }
 }
