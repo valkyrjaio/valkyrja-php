@@ -103,7 +103,7 @@ class RequestStructMiddleware implements RouteMatchedMiddlewareContract
         RequestStructContract $struct
     ): ResponseContract {
         return new Response(
-            statusCode: StatusCode::BAD_REQUEST,
+            statusCode: $exception->getStatusCode(),
         );
     }
 

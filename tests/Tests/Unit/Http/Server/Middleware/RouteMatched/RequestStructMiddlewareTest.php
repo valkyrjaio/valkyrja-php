@@ -26,6 +26,7 @@ use Valkyrja\Http\Routing\Middleware\Handler\RouteMatchedHandler;
 use Valkyrja\Http\Server\Middleware\RouteMatched\RequestStructMiddleware;
 use Valkyrja\Tests\Fixtures\Http\Struct\IndexedJsonRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\QueryRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\StatusQueryRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -125,6 +126,25 @@ final class RequestStructMiddlewareTest extends TestCase
 
         self::assertInstanceOf(ResponseContract::class, $responseAfterMiddleware);
         self::assertSame(StatusCode::BAD_REQUEST, $responseAfterMiddleware->getStatusCode());
+    }
+
+    public function testRepeatedFieldAnswersWithTheStatusCodeOfTheException(): void
+    {
+        $route = new Route(
+            path: '/',
+            name: 'route',
+            handler: static fn (): null => null,
+            requestStruct: StatusQueryRequestStructEnum::term
+        );
+
+        $response = new RequestStructMiddleware()->routeMatched(
+            request: new ServerRequest(query: new QueryParamCollection(['term' => ['a', 'b']])),
+            route: $route,
+            handler: new RouteMatchedHandler()
+        );
+
+        self::assertInstanceOf(ResponseContract::class, $response);
+        self::assertSame(StatusCode::UNPROCESSABLE_CONTENT, $response->getStatusCode());
     }
 
     public function testRouteDispatched(): void
