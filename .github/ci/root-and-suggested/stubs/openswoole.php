@@ -55,6 +55,16 @@ class Request
 
 class Response
 {
+    /** @var array<string, string>|null */
+    public $header;
+
+    /** @var array<array-key, string>|null */
+    public $cookie;
+
+    public function isWritable(): bool
+    {
+    }
+
     public function status(int $statusCode, string $reason = ''): bool
     {
     }

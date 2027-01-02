@@ -18,7 +18,6 @@ use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
-use function error_log;
 use function frankenphp_handle_request;
 use function gc_collect_cycles;
 use function header;
@@ -125,15 +124,6 @@ class FrankenPhpApp extends WorkerApp
         } finally {
             static::logThrowable($throwable);
         }
-    }
-
-    /**
-     * Log a throwable that no other part of the application handled.
-     */
-    protected static function logThrowable(Throwable $throwable): void
-    {
-        // The container can be what failed, so this uses no service of the application
-        error_log((string) $throwable);
     }
 
     /**

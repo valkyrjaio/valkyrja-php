@@ -43,6 +43,7 @@ use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Tests\Fixtures\Http\Application\Entry\OpenSwoole\OpenSwooleAppFixture;
+use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnreadableContentsStreamFixture;
 use Valkyrja\Tests\Fixtures\Http\Message\Stream\UnseekableStreamExceptionFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ClosureMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ResponseSentMiddlewareFixture;
@@ -52,7 +53,13 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 use function array_column;
 use function array_keys;
 use function extension_loaded;
+use function file_get_contents;
+use function ini_set;
 use function preg_match_all;
+use function substr_count;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
 
 /**
  * Test the OpenSwooleApp entry point.
@@ -484,13 +491,78 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame('', OpenSwooleAppFixture::$sentBody);
     }
 
-    public function testAnErrorThatIsNotAboutTheRequestStillShows(): void
+    public function testAnErrorIsLoggedAndGetsA500(): void
     {
-        OpenSwooleAppFixture::$rawContentThrowable = $throwable = new RuntimeException('Failure');
+        OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
 
-        $this->expectExceptionObject($throwable);
+        $log = $this->getErrorLogOfARequest();
 
-        OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), new Response());
+        self::assertSame(1, substr_count($log, 'RuntimeException: Failure'));
+        self::assertSame(['statusCode' => 500, 'reasonPhrase' => 'Internal Server Error'], OpenSwooleAppFixture::$sentStatus);
+        self::assertSame([], OpenSwooleAppFixture::$sentHeaders);
+        self::assertSame('', OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testAnErrorInTheDeliveryDiscardsTheHeadersOfTheResponse(): void
+    {
+        OpenSwooleAppFixture::$frameworkResponse = new FrameworkResponse(
+            body: new UnreadableContentsStreamFixture(),
+            headers: new HeaderCollection(new Header('X-Page', 'one'))
+        );
+
+        $log = $this->getErrorLogOfARequest();
+
+        self::assertSame(1, substr_count($log, 'RuntimeException: Read failure.'));
+        self::assertSame(500, OpenSwooleAppFixture::$sentStatus['statusCode'] ?? null);
+        self::assertSame([], OpenSwooleAppFixture::$sentHeaders);
+        self::assertSame('', OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testAnErrorRemovesTheHeadersAndTheCookiesThatOpenSwooleHolds(): void
+    {
+        OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
+
+        $response         = new Response();
+        $response->header = ['X-Page' => 'one', 'X-User' => 'one'];
+        $response->cookie = ['user=one', 'theme=dark'];
+
+        $this->getErrorLogOfARequest($response);
+
+        self::assertSame([], $response->header);
+        self::assertSame([], $response->cookie);
+    }
+
+    public function testAnErrorAfterTheResponseEndedIsOnlyLogged(): void
+    {
+        OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
+        OpenSwooleAppFixture::$responseEnded       = true;
+
+        $log = $this->getErrorLogOfARequest();
+
+        self::assertSame(1, substr_count($log, 'RuntimeException: Failure'));
+        self::assertNull(OpenSwooleAppFixture::$sentStatus);
+        self::assertNull(OpenSwooleAppFixture::$sentBody);
+    }
+
+    public function testAnErrorIsLoggedWhenTheAnswerFailsToo(): void
+    {
+        OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
+        OpenSwooleAppFixture::$statusThrowable     = new RuntimeException('Status failure');
+
+        $file     = (string) tempnam(sys_get_temp_dir(), 'openswoole');
+        $previous = (string) ini_set('error_log', $file);
+
+        try {
+            OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), new Response());
+
+            self::fail('The failure of the answer did not show');
+        } catch (RuntimeException $exception) {
+            self::assertSame('Status failure', $exception->getMessage());
+            self::assertStringContainsString('RuntimeException: Failure', (string) file_get_contents($file));
+        } finally {
+            ini_set('error_log', $previous);
+            unlink($file);
+        }
     }
 
     public function testEmitSwooleResponseSendsTheWholeBodyAfterAWrite(): void
@@ -511,5 +583,23 @@ final class OpenSwooleAppTest extends TestCase
         OpenSwooleAppFixture::emitSwooleResponse(new FrameworkResponse($body), new Response());
 
         self::assertSame('est', OpenSwooleAppFixture::$sentBody);
+    }
+
+    /**
+     * Handle one request, and get what the entry wrote to the error log of PHP.
+     */
+    private function getErrorLogOfARequest(Response $response = new Response()): string
+    {
+        $file     = (string) tempnam(sys_get_temp_dir(), 'openswoole');
+        $previous = (string) ini_set('error_log', $file);
+
+        try {
+            OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), $response);
+
+            return (string) file_get_contents($file);
+        } finally {
+            ini_set('error_log', $previous);
+            unlink($file);
+        }
     }
 }
