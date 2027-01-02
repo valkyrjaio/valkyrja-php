@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Fixtures\Application\Data;
 
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Grpc\Middleware\Contract\CallReceivedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ResponseSentMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\SendingResponseMiddlewareContract;

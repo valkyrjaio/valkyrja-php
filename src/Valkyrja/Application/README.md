@@ -5,22 +5,24 @@ carries the config, and collects the component providers. An entry class
 bootstraps it once at the entry point.
 
 `Valkyrja\Application\Kernel\Abstract\Valkyrja` is the base of every
-application. HTTP and CLI each have an application of their own, with its config,
-its component provider, and its entry points:
+application. HTTP, CLI and gRPC each have an application of their own, with its
+config, its component provider, and its entry points:
 
 - `Valkyrja\Http\Application\Kernel\Valkyrja` — see the
   [Http Application README](../Http/Application/README.md)
 - `Valkyrja\Cli\Application\Kernel\Valkyrja` — see the
   [Cli Application README](../Cli/Application/README.md)
+- `Valkyrja\Grpc\Application\Kernel\Valkyrja` — see the
+  [Grpc Application README](../Grpc/Application/README.md)
 
-Queue and gRPC use `Valkyrja\Application\Kernel\Valkyrja`.
+Queue uses `Valkyrja\Application\Kernel\Valkyrja`.
 
 This component also carries the entry classes, the config classes, the
 `Directory` path helper, and the built-in component providers that the
 protocols share. This document covers each in turn:
 
-- [Entry Points](#entry-points) — queue, gRPC, and the base that every entry
-  class extends
+- [Entry Points](#entry-points) — queue, and the base that every entry class
+  extends
 - [Configuration](#configuration) — the config classes, environment
   sourcing, your own config class, and callbacks
 - [The Bootstrap Sequence](#the-bootstrap-sequence) — what `run()` does, step
@@ -57,7 +59,9 @@ Do not instantiate the application directly. Use an entry class:
   `Valkyrja\Application\Entry\Amqp\AmqpQueue`
 - `Valkyrja\Application\Entry\PushQueue` — a job that a broker pushes over
   HTTP
-- `Valkyrja\Application\Entry\Grpc` — a single gRPC call, and tests
+- `Valkyrja\Grpc\Application\Entry\App` — a single gRPC call, and tests (see
+  [Entry Points](../Grpc/Application/README.md#entry-points) of the gRPC
+  application)
 - Worker entry classes — persistent worker runtimes (see
   [Persistent Worker Lifecycle](#persistent-worker-lifecycle), and
   [Persistent Workers](../Http/Application/README.md#persistent-workers) for
@@ -223,7 +227,7 @@ Every contract extends `ConfigContract`, and the entry classes discriminate on
 the contract: the HTTP `App::run()` requires an `HttpConfigContract`, the CLI
 `App::run()` requires a `CliConfigContract`, a queue entry requires a
 `QueueConfigContract`,
-and `Grpc::handle()` requires a `GrpcConfigContract`.
+and the gRPC `App::handle()` requires a `GrpcConfigContract`.
 
 Convention: hold your application's real values in the config object that the
 entry point builds. Create one config file per environment, or read the values
@@ -275,24 +279,9 @@ properties.
 
 ### gRPC Properties
 
-`Valkyrja\Application\Data\GrpcConfig` repeats the base properties, changes the
-`providers` default to `[GrpcApplicationComponentProvider]`, and adds one cap
-and seven middleware lists:
-
-| Property                    | Default                                              |
-| --------------------------- | ---------------------------------------------------- |
-| `maxInboundMessages`        | `1000` — the most messages one call may send inbound |
-| `callReceivedMiddleware`    | `[]`                                                 |
-| `routeMatchedMiddleware`    | `[]`                                                 |
-| `routeNotMatchedMiddleware` | `[]`                                                 |
-| `routeDispatchedMiddleware` | `[]`                                                 |
-| `throwableCaughtMiddleware` | `[LogThrowableCaughtMiddleware::class]`              |
-| `sendingResponseMiddleware` | `[]`                                                 |
-| `responseSentMiddleware`    | `[]`                                                 |
-
-Warning: `maxInboundMessages` bounds the inbound direction only. The framework
-puts no bound on the outbound direction, so a worker adapter applies its own
-backpressure when the transport cannot accept another message.
+`Valkyrja\Grpc\Application\Data\GrpcConfig` belongs to the gRPC application. The
+[Grpc Application README](../Grpc/Application/README.md#configuration) lists its
+properties.
 
 ### Sourcing Values From the Environment
 
@@ -363,9 +352,9 @@ A config class can also implement the contract directly, with no built-in
 parent. The contracts declare `get`-hooked properties, so any class that
 declares the properties fulfills them. Reach for this form when your config
 carries its own structure. That structure can hold computed values, your own
-value objects, or properties the built-in classes do not have. This form works
-with the HTTP and CLI `App::run()` only; an HTTP worker `run()` rejects it,
-because the worker entry classes require the concrete `HttpConfig` class.
+value objects, or properties the built-in classes do not have. An HTTP
+worker `run()` rejects this form, because the worker entry classes require the
+concrete `HttpConfig` class.
 
 ### Config Callbacks
 
@@ -462,12 +451,12 @@ flowchart TD
 The core singletons are the config, `ContainerContract`, and
 `ApplicationContract`. The bootstrap registers the config under
 `ConfigContract` and under its concrete class. When the config implements
-`QueueConfigContract` or `GrpcConfigContract`, the bootstrap registers the same
-config object as a singleton under that contract too. The entry classes of HTTP and
-of CLI register the config and the application under the contracts of their own
-protocol (see The Application of
-[Http](../Http/Application/README.md#the-application) and of
-[Cli](../Cli/Application/README.md#the-application)).
+`QueueConfigContract`, the bootstrap registers the same config object as a singleton
+under that contract too. The entry classes of HTTP, CLI and gRPC register the config
+and the application under the contracts of their own protocol (see The Application of
+[Http](../Http/Application/README.md#the-application), of
+[Cli](../Cli/Application/README.md#the-application) and of
+[Grpc](../Grpc/Application/README.md#the-application)).
 
 The `ContainerData` branch is the extension point for the callbacks. The
 callbacks run before the container data loads. A callback that sets a prebuilt
@@ -513,16 +502,17 @@ The full `ApplicationContract` surface:
 | `getCliProviders()`          | `CliRouteProviderContract[]`   | The CLI route providers of the components, merged      |
 | `getHttpProviders()`         | `HttpRouteProviderContract[]`  | The HTTP route providers of the components, merged     |
 | `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
-| `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | Every component's gRPC route providers, merged         |
+| `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | The gRPC route providers of the components, merged     |
 | `getDebugMode()`             | `bool`                         | `config->debugMode`                                    |
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
 
-Warning: an application of HTTP or of CLI reads the route providers of its protocol
-only from a component provider that implements the `ComponentProviderContract` of
-that protocol. The READMEs of
-[Http Application](../Http/Application/README.md#the-component-provider) and of
-[Cli Application](../Cli/Application/README.md#the-component-provider) each show
+Warning: an application of HTTP, CLI or gRPC reads the route providers of its
+protocol only from a component provider that implements the
+`ComponentProviderContract` of that protocol. The READMEs of
+[Http Application](../Http/Application/README.md#the-component-provider), of
+[Cli Application](../Cli/Application/README.md#the-component-provider) and of
+[Grpc Application](../Grpc/Application/README.md#the-component-provider) each show
 one.
 
 The config is a singleton too. Resolve it under `ConfigContract` for the
@@ -632,12 +622,12 @@ class AppComponentProvider implements CliComponentProviderContract, HttpComponen
 
     public function getQueueProviders(ApplicationContract $app): array
     {
-        return [new AppQueueRouteProvider()];
+        return [];
     }
 
     public function getGrpcProviders(ApplicationContract $app): array
     {
-        return [new AppGrpcRouteProvider()];
+        return [];
     }
 }
 ```
@@ -683,7 +673,8 @@ because a provider list constructs new instances each time it runs.
 
 The framework ships the following aggregators. `HttpApplicationComponentProvider`
 is in `Valkyrja\Http\Application\Provider`, `CliApplicationComponentProvider` is in
-`Valkyrja\Cli\Application\Provider`, and each other one is in
+`Valkyrja\Cli\Application\Provider`, `GrpcApplicationComponentProvider` is in
+`Valkyrja\Grpc\Application\Provider`, and each other one is in
 `Valkyrja\Application\Provider`. Each declares framework components through
 `getComponentProviders()` and returns `[]` from every other method.
 
@@ -836,7 +827,7 @@ protocol has a base class that implements the isolation:
 | Protocol | Base class                                           | Documented in                                                                            |
 | -------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | HTTP     | `Valkyrja\Http\Application\Entry\Abstract\WorkerApp` | [Http Application](../Http/Application/README.md#serving-many-requests-from-one-process) |
-| gRPC     | `Valkyrja\Application\Entry\Abstract\WorkerGrpc`     | this section                                                                             |
+| gRPC     | `Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp` | [Grpc Application](../Grpc/Application/README.md#serving-many-calls-from-one-process)    |
 | Queue    | `Valkyrja\Application\Entry\Abstract\WorkerQueue`    | [Queue Entry Classes](#queue-entry-classes)                                              |
 
 The invariant: **the parent application and its container are frozen after
@@ -848,15 +839,6 @@ returns the child container from `getContainer()` and delegates every other
 
 `bootstrap()` runs `start()` once, so the worker sets the base path and the
 default timezone of the process once.
-
-`WorkerGrpc` has this surface:
-
-- `bootstrap()` takes a `GrpcConfigContract`.
-- `dispatch()` handles one buffered call and hands the response to a writer.
-- `dispatchStreaming()` handles one streaming call against an outbound stream.
-- `getChildContainer()`, `getChildApplication()`, and
-  `bootstrapChildContainer()` build the child, and
-  `bootstrapParentServices()` resolves the services that the parent holds.
 
 ### Swapping the Child Container
 

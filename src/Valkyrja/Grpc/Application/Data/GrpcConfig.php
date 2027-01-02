@@ -10,13 +10,13 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Data;
+namespace Valkyrja\Grpc\Application\Data;
 
 use Valkyrja\Application\Constant\ApplicationInfo;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
-use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Grpc\Middleware\Contract\CallReceivedMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\ResponseSentMiddlewareContract;
 use Valkyrja\Grpc\Middleware\Contract\SendingResponseMiddlewareContract;

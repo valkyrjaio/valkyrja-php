@@ -14,7 +14,7 @@ namespace Valkyrja\Tests\Fixtures\Application\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Grpc\Application\Provider\Contract\ComponentProviderContract;
 
 final class GrpcRouteComponentProviderFixture implements ComponentProviderContract
 {

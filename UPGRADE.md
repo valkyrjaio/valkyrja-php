@@ -53,7 +53,7 @@ only when the method has the `#[Override]` attribute.
 This change affects an entry class that overrides `bootstrapServices()` and does
 not call its parent. An override that calls its parent changes nothing.
 `Valkyrja\Application\Entry\Abstract\App::bootstrapServices()` now calls
-`bindConfig()` and `bindApplication()`. The entry classes of HTTP and of CLI
+`bindConfig()` and `bindApplication()`. The entry classes of HTTP, CLI and gRPC
 override both to bind the contracts of their own protocol.
 
 Delete the override. Move a config binding of your own into `bindConfig()`, and an
@@ -715,6 +715,105 @@ the component providers that the config listed when you generated it. With old d
 the services of a new provider are missing, and its commands are absent or fail.
 
 ### Grpc
+
+#### The gRPC application classes move to `Valkyrja\Grpc\Application`
+
+This change affects every application that serves gRPC. Replace each name:
+
+| Version 26                                                       | Version 27                                                            |
+| :--------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `Valkyrja\Application\Data\Contract\GrpcConfigContract`          | `Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract`          |
+| `Valkyrja\Application\Data\GrpcConfig`                           | `Valkyrja\Grpc\Application\Data\GrpcConfig`                           |
+| `Valkyrja\Application\Entry\Abstract\WorkerGrpc`                 | `Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp`                  |
+| `Valkyrja\Application\Entry\Grpc`                                | `Valkyrja\Grpc\Application\Entry\App`                                 |
+| `Valkyrja\Application\Provider\GrpcApplicationComponentProvider` | `Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider` |
+
+```php
+// Before
+use Valkyrja\Application\Data\GrpcConfig;
+use Valkyrja\Application\Entry\Abstract\WorkerGrpc;
+
+class AppGrpcServer extends WorkerGrpc
+
+// After
+use Valkyrja\Grpc\Application\Data\GrpcConfig;
+use Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp;
+
+class AppGrpcServer extends WorkerApp
+```
+
+#### A component provider with gRPC routes implements Grpc's `ComponentProviderContract`
+
+This change affects each component provider that returns a route provider from
+`getGrpcProviders()`. The gRPC application reads that method only from a provider
+that implements
+`Valkyrja\Grpc\Application\Provider\Contract\ComponentProviderContract`, which
+extends `Valkyrja\Application\Provider\Contract\ComponentProviderContract`.
+
+Warning: a provider that keeps the shared contract causes no error. Its gRPC routes
+are absent, and each call to one of them gets the status `UNIMPLEMENTED`.
+
+Replace the import:
+
+```php
+// Before
+use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+
+class AppGrpcComponentProvider implements ComponentProviderContract
+
+// After
+use Valkyrja\Grpc\Application\Provider\Contract\ComponentProviderContract;
+
+class AppGrpcComponentProvider implements ComponentProviderContract
+```
+
+#### The gRPC entry classes build Grpc's own application
+
+This change affects an application that names the application class, that overrides a
+boot step of a gRPC entry class, or whose gRPC entry class extends
+`Valkyrja\Application\Entry\Abstract\App` directly.
+
+1. Extend `Valkyrja\Grpc\Application\Entry\Abstract\App` in place of
+   `Valkyrja\Application\Entry\Abstract\App`. Only a gRPC entry class binds
+   `GrpcConfigContract` and Grpc's `ApplicationContract`. The gRPC services resolve
+   both, and throw `ContainerInvalidReferenceException` without them:
+
+   ```php
+   // Before
+   class AppGrpc extends \Valkyrja\Application\Entry\Abstract\App
+
+   // After
+   class AppGrpc extends \Valkyrja\Grpc\Application\Entry\Abstract\App
+   ```
+
+2. Extend or construct `Valkyrja\Grpc\Application\Kernel\Valkyrja` in place of
+   `Valkyrja\Application\Kernel\Valkyrja`, and
+   `Valkyrja\Grpc\Application\Kernel\ChildApplication` in place of
+   `Valkyrja\Application\Kernel\ChildApplication`.
+3. Change the types of an override. `getApplication()` and `getChildApplication()`
+   return `Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract`, and
+   `bootstrapChildContainer()` takes it:
+
+   ```php
+   // Before
+   public static function getApplication(ContainerContract $container, ConfigContract $config): ApplicationContract
+   {
+       return new \Valkyrja\Application\Kernel\Valkyrja($container, $config);
+   }
+
+   // After
+   public static function getApplication(ContainerContract $container, ConfigContract $config): \Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract
+   {
+       return new \Valkyrja\Grpc\Application\Kernel\Valkyrja($container, $config);
+   }
+   ```
+
+4. In an override of `bindApplication()`, `bindConfig()` or
+   `bootstrapChildContainer()`, call the parent. The parent binds Grpc's contracts.
+
+Warning: an override of `bootstrapChildContainer()` that binds only the shared
+contract causes no error. Grpc's contract then resolves to the parent application,
+which all calls share.
 
 #### The route stages of the middleware move to `Valkyrja\Grpc\Routing\Middleware`
 

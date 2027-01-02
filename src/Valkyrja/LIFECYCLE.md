@@ -91,15 +91,16 @@ from your configuration. An unknown timezone id throws
 **4. Application instantiation.** A new container is created. The container,
 along with your configuration object, is passed to a new application instance:
 `Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP,
-`Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI, and
-`Valkyrja\Application\Kernel\Valkyrja` for queue and gRPC. This instance is
+`Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI,
+`Valkyrja\Grpc\Application\Kernel\Valkyrja` for gRPC, and
+`Valkyrja\Application\Kernel\Valkyrja` for queue. This instance is
 the application — it holds the container, exposes the configuration, and coordinates
 component loading.
 
 Several core singletons are immediately registered into the container:
 `Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. HTTP and CLI each also register the application
-under the `ApplicationContract` of their own protocol, such as
+and `ApplicationContract` itself. HTTP, CLI and gRPC each also register the
+application under the `ApplicationContract` of their own protocol, such as
 `Valkyrja\Http\Application\Kernel\Contract\ApplicationContract`. The config also
 resolves under the config contract of its protocol, such as `CliConfigContract`.
 
@@ -115,7 +116,7 @@ the application iterates through the component providers listed in your
 configuration's `providers` array. Each component provider is asked for its container service providers,
 which are registered into the container's deferred service map. Routes and
 events are loaded the same way via `getHttpProviders()`, `getCliProviders()`,
-`getQueueProviders()`, and `getEventProviders()`.
+`getQueueProviders()`, `getGrpcProviders()`, and `getEventProviders()`.
 
 No services are instantiated at this stage — the container only builds a map of
 what exists and how to create it. Services are resolved lazily, on first access.

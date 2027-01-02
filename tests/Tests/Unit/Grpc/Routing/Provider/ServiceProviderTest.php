@@ -13,11 +13,11 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Grpc\Routing\Provider;
 
 use ReflectionProperty;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
 use Valkyrja\Attribute\Collector\Collector;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract;
+use Valkyrja\Grpc\Application\Kernel\Valkyrja;
 use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareServiceProvider;
 use Valkyrja\Grpc\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Grpc\Routing\Collection\RouteCollection;

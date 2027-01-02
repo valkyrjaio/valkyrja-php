@@ -10,16 +10,17 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Application\Entry\Abstract;
+namespace Valkyrja\Grpc\Application\Entry\Abstract;
 
 use Closure;
 use Throwable;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Kernel\ChildApplication;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Kernel\ChildApplication;
+use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract as GrpcApplicationContract;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Response\Contract\ServiceResponseContract;
 use Valkyrja\Grpc\Message\Response\ServiceResponse;
@@ -28,7 +29,7 @@ use Valkyrja\Grpc\Message\Stream\Contract\OutboundStreamContract;
 use Valkyrja\Grpc\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Grpc\Server\Handler\Contract\ServiceHandlerContract;
 
-abstract class WorkerGrpc extends App
+abstract class WorkerApp extends App
 {
     /**
      * Bootstrap the application once at worker startup.
@@ -185,7 +186,7 @@ abstract class WorkerGrpc extends App
     /**
      * Get a child application for the call.
      */
-    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): ApplicationContract
+    public static function getChildApplication(ApplicationContract $app, ContainerContract $container): GrpcApplicationContract
     {
         return new ChildApplication($app, $container);
     }
@@ -201,9 +202,10 @@ abstract class WorkerGrpc extends App
     /**
      * Bootstrap a child container with the call-scoped singletons.
      */
-    public static function bootstrapChildContainer(ApplicationContract $app, ContainerContract $container): void
+    public static function bootstrapChildContainer(GrpcApplicationContract $app, ContainerContract $container): void
     {
         $container->setSingleton(ApplicationContract::class, $app);
+        $container->setSingleton(GrpcApplicationContract::class, $app);
         $container->setSingleton(ContainerContract::class, $container);
     }
 

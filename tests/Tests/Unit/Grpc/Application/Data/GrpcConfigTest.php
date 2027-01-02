@@ -10,12 +10,12 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Application\Data;
+namespace Valkyrja\Tests\Unit\Grpc\Application\Data;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Data\GrpcConfig;
-use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Data\GrpcConfig;
+use Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Grpc\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;

@@ -10,17 +10,17 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Functional\Grpc;
+namespace Valkyrja\Tests\Functional\Grpc\Application\Entry\Abstract;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use RuntimeException;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
-use Valkyrja\Application\Data\GrpcConfig;
 use Valkyrja\Application\Directory\Directory;
-use Valkyrja\Application\Entry\Abstract\WorkerGrpc;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Data\GrpcConfig;
+use Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Grpc\Application\Provider\GrpcApplicationComponentProvider;
 use Valkyrja\Grpc\Message\Call\Contract\ServiceCallContract;
 use Valkyrja\Grpc\Message\Call\ServiceCall;
 use Valkyrja\Grpc\Message\Enum\CancellationReason;
@@ -43,7 +43,7 @@ use function iterator_to_array;
  * SendingResponse and ResponseSent.
  */
 #[RunTestsInSeparateProcesses]
-final class WorkerGrpcTest extends TestCase
+final class WorkerAppTest extends TestCase
 {
     private ApplicationContract $app;
 
@@ -53,7 +53,7 @@ final class WorkerGrpcTest extends TestCase
     {
         ResponseSentMiddlewareFixture::resetCounter();
 
-        $this->app = WorkerGrpc::bootstrap($this->config());
+        $this->app = WorkerApp::bootstrap($this->config());
 
         // An application binds the middleware it schedules, so the test binds this one too.
         $this->app->getContainer()->bindSingleton(
@@ -75,7 +75,7 @@ final class WorkerGrpcTest extends TestCase
     {
         $written = null;
 
-        WorkerGrpc::dispatch(
+        WorkerApp::dispatch(
             $this->app,
             $this->data,
             ServiceCall::unary('/pkg.Greeter/SayHello', 'ping'),
@@ -93,7 +93,7 @@ final class WorkerGrpcTest extends TestCase
     {
         $parent = $this->app->getContainer();
 
-        WorkerGrpc::dispatch(
+        WorkerApp::dispatch(
             $this->app,
             $this->data,
             ServiceCall::unary('/pkg.Greeter/SayHello', 'ping'),
@@ -112,7 +112,7 @@ final class WorkerGrpcTest extends TestCase
         $written = false;
 
         try {
-            WorkerGrpc::dispatch(
+            WorkerApp::dispatch(
                 $this->app,
                 $this->data,
                 ServiceCall::unary('/pkg.Greeter/SayHello', 'ping'),
@@ -137,7 +137,7 @@ final class WorkerGrpcTest extends TestCase
 
         // Debug mode is on, so the handler rethrows rather than mapping the throwable to a status.
         try {
-            WorkerGrpc::dispatch(
+            WorkerApp::dispatch(
                 $this->app,
                 $this->data,
                 ServiceCall::unary('/pkg.Cancelling/Cancel', 'ping'),
@@ -161,7 +161,7 @@ final class WorkerGrpcTest extends TestCase
         $outbound = new OutboundStreamFixture();
 
         try {
-            WorkerGrpc::dispatchStreaming(
+            WorkerApp::dispatchStreaming(
                 $this->app,
                 $this->data,
                 static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -187,7 +187,7 @@ final class WorkerGrpcTest extends TestCase
         $outbound = new OutboundStreamFixture();
 
         try {
-            WorkerGrpc::dispatchStreaming(
+            WorkerApp::dispatchStreaming(
                 $this->app,
                 $this->data,
                 static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -216,7 +216,7 @@ final class WorkerGrpcTest extends TestCase
         $outbound->throwOnClose = new RuntimeException('close blew up too');
 
         try {
-            WorkerGrpc::dispatchStreaming(
+            WorkerApp::dispatchStreaming(
                 $this->app,
                 $this->data,
                 static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -241,7 +241,7 @@ final class WorkerGrpcTest extends TestCase
     {
         $written = null;
 
-        WorkerGrpc::dispatch(
+        WorkerApp::dispatch(
             $this->app,
             $this->data,
             ServiceCall::unary('/pkg.Greeter/Nope', 'ping'),
@@ -258,7 +258,7 @@ final class WorkerGrpcTest extends TestCase
     {
         $outbound = new OutboundStreamFixture();
 
-        WorkerGrpc::dispatchStreaming(
+        WorkerApp::dispatchStreaming(
             $this->app,
             $this->data,
             static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -283,7 +283,7 @@ final class WorkerGrpcTest extends TestCase
         $outbound->throwOnClose = new RuntimeException('close blew up');
 
         try {
-            WorkerGrpc::dispatchStreaming(
+            WorkerApp::dispatchStreaming(
                 $this->app,
                 $this->data,
                 static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -308,7 +308,7 @@ final class WorkerGrpcTest extends TestCase
     {
         $outbound = new OutboundStreamFixture();
 
-        WorkerGrpc::dispatchStreaming(
+        WorkerApp::dispatchStreaming(
             $this->app,
             $this->data,
             static fn (callable $sink): ServiceCallContract => new ServiceCall(
@@ -327,18 +327,18 @@ final class WorkerGrpcTest extends TestCase
 
     public function testOpenStreamCommitsHeadersExactlyOnce(): void
     {
-        $container = WorkerGrpc::getChildContainer($this->app, $this->data);
-        $child     = WorkerGrpc::getChildApplication($this->app, $container);
+        $container = WorkerApp::getChildContainer($this->app, $this->data);
+        $child     = WorkerApp::getChildApplication($this->app, $container);
 
-        WorkerGrpc::bootstrapChildContainer($child, $container);
+        WorkerApp::bootstrapChildContainer($child, $container);
 
         $handler  = $container->getSingleton(ServiceHandlerContract::class);
         $outbound = new OutboundStreamFixture();
         $call     = ServiceCall::unary('/pkg.Greeter/SayHello', 'ping');
         $opened   = false;
 
-        WorkerGrpc::openStream($handler, $call, $outbound, $opened);
-        WorkerGrpc::openStream($handler, $call, $outbound, $opened);
+        WorkerApp::openStream($handler, $call, $outbound, $opened);
+        WorkerApp::openStream($handler, $call, $outbound, $opened);
 
         self::assertTrue($opened);
         self::assertSame(['headers'], $outbound->events);

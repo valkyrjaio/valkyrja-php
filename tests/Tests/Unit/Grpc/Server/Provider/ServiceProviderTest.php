@@ -13,9 +13,10 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Grpc\Server\Provider;
 
 use ReflectionProperty;
-use Valkyrja\Application\Data\Contract\GrpcConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Kernel\Valkyrja;
+use Valkyrja\Grpc\Application\Data\Contract\GrpcConfigContract;
+use Valkyrja\Grpc\Application\Kernel\Contract\ApplicationContract as GrpcApplicationContract;
+use Valkyrja\Grpc\Application\Kernel\Valkyrja;
 use Valkyrja\Grpc\Middleware\Provider\GrpcMiddlewareServiceProvider;
 use Valkyrja\Grpc\Routing\Data\GrpcRoutingData;
 use Valkyrja\Grpc\Routing\Provider\GrpcRoutingServiceProvider;
@@ -107,12 +108,11 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     private function bootstrap(bool $debugMode = false): void
     {
         $config = new GrpcConfigFixture(debugMode: $debugMode);
+        $app    = new Valkyrja(container: $this->container, config: $config);
 
         $this->container->setSingleton(GrpcConfigContract::class, $config);
-        $this->container->setSingleton(
-            ApplicationContract::class,
-            new Valkyrja(container: $this->container, config: $config)
-        );
+        $this->container->setSingleton(ApplicationContract::class, $app);
+        $this->container->setSingleton(GrpcApplicationContract::class, $app);
 
         // Outside debug mode the collection is loaded from the generated cache rather than scanned.
         $this->container->setSingleton(GrpcRoutingData::class, new GrpcRoutingData());
