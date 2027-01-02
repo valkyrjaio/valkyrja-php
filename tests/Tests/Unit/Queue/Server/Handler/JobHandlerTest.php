@@ -36,7 +36,7 @@ use Valkyrja\Queue\Server\Handler\JobHandler;
 use Valkyrja\Queue\Server\Middleware\ThrowableCaught\RetryPolicyThrowableCaughtMiddleware;
 use Valkyrja\Queue\Server\Throwable\Exception\QueueServerNonRetryableJobException;
 use Valkyrja\Queue\Server\Throwable\Exception\QueueServerWorkerShutdownException;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareChangedFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\JobReceivedMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultSettledMiddlewareFixture;
@@ -442,7 +442,7 @@ final class JobHandlerTest extends TestCase
         $client = $this->createMock(InternalClientContract::class);
         $client->expects($this->once())->method('settle')->with(self::identicalTo($job));
 
-        InternalQueueFixture::handleJob($this->container, $job, $client);
+        InternalAppFixture::handleJob($this->container, $job, $client);
 
         return $seen;
     }

@@ -85,27 +85,10 @@ final class AppQueueRouteProvider implements QueueRouteProviderContract
 }
 ```
 
-A component provider gives the route provider to the application.
-`QueueApplicationComponentProvider` registers the queue components, and an
-application extends it to return its own route providers:
-
-```php
-use Override;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
-
-final class AppQueueComponentProvider extends QueueApplicationComponentProvider
-{
-    #[Override]
-    public function getQueueProviders(ApplicationContract $app): array
-    {
-        return [new AppQueueRouteProvider()];
-    }
-}
-```
-
-The application config names that component provider, as the next section
-shows.
+A component provider that implements Queue's `ComponentProviderContract` returns the
+route provider from `getQueueProviders()`, and the application lists that component
+provider in its config
+([Queue Application](Application/README.md#the-component-provider)).
 
 ## Returning an Outcome
 
@@ -186,36 +169,9 @@ final class RequireTenantAttributeMiddleware implements JobReceivedMiddlewareCon
 
 ## Configuration
 
-`Valkyrja\Application\Data\Contract\QueueConfigContract` is the application
-config a queue consumer boots from. It adds one middleware array for each stage
-to the properties every application config carries. Each array holds the class
-name of a middleware for that stage.
-
-`Valkyrja\Application\Data\QueueConfig` implements that contract, and an
-application config extends it and passes only the settings it changes:
-
-```php
-use Valkyrja\Application\Data\QueueConfig;
-
-final class AppQueueConfig extends QueueConfig
-{
-    public function __construct()
-    {
-        parent::__construct(
-            providers: [new AppQueueComponentProvider()],
-            jobReceivedMiddleware: [RequireTenantAttributeMiddleware::class],
-        );
-    }
-}
-```
-
-A property the constructor does not name keeps its default.
-`throwableCaughtMiddleware` defaults to `LogThrowableCaughtMiddleware` and
-`RetryPolicyThrowableCaughtMiddleware`, so an application that names that
-property replaces both and the retry policy stops running.
-
-`QueueConfig` carries the shared properties, and the
-[Application README](../Application/README.md#configuration) covers each one.
+`QueueConfigContract` is the config of the queue application. It holds the
+middleware of each stage, and the
+[Queue Application README](Application/README.md#configuration) documents it.
 
 ## The Job
 
@@ -307,7 +263,7 @@ first taking the job as dispatched and the second the already incremented copy.
 reaches neither on a processor that owns redelivery, because that processor's
 entry answers the retry from its own settlement.
 
-Both seams record the job in `getPushed`. `PullQueue` clears that record
+Both seams record the job in `getPushed`. `PullApp` clears that record
 before each job, so the record of the last job stays readable once the loop
 exits. No other entry clears it, so an application that pushes through a client
 of its own ends each unit of work itself.
@@ -331,18 +287,18 @@ because the original delivery is still unacknowledged. The entry of such a
 broker answers it directly from `settle`, and never calls
 `ClientContract::requeue()`.
 
-The entry still supplies the hold, where the broker accepts one. `SqsQueue` sets
-the visibility timeout from the ramp, `PubSubQueue` sets the acknowledgement
-deadline from it, and `BeanstalkdQueue` passes the same ramp to the release, so
+The entry still supplies the hold, where the broker accepts one. `SqsApp` sets
+the visibility timeout from the ramp, `PubSubApp` sets the acknowledgement
+deadline from it, and `BeanstalkdApp` passes the same ramp to the release, so
 the hold is the job's own and not the queue's default.
-`AmqpQueue` passes none, because a nack gives the broker no place to put one, so
+`AmqpApp` passes none, because a nack gives the broker no place to put one, so
 that broker redelivers on its own schedule.
 
 Warning: the count such a broker reports has to reach the ceiling, or nothing
 dead-letters. A classic AMQP queue reports only that a delivery is a
-redelivery, not which one, so `AmqpQueue` cannot count past the second attempt.
+redelivery, not which one, so `AmqpApp` cannot count past the second attempt.
 Pub/Sub reports its count only on a subscription that carries a dead-letter
-policy, and without one `PubSubQueue` never advances the attempt at all.
+policy, and without one `PubSubApp` never advances the attempt at all.
 
 A quorum queue reports every attempt, so use one when the AMQP ceiling has to
 hold. Set the vhost's `default_queue_type` to `quorum` to get it. The framework
@@ -376,11 +332,11 @@ quorum queue, or give the job a `max_attempts` of 2.
 | `DatabaseClient`   | a database | framework  |
 | `PubSubClient`     | Pub/Sub    | processor  |
 
-`SyncClient` and `DeferredClient` hand each job to the `InternalQueue` entry of
+`SyncClient` and `DeferredClient` hand each job to the `InternalApp` entry of
 the application. The entry runs a separate queue application, so the job runs
 the same way that a job from a broker runs.
 
-`InternalQueue` is the one entry that settles through its client, and a client
+`InternalApp` is the one entry that settles through its client, and a client
 it can settle through implements `InternalClientContract`. `SyncClient`,
 `DeferredClient` and `InMemoryClient` carry it, because each holds the job in
 this process, so the outcome goes back to whatever holds it. Every other entry
@@ -428,7 +384,7 @@ and database clients each apply the hold at enqueue.
 
 `SqsClient` takes whole seconds, so a `delay_ms` below one second becomes no
 delay at all and the job is consumable at once. A retry hold rounds the other
-way: `SqsQueue` raises a sub-second hold to one second, because a visibility of
+way: `SqsApp` raises a sub-second hold to one second, because a visibility of
 zero would return the delivery with no hold.
 
 `BeanstalkdClient` rounds a sub-second hold up to one second instead, on the
@@ -445,15 +401,15 @@ orders by it only when the broker gave the queue a priority bound. The framework
 declares no bound, so a default setup delivers in publish order and carries the
 priority without effect.
 
-Warning: `AmqpQueue` rejects a body no factory can read without requeueing it,
+Warning: `AmqpApp` rejects a body no factory can read without requeueing it,
 so the broker decides where it goes. A queue with a dead-letter exchange keeps
 it, and a queue without one drops it. The framework declares no such exchange,
 because the queue argument that names one belongs to the broker owner, so a
 deployment that must keep an unreadable body declares the policy itself. This is
-the discard that `RedisQueue`'s unreadable list avoids, and AMQP's own
+the discard that `RedisApp`'s unreadable list avoids, and AMQP's own
 redelivery is why the entry answers the broker rather than parking the bytes.
 
-Warning: RabbitMQ carries no redelivery backoff, and `AmqpQueue` answers a retry
+Warning: RabbitMQ carries no redelivery backoff, and `AmqpApp` answers a retry
 with a nack that requeues at once. A job on that broker retries with no hold at
 all, as fast as the worker can run it, and `retry_delay_ms` and
 `retry_delay_multiply_by_attempt` do nothing for this adapter.
@@ -464,7 +420,7 @@ gives one request the deferred jobs of the request before it.
 
 ## The Database Table
 
-`DatabaseClient` and `DatabaseQueue` read and write one table. The application
+`DatabaseClient` and `DatabaseApp` read and write one table. The application
 owns the table, so the application creates it. Every statement the adapter
 issues is portable across the shipped ORM managers, but the table definition is
 not, so this one is MySQL and a note below gives the columns that differ:
@@ -528,7 +484,7 @@ tiebreak, because the claim orders by `id ASC` among equal priorities. A random
 UUID sorts lexically rather than by age, so equal-priority jobs run in no
 particular order. The queue still drains.
 
-`DatabaseQueue` claims a row by stamping `reserved_at_ms`, which is what stops
+`DatabaseApp` claims a row by stamping `reserved_at_ms`, which is what stops
 two workers taking the same job: the claim is one conditional update, so the
 second worker writes nothing. A reservation older than
 `queueDatabaseClientReservationTimeoutMs` counts as free, so a row that a
@@ -555,25 +511,31 @@ signal it is — and delete them once you have read them.
 
 ## Entry Points
 
-| Entry             | Runs                                                  |
-| ----------------- | ----------------------------------------------------- |
-| `Queue`           | one job, then exits                                   |
-| `PullQueue`       | the poll loop that a processor entry extends          |
-| `RedisQueue`      | a worker that takes jobs from a redis list            |
-| `AmqpQueue`       | a worker that consumes an AMQP queue                  |
-| `SqsQueue`        | a worker that long-polls an SQS queue                 |
-| `BeanstalkdQueue` | a worker that reserves jobs from a tube               |
-| `DatabaseQueue`   | a worker that claims rows from a table                |
-| `PubSubQueue`     | a worker that pulls a Pub/Sub subscription            |
-| `PushQueue`       | one job that a broker delivers over HTTP              |
-| `InternalQueue`   | each job that `SyncClient` or `DeferredClient` pushes |
+The entry classes are in `Valkyrja\Queue\Application\Entry`, and the entry of each
+processor is in a namespace of its own, such as
+`Valkyrja\Queue\Application\Entry\Redis\RedisApp`. The
+[Queue Application README](Application/README.md#entry-points) shows how to start
+one:
 
-`PullQueue` is abstract, because polling and settling are specific to one
-processor. An entry such as `RedisQueue` implements `connect`, `receive`,
-`disconnect`, and `settle`, and inherits the loop. `PushQueue` is concrete,
+| Entry           | Runs                                                  |
+| --------------- | ----------------------------------------------------- |
+| `App`           | one job, then exits                                   |
+| `PullApp`       | the poll loop that a processor entry extends          |
+| `RedisApp`      | a worker that takes jobs from a redis list            |
+| `AmqpApp`       | a worker that consumes an AMQP queue                  |
+| `SqsApp`        | a worker that long-polls an SQS queue                 |
+| `BeanstalkdApp` | a worker that reserves jobs from a tube               |
+| `DatabaseApp`   | a worker that claims rows from a table                |
+| `PubSubApp`     | a worker that pulls a Pub/Sub subscription            |
+| `PushApp`       | one job that a broker delivers over HTTP              |
+| `InternalApp`   | each job that `SyncClient` or `DeferredClient` pushes |
+
+`PullApp` is abstract, because polling and settling are specific to one
+processor. An entry such as `RedisApp` implements `connect`, `receive`,
+`disconnect`, and `settle`, and inherits the loop. `PushApp` is concrete,
 because the default envelope needs no processor-specific mapping.
 
-Redis owns no delivery acknowledgement, so `RedisQueue` keeps the ownership
+Redis owns no delivery acknowledgement, so `RedisApp` keeps the ownership
 window itself: a receive moves the envelope onto an in-flight list in the same
 step that takes it off the ready list, and a settlement removes it from there
 last, so an interrupted settlement leaves a duplicate delivery rather than none.
@@ -598,20 +560,20 @@ envelope is what makes it unreadable. Taking the workers first leaves them
 ready for both shapes, because the older shape promotes whole either way.
 
 Warning: an SQS redrive policy never sees a job the framework dead-letters.
-`SqsQueue` deletes the message on `FAIL` and on `DEAD_LETTER`, and SQS routes to
+`SqsApp` deletes the message on `FAIL` and on `DEAD_LETTER`, and SQS routes to
 a dead-letter queue on the receive count at receive time, so a message deleted
 here never reaches one. The attempt ceiling of the job is what ends the chain,
 and the entry leaves the rest to the queue rather than handing a job back that
 the framework already called dead. A deployment that needs the copy sets
 `maxReceiveCount` below the job's `max_attempts`, so SQS routes it first.
 
-Warning: `BeanstalkdQueue` buries a body no factory can read. A buried job
+Warning: `BeanstalkdApp` buries a body no factory can read. A buried job
 stays on the tube for inspection, so nothing is lost, but nothing in the
 framework kicks or deletes it either: a producer that emits bad bytes
 accumulates buried jobs until an operator kicks or deletes them.
 
 Warning: a Pub/Sub dead-letter topic never sees a job the framework
-dead-letters. `PubSubQueue` acknowledges the message on `FAIL` and on
+dead-letters. `PubSubApp` acknowledges the message on `FAIL` and on
 `DEAD_LETTER`, and Pub/Sub routes to a dead-letter topic on the delivery
 attempt, so a message acknowledged here never reaches one. This is sharper than
 it reads: the attempt ceiling needs that same dead-letter policy to count at
@@ -624,9 +586,9 @@ Warning: that only works above the default. Pub/Sub takes a
 5, so there is no value below it to set. Raise `max_attempts` past 5 on the job
 before the dead-letter topic can see anything.
 
-`PubSubQueue` pulls the subscription named after the topic. An application
-whose subscription carries another name sets `PubSubQueue::$subscriptionName`
-on its own entry, and sets `PubSubQueue::$timeoutMs` there to change how long
+`PubSubApp` pulls the subscription named after the topic. An application
+whose subscription carries another name sets `PubSubApp::$subscriptionName`
+on its own entry, and sets `PubSubApp::$timeoutMs` there to change how long
 one pull waits. A name that matches no subscription fails the first pull.
 
 Warning: on the REST transport the entry cannot tell an idle poll from an
@@ -637,14 +599,14 @@ that answers nothing, and keeps reporting healthy. The gRPC transport names the
 deadline and does not have this problem, so prefer it where a silent outage
 costs more than the dependency.
 
-Warning: `PubSubQueue` acknowledges a body no factory can read rather than
-parking it, as `SqsQueue` does, and nothing keeps a copy. A dead-letter topic
+Warning: `PubSubApp` acknowledges a body no factory can read rather than
+parking it, as `SqsApp` does, and nothing keeps a copy. A dead-letter topic
 does not help here: it takes a message on the delivery attempt, and an
 acknowledgement removes the message before any attempt count can route it. A
 producer that emits bytes no factory reads therefore loses them, so read the
 envelope at the producer rather than relying on the subscription to hold it.
 
-Warning: `SqsQueue` deletes a body no factory can read rather than parking it,
+Warning: `SqsApp` deletes a body no factory can read rather than parking it,
 and nothing keeps a copy. A redrive policy does not help here: it moves a
 message on the receive count, and a delete removes the message before that
 count can route it. Nothing settles an unreadable body, so the delete is what
@@ -672,36 +634,16 @@ reclaim pushes onto the tail so the rest of the queue still drains around it,
 and the `:unreadable` list holds only what the factory rejected, not this. Watch
 the in-flight list of a slot that keeps restarting.
 
-`Queue` is single-shot, so a host that pushes repeatedly pays a full boot per
+`App` is single-shot, so a host that pushes repeatedly pays a full boot per
 push. It settles nothing, because the signal that settles an outcome belongs to
-a processor. `WorkerQueue` boots the application once and then gives each job a
+a processor. `WorkerApp` boots the application once and then gives each job a
 fresh child container, which is the shape a real broker worker loops over.
 
 Every job runs through an entry point, never through `JobHandler` directly. An
-entry that extends `WorkerQueue` gives each job a fresh child container, so one
-job cannot reach what the job before it bound. `Queue` and `PushQueue` run their
+entry that extends `WorkerApp` gives each job a fresh child container, so one
+job cannot reach what the job before it bound. `App` and `PushApp` run their
 one job in the container of the application, because each call builds a fresh
 application and a fresh container of its own.
-
-An application extends `InternalQueue` and returns its queue config from
-`getConfig()`. The client boots the queue application on the first job, and it
-runs every later job in a fresh child container. The entry restores the base
-path and the timezone of the host after each step, and it leaves the exception
-handler of the host in place.
-
-```php
-use App\Queue\Config;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Entry\Abstract\InternalQueue;
-
-final class InternalApp extends InternalQueue
-{
-    public static function getConfig(): QueueConfigContract
-    {
-        return new Config();
-    }
-}
-```
 
 ## Routing
 
@@ -714,8 +656,8 @@ gathers them from the classes an application names, and
 `Valkyrja\Queue\Routing\Provider\Contract\QueueRouteProviderContract` is how an
 application names those classes and contributes routes in code.
 
-A component provider returns its queue route providers from its
-`getQueueProviders()` method.
+A component provider that implements Queue's `ComponentProviderContract` returns its
+queue route providers from its `getQueueProviders()` method.
 
 A controller declares a route with `Valkyrja\Queue\Routing\Attribute\Route`
 on a method. The attribute takes the job name, a description, the handler, and
@@ -788,15 +730,15 @@ an application config that does not implement its contract.
 
 ### `QueueSyncClientConfigContract`
 
-| Property    | Default | Description                                  |
-| :---------- | :------ | :------------------------------------------- |
-| `syncEntry` | none    | The `InternalQueue` entry that runs each job |
+| Property    | Default | Description                                |
+| :---------- | :------ | :----------------------------------------- |
+| `syncEntry` | none    | The `InternalApp` entry that runs each job |
 
 ### `QueueDeferredClientConfigContract`
 
-| Property        | Default | Description                                  |
-| :-------------- | :------ | :------------------------------------------- |
-| `deferredEntry` | none    | The `InternalQueue` entry that runs each job |
+| Property        | Default | Description                                |
+| :-------------- | :------ | :----------------------------------------- |
+| `deferredEntry` | none    | The `InternalApp` entry that runs each job |
 
 ### `QueueRedisClientConfigContract`
 
@@ -974,6 +916,6 @@ A broker adapter needs its own package, and the framework does not require one:
 | beanstalkd | `pda/pheanstalk`          |
 | Pub/Sub    | `google/cloud-pubsub`     |
 
-`RedisQueue` moves an envelope between two lists in one step with `BLMOVE` and
+`RedisApp` moves an envelope between two lists in one step with `BLMOVE` and
 `LMOVE`, so a redis server of 6.2 or newer is required to consume. `RedisClient`
 publishes with `RPUSH` and `ZADD` alone, so a producer has no such floor.

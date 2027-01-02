@@ -34,7 +34,9 @@
 
 - [Queue Routing & Middleware](Queue/README.md) — Job contracts, the client
   contracts, route providers, the seven-stage middleware pipeline, the throwable
-  hierarchy, and the queue application config
+  hierarchy, and the queue processors
+- [The Queue Application](Queue/Application/README.md) — The config, the component
+  provider, and the entry points of a queue application
 
 ### Events
 

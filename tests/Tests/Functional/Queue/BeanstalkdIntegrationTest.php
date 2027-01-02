@@ -17,16 +17,16 @@ use Pheanstalk\Exception\TubeNotFoundException;
 use Pheanstalk\Pheanstalk;
 use Pheanstalk\Values\TubeName;
 use Pheanstalk\Values\TubeStats;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Entry\Beanstalkd\BeanstalkdQueue;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Entry\Beanstalkd\BeanstalkdApp;
 use Valkyrja\Queue\Client\Manager\BeanstalkdClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\BeanstalkdWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\BeanstalkdQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\BeanstalkdWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Beanstalkd\BeanstalkdAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -73,7 +73,7 @@ final class BeanstalkdIntegrationTest extends TestCase
 
         $this->drain();
 
-        BeanstalkdQueueFixture::inject($this->pheanstalk, self::TUBE, timeout: 0);
+        BeanstalkdAppFixture::inject($this->pheanstalk, self::TUBE, timeout: 0);
 
         ResultLogMiddlewareFixture::reset();
     }
@@ -85,7 +85,7 @@ final class BeanstalkdIntegrationTest extends TestCase
             $this->drain();
         }
 
-        BeanstalkdQueueFixture::reset();
+        BeanstalkdAppFixture::reset();
 
         ResultLogMiddlewareFixture::reset();
 
@@ -105,15 +105,15 @@ final class BeanstalkdIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        BeanstalkdQueueFixture::connect($this->application());
+        BeanstalkdAppFixture::connect($this->application());
 
-        $received = BeanstalkdQueueFixture::receive();
+        $received = BeanstalkdAppFixture::receive();
 
         self::assertNotNull($received);
         // The envelope is the cross-language contract, so every field must survive
         self::assertSame($client->getPushed()[0]->asArray(), $received->asArray());
 
-        BeanstalkdQueueFixture::settle($received, JobResult::ACK, $client);
+        BeanstalkdAppFixture::settle($received, JobResult::ACK, $client);
     }
 
     public function testAnAcknowledgedJobIsGoneForGood(): void
@@ -123,7 +123,7 @@ final class BeanstalkdIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        BeanstalkdQueueFixture::run(
+        BeanstalkdAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
             maxSeconds: 10,
@@ -141,7 +141,7 @@ final class BeanstalkdIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        BeanstalkdQueueFixture::run(
+        BeanstalkdAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
             maxSeconds: 10,
@@ -159,7 +159,7 @@ final class BeanstalkdIntegrationTest extends TestCase
 
         $this->client()->push($job);
 
-        BeanstalkdQueueFixture::run(
+        BeanstalkdAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
             maxSeconds: 10,
@@ -180,7 +180,7 @@ final class BeanstalkdIntegrationTest extends TestCase
         // beanstalkd counts the reserves, so the ceiling is reachable. The
         // bound is the number of deliveries, not of jobs: a worker waiting for
         // a fourth delivery that never comes would never return.
-        BeanstalkdQueueFixture::run(
+        BeanstalkdAppFixture::run(
             config: $this->config(),
             maxJobs: 3,
             maxSeconds: 10,
@@ -201,7 +201,7 @@ final class BeanstalkdIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        BeanstalkdQueueFixture::run(
+        BeanstalkdAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
             maxSeconds: 10,
@@ -215,9 +215,9 @@ final class BeanstalkdIntegrationTest extends TestCase
 
     public function testAnEmptyTubeYieldsNothing(): void
     {
-        BeanstalkdQueueFixture::connect($this->application());
+        BeanstalkdAppFixture::connect($this->application());
 
-        self::assertNull(BeanstalkdQueueFixture::receive());
+        self::assertNull(BeanstalkdAppFixture::receive());
     }
 
     /**
@@ -290,8 +290,8 @@ final class BeanstalkdIntegrationTest extends TestCase
 
         // A fresh connection watches `default` as well, and a reserve would then
         // take a job another producer put there
-        if (self::TUBE !== BeanstalkdQueue::DEFAULT_TUBE) {
-            $this->pheanstalk->ignore(new TubeName(BeanstalkdQueue::DEFAULT_TUBE));
+        if (self::TUBE !== BeanstalkdApp::DEFAULT_TUBE) {
+            $this->pheanstalk->ignore(new TubeName(BeanstalkdApp::DEFAULT_TUBE));
         }
 
         while (($job = $this->pheanstalk->reserveWithTimeout(0)) !== null) {

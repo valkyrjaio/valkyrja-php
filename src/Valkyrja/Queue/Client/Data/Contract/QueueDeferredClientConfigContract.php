@@ -12,11 +12,11 @@ declare(strict_types=1);
 
 namespace Valkyrja\Queue\Client\Data\Contract;
 
-use Valkyrja\Application\Entry\Abstract\InternalQueue;
+use Valkyrja\Queue\Application\Entry\Abstract\InternalApp;
 
 interface QueueDeferredClientConfigContract
 {
-    /** @var class-string<InternalQueue> */
+    /** @var class-string<InternalApp> */
     public string $deferredEntry {
         get;
     }

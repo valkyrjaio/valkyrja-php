@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace Valkyrja\Queue\Middleware\Provider;
 
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\JobReceivedHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ResultSettledHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\SettlingResultHandlerContract;

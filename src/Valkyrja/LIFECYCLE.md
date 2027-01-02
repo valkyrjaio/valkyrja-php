@@ -93,14 +93,14 @@ along with your configuration object, is passed to a new application instance:
 `Valkyrja\Http\Application\Kernel\Valkyrja` for HTTP,
 `Valkyrja\Cli\Application\Kernel\Valkyrja` for CLI,
 `Valkyrja\Grpc\Application\Kernel\Valkyrja` for gRPC, and
-`Valkyrja\Application\Kernel\Valkyrja` for queue. This instance is
+`Valkyrja\Queue\Application\Kernel\Valkyrja` for queue. This instance is
 the application — it holds the container, exposes the configuration, and coordinates
 component loading.
 
 Several core singletons are immediately registered into the container:
 `Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. HTTP, CLI and gRPC each also register the
-application under the `ApplicationContract` of their own protocol, such as
+and `ApplicationContract` itself. The boot also registers the
+application under the `ApplicationContract` of its own protocol, such as
 `Valkyrja\Http\Application\Kernel\Contract\ApplicationContract`. The config also
 resolves under the config contract of its protocol, such as `CliConfigContract`.
 

@@ -14,7 +14,6 @@ namespace Valkyrja\Application\Entry\Abstract;
 
 use DateTimeZone;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Application\Kernel\Valkyrja;
@@ -168,10 +167,6 @@ abstract class App
     {
         $container->setSingleton(ConfigContract::class, $config);
         $container->setSingleton($config::class, $config);
-
-        if ($config instanceof QueueConfigContract) {
-            $container->setSingleton(QueueConfigContract::class, $config);
-        }
     }
 
     /**

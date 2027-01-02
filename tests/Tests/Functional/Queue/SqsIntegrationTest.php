@@ -14,14 +14,14 @@ namespace Valkyrja\Tests\Functional\Queue;
 
 use AsyncAws\Sqs\SqsClient as Sqs;
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Queue\Client\Manager\SqsClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\SqsWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\SqsQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\SqsWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Sqs\SqsAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -68,7 +68,7 @@ final class SqsIntegrationTest extends TestCase
 
         $this->purge();
 
-        SqsQueueFixture::inject($this->sqs, $this->queueUrl, waitTimeSeconds: 1);
+        SqsAppFixture::inject($this->sqs, $this->queueUrl, waitTimeSeconds: 1);
 
         ResultLogMiddlewareFixture::reset();
     }
@@ -80,12 +80,12 @@ final class SqsIntegrationTest extends TestCase
             // Reading the queue sees only visible messages, so a delivery this
             // test left in flight would survive the drain and reappear in the
             // next one. Disconnecting hands it back first.
-            SqsQueueFixture::disconnect();
+            SqsAppFixture::disconnect();
 
             $this->purge();
         }
 
-        SqsQueueFixture::reset();
+        SqsAppFixture::reset();
 
         ResultLogMiddlewareFixture::reset();
 
@@ -105,13 +105,13 @@ final class SqsIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        $received = SqsQueueFixture::receive();
+        $received = SqsAppFixture::receive();
 
         self::assertNotNull($received);
         // The envelope is the cross-language contract, so every field must survive
         self::assertSame($client->getPushed()[0]->asArray(), $received->asArray());
 
-        SqsQueueFixture::settle($received, JobResult::ACK, $client);
+        SqsAppFixture::settle($received, JobResult::ACK, $client);
     }
 
     public function testAnAcknowledgedJobIsGoneForGood(): void
@@ -121,7 +121,7 @@ final class SqsIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        SqsQueueFixture::run(
+        SqsAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
@@ -133,14 +133,14 @@ final class SqsIntegrationTest extends TestCase
     public function testARetriedJobIsRedeliveredByTheQueue(): void
     {
         // No ramp, so the retry sets a zero visibility timeout and the message
-        // comes back at once. The hold itself is pinned by SqsQueueTest, which
+        // comes back at once. The hold itself is pinned by SqsAppTest, which
         // needs no live broker to wait out.
         $job = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5, retryDelayMs: 0);
 
         $client = $this->client();
         $client->push($job);
 
-        SqsQueueFixture::run(
+        SqsAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
@@ -153,18 +153,18 @@ final class SqsIntegrationTest extends TestCase
 
     public function testAnEmptyQueueYieldsNothing(): void
     {
-        self::assertNull(SqsQueueFixture::receive());
+        self::assertNull(SqsAppFixture::receive());
     }
 
     public function testDisconnectHandsAnInFlightDeliveryBack(): void
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        self::assertNotNull(SqsQueueFixture::receive());
+        self::assertNotNull(SqsAppFixture::receive());
 
         // A worker shutting down mid-job must not make the queue wait out the
         // whole visibility timeout before another worker can take it
-        SqsQueueFixture::disconnect();
+        SqsAppFixture::disconnect();
 
         self::assertNotNull($this->poll());
     }
@@ -174,9 +174,9 @@ final class SqsIntegrationTest extends TestCase
      */
     private function poll(): JobContract|null
     {
-        SqsQueueFixture::inject($this->sqs, $this->queueUrl, waitTimeSeconds: 1);
+        SqsAppFixture::inject($this->sqs, $this->queueUrl, waitTimeSeconds: 1);
 
-        return SqsQueueFixture::receive();
+        return SqsAppFixture::receive();
     }
 
     private function client(): SqsClient

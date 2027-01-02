@@ -14,9 +14,9 @@ namespace Valkyrja\Queue\Client\Manager\Abstract;
 
 use Override;
 use Valkyrja\Application\Constant\ApplicationInfo;
-use Valkyrja\Application\Entry\Abstract\InternalQueue;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
+use Valkyrja\Queue\Application\Entry\Abstract\InternalApp;
 use Valkyrja\Queue\Client\Manager\Contract\InternalClientContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
@@ -28,9 +28,9 @@ abstract class InternalClient extends Client implements InternalClientContract
     protected ContainerData|null $data = null;
 
     /**
-     * @param class-string<InternalQueue> $entry           The entry whose queue application runs each job
-     * @param non-empty-string            $applicationName The application name stamped into the provenance
-     * @param non-empty-string            $version         The framework version stamped into the provenance
+     * @param class-string<InternalApp> $entry           The entry whose queue application runs each job
+     * @param non-empty-string          $applicationName The application name stamped into the provenance
+     * @param non-empty-string          $version         The framework version stamped into the provenance
      */
     public function __construct(
         protected string $entry,

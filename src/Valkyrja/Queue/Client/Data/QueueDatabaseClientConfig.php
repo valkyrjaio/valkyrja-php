@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Queue\Client\Data;
 
-use Valkyrja\Application\Entry\Database\DatabaseQueue;
+use Valkyrja\Queue\Application\Entry\Database\DatabaseApp;
 use Valkyrja\Queue\Client\Data\Contract\QueueDatabaseClientConfigContract;
 use Valkyrja\Queue\Client\Manager\DatabaseClient;
 
@@ -26,7 +26,7 @@ class QueueDatabaseClientConfig implements QueueDatabaseClientConfigContract
     public function __construct(
         public readonly string $queueDatabaseClientQueue = 'default',
         public readonly string $queueDatabaseClientTable = DatabaseClient::DEFAULT_TABLE,
-        public readonly int $queueDatabaseClientReservationTimeoutMs = DatabaseQueue::DEFAULT_RESERVATION_TIMEOUT_MS,
+        public readonly int $queueDatabaseClientReservationTimeoutMs = DatabaseApp::DEFAULT_RESERVATION_TIMEOUT_MS,
     ) {
     }
 }
