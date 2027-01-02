@@ -1,6 +1,6 @@
 {
   "vectors": "ac1c5bbf91533d8c0139dbc8cad60ac243f44831",
-  "components": ["sms", "mail", "broadcast", "filesystem", "container", "event", "cli", "session"],
+  "components": ["sms", "mail", "broadcast", "filesystem", "container", "event", "cli", "session", "http"],
   "adapters": {
     "sms": ["vonage"],
     "mail": ["mailgun"],
