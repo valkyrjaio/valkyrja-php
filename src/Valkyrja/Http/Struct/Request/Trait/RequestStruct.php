@@ -14,13 +14,11 @@ namespace Valkyrja\Http\Struct\Request\Trait;
 
 use Valkyrja\Http\Message\Param\Contract\ListParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Struct\Request\Support\StructFields;
 use Valkyrja\Http\Struct\Throwable\Exception\HttpStructRepeatedFieldException;
 use Valkyrja\Type\Enum\Trait\Arrayable;
 use Valkyrja\Validation\Validator\Contract\ValidatorContract;
 use Valkyrja\Validation\Validator\Validator;
-
-use function array_flip;
-use function count;
 
 trait RequestStruct
 {
@@ -61,7 +59,7 @@ trait RequestStruct
     /**
      * Get the name of each field that holds a list.
      *
-     * @return array<array-key, string|int>
+     * @return array<array-key, int|non-empty-string>
      */
     protected static function getListFields(): array
     {
@@ -78,16 +76,14 @@ trait RequestStruct
      */
     protected static function validateOneValue(string|int $name, array $values): void
     {
-        if (count($values) > 1) {
-            throw new HttpStructRepeatedFieldException(message: "The field $name takes one value.");
-        }
+        StructFields::validateOneValue($name, $values);
     }
 
     /**
      * Get the data of the specified fields from params that map a name to a list of values.
      *
      * @param ListParamCollectionContract $params   The params
-     * @param string|int                  ...$names The names
+     * @param int|non-empty-string        ...$names The names
      *
      * @throws HttpStructRepeatedFieldException
      *
@@ -95,22 +91,7 @@ trait RequestStruct
      */
     protected static function getFieldsFromListParams(ListParamCollectionContract $params, string|int ...$names): array
     {
-        $listFields = array_flip(static::getListFields());
-        $fields     = [];
-
-        foreach ($params->getOnly(...$names) as $name => $values) {
-            if (isset($listFields[$name])) {
-                $fields[$name] = $values;
-
-                continue;
-            }
-
-            static::validateOneValue($name, $values);
-
-            $fields[$name] = $values[0];
-        }
-
-        return $fields;
+        return StructFields::fromListParams($params, static::getListFields(), static::validateOneValue(...), ...$names);
     }
 
     /**
