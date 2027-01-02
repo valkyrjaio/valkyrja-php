@@ -139,4 +139,9 @@ final class CookieFactoryTest extends TestCase
 
         self::assertSame('override', $factory::convertCookieArrayToHeaderString(['name' => 'value']));
     }
+
+    public function testParseCookieHeaderReadsAPlusSignAndPercent20AsASpace(): void
+    {
+        self::assertSame(['name' => ['Jane Doe', 'Jane Doe']], CookieFactory::parseCookieHeader('name=Jane+Doe; name=Jane%20Doe'));
+    }
 }
