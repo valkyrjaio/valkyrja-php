@@ -459,6 +459,9 @@ struct gave the first value and dropped the others. `getDataFromRequest()` now t
    }
    ```
 
+   A field such as `tags[]` needs a string-backed enum. Return the value of the case
+   there, such as `self::tags->value`.
+
 2. In `getValidationRules()`, read such a field with `getValues()`, and give rules for
    each value.
 3. Override `validateOneValue()` in a struct that must accept a repeated name for a
