@@ -892,6 +892,114 @@ the container holds it.
 
 ### Queue
 
+#### The queue application classes move to `Valkyrja\Queue\Application`
+
+This change affects every application that runs queue jobs. Replace each name:
+
+| Version 26                                                        | Version 27                                                              |
+| :---------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `Valkyrja\Application\Data\Contract\QueueConfigContract`          | `Valkyrja\Queue\Application\Data\Contract\QueueConfigContract`          |
+| `Valkyrja\Application\Data\QueueConfig`                           | `Valkyrja\Queue\Application\Data\QueueConfig`                           |
+| `Valkyrja\Application\Entry\Abstract\InternalQueue`               | `Valkyrja\Queue\Application\Entry\Abstract\InternalApp`                 |
+| `Valkyrja\Application\Entry\Abstract\PullQueue`                   | `Valkyrja\Queue\Application\Entry\Abstract\PullApp`                     |
+| `Valkyrja\Application\Entry\Abstract\WorkerQueue`                 | `Valkyrja\Queue\Application\Entry\Abstract\WorkerApp`                   |
+| `Valkyrja\Application\Entry\Amqp\AmqpQueue`                       | `Valkyrja\Queue\Application\Entry\Amqp\AmqpApp`                         |
+| `Valkyrja\Application\Entry\Beanstalkd\BeanstalkdQueue`           | `Valkyrja\Queue\Application\Entry\Beanstalkd\BeanstalkdApp`             |
+| `Valkyrja\Application\Entry\Database\DatabaseQueue`               | `Valkyrja\Queue\Application\Entry\Database\DatabaseApp`                 |
+| `Valkyrja\Application\Entry\PubSub\PubSubQueue`                   | `Valkyrja\Queue\Application\Entry\PubSub\PubSubApp`                     |
+| `Valkyrja\Application\Entry\PushQueue`                            | `Valkyrja\Queue\Application\Entry\PushApp`                              |
+| `Valkyrja\Application\Entry\Queue`                                | `Valkyrja\Queue\Application\Entry\App`                                  |
+| `Valkyrja\Application\Entry\Redis\RedisQueue`                     | `Valkyrja\Queue\Application\Entry\Redis\RedisApp`                       |
+| `Valkyrja\Application\Entry\Sqs\SqsQueue`                         | `Valkyrja\Queue\Application\Entry\Sqs\SqsApp`                           |
+| `Valkyrja\Application\Provider\QueueApplicationComponentProvider` | `Valkyrja\Queue\Application\Provider\QueueApplicationComponentProvider` |
+
+```php
+// Before
+use Valkyrja\Application\Data\QueueConfig;
+use Valkyrja\Application\Entry\Redis\RedisQueue;
+
+RedisQueue::run(new QueueConfig(dir: __DIR__));
+
+// After
+use Valkyrja\Queue\Application\Data\QueueConfig;
+use Valkyrja\Queue\Application\Entry\Redis\RedisApp;
+
+RedisApp::run(new QueueConfig(dir: __DIR__));
+```
+
+#### A component provider with queue routes implements Queue's `ComponentProviderContract`
+
+This change affects each component provider that returns a route provider from
+`getQueueProviders()`. The queue application reads that method only from a provider
+that implements
+`Valkyrja\Queue\Application\Provider\Contract\ComponentProviderContract`, which
+extends `Valkyrja\Application\Provider\Contract\ComponentProviderContract`.
+
+Warning: a provider that keeps the shared contract causes no error. Its queue routes
+are absent, and each job for one of them ends as `FAIL`.
+
+Replace the import:
+
+```php
+// Before
+use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+
+class AppQueueComponentProvider implements ComponentProviderContract
+
+// After
+use Valkyrja\Queue\Application\Provider\Contract\ComponentProviderContract;
+
+class AppQueueComponentProvider implements ComponentProviderContract
+```
+
+#### The queue entry classes build Queue's own application
+
+This change affects an application that names the application class, that overrides a
+boot step of a queue entry class, or whose queue entry class extends
+`Valkyrja\Application\Entry\Abstract\App` directly.
+
+1. Extend `Valkyrja\Queue\Application\Entry\Abstract\App` in place of
+   `Valkyrja\Application\Entry\Abstract\App`. Only a queue entry class binds
+   `QueueConfigContract` and Queue's `ApplicationContract`. The queue services resolve
+   both, and throw `ContainerInvalidReferenceException` without them:
+
+   ```php
+   // Before
+   class AppQueue extends \Valkyrja\Application\Entry\Abstract\App
+
+   // After
+   class AppQueue extends \Valkyrja\Queue\Application\Entry\Abstract\App
+   ```
+
+2. Extend or construct `Valkyrja\Queue\Application\Kernel\Valkyrja` in place of
+   `Valkyrja\Application\Kernel\Valkyrja`, and
+   `Valkyrja\Queue\Application\Kernel\ChildApplication` in place of
+   `Valkyrja\Application\Kernel\ChildApplication`.
+3. Change the types of an override. `getApplication()` and `getChildApplication()`
+   return `Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract`, and
+   `bootstrapChildContainer()` takes it:
+
+   ```php
+   // Before
+   public static function getApplication(ContainerContract $container, ConfigContract $config): ApplicationContract
+   {
+       return new \Valkyrja\Application\Kernel\Valkyrja($container, $config);
+   }
+
+   // After
+   public static function getApplication(ContainerContract $container, ConfigContract $config): \Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract
+   {
+       return new \Valkyrja\Queue\Application\Kernel\Valkyrja($container, $config);
+   }
+   ```
+
+4. In an override of `bindApplication()`, `bindConfig()` or
+   `bootstrapChildContainer()`, call the parent. The parent binds Queue's contracts.
+
+Warning: an override of `bootstrapChildContainer()` that binds only the shared
+contract causes no error. Queue's contract then resolves to the parent application,
+which all jobs share.
+
 #### The route stages of the middleware move to `Valkyrja\Queue\Routing\Middleware`
 
 This change affects an application that has middleware for `RouteMatched`,

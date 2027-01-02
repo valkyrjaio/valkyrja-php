@@ -19,13 +19,13 @@ use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Message\Response\Response;
 use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Queue\Application\Entry\Abstract\App as AbstractApp;
+use Valkyrja\Queue\Application\Entry\Abstract\App;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Server\Handler\Contract\JobHandlerContract;
 
-class PushApp extends AbstractApp
+class PushApp extends App
 {
     /**
      * Handle one pushed job and send the settlement status.

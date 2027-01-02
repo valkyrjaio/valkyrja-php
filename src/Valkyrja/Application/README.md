@@ -51,14 +51,9 @@ Do not instantiate the application directly. Use an entry class:
 - `Valkyrja\Cli\Application\Entry\App` — console applications (see
   [Entry Point](../Cli/Application/README.md#entry-point) of the CLI
   application)
-- `Valkyrja\Application\Entry\Queue` — one job, run once (see
-  [Queue Entry Classes](#queue-entry-classes))
-- `Valkyrja\Application\Entry\Abstract\PullQueue` — the poll loop that a
-  processor entry extends, such as
-  `Valkyrja\Application\Entry\Redis\RedisQueue` and
-  `Valkyrja\Application\Entry\Amqp\AmqpQueue`
-- `Valkyrja\Application\Entry\PushQueue` — a job that a broker pushes over
-  HTTP
+- `Valkyrja\Queue\Application\Entry\App` — one job, run once (see
+  [Entry Points](../Queue/Application/README.md#entry-points) of the queue
+  application, which also cover the workers and the jobs that a broker pushes)
 - `Valkyrja\Grpc\Application\Entry\App` — a single gRPC call, and tests (see
   [Entry Points](../Grpc/Application/README.md#entry-points) of the gRPC
   application)
@@ -135,86 +130,6 @@ class AppCli extends App
     }
 }
 ```
-
-### Queue Entry Classes
-
-A job reaches an application in several different ways, and a queue has an
-entry class for each.
-
-`Queue` is single-shot. It builds an application, runs one job, and exits. Use
-it for a one-off dispatch and for a test. A host that pushes repeatedly pays a
-full boot on every push, so use `WorkerQueue` instead.
-
-`PullQueue` is the poll loop that takes jobs from a broker one at a time. It
-extends `Valkyrja\Application\Entry\Abstract\WorkerQueue`, which boots the
-application once and then gives each job a fresh child container. The class is
-abstract, because connecting, receiving, and settling are specific to one
-processor. An entry such as `Valkyrja\Application\Entry\Redis\RedisQueue` or
-`Valkyrja\Application\Entry\Amqp\AmqpQueue` implements `connect`, `receive`,
-`disconnect`, and `settle`, and inherits the loop. The Queue component's
-`README.md` has the entry points and what each one runs.
-
-The config of a redis worker extends `QueueConfig` for `QueueConfigContract`,
-and it implements `QueueRedisClientConfigContract` to name the server and this
-worker's own slot:
-
-```php
-// app/src/Queue/WorkerConfig.php
-namespace App\Queue;
-
-use Valkyrja\Application\Data\QueueConfig;
-use Valkyrja\Queue\Client\Data\Contract\QueueRedisClientConfigContract;
-
-final class WorkerConfig extends QueueConfig implements QueueRedisClientConfigContract
-{
-    /**
-     * @param non-empty-string $dir                        The base path of the application
-     * @param non-empty-string $queueRedisClientWorkerName The name of this worker's slot
-     * @param non-empty-string $queueRedisClientHost       The host to connect to
-     * @param non-empty-string $queueRedisClientQueue      The list key jobs are pushed onto
-     */
-    public function __construct(
-        string $dir,
-        public string $queueRedisClientWorkerName = 'default',
-        public string $queueRedisClientHost = '127.0.0.1',
-        public int $queueRedisClientPort = 6379,
-        public string $queueRedisClientPrefix = '',
-        public string $queueRedisClientQueue = 'queues:default',
-    ) {
-        parent::__construct(dir: $dir);
-    }
-}
-```
-
-```php
-// app/bin/queue
-use App\Queue\WorkerConfig;
-use Valkyrja\Application\Entry\Redis\RedisQueue;
-
-require __DIR__ . '/../vendor/autoload.php';
-
-// The slot name is what keeps one worker's in-flight list to itself
-RedisQueue::run(new WorkerConfig(
-    dir: __DIR__ . '/..',
-    queueRedisClientWorkerName: (string) ($_SERVER['WORKER_NAME'] ?? 'worker.1'),
-));
-```
-
-Warning: every process started from that script needs its own
-`queueRedisClientWorkerName` — a pod ordinal, a supervisor slot number. A plain
-`QueueConfig` implements no Redis config contract, so the framework falls back
-to one default name, and a fleet sharing a name hands one worker's running job
-back to the queue when another restarts. The Queue component's `README.md` has
-the shape of the config and the full rule.
-
-`PushQueue` answers a broker that delivers a job over HTTP. It maps the inbound
-request onto a job, runs it, and returns the outcome as the response status.
-
-`InternalQueue` runs each job that a client holds in this process, which a
-`SyncClient` or a `DeferredClient` pushes and a test feeds from an
-`InMemoryClient`. The class is abstract. An application extends it and returns
-its queue config from `getConfig()`, so the job runs in a separate queue
-application, the same way that a job from a broker runs.
 
 ## Configuration
 
@@ -501,17 +416,17 @@ The full `ApplicationContract` surface:
 | `getEventProviders()`        | `ListenerProviderContract[]`   | Every component's listener providers, merged           |
 | `getCliProviders()`          | `CliRouteProviderContract[]`   | The CLI route providers of the components, merged      |
 | `getHttpProviders()`         | `HttpRouteProviderContract[]`  | The HTTP route providers of the components, merged     |
-| `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
+| `getQueueProviders()`        | `QueueRouteProviderContract[]` | The queue route providers of the components, merged    |
 | `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | The gRPC route providers of the components, merged     |
 | `getDebugMode()`             | `bool`                         | `config->debugMode`                                    |
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
 
-Warning: an application of HTTP, CLI or gRPC reads the route providers of its
-protocol only from a component provider that implements the
-`ComponentProviderContract` of that protocol. The READMEs of
-[Http Application](../Http/Application/README.md#the-component-provider), of
-[Cli Application](../Cli/Application/README.md#the-component-provider) and of
+Warning: an application reads the route providers of its protocol only from a
+component provider that implements the `ComponentProviderContract` of that protocol.
+The READMEs of [Http Application](../Http/Application/README.md#the-component-provider),
+[Cli Application](../Cli/Application/README.md#the-component-provider),
+[Queue Application](../Queue/Application/README.md#the-component-provider) and
 [Grpc Application](../Grpc/Application/README.md#the-component-provider) each show
 one.
 
@@ -805,7 +720,7 @@ unrelated errors.
 2. After bootstrap, the entry class registers a `WhoopsThrowableHandler` as the
    `ThrowableHandlerContract` singleton and enables it.
 
-`InternalQueue` does neither, because the host application owns the exception
+`Valkyrja\Queue\Application\Entry\Abstract\InternalApp` does neither, because the host application owns the exception
 handler of the process.
 
 `debugMode: true` also makes the framework load the routes and the events from the
@@ -824,11 +739,11 @@ In a persistent worker runtime, one PHP process handles many requests. State
 from one request bleeds into the next unless the framework isolates it. Each
 protocol has a base class that implements the isolation:
 
-| Protocol | Base class                                           | Documented in                                                                            |
-| -------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| HTTP     | `Valkyrja\Http\Application\Entry\Abstract\WorkerApp` | [Http Application](../Http/Application/README.md#serving-many-requests-from-one-process) |
-| gRPC     | `Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp` | [Grpc Application](../Grpc/Application/README.md#serving-many-calls-from-one-process)    |
-| Queue    | `Valkyrja\Application\Entry\Abstract\WorkerQueue`    | [Queue Entry Classes](#queue-entry-classes)                                              |
+| Protocol | Base class                                            | Documented in                                                                            |
+| -------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| HTTP     | `Valkyrja\Http\Application\Entry\Abstract\WorkerApp`  | [Http Application](../Http/Application/README.md#serving-many-requests-from-one-process) |
+| gRPC     | `Valkyrja\Grpc\Application\Entry\Abstract\WorkerApp`  | [Grpc Application](../Grpc/Application/README.md#serving-many-calls-from-one-process)    |
+| Queue    | `Valkyrja\Queue\Application\Entry\Abstract\WorkerApp` | [Queue Application](../Queue/Application/README.md#serving-many-jobs-from-one-process)   |
 
 The invariant: **the parent application and its container are frozen after
 `bootstrap()` returns.** Every request gets its own child container and its own

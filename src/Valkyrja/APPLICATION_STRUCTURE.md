@@ -191,7 +191,7 @@ one. `AppCliComponentProvider` implements
 `Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract`, and the
 HTTP contract too, because it also returns an HTTP route provider.
 
-Warning: the HTTP, CLI and gRPC applications ignore the routes of a component
+Warning: the application of each protocol ignores the routes of a component
 provider that implements only the shared
 `Valkyrja\Application\Provider\Contract\ComponentProviderContract`. No exception
 reports this.
