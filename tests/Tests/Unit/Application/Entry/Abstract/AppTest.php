@@ -43,10 +43,10 @@ use Valkyrja\Cli\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteDispatchedHandlerContract;
 use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Cli\Routing\Middleware\Handler\Contract\RouteNotMatchedHandlerContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
 use Valkyrja\Cli\Server\Handler\Contract\InputHandlerContract;
 use Valkyrja\Cli\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware as CliLogThrowableCaughtMiddleware;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 use Valkyrja\Cli\Server\Provider\CliServerComponentProvider;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Container;
@@ -495,7 +495,7 @@ final class AppTest extends TestCase
         $cliProviders = $application->getCliProviders();
 
         self::assertCount(2, $cliProviders);
-        self::assertInstanceOf(CliRoutingCliRouteProvider::class, $cliProviders[0]);
+        self::assertInstanceOf(CliServerCliRouteProvider::class, $cliProviders[0]);
         self::assertInstanceOf(HttpRoutingCliRouteProvider::class, $cliProviders[1]);
 
         self::assertEmpty($application->getEventProviders());

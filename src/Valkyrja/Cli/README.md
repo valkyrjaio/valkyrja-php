@@ -278,9 +278,9 @@ when you cannot annotate the class. One provider can use both. A provider that
 uses only attributes returns an empty array from `getRoutes()`. The example
 under [Pre-Built Routes](#pre-built-routes) shows both methods on one provider.
 
-The CLI routing component registers the built-in commands through the same
-contract. `CliRoutingComponentProvider::getCliProviders()` returns
-`Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider`, which lists the
+The CLI server component registers the built-in commands through the same
+contract. `CliServerComponentProvider::getCliProviders()` returns
+`Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider`, which lists the
 four built-in command classes and carries the four static handlers that their
 `#[Handler]` attributes name.
 

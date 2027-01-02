@@ -13,7 +13,8 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Cli\Routing\Provider;
 
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
+use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
+use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
 use Valkyrja\Cli\Routing\Provider\CliRoutingServiceProvider;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -30,8 +31,10 @@ final class ComponentProviderTest extends TestCase
 
         $providers = new CliRoutingComponentProvider()->getComponentProviders($app);
 
-        self::assertCount(1, $providers);
+        self::assertCount(3, $providers);
         self::assertInstanceOf(TypeComponentProvider::class, $providers[0]);
+        self::assertInstanceOf(CliInteractionComponentProvider::class, $providers[1]);
+        self::assertInstanceOf(CliMiddlewareComponentProvider::class, $providers[2]);
     }
 
     public function testGetContainerProvider(): void
@@ -45,9 +48,7 @@ final class ComponentProviderTest extends TestCase
     {
         $app = self::createStub(ApplicationContract::class);
 
-        $providers = new CliRoutingComponentProvider()->getCliProviders($app);
-
-        self::assertInstanceOf(CliRoutingCliRouteProvider::class, $providers[0]);
+        self::assertEmpty(new CliRoutingComponentProvider()->getCliProviders($app));
     }
 
     public function testGetEventProviders(): void

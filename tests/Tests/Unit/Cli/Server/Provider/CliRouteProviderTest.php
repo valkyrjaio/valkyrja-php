@@ -10,16 +10,16 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Tests\Unit\Cli\Routing\Provider;
+namespace Valkyrja\Tests\Unit\Cli\Server\Provider;
 
 use PHPUnit\Framework\MockObject\Exception;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Command\HelpCommand;
 use Valkyrja\Cli\Server\Command\ListBashCommand;
 use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 
@@ -30,12 +30,12 @@ final class CliRouteProviderTest extends TestCase
 {
     public function testGetRoutes(): void
     {
-        self::assertEmpty(new CliRoutingCliRouteProvider()->getRoutes());
+        self::assertEmpty(new CliServerCliRouteProvider()->getRoutes());
     }
 
     public function testGetControllerClasses(): void
     {
-        $controllers = new CliRoutingCliRouteProvider()->getControllerClasses();
+        $controllers = new CliServerCliRouteProvider()->getControllerClasses();
 
         self::assertContains(HelpCommand::class, $controllers);
         self::assertContains(ListBashCommand::class, $controllers);
@@ -55,7 +55,7 @@ final class CliRouteProviderTest extends TestCase
         $container = new Container();
         $container->setSingleton(ListCommand::class, $command);
 
-        self::assertSame($output, CliRoutingCliRouteProvider::listHandler($container, self::createStub(RouteContract::class)));
+        self::assertSame($output, CliServerCliRouteProvider::listHandler($container, self::createStub(RouteContract::class)));
     }
 
     /**
@@ -70,7 +70,7 @@ final class CliRouteProviderTest extends TestCase
         $container = new Container();
         $container->setSingleton(ListBashCommand::class, $command);
 
-        self::assertSame($output, CliRoutingCliRouteProvider::listBashHandler($container, self::createStub(RouteContract::class)));
+        self::assertSame($output, CliServerCliRouteProvider::listBashHandler($container, self::createStub(RouteContract::class)));
     }
 
     /**
@@ -85,7 +85,7 @@ final class CliRouteProviderTest extends TestCase
         $container = new Container();
         $container->setSingleton(HelpCommand::class, $command);
 
-        self::assertSame($output, CliRoutingCliRouteProvider::helpHandler($container, self::createStub(RouteContract::class)));
+        self::assertSame($output, CliServerCliRouteProvider::helpHandler($container, self::createStub(RouteContract::class)));
     }
 
     /**
@@ -100,6 +100,6 @@ final class CliRouteProviderTest extends TestCase
         $container = new Container();
         $container->setSingleton(VersionCommand::class, $command);
 
-        self::assertSame($output, CliRoutingCliRouteProvider::versionHandler($container, self::createStub(RouteContract::class)));
+        self::assertSame($output, CliServerCliRouteProvider::versionHandler($container, self::createStub(RouteContract::class)));
     }
 }

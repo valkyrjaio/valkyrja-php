@@ -97,6 +97,8 @@ registers first:
 | ------------------------------- | -------------------------------------------- |
 | `ApiComponentProvider`          | the HTTP messages                            |
 | `AuthComponentProvider`         | Session, then Orm                            |
+| `CliRoutingComponentProvider`   | Type, the CLI interaction and middleware     |
+| `CliServerComponentProvider`    | the CLI interaction, middleware and routing  |
 | `GrpcRoutingComponentProvider`  | the gRPC middleware                          |
 | `GrpcServerComponentProvider`   | the gRPC middleware and routing              |
 | `HttpClientComponentProvider`   | the HTTP messages                            |
@@ -640,6 +642,45 @@ new CliConfig(providers: [
     new HttpRoutingCliComponentProvider(),
 ]);
 ```
+
+#### The built-in commands are in the component provider of `Cli\Server`
+
+This change affects an application that names `CliRoutingCliRouteProvider`, or that lists
+`CliRoutingComponentProvider` and registers the CLI server services itself. An application
+that lists `CliApplicationComponentProvider` or `CliServerComponentProvider` keeps the
+commands.
+
+Warning: an application without `CliServerComponentProvider` gets no error for this. The
+commands `help`, `list`, `list:bash` and `version` are absent.
+
+1. Replace the name of the route provider:
+
+   ```php
+   // Before
+   use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
+
+   // After
+   use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
+   ```
+
+2. List `CliServerComponentProvider` before the component provider that registers your
+   server services. The last registration of a binding wins, so yours stay in place:
+
+   ```php
+   // Before: AppCliServerComponentProvider returns the service provider of the server
+   new CliConfig(providers: [
+       new CliInteractionComponentProvider(),
+       new CliMiddlewareComponentProvider(),
+       new CliRoutingComponentProvider(),
+       new AppCliServerComponentProvider(),
+   ]);
+
+   // After
+   new CliConfig(providers: [
+       new CliServerComponentProvider(),
+       new AppCliServerComponentProvider(),
+   ]);
+   ```
 
 #### `version --short` has no short name
 
