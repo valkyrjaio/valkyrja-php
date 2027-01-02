@@ -14,7 +14,10 @@ namespace Valkyrja\Cli\Server\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Cli\Interaction\Provider\CliInteractionComponentProvider;
+use Valkyrja\Cli\Middleware\Provider\CliMiddlewareComponentProvider;
+use Valkyrja\Cli\Routing\Provider\CliRoutingComponentProvider;
 
 class CliServerComponentProvider implements ComponentProviderContract
 {
@@ -24,7 +27,11 @@ class CliServerComponentProvider implements ComponentProviderContract
     #[Override]
     public function getComponentProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new CliInteractionComponentProvider(),
+            new CliMiddlewareComponentProvider(),
+            new CliRoutingComponentProvider(),
+        ];
     }
 
     /**
@@ -53,7 +60,9 @@ class CliServerComponentProvider implements ComponentProviderContract
     #[Override]
     public function getCliProviders(ApplicationContract $app): array
     {
-        return [];
+        return [
+            new CliServerCliRouteProvider(),
+        ];
     }
 
     /**

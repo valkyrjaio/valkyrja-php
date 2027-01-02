@@ -31,8 +31,8 @@ use Valkyrja\Cli\Routing\Attribute\Route;
 use Valkyrja\Cli\Routing\Attribute\Route\Handler;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Constant\CommandName;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 
 use function array_filter;
 use function str_starts_with;
@@ -67,7 +67,7 @@ class ListCommand
         valueDisplayName: 'namespace',
         shortNames: ['n']
     )]
-    #[Handler([CliRoutingCliRouteProvider::class, 'listHandler'])]
+    #[Handler([CliServerCliRouteProvider::class, 'listHandler'])]
     public function run(): OutputContract
     {
         $routes    = $this->collection->all();

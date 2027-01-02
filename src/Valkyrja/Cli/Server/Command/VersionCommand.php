@@ -24,8 +24,8 @@ use Valkyrja\Cli\Routing\Attribute\OptionParameter;
 use Valkyrja\Cli\Routing\Attribute\Route;
 use Valkyrja\Cli\Routing\Attribute\Route\Handler;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Constant\CommandName;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 
 use const PHP_VERSION;
 
@@ -60,7 +60,7 @@ class VersionCommand
         description: 'Output version info without the banner',
         shortNames: ['p'],
     )]
-    #[Handler([CliRoutingCliRouteProvider::class, 'versionHandler'])]
+    #[Handler([CliServerCliRouteProvider::class, 'versionHandler'])]
     public function run(): OutputContract
     {
         /** @var string $namespace */

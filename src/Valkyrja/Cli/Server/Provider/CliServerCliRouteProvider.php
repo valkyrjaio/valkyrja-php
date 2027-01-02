@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-namespace Valkyrja\Cli\Routing\Provider;
+namespace Valkyrja\Cli\Server\Provider;
 
 use Override;
 use Valkyrja\Cli\Interaction\Output\Contract\OutputContract;
@@ -22,7 +22,7 @@ use Valkyrja\Cli\Server\Command\ListCommand;
 use Valkyrja\Cli\Server\Command\VersionCommand;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 
-class CliRoutingCliRouteProvider implements CliRouteProviderContract
+class CliServerCliRouteProvider implements CliRouteProviderContract
 {
     /**
      * The list command handler.

@@ -21,8 +21,8 @@ use Valkyrja\Cli\Routing\Attribute\Route\Handler;
 use Valkyrja\Cli\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Cli\Routing\Data\ArgumentParameter;
 use Valkyrja\Cli\Routing\Data\Contract\RouteContract;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Constant\CommandName;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 
 use function array_filter;
 use function array_map;
@@ -63,7 +63,7 @@ class ListBashCommand
             ),
         ]
     )]
-    #[Handler([CliRoutingCliRouteProvider::class, 'listBashHandler'])]
+    #[Handler([CliServerCliRouteProvider::class, 'listBashHandler'])]
     public function run(): OutputContract
     {
         $output = $this->outputFactory

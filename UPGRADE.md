@@ -641,6 +641,35 @@ new CliConfig(providers: [
 ]);
 ```
 
+#### The built-in commands are in the component provider of `Cli\Server`
+
+This change affects an application that names `CliRoutingCliRouteProvider`, or that lists
+`CliRoutingComponentProvider` without `CliServerComponentProvider`. An application that lists
+`CliApplicationComponentProvider` changes nothing.
+
+Warning: an application without `CliServerComponentProvider` gets no error at boot. The commands
+`help`, `list`, `list:bash` and `version` are absent.
+
+1. Replace the name of the route provider:
+
+   ```php
+   // Before
+   use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
+
+   // After
+   use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
+   ```
+
+2. List the component provider of the server to keep the commands. It registers the routing:
+
+   ```php
+   // Before
+   new CliConfig(providers: [new CliRoutingComponentProvider()]);
+
+   // After
+   new CliConfig(providers: [new CliServerComponentProvider()]);
+   ```
+
 #### `version --short` has no short name
 
 This change affects an application that calls `version -s` for the version number, and

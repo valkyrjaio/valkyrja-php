@@ -42,8 +42,8 @@ use Valkyrja\Cli\Routing\Data\OptionParameter;
 use Valkyrja\Cli\Routing\Enum\ArgumentValueMode;
 use Valkyrja\Cli\Routing\Enum\OptionMode;
 use Valkyrja\Cli\Routing\Enum\OptionValueMode;
-use Valkyrja\Cli\Routing\Provider\CliRoutingCliRouteProvider;
 use Valkyrja\Cli\Server\Constant\CommandName;
+use Valkyrja\Cli\Server\Provider\CliServerCliRouteProvider;
 
 use function implode;
 use function wordwrap;
@@ -81,7 +81,7 @@ class HelpCommand
             ),
         ]
     )]
-    #[Handler([CliRoutingCliRouteProvider::class, 'helpHandler'])]
+    #[Handler([CliServerCliRouteProvider::class, 'helpHandler'])]
     public function run(): OutputContract
     {
         $commandName = $this->route->getOptionValue('command');
