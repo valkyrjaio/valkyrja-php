@@ -442,6 +442,28 @@ $body = new Stream(mode: Mode::WRITE);
 $body = new Stream();
 ```
 
+#### A request struct refuses a repeated name, unless the field declares a list
+
+This change affects an application with a struct that uses `QueryRequestStruct` or
+`ParsedBodyRequestStruct`, if a client can repeat a name, such as `id=1&id=2`. The
+struct gave the first value and dropped the others. `getDataFromRequest()` now throws
+`HttpStructRepeatedFieldException`, and the client gets the status code 400.
+
+1. Return the name of each field that holds a list from `getListFields()`. The data
+   then holds a list for it, also for one value:
+
+   ```php
+   protected static function getListFields(): array
+   {
+       return [self::id->name];
+   }
+   ```
+
+2. In `getValidationRules()`, read such a field with `getValues()`, and give rules for
+   each value.
+3. Override `validateOneValue()` in a struct that must accept a repeated name for a
+   field of one value. The field then takes the first value.
+
 #### The route stages of the middleware move to `Valkyrja\Http\Routing\Middleware`
 
 This change affects an application that has middleware for `RouteMatched`,

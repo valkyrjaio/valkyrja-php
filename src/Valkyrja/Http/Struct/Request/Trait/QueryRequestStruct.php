@@ -14,8 +14,6 @@ namespace Valkyrja\Http\Struct\Request\Trait;
 
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 
-use function array_map;
-
 trait QueryRequestStruct
 {
     use RequestStruct;
@@ -25,10 +23,7 @@ trait QueryRequestStruct
      */
     protected static function getOnlyParamsFromRequest(ServerRequestContract $request, string|int ...$values): array
     {
-        return array_map(
-            static fn (array $list): string => $list[0],
-            $request->getQueryParams()->getOnly(...$values)
-        );
+        return static::getFieldsFromListParams($request->getQueryParams(), ...$values);
     }
 
     /**

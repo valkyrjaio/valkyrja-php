@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
+use Valkyrja\Tests\Fixtures\Http\Struct\BracketParsedBodyRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\ListParsedBodyRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\ParsedBodyRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -54,8 +56,10 @@ final class ParsedBodyRequestStructTest extends TestCase
     private static function vectorStruct(string $fixture): string
     {
         return match (basename($fixture)) {
-            'request-struct.json' => ParsedBodyRequestStructEnum::class,
-            default               => throw new LogicException("Unknown vector struct fixture $fixture"),
+            'request-struct.json'         => ParsedBodyRequestStructEnum::class,
+            'list-request-struct.json'    => ListParsedBodyRequestStructEnum::class,
+            'bracket-request-struct.json' => BracketParsedBodyRequestStructEnum::class,
+            default                       => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
     }
 
@@ -65,6 +69,8 @@ final class ParsedBodyRequestStructTest extends TestCase
     public function testEnumsMatchTheVectorStructFixtures(): void
     {
         StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('request-struct.json'), ParsedBodyRequestStructEnum::class, new ServerRequest());
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('list-request-struct.json'), ListParsedBodyRequestStructEnum::class, new ServerRequest());
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('bracket-request-struct.json'), BracketParsedBodyRequestStructEnum::class, new ServerRequest());
 
         $this->addToAssertionCount(1);
     }

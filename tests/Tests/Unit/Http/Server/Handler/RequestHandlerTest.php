@@ -25,6 +25,7 @@ use Valkyrja\Container\Manager\Container;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Value\Cookie;
+use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -55,6 +56,7 @@ use Valkyrja\Tests\Fixtures\Http\Server\FastCgiRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\LitespeedRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\OutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\SessionCloseRequestHandlerFixture;
+use Valkyrja\Tests\Fixtures\Http\Struct\QueryRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -251,6 +253,24 @@ final class RequestHandlerTest extends TestCase
      * @throws MockObjectException
      * @throws Throwable
      */
+    public function testARepeatedFieldOfAStructGivesABadRequestWithoutTheMiddleware(): void
+    {
+        $request = new ServerRequest(query: new QueryParamCollection(['first' => ['a', 'b']]));
+
+        $router = self::createStub(Router::class);
+        $router
+            ->method('dispatch')
+            ->willReturnCallback(static function (ServerRequestContract $request): ResponseContract {
+                QueryRequestStructEnum::getDataFromRequest($request);
+
+                return new Response();
+            });
+
+        $response = new RequestHandler(container: new Container(), router: $router)->handle($request);
+
+        self::assertSame(StatusCode::BAD_REQUEST, $response->getStatusCode());
+    }
+
     public function testHandleException(): void
     {
         $response  = new Response();

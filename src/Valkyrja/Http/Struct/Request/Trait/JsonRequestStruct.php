@@ -16,6 +16,7 @@ use Valkyrja\Http\Message\Request\Contract\JsonServerRequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Struct\Throwable\Exception\HttpStructJsonServerRequestExpectedException;
 
+use function array_key_exists;
 use function is_a;
 
 trait JsonRequestStruct
@@ -31,7 +32,16 @@ trait JsonRequestStruct
     ): array {
         static::ensureJsonRequest($request);
 
-        return $request->getParsedJson()->getOnly(...$values);
+        $params = $request->getParsedJson();
+        $fields = $params->getOnly(...$values);
+
+        foreach (static::getListFields() as $name) {
+            if (array_key_exists($name, $fields)) {
+                $fields[$name] = $params->getValues($name);
+            }
+        }
+
+        return $fields;
     }
 
     /**

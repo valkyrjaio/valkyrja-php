@@ -21,6 +21,7 @@ use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 use Valkyrja\Http\Routing\Middleware\Contract\RouteMatchedMiddlewareContract;
 use Valkyrja\Http\Routing\Middleware\Handler\Contract\RouteMatchedHandlerContract;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
+use Valkyrja\Http\Struct\Throwable\Exception\HttpStructRepeatedFieldException;
 use Valkyrja\Validation\Validator\Contract\ValidatorContract;
 
 class RequestStructMiddleware implements RouteMatchedMiddlewareContract
@@ -49,6 +50,7 @@ class RequestStructMiddleware implements RouteMatchedMiddlewareContract
     protected function ensureRequestConformsToMessage(ServerRequestContract $request, RouteContract $matchedRoute, RequestStructContract $struct): ResponseContract|null
     {
         return $this->ensureRequestHasNoExtraData($request, $matchedRoute, $struct)
+            ?? $this->ensureRequestRepeatsNoField($request, $matchedRoute, $struct)
             ?? $this->ensureRequestIsValid($request, $matchedRoute, $struct)
             ?? null;
     }
@@ -74,6 +76,34 @@ class RequestStructMiddleware implements RouteMatchedMiddlewareContract
     {
         return new Response(
             statusCode: StatusCode::CONTENT_TOO_LARGE,
+        );
+    }
+
+    /**
+     * Ensure the request does not repeat a field of one value.
+     */
+    protected function ensureRequestRepeatsNoField(ServerRequestContract $request, RouteContract $matchedRoute, RequestStructContract $struct): ResponseContract|null
+    {
+        try {
+            $struct::getDataFromRequest($request);
+        } catch (HttpStructRepeatedFieldException $exception) {
+            return $this->getRepeatedFieldErrorResponse($request, $matchedRoute, $exception, $struct);
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the error response for a repeated field of one value in the request.
+     */
+    protected function getRepeatedFieldErrorResponse(
+        ServerRequestContract $request,
+        RouteContract $matchedRoute,
+        HttpStructRepeatedFieldException $exception,
+        RequestStructContract $struct
+    ): ResponseContract {
+        return new Response(
+            statusCode: StatusCode::BAD_REQUEST,
         );
     }
 

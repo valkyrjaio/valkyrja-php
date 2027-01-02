@@ -22,6 +22,7 @@ use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
 use Valkyrja\Http\Struct\Throwable\Exception\HttpStructJsonServerRequestExpectedException;
 use Valkyrja\Tests\Fixtures\Http\Struct\JsonRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\ListJsonRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
@@ -57,8 +58,9 @@ final class JsonRequestStructTest extends TestCase
     private static function vectorStruct(string $fixture): string
     {
         return match (basename($fixture)) {
-            'request-struct.json' => JsonRequestStructEnum::class,
-            default               => throw new LogicException("Unknown vector struct fixture $fixture"),
+            'request-struct.json'      => JsonRequestStructEnum::class,
+            'list-request-struct.json' => ListJsonRequestStructEnum::class,
+            default                    => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
     }
 
@@ -68,6 +70,7 @@ final class JsonRequestStructTest extends TestCase
     public function testEnumsMatchTheVectorStructFixtures(): void
     {
         StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('request-struct.json'), JsonRequestStructEnum::class, new JsonServerRequest());
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('list-request-struct.json'), ListJsonRequestStructEnum::class, new JsonServerRequest());
 
         $this->addToAssertionCount(1);
     }
