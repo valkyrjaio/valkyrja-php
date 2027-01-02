@@ -136,7 +136,6 @@ final class OpenSwooleAppTest extends TestCase
         ];
         $swooleRequest->get    = ['page' => '2'];
         $swooleRequest->post   = ['name' => 'Jane'];
-        $swooleRequest->cookie = ['session' => 'abc'];
 
         $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
 
@@ -151,6 +150,27 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame(['page' => ['2', '3'], 'a.b' => ['c']], $request->getQueryParams()->getAll());
         self::assertSame(['session' => ['abc', 'def']], $request->getCookieParams()->getAll());
         self::assertSame(['name' => ['Jane']], $request->getParsedBody()->getAll());
+    }
+
+    public function testGetRequestFromSwooleRequestReadsTheParsedCookiesWithoutTheHeader(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->cookie = ['session' => 'a b+c;d=%"', 'a.b' => 'e', '7' => ''];
+
+        $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
+
+        self::assertSame(['session' => ['a b+c;d=%"'], 'a.b' => ['e'], 7 => ['']], $request->getCookieParams()->getAll());
+    }
+
+    public function testGetRequestFromSwooleRequestPrefersTheCookieHeader(): void
+    {
+        $swooleRequest         = new Request();
+        $swooleRequest->header = ['cookie' => 'session=one; session=two'];
+        $swooleRequest->cookie = ['session' => 'two'];
+
+        $request = OpenSwooleAppFixture::getRequestFromSwooleRequest($swooleRequest);
+
+        self::assertSame(['session' => ['one', 'two']], $request->getCookieParams()->getAll());
     }
 
     public function testEmitSwooleResponseWritesStatusHeadersAndBody(): void
@@ -401,6 +421,7 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame('127.0.0.1', OpenSwooleAppFixture::$server->host);
         self::assertSame(9501, OpenSwooleAppFixture::$server->port);
         self::assertIsCallable(OpenSwooleAppFixture::$server->getCallback('request'));
+        self::assertFalse(OpenSwooleAppFixture::$server->setting['http_parse_cookie'] ?? null);
     }
 
     public function testTheServerCallsTheStartHandlerOfTheEntry(): void

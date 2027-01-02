@@ -21,6 +21,7 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
+use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
@@ -32,6 +33,7 @@ use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 use function array_map;
 use function array_values;
 use function count;
+use function rawurlencode;
 use function str_replace;
 use function strtoupper;
 
@@ -52,6 +54,9 @@ class OpenSwooleApp extends WorkerApp
         $data      = $container->getData();
 
         $server = static::getSwooleServer();
+
+        // OpenSwoole otherwise takes the Cookie header, which the framework reads, out of the request
+        $server->set(['http_parse_cookie' => false]);
 
         static::registerHandlers($server, $app, $data);
 
@@ -222,6 +227,14 @@ class OpenSwooleApp extends WorkerApp
             }
 
             $server['HTTP_' . $normalizedName] = $value;
+        }
+
+        /** @var array<string, string> $swooleCookies */
+        $swooleCookies = $request->cookie ?? [];
+
+        // OpenSwoole never gives the Cookie header of an HTTP/2 request, only the decoded cookies
+        if ($swooleCookies !== [] && ! isset($server['HTTP_COOKIE'])) {
+            $server['HTTP_COOKIE'] = CookieFactory::convertCookieArrayToHeaderString(array_map(rawurlencode(...), $swooleCookies));
         }
 
         return $server;

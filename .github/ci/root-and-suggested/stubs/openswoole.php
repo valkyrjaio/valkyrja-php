@@ -27,6 +27,10 @@ class Server
     {
     }
 
+    public function set(array $settings): bool
+    {
+    }
+
     public function start(): bool
     {
     }
@@ -34,6 +38,8 @@ class Server
 
 class Request
 {
+    public $cookie;
+
     public $header;
 
     public $server;
