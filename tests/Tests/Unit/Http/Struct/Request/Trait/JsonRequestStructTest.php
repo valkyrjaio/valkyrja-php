@@ -107,6 +107,16 @@ final class JsonRequestStructTest extends TestCase
         self::assertFalse(JsonRequestStructEnum::determineIfRequestContainsExtraData($withoutExtra));
     }
 
+    public function testGetDataFromRequestKeepsAnArrayInAFieldOfOneValue(): void
+    {
+        $request = $this->request(['first' => ['a', 'b']]);
+
+        $data = JsonRequestStructEnum::getDataFromRequest($request);
+
+        self::assertInstanceOf(ParsedJsonParamCollection::class, $data['first']);
+        self::assertSame(['a', 'b'], $data['first']->getAll());
+    }
+
     public function testThrowsWhenRequestIsNotJsonServerRequest(): void
     {
         $this->expectException(HttpStructJsonServerRequestExpectedException::class);

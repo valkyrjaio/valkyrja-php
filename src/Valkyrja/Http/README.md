@@ -1212,7 +1212,8 @@ Both methods come from the trait, and PHP stops with a fatal error for the
 attribute there.
 
 A struct that reads the parsed JSON makes no such check. Any field can hold an
-array there, so check the type of the value in `getValidationRules()`.
+array there, and the data then holds a `ParsedJsonParamCollection` for it. Check
+the type of the value in `getValidationRules()`.
 
 ### Response structs
 
