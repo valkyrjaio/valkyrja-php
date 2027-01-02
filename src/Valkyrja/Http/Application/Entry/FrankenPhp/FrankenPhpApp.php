@@ -158,10 +158,20 @@ class FrankenPhpApp extends WorkerApp
      */
     protected static function hasOutputBufferFlag(int $flag): bool
     {
+        return ((static::getOutputBufferStatus()['flags'] ?? 0) & $flag) === $flag;
+    }
+
+    /**
+     * Get the status of the active output buffer, which is empty when no buffer is open.
+     *
+     * @return array{flags?: int}
+     */
+    protected static function getOutputBufferStatus(): array
+    {
         /** @var array{flags?: int} $status */
         $status = ob_get_status();
 
-        return (($status['flags'] ?? 0) & $flag) === $flag;
+        return $status;
     }
 
     /**

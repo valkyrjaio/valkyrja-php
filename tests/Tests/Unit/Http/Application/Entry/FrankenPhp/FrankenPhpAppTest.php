@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Unit\Http\Application\Entry\FrankenPhp;
 
 use ErrorException;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
@@ -127,18 +128,31 @@ final class FrankenPhpAppTest extends TestCase
         self::assertSame(StatusCode::INTERNAL_SERVER_ERROR->value, http_response_code());
     }
 
+    /**
+     * @param array{flags?: int} $status The status of a locked buffer, or of no buffer
+     */
     #[RunInSeparateProcess]
-    public function testABufferOfTheRequestThatCannotBeRemovedStaysAndKeepsTheAnswer(): void
+    #[TestWith([['flags' => 0]])]
+    #[TestWith([[]])]
+    public function testAnOutputBufferStatusWithoutFlagsKeepsTheAnswer(array $status): void
     {
         FrankenPhpAppFixture::$startedResponse    = true;
-        FrankenPhpAppFixture::$lockedBuffer       = true;
+        FrankenPhpAppFixture::$bufferStatus       = $status;
         FrankenPhpAppFixture::$handleThrows       = true;
         FrankenPhpAppFixture::$keepRunningReturns = [false];
 
         ob_start();
 
         $level = ob_get_level();
-        $log   = $this->runWithErrorLog();
+
+        // Debug mode throws a warning in the same way
+        set_error_handler(static fn (int $level, string $message): never => throw new ErrorException($message));
+
+        try {
+            $log = $this->runWithErrorLog();
+        } finally {
+            restore_error_handler();
+        }
 
         self::assertSame($level + 1, ob_get_level());
         self::assertSame('Half a view', ob_get_clean());
