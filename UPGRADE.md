@@ -669,6 +669,8 @@ commands `help`, `list`, `list:bash` and `version` are absent.
    ```php
    // Before: AppCliServerComponentProvider returns the service provider of the server
    new CliConfig(providers: [
+       new CliInteractionComponentProvider(),
+       new CliMiddlewareComponentProvider(),
        new CliRoutingComponentProvider(),
        new AppCliServerComponentProvider(),
    ]);
