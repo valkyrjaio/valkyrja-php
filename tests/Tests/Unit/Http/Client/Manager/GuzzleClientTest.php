@@ -213,7 +213,21 @@ final class GuzzleClientTest extends TestCase
                 uri: UriFactory::fromString('https://example.com/'),
                 cookies: new CookieParamCollection(['first' => ['1', '2'], 'second' => ['x; admin=1']]),
             ),
-            ['headers' => ['Host' => 'example.com', 'Cookie' => 'first=1; first=2; second=x%3B+admin%3D1']]
+            ['headers' => ['Host' => 'example.com', 'Cookie' => 'first=1; first=2; second=x%3B%20admin%3D1']]
+        );
+    }
+
+    /**
+     * A server that keeps a plus sign still reads a space as a space, and a plus sign as a plus sign.
+     */
+    public function testSendRequestWritesASpaceInACookieValueAsPercent20(): void
+    {
+        $this->assertGuzzleOptions(
+            new ServerRequest(
+                uri: UriFactory::fromString('https://example.com/'),
+                cookies: new CookieParamCollection(['name' => ['Jane Doe', 'a+b']]),
+            ),
+            ['headers' => ['Host' => 'example.com', 'Cookie' => 'name=Jane%20Doe; name=a%2Bb']]
         );
     }
 

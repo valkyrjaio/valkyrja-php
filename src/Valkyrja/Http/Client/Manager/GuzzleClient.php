@@ -32,7 +32,6 @@ use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 use function implode;
 use function preg_replace_callback;
 use function rawurlencode;
-use function urlencode;
 
 class GuzzleClient implements ClientContract
 {
@@ -121,7 +120,7 @@ class GuzzleClient implements ClientContract
             );
 
             foreach ($values as $value) {
-                $pairs[] = $encodedName . '=' . urlencode($value);
+                $pairs[] = $encodedName . '=' . rawurlencode($value);
             }
         }
 

@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Unit\Http\Message\Header\Value;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Enum\SameSite;
+use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Support\Time\Time;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -155,6 +156,17 @@ final class CookieTest extends TestCase
         );
 
         Time::unfreeze();
+    }
+
+    public function testAClientReadsBackEachCharacterOfTheValue(): void
+    {
+        $cookie = new Cookie('name', 'Jane Doe+a~b%20;"');
+
+        self::assertSame('name=Jane%20Doe%2Ba~b%2520%3B%22; path=/; httponly; samesite=lax', $cookie->__toString());
+        self::assertSame(
+            ['name' => ['Jane Doe+a~b%20;"']],
+            CookieFactory::parseCookieHeader('name=Jane%20Doe%2Ba~b%2520%3B%22')
+        );
     }
 
     public function testDelete(): void

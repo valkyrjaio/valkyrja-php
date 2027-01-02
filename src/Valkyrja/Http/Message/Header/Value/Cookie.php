@@ -23,6 +23,7 @@ use function array_filter;
 use function array_map;
 use function gmdate;
 use function implode;
+use function rawurlencode;
 use function urlencode;
 
 class Cookie extends Value implements CookieContract
@@ -66,7 +67,7 @@ class Cookie extends Value implements CookieContract
 
         $arr = [
             // A component with no text drops the equals sign, and the browser then reads the name as the value
-            urlencode($this->name) . '=' . urlencode($value),
+            urlencode($this->name) . '=' . rawurlencode($value),
         ];
 
         if ($expire !== 0) {
