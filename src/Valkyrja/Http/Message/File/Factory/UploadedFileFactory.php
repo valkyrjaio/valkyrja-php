@@ -42,7 +42,7 @@ abstract class UploadedFileFactory
      */
     public static function normalizeFiles(array $files): UploadedFileCollectionContract
     {
-        return UploadedFileCollection::fromArray(self::getNormalizedFileTree($files));
+        return UploadedFileCollection::fromArray(static::getNormalizedFileTree($files));
     }
 
     /**
@@ -65,8 +65,8 @@ abstract class UploadedFileFactory
         foreach ($files as $key => $value) {
             $normalized[$key] = match (true) {
                 $value instanceof UploadedFileContract        => $value,
-                is_array($value) && isset($value['tmp_name']) => self::createUploadedFileFromSpec($value),
-                is_array($value)                              => self::getNormalizedFileTree($value),
+                is_array($value) && isset($value['tmp_name']) => static::createUploadedFileFromSpec($value),
+                is_array($value)                              => static::getNormalizedFileTree($value),
                 default                                       => throw new UploadedFileInvalidValueException('Invalid value in files specification'),
             };
         }
@@ -91,7 +91,7 @@ abstract class UploadedFileFactory
         $tmpName = $value['tmp_name'] ?? null;
 
         if (is_array($tmpName)) {
-            return self::normalizeNestedFileSpec($value);
+            return static::normalizeNestedFileSpec($value);
         }
 
         if (! is_string($tmpName)) {
@@ -155,7 +155,7 @@ abstract class UploadedFileFactory
             $name    = $files['name'][$key] ?? null;
             $type    = $files['type'][$key] ?? null;
 
-            $normalizedFiles[$key] = self::createUploadedFileFromSpec([
+            $normalizedFiles[$key] = static::createUploadedFileFromSpec([
                 'tmp_name' => $tmpName,
                 'size'     => $size,
                 'error'    => $error,

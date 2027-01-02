@@ -66,7 +66,7 @@ abstract class StreamFactory
         // Open a new resource stream
         $resource = self::openStream($streamType, $fopenMode);
 
-        self::validateStream($resource);
+        static::validateStream($resource);
 
         return $resource;
     }

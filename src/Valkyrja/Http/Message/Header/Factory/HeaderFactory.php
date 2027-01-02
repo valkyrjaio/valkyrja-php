@@ -44,7 +44,7 @@ abstract class HeaderFactory
         $headers = [];
 
         foreach ($server as $key => $value) {
-            self::marshalHeader($server, $headers, $key, $value);
+            static::marshalHeader($server, $headers, $key, $value);
         }
 
         return $headers;
@@ -63,7 +63,7 @@ abstract class HeaderFactory
         for ($i = 0; $i < $length; $i++) {
             $ascii = ord($value[$i]);
 
-            if (self::isInvalidValueAscii($ascii)) {
+            if (static::isInvalidValueAscii($ascii)) {
                 continue;
             }
 
@@ -96,7 +96,7 @@ abstract class HeaderFactory
      */
     public static function assertValidValue(string $value): void
     {
-        if (! self::isValidValue($value)) {
+        if (! static::isValidValue($value)) {
             throw new HttpHeaderInvalidValueException(sprintf('"%s" is not valid header value', $value));
         }
     }
@@ -131,7 +131,7 @@ abstract class HeaderFactory
      */
     public static function assertValidName(string $name): void
     {
-        if (! self::isValidName($name)) {
+        if (! static::isValidName($name)) {
             throw new HttpHeaderInvalidNameException(sprintf('"%s" is not valid header name', $name));
         }
     }
