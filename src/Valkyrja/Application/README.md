@@ -17,12 +17,12 @@ its config, its component provider, and its entry points:
 - `Valkyrja\Grpc\Application\Kernel\Valkyrja` — see the
   [Grpc Application README](../Grpc/Application/README.md)
 
-This component also carries the entry classes, the config classes, the
-`Directory` path helper, and the built-in component providers that the
-protocols share. This document covers each in turn:
+This component also carries the base entry class, the base config, the `Directory`
+path helper, and the built-in component providers that the protocols share. This
+document covers each in turn:
 
 - [Entry Points](#entry-points) — the base that every entry class extends
-- [Configuration](#configuration) — the config classes, environment
+- [Configuration](#configuration) — the base config, environment
   sourcing, your own config class, and callbacks
 - [The Bootstrap Sequence](#the-bootstrap-sequence) — what `run()` does, step
   by step
