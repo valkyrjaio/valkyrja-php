@@ -425,6 +425,16 @@ final class MarshalUriFactoryTest extends TestCase
         self::assertSame('/path', $uri->getPath());
     }
 
+    #[TestWith(['http://example.com?next=/admin'])]
+    #[TestWith(['http://example.com#frag'])]
+    public function testMarshalUriFromServerEndsTheHostOfAFullUriTargetWithNoPath(string $target): void
+    {
+        $uri = MarshalUriFactory::marshalUriFromServer(['REQUEST_URI' => $target], []);
+
+        self::assertSame('example.com', $uri->getHost());
+        self::assertSame('', $uri->getPath());
+    }
+
     public function testMarshalUriFromServerWithEmptyHost(): void
     {
         $server  = [
