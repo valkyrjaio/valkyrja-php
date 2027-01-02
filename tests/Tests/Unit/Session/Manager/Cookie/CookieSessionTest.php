@@ -252,7 +252,7 @@ final class CookieSessionTest extends TestCase
         );
     }
 
-    public function testTheCookieThatPhpSendsIsTheOneOfTheCollection(): void
+    public function testPhpGetsTheSameCookieAsTheCollection(): void
     {
         $container = new Container();
         $session   = new CookieSessionFixture($container, self::createStub(ServerRequestContract::class), 'session');
