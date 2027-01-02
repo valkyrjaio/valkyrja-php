@@ -129,6 +129,8 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     #[Override]
     protected static function discardSwooleHeaders(Response $response): void
     {
+        parent::discardSwooleHeaders($response);
+
         self::$sentHeaders = [];
     }
 

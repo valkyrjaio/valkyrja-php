@@ -324,8 +324,6 @@ class OpenSwooleApp extends WorkerApp
 
     /**
      * Discard the headers that the OpenSwoole response holds.
-     *
-     * @codeCoverageIgnore The OpenSwoole response only holds headers for a live request.
      */
     protected static function discardSwooleHeaders(Response $response): void
     {

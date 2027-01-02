@@ -518,6 +518,20 @@ final class OpenSwooleAppTest extends TestCase
         self::assertSame('', OpenSwooleAppFixture::$sentBody);
     }
 
+    public function testAnErrorRemovesTheHeadersAndTheCookiesThatOpenSwooleHolds(): void
+    {
+        OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
+
+        $response         = new Response();
+        $response->header = ['X-Page' => 'one', 'X-User' => 'one'];
+        $response->cookie = ['user=one', 'theme=dark'];
+
+        $this->getErrorLogOfARequest($response);
+
+        self::assertSame([], $response->header);
+        self::assertSame([], $response->cookie);
+    }
+
     public function testAnErrorAfterTheResponseEndedIsOnlyLogged(): void
     {
         OpenSwooleAppFixture::$rawContentThrowable = new RuntimeException('Failure');
@@ -574,13 +588,13 @@ final class OpenSwooleAppTest extends TestCase
     /**
      * Handle one request, and get what the entry wrote to the error log of PHP.
      */
-    private function getErrorLogOfARequest(): string
+    private function getErrorLogOfARequest(Response $response = new Response()): string
     {
         $file     = (string) tempnam(sys_get_temp_dir(), 'openswoole');
         $previous = (string) ini_set('error_log', $file);
 
         try {
-            OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), new Response());
+            OpenSwooleAppFixture::onRequest(OpenSwooleAppFixture::$app, new ContainerData(), new Request(), $response);
 
             return (string) file_get_contents($file);
         } finally {
