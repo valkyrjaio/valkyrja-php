@@ -460,6 +460,14 @@ final class MarshalUriFactoryTest extends TestCase
         self::assertSame('', $uri->getQuery());
     }
 
+    public function testMarshalUriFromServerKeepsASecondHashInTheFragment(): void
+    {
+        $uri = MarshalUriFactory::marshalUriFromServer(['REQUEST_URI' => '/a#b#c'], []);
+
+        self::assertSame('/a', $uri->getPath());
+        self::assertSame('b%23c', $uri->getFragment());
+    }
+
     public function testMarshalUriFromServerWithNoFragment(): void
     {
         $server = [

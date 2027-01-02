@@ -22,11 +22,9 @@ use Valkyrja\Http\Message\Uri\Throwable\Exception\HttpUriInvalidQueryException;
 use Valkyrja\Http\Message\Uri\Uri;
 
 use function array_change_key_case;
-use function explode;
 use function ltrim;
 use function preg_match;
 use function preg_replace;
-use function str_contains;
 use function strlen;
 use function strpos;
 use function strrpos;
@@ -287,8 +285,9 @@ abstract class MarshalUriFactory
         // URI fragment
         $fragment = '';
 
-        if (str_contains($path, '#')) {
-            [$path, $fragment] = explode('#', $path);
+        if (($fragmentPos = strpos($path, '#')) !== false) {
+            $fragment = substr($path, $fragmentPos + 1);
+            $path     = substr($path, 0, $fragmentPos);
         }
 
         return $uri
