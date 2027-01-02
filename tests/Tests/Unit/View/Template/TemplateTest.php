@@ -14,6 +14,9 @@ namespace Valkyrja\Tests\Unit\View\Template;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
+use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
+use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
+use Valkyrja\Tests\Fixtures\View\Renderer\PartsRendererFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
 use Valkyrja\View\Renderer\Contract\RendererContract;
 use Valkyrja\View\Template\Contract\TemplateContract;
@@ -26,6 +29,120 @@ use Valkyrja\View\Throwable\Exception\ViewEscapeEncodingFailureException;
  */
 final class TemplateTest extends TestCase
 {
+    use VectorTrait;
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideConstructVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.construct');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideEscapeVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.escape');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideEndBlockVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.end-block');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetBlockVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.get-block');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetPartialVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.get-partial');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideGetVariableVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.get-variable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideHasBlockVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.has-block');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRenderVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.render');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetLayoutVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.set-layout');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetNameVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.set-name');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVariableVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.set-variable');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideSetVariablesVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.set-variables');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideStartBlockVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.start-block');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideWithoutLayoutVectors(): array
+    {
+        return VectorLoaderFixture::provide('view.template.template.without-layout');
+    }
+
     /**
      * @return array<string, array{callable(Template): mixed}>
      */
@@ -45,6 +162,23 @@ final class TemplateTest extends TestCase
                 },
             ],
         ];
+    }
+
+    /**
+     * Run the steps of a vector input on one template, and project the result of each step.
+     *
+     * @return list<mixed>
+     */
+    private static function runSteps(mixed $input): array
+    {
+        /** @var array{name: non-empty-string, variables?: array<non-empty-string, mixed>, templates: array<string, list<string|array{var: string}|array{call: string, args?: list<mixed>}>>, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        $template = new Template(new PartsRendererFixture($input['templates']), $input['name'], $input['variables'] ?? []);
+
+        return self::runVectorSteps(
+            $template,
+            $input['steps'],
+            static fn (string $call, mixed $result): mixed => $result === $template ? null : $result
+        );
     }
 
     /**
@@ -634,6 +768,140 @@ final class TemplateTest extends TestCase
         $this->expectExceptionMessage('Error occurred when encoding `test`');
 
         $template->escape('test');
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideConstructVectors')]
+    public function testConstructVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{name: non-empty-string, variables?: array<non-empty-string, mixed>} $input */
+            $template = new Template(new PartsRendererFixture([]), ...$input);
+
+            return ['name' => $template->getName(), 'variables' => $template->getVariables()];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideEscapeVectors')]
+    public function testEscapeVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): string {
+            /** @var string $input */
+            return new Template(new PartsRendererFixture([]), 'page')->escape($input);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideEndBlockVectors')]
+    public function testEndBlockVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetBlockVectors')]
+    public function testGetBlockVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetPartialVectors')]
+    public function testGetPartialVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideGetVariableVectors')]
+    public function testGetVariableVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideHasBlockVectors')]
+    public function testHasBlockVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRenderVectors')]
+    public function testRenderVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetLayoutVectors')]
+    public function testSetLayoutVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetNameVectors')]
+    public function testSetNameVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVariableVectors')]
+    public function testSetVariableVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideSetVariablesVectors')]
+    public function testSetVariablesVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideStartBlockVectors')]
+    public function testStartBlockVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideWithoutLayoutVectors')]
+    public function testWithoutLayoutVectors(array $case): void
+    {
+        self::assertVector($case, self::runSteps(...));
     }
 
     /**
