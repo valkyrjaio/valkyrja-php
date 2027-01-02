@@ -254,9 +254,10 @@ The loop reads `$_SERVER['MAX_REQUESTS']` through `getMaxRequests()`. The
 worker exits after that many requests, and `0` (the default) means no limit.
 The request closure catches every throwable, so one failed request does not
 stop the worker. `handleThrowable()` discards the headers and the output of the
-failed response, and answers with a 500 that has no body. A buffer that PHP
-cannot clean keeps its output, and the client then gets that output with the 500.
-After the headers were sent, it changes nothing in the response.
+failed response, and answers with a 500 that has no body. When PHP
+cannot remove or clean an output buffer, some output can stay, and the client
+then gets that output with the 500. After the headers were sent,
+`handleThrowable()` changes nothing in the response.
 `logThrowable()` then writes the throwable to the error log of PHP. Override
 `logThrowable()` to use a logger of your own.
 
