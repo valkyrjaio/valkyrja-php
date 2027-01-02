@@ -19,6 +19,9 @@ use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Queue\Application\Data\QueueConfig;
 use Valkyrja\Queue\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Queue\Application\Kernel\ChildApplication;
+use Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract as QueueApplicationContract;
+use Valkyrja\Queue\Application\Kernel\Valkyrja;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Client\Manager\InMemoryClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
@@ -52,6 +55,8 @@ final class WorkerAppTest extends TestCase
         self::assertSame([$app], $entry::$bootstrapped);
         // A child container would otherwise build the routes again for each job
         self::assertTrue($app->getContainer()->isSingletonInstance(RouteCollectionContract::class));
+        self::assertInstanceOf(Valkyrja::class, $app);
+        self::assertSame($app, $app->getContainer()->getSingleton(QueueApplicationContract::class));
     }
 
     public function testEachJobRunsInItsOwnContainer(): void
@@ -86,6 +91,8 @@ final class WorkerAppTest extends TestCase
             self::assertNotSame($parent, $container);
             self::assertSame($container, $container->getSingleton(ContainerContract::class));
             self::assertSame($container, $container->getSingleton(ApplicationContract::class)->getContainer());
+            self::assertInstanceOf(ChildApplication::class, $container->getSingleton(QueueApplicationContract::class));
+            self::assertSame($container->getSingleton(ApplicationContract::class), $container->getSingleton(QueueApplicationContract::class));
         }
     }
 }
