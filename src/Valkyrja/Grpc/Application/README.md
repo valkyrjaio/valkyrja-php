@@ -48,14 +48,17 @@ property a default:
 | `sendingResponseMiddleware` | `[]`                                    |
 | `responseSentMiddleware`    | `[]`                                    |
 
-`maxInboundMessages` is the most messages that one call may send inbound.
+`maxInboundMessages` is the most messages that one call may send inbound. Under the
+buffered model, the adapter rejects a call that exceeds it with `RESOURCE_EXHAUSTED`.
+Under the streaming model, it is the size of the flow-control window, and the adapter
+rejects no call.
 
 Warning: `maxInboundMessages` bounds the inbound direction only. The framework
 puts no bound on the outbound direction, so an adapter applies its own
 backpressure when the transport cannot accept another message.
 
-Warning: a list that you pass replaces the default. List a built-in again to
-keep it.
+Warning: a list that you pass replaces the default. List
+`LogThrowableCaughtMiddleware` again to keep the record of each failure.
 
 Extend `GrpcConfig` to keep its defaults, and name the component provider of your
 application:

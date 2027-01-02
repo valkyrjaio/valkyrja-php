@@ -502,16 +502,17 @@ The full `ApplicationContract` surface:
 | `getCliProviders()`          | `CliRouteProviderContract[]`   | The CLI route providers of the components, merged      |
 | `getHttpProviders()`         | `HttpRouteProviderContract[]`  | The HTTP route providers of the components, merged     |
 | `getQueueProviders()`        | `QueueRouteProviderContract[]` | Every component's queue route providers, merged        |
-| `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | Every component's gRPC route providers, merged         |
+| `getGrpcProviders()`         | `GrpcRouteProviderContract[]`  | The gRPC route providers of the components, merged     |
 | `getDebugMode()`             | `bool`                         | `config->debugMode`                                    |
 | `getEnvironment()`           | `string`                       | `config->environment`                                  |
 | `getVersion()`               | `string`                       | `config->version`                                      |
 
-Warning: an application of HTTP or of CLI reads the route providers of its protocol
-only from a component provider that implements the `ComponentProviderContract` of
-that protocol. The READMEs of
-[Http Application](../Http/Application/README.md#the-component-provider) and of
-[Cli Application](../Cli/Application/README.md#the-component-provider) each show
+Warning: an application of HTTP, CLI or gRPC reads the route providers of its
+protocol only from a component provider that implements the
+`ComponentProviderContract` of that protocol. The READMEs of
+[Http Application](../Http/Application/README.md#the-component-provider), of
+[Cli Application](../Cli/Application/README.md#the-component-provider) and of
+[Grpc Application](../Grpc/Application/README.md#the-component-provider) each show
 one.
 
 The config is a singleton too. Resolve it under `ConfigContract` for the
