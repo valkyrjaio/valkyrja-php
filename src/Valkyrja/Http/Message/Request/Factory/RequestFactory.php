@@ -91,7 +91,7 @@ abstract class RequestFactory
 
         return new $class(
             uri: $uri,
-            method: self::getRequestMethod($serverParams['REQUEST_METHOD'] ?? RequestMethod::GET->value),
+            method: static::getRequestMethod($serverParams['REQUEST_METHOD'] ?? RequestMethod::GET->value),
             body: $stream,
             headers: HeaderCollection::fromArray($headers),
             server: ServerParamCollection::fromArray($serverParams),
@@ -140,7 +140,7 @@ abstract class RequestFactory
         array|null $files = null,
         StreamContract|null $stream = null,
     ): ServerRequest {
-        return self::fromGlobals(
+        return static::fromGlobals(
             server: $server,
             query: $query,
             body: $body,

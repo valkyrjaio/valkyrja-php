@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Uri\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Throwable\Exception\Abstract\HttpMessageInvalidArgumentException;
@@ -853,5 +854,18 @@ final class UriFactoryTest extends TestCase
         self::assertTrue(UriFactory::isStandardPort(Scheme::HTTPS, '', 0));
         self::assertTrue(UriFactory::isStandardPort(Scheme::HTTP, '', -1));
         self::assertTrue(UriFactory::isStandardPort(Scheme::HTTPS, '', -1));
+    }
+
+    public function testFilterPathRunsAnOverrideOfEncode(): void
+    {
+        $factory = new class extends UriFactory {
+            #[Override]
+            protected static function encode(string $value, string $allowed): string
+            {
+                return '/override';
+            }
+        };
+
+        self::assertSame('/override', $factory::filterPath('/original'));
     }
 }

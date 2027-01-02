@@ -68,7 +68,7 @@ abstract class CookieFactory
         return implode(
             '; ',
             array_map(
-                static fn (string $key, string $value): string => self::combineKeyAndValue($key, $value),
+                static fn (string $key, string $value): string => static::combineKeyAndValue($key, $value),
                 array_keys($cookies),
                 array_values($cookies)
             )

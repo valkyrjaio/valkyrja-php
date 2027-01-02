@@ -47,11 +47,11 @@ abstract class MarshalUriFactory
     {
         $uri = new Uri();
 
-        $uri = self::addSchemeToUri($uri, $server, $headers);
+        $uri = static::addSchemeToUri($uri, $server, $headers);
         // Set the host and port
-        $uri = self::addHostAndPortToUri($uri, $server, $headers);
+        $uri = static::addHostAndPortToUri($uri, $server, $headers);
 
-        return self::addPathQueryAndFragmentToUri($uri, $server);
+        return static::addPathQueryAndFragmentToUri($uri, $server);
     }
 
     /**
@@ -84,10 +84,10 @@ abstract class MarshalUriFactory
         array $headers
     ): void {
         // RFC 9112 section 3.2.2: the host of a full uri target replaces the Host header
-        $host = static::getHostFromFullUriTarget($server) ?? self::getHeader('host', $headers);
+        $host = static::getHostFromFullUriTarget($server) ?? static::getHeader('host', $headers);
 
         if ($host !== '') {
-            self::marshalHostAndPortFromHeader($accumulator, $host);
+            static::marshalHostAndPortFromHeader($accumulator, $host);
 
             return;
         }
@@ -108,7 +108,7 @@ abstract class MarshalUriFactory
 
         // Misinterpreted IPv6-Address
         // Reported for Safari on Windows
-        self::marshalIpv6HostAndPort($accumulator, $server);
+        static::marshalIpv6HostAndPort($accumulator, $server);
     }
 
     /**
@@ -260,7 +260,7 @@ abstract class MarshalUriFactory
         // URI scheme
         $scheme = Scheme::HTTP;
 
-        if (self::shouldSchemeBeSetToHttps($server, $headers)) {
+        if (static::shouldSchemeBeSetToHttps($server, $headers)) {
             $scheme = Scheme::HTTPS;
         }
 
@@ -275,8 +275,8 @@ abstract class MarshalUriFactory
     protected static function addPathQueryAndFragmentToUri(UriContract $uri, array $server): UriContract
     {
         // URI path
-        $path = self::marshalRequestUri($server);
-        $path = self::stripQueryString($path);
+        $path = static::marshalRequestUri($server);
+        $path = static::stripQueryString($path);
 
         // URI query
         $query = '';
@@ -310,7 +310,7 @@ abstract class MarshalUriFactory
         // Set the host
         $accumulator = new HostPortAccumulator();
 
-        self::marshalHostAndPortFromHeaders($accumulator, $server, $headers);
+        static::marshalHostAndPortFromHeaders($accumulator, $server, $headers);
 
         $host = $accumulator->host;
         $port = $accumulator->port;
@@ -338,7 +338,7 @@ abstract class MarshalUriFactory
         $https = $server['HTTPS'] ?? null;
 
         return ($https !== null && $https !== 'off')
-            || self::getHeader('x-forwarded-proto', $headers) === Scheme::HTTPS->value;
+            || static::getHeader('x-forwarded-proto', $headers) === Scheme::HTTPS->value;
     }
 
     /**

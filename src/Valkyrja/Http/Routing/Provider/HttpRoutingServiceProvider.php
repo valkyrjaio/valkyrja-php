@@ -94,7 +94,7 @@ class HttpRoutingServiceProvider implements ServiceProviderContract
         $app = $container->getSingleton(ApplicationContract::class);
 
         if ($app->getDebugMode()) {
-            self::publishData($container);
+            static::publishData($container);
 
             return;
         }

@@ -12,11 +12,13 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Routing\Provider;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionProperty;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Http\Application\Data\Contract\HttpConfigContract;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Message\Enum\RequestMethod;
@@ -505,5 +507,24 @@ final class ServiceProviderTest extends ServiceProviderTestCase
                 true
             );
         });
+    }
+
+    public function testPublishRouteCollectionRunsAnOverrideOfPublishData(): void
+    {
+        $provider = new class extends HttpRoutingServiceProvider {
+            #[Override]
+            public static function publishData(ContainerContract $container): void
+            {
+                $container->setSingleton(HttpRoutingData::class, new HttpRoutingData());
+            }
+        };
+
+        $application = self::createStub(ApplicationContract::class);
+        $application->method('getDebugMode')->willReturn(true);
+        $this->container->setSingleton(ApplicationContract::class, $application);
+
+        $provider::publishRouteCollection($this->container);
+
+        self::assertTrue($this->container->has(HttpRoutingData::class));
     }
 }

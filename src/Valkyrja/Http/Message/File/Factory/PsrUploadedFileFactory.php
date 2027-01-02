@@ -48,7 +48,7 @@ abstract class PsrUploadedFileFactory
      */
     public static function fromPsrArray(array $files): UploadedFileCollectionContract
     {
-        return UploadedFileCollection::fromArray(self::fromPsrTree($files));
+        return UploadedFileCollection::fromArray(static::fromPsrTree($files));
     }
 
     /**
@@ -81,8 +81,8 @@ abstract class PsrUploadedFileFactory
         /** @var scalar|object|array<array-key, mixed>|null $file */
         foreach ($files as $key => $file) {
             $files[$key] = match (true) {
-                is_array($file)                        => self::fromPsrTree($file),
-                $file instanceof UploadedFileInterface => self::fromPsr($file),
+                is_array($file)                        => static::fromPsrTree($file),
+                $file instanceof UploadedFileInterface => static::fromPsr($file),
                 default                                => $file,
             };
         }

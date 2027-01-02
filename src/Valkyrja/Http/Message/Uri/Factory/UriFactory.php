@@ -67,7 +67,7 @@ abstract class UriFactory
         }
 
         return new Uri(
-            scheme: self::filterScheme($parts['scheme'] ?? ''),
+            scheme: static::filterScheme($parts['scheme'] ?? ''),
             username: $parts['user'] ?? '',
             password: $parts['pass'] ?? '',
             host: $parts['host'] ?? '',
@@ -83,11 +83,11 @@ abstract class UriFactory
      */
     public static function toString(UriContract $uri): string
     {
-        return self::getSchemeStringPart($uri)
-            . self::getAuthorityStringPart($uri)
-            . self::getPathStringPart($uri)
-            . self::getQueryStringPart($uri)
-            . self::getFragmentStringPart($uri);
+        return static::getSchemeStringPart($uri)
+            . static::getAuthorityStringPart($uri)
+            . static::getPathStringPart($uri)
+            . static::getQueryStringPart($uri)
+            . static::getFragmentStringPart($uri);
     }
 
     /**
@@ -127,7 +127,7 @@ abstract class UriFactory
      */
     public static function filterUserInfo(string $userInfo): string
     {
-        return self::encode($userInfo, Char::USER_INFO);
+        return static::encode($userInfo, Char::USER_INFO);
     }
 
     /**
@@ -148,7 +148,7 @@ abstract class UriFactory
             return $host;
         }
 
-        return self::encode($host, Char::HOST);
+        return static::encode($host, Char::HOST);
     }
 
     /**
@@ -165,9 +165,9 @@ abstract class UriFactory
      */
     public static function filterPath(string $path): string
     {
-        self::validatePath($path);
+        static::validatePath($path);
 
-        $path = self::encode($path, Char::PATH);
+        $path = static::encode($path, Char::PATH);
 
         if (str_starts_with($path, '/')) {
             return '/' . ltrim($path, '/');
@@ -208,9 +208,9 @@ abstract class UriFactory
      */
     public static function filterQuery(string $query): string
     {
-        self::validateQuery($query);
+        static::validateQuery($query);
 
-        return self::encode(ltrim($query, '?'), Char::QUERY);
+        return static::encode(ltrim($query, '?'), Char::QUERY);
     }
 
     /**
@@ -240,9 +240,9 @@ abstract class UriFactory
      */
     public static function filterFragment(string $fragment): string
     {
-        self::validateFragment($fragment);
+        static::validateFragment($fragment);
 
-        return self::encode(ltrim($fragment, '#'), Char::QUERY);
+        return static::encode(ltrim($fragment, '#'), Char::QUERY);
     }
 
     /**
@@ -267,7 +267,7 @@ abstract class UriFactory
             return true;
         }
 
-        return self::isStandardUnsecurePort($scheme, $port) || self::isStandardSecurePort($scheme, $port);
+        return static::isStandardUnsecurePort($scheme, $port) || static::isStandardSecurePort($scheme, $port);
     }
 
     /**
