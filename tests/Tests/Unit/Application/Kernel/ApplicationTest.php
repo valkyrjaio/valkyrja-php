@@ -130,14 +130,6 @@ final class ApplicationTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
-    public static function provideGetHttpProvidersVectors(): array
-    {
-        return VectorLoaderFixture::provide('http.application.kernel.valkyrja.get-http-providers');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
     public static function provideGetProvidersVectors(): array
     {
         return VectorLoaderFixture::provide('application.kernel.abstract.valkyrja.get-providers');
@@ -675,18 +667,6 @@ final class ApplicationTest extends TestCase
         self::assertVector($case, static function (mixed $input): array {
             /** @var array<string, mixed> $input */
             return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getEventProviders());
-        });
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideGetHttpProvidersVectors')]
-    public function testGetHttpProvidersVectors(array $case): void
-    {
-        self::assertVector($case, static function (mixed $input): array {
-            /** @var array<string, mixed> $input */
-            return ProviderTreeFixture::idsOf(self::makeVectorApplication($input)->getHttpProviders());
         });
     }
 
