@@ -369,10 +369,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishRouteCollectionRunsAnOverrideOfPublishData(): void
     {
         $provider = new class extends CliRoutingServiceProvider {
+            public static CliRoutingData|null $data = null;
+
             #[Override]
             public static function publishData(ContainerContract $container): void
             {
-                $container->setSingleton(CliRoutingData::class, new CliRoutingData());
+                $container->setSingleton(CliRoutingData::class, self::$data = new CliRoutingData());
             }
         };
 
@@ -382,7 +384,8 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $provider::publishRouteCollection($this->container);
 
-        self::assertTrue($this->container->has(CliRoutingData::class));
+        self::assertNotNull($provider::$data);
+        self::assertSame($provider::$data, $this->container->getSingleton(CliRoutingData::class));
     }
 
     /**
