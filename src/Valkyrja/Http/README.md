@@ -1149,9 +1149,9 @@ The `requestStruct` and `responseStruct` arguments of `#[Route]` accept the
 same instances inline. `RequestStructMiddleware` (a `RouteMatched` middleware)
 enforces the struct. It rejects a request that fails validation with a 400
 response. It rejects a request that carries an undeclared field with a 413
-response, and a query or a form that repeats a field of one value with a 400
-response. Register the middleware globally or per route for structs to take
-effect.
+response. It rejects a query or a form that repeats a field of one value with the
+status code of `HttpStructRepeatedFieldException`, which is 400 by default.
+Register the middleware globally or per route for structs to take effect.
 
 Inside the handler, `getDataFromRequest()` returns only the declared fields:
 
