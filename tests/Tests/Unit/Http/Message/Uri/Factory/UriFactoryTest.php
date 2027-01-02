@@ -519,6 +519,23 @@ final class UriFactoryTest extends TestCase
         self::assertTrue(true); // If we reach here, no exception was thrown
     }
 
+    #[TestWith(['http://['])]
+    #[TestWith(['http://[::1:8080/a'])]
+    public function testFromStringRejectsAnIpLiteralWithNoClosingBracket(string $uri): void
+    {
+        $this->expectException(HttpUriInvalidFromStringException::class);
+
+        UriFactory::fromString($uri);
+    }
+
+    public function testFromStringKeepsTheBracketsOfAnIpLiteral(): void
+    {
+        $uri = UriFactory::fromString('http://[::1]:8080/a');
+
+        self::assertSame('[::1]', $uri->getHost());
+        self::assertSame(8080, $uri->getPort());
+    }
+
     public function testValidatePortInvalidForNegative(): void
     {
         $this->expectException(HttpUriInvalidPortException::class);
