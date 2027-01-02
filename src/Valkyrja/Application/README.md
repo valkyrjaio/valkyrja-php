@@ -5,24 +5,23 @@ carries the config, and collects the component providers. An entry class
 bootstraps it once at the entry point.
 
 `Valkyrja\Application\Kernel\Abstract\Valkyrja` is the base of every
-application. HTTP, CLI and gRPC each have an application of their own, with its
-config, its component provider, and its entry points:
+application. HTTP, CLI, Queue and gRPC each have an application of their own, with
+its config, its component provider, and its entry points:
 
 - `Valkyrja\Http\Application\Kernel\Valkyrja` — see the
   [Http Application README](../Http/Application/README.md)
 - `Valkyrja\Cli\Application\Kernel\Valkyrja` — see the
   [Cli Application README](../Cli/Application/README.md)
+- `Valkyrja\Queue\Application\Kernel\Valkyrja` — see the
+  [Queue Application README](../Queue/Application/README.md)
 - `Valkyrja\Grpc\Application\Kernel\Valkyrja` — see the
   [Grpc Application README](../Grpc/Application/README.md)
-
-Queue uses `Valkyrja\Application\Kernel\Valkyrja`.
 
 This component also carries the entry classes, the config classes, the
 `Directory` path helper, and the built-in component providers that the
 protocols share. This document covers each in turn:
 
-- [Entry Points](#entry-points) — queue, and the base that every entry class
-  extends
+- [Entry Points](#entry-points) — the base that every entry class extends
 - [Configuration](#configuration) — the config classes, environment
   sourcing, your own config class, and callbacks
 - [The Bootstrap Sequence](#the-bootstrap-sequence) — what `run()` does, step
@@ -190,6 +189,12 @@ properties.
 
 `Valkyrja\Cli\Application\Data\CliConfig` belongs to the CLI application. The
 [Cli Application README](../Cli/Application/README.md#configuration) lists its
+properties.
+
+### Queue Properties
+
+`Valkyrja\Queue\Application\Data\QueueConfig` belongs to the queue application. The
+[Queue Application README](../Queue/Application/README.md#configuration) lists its
 properties.
 
 ### gRPC Properties
@@ -365,12 +370,11 @@ flowchart TD
 
 The core singletons are the config, `ContainerContract`, and
 `ApplicationContract`. The bootstrap registers the config under
-`ConfigContract` and under its concrete class. When the config implements
-`QueueConfigContract`, the bootstrap registers the same config object as a singleton
-under that contract too. The entry classes of HTTP, CLI and gRPC register the config
-and the application under the contracts of their own protocol (see The Application of
-[Http](../Http/Application/README.md#the-application), of
-[Cli](../Cli/Application/README.md#the-application) and of
+`ConfigContract` and under its concrete class. The entry classes of each protocol
+register the config and the application under the contracts of that protocol too (see
+The Application of [Http](../Http/Application/README.md#the-application), of
+[Cli](../Cli/Application/README.md#the-application), of
+[Queue](../Queue/Application/README.md#the-application) and of
 [Grpc](../Grpc/Application/README.md#the-application)).
 
 The `ContainerData` branch is the extension point for the callbacks. The
@@ -588,7 +592,8 @@ because a provider list constructs new instances each time it runs.
 
 The framework ships the following aggregators. `HttpApplicationComponentProvider`
 is in `Valkyrja\Http\Application\Provider`, `CliApplicationComponentProvider` is in
-`Valkyrja\Cli\Application\Provider`, `GrpcApplicationComponentProvider` is in
+`Valkyrja\Cli\Application\Provider`, `QueueApplicationComponentProvider` is in
+`Valkyrja\Queue\Application\Provider`, `GrpcApplicationComponentProvider` is in
 `Valkyrja\Grpc\Application\Provider`, and each other one is in
 `Valkyrja\Application\Provider`. Each declares framework components through
 `getComponentProviders()` and returns `[]` from every other method.
@@ -599,7 +604,7 @@ is in `Valkyrja\Http\Application\Provider`, `CliApplicationComponentProvider` is
 | `CliApplicationComponentProvider`         | `ApplicationComponentProvider` + CLI Interaction, Middleware, Routing, Server + Log       | `CliConfig`   |
 | `CliWithHttpApplicationComponentProvider` | `CliApplicationComponentProvider` + HTTP Message, Middleware, Routing, RoutingCli, Server | —             |
 | `HttpApplicationComponentProvider`        | `ApplicationComponentProvider` + HTTP Message, Middleware, Routing, Server + Log + View   | `HttpConfig`  |
-| `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Middleware, Routing + Log                 | `QueueConfig` |
+| `QueueApplicationComponentProvider`       | `ApplicationComponentProvider` + Queue Message, Client, Middleware, Routing, Server + Log | `QueueConfig` |
 | `GrpcApplicationComponentProvider`        | `ApplicationComponentProvider` + gRPC Middleware, Routing, Server + Log                   | `GrpcConfig`  |
 
 Choose by application shape:

@@ -179,6 +179,7 @@ worker's own slot:
 // app/src/Queue/WorkerConfig.php
 namespace App\Queue;
 
+use App\Queue\Provider\AppQueueComponentProvider;
 use Valkyrja\Queue\Application\Data\QueueConfig;
 use Valkyrja\Queue\Client\Data\Contract\QueueRedisClientConfigContract;
 
@@ -198,7 +199,10 @@ final class WorkerConfig extends QueueConfig implements QueueRedisClientConfigCo
         public string $queueRedisClientPrefix = '',
         public string $queueRedisClientQueue = 'queues:default',
     ) {
-        parent::__construct(dir: $dir);
+        parent::__construct(
+            dir:       $dir,
+            providers: [new AppQueueComponentProvider()],
+        );
     }
 }
 ```

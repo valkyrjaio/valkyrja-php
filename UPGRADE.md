@@ -53,8 +53,8 @@ only when the method has the `#[Override]` attribute.
 This change affects an entry class that overrides `bootstrapServices()` and does
 not call its parent. An override that calls its parent changes nothing.
 `Valkyrja\Application\Entry\Abstract\App::bootstrapServices()` now calls
-`bindConfig()` and `bindApplication()`. The entry classes of HTTP, CLI and gRPC
-override both to bind the contracts of their own protocol.
+`bindConfig()` and `bindApplication()`. The entry classes of each protocol override
+both to bind the contracts of that protocol.
 
 Delete the override. Move a config binding of your own into `bindConfig()`, and an
 application binding into `bindApplication()`. Call the parent in each one:
@@ -950,6 +950,19 @@ class AppQueueComponentProvider implements ComponentProviderContract
 use Valkyrja\Queue\Application\Provider\Contract\ComponentProviderContract;
 
 class AppQueueComponentProvider implements ComponentProviderContract
+```
+
+A provider that extends `QueueApplicationComponentProvider` has no such import. Add the
+contract to it:
+
+```php
+// Before
+class AppQueueComponentProvider extends QueueApplicationComponentProvider
+
+// After
+use Valkyrja\Queue\Application\Provider\Contract\ComponentProviderContract;
+
+class AppQueueComponentProvider extends QueueApplicationComponentProvider implements ComponentProviderContract
 ```
 
 #### The queue entry classes build Queue's own application
