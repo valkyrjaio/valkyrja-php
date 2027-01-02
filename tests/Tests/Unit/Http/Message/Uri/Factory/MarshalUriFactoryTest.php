@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Uri\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Header\Header;
@@ -545,5 +546,20 @@ final class MarshalUriFactoryTest extends TestCase
 
         self::assertSame('[2001:0db8::1]', $accumulator->host);
         self::assertSame(0, $accumulator->port);
+    }
+
+    public function testMarshalUriFromServerRunsAnOverrideOfGetHeader(): void
+    {
+        $factory = new class extends MarshalUriFactory {
+            #[Override]
+            public static function getHeader(string $headerName, array $headers): string
+            {
+                return 'override.example';
+            }
+        };
+
+        $uri = $factory::marshalUriFromServer(['REQUEST_URI' => '/'], ['host' => new Header('Host', 'example.com')]);
+
+        self::assertSame('override.example', $uri->getHost());
     }
 }

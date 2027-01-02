@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Request\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
@@ -432,6 +433,21 @@ final class RequestFactoryTest extends TestCase
         $this->expectException(HttpMessageInvalidProtocolVersionException::class);
 
         RequestFactory::fromGlobals(server: ['SERVER_PROTOCOL' => $protocol]);
+    }
+
+    public function testJsonFromGlobalsRunsAnOverrideOfGetRequestMethod(): void
+    {
+        $factory = new class extends RequestFactory {
+            #[Override]
+            public static function getRequestMethod(string $method): RequestMethod
+            {
+                return RequestMethod::PATCH;
+            }
+        };
+
+        $request = $factory::jsonFromGlobals(server: ['REQUEST_METHOD' => 'GET'], query: [], body: [], cookies: [], files: []);
+
+        self::assertSame(RequestMethod::PATCH, $request->getMethod());
     }
 
     protected function getUploadedFiles(): array

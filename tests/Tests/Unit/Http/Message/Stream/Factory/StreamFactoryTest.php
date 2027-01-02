@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Stream\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Valkyrja\Http\Message\Stream\Contract\StreamContract;
@@ -267,5 +268,21 @@ final class StreamFactoryTest extends TestCase
     public function testIsModeWriteableVectors(array $case): void
     {
         self::assertVector($case, static fn (mixed $input): bool => StreamFactory::isModeWriteable((string) $input));
+    }
+
+    public function testGetResourceStreamRunsAnOverrideOfValidateStream(): void
+    {
+        $factory = new class extends StreamFactory {
+            #[Override]
+            public static function validateStream(mixed $resource): void
+            {
+                throw new HttpStreamInvalidStreamException('override');
+            }
+        };
+
+        $this->expectException(HttpStreamInvalidStreamException::class);
+        $this->expectExceptionMessage('override');
+
+        $factory::getResourceStream();
     }
 }

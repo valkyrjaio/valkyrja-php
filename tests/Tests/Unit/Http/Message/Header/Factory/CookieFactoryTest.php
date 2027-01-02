@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
@@ -124,5 +125,18 @@ final class CookieFactoryTest extends TestCase
 
         self::assertSame('test=foo', $singleString);
         self::assertSame('test=foo; test2=bar', $multiString);
+    }
+
+    public function testConvertCookieArrayToHeaderStringRunsAnOverrideOfCombineKeyAndValue(): void
+    {
+        $factory = new class extends CookieFactory {
+            #[Override]
+            public static function combineKeyAndValue(string $key, string $value): string
+            {
+                return 'override';
+            }
+        };
+
+        self::assertSame('override', $factory::convertCookieArrayToHeaderString(['name' => 'value']));
     }
 }

@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Factory;
 
+use Override;
 use Psr\Http\Message\UploadedFileInterface;
 use Valkyrja\Http\Message\File\Collection\UploadedFileCollection;
+use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Enum\UploadError;
 use Valkyrja\Http\Message\File\Factory\PsrUploadedFileFactory;
 use Valkyrja\Http\Message\File\Psr\UploadedFile as PsrUploadedFile;
@@ -162,5 +164,22 @@ final class PsrUploadedFileFactoryTest extends TestCase
 
         self::assertFalse($file->hasSize());
         self::assertSame(0, $file->getSize());
+    }
+
+    public function testFromPsrArrayRunsAnOverrideOfFromPsr(): void
+    {
+        $factory = new class extends PsrUploadedFileFactory {
+            #[Override]
+            public static function fromPsr(UploadedFileInterface $file): UploadedFileContract
+            {
+                return new UploadedFile(stream: new Stream(), fileName: 'override');
+            }
+        };
+
+        $files = $factory::fromPsrArray(['file' => new PsrUploadedFile(new UploadedFile(stream: new Stream(), fileName: 'original'))]);
+        $file  = $files->get('file');
+
+        self::assertInstanceOf(UploadedFileContract::class, $file);
+        self::assertSame('override', $file->getClientFilename());
     }
 }

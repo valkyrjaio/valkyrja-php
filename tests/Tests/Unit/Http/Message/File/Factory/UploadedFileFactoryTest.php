@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\File\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Application\Directory\Directory;
+use Valkyrja\Http\Message\File\Contract\UploadedFileContract;
 use Valkyrja\Http\Message\File\Factory\UploadedFileFactory;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidFilesArrayStructureException;
 use Valkyrja\Http\Message\File\Throwable\Exception\UploadedFileInvalidTmpNameException;
@@ -260,5 +262,21 @@ final class UploadedFileFactoryTest extends TestCase
         UploadedFileFactorySapiFixture::$sapi = $sapi;
 
         self::assertSame($expected, UploadedFileFactorySapiFixture::isValidSapiEnvironmentForUploads());
+    }
+
+    public function testNormalizeFilesRunsAnOverrideOfCreateUploadedFileFromSpec(): void
+    {
+        $factory = new class extends UploadedFileFactory {
+            #[Override]
+            public static function createUploadedFileFromSpec(array $value): UploadedFileContract
+            {
+                return new UploadedFile(file: 'override', fileName: 'override');
+            }
+        };
+
+        $file = $factory::normalizeFiles(['file' => ['tmp_name' => 'original']])->get('file');
+
+        self::assertInstanceOf(UploadedFileContract::class, $file);
+        self::assertSame('override', $file->getClientFilename());
     }
 }

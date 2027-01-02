@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Http\Message\Header\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Factory\HeaderFactory;
@@ -400,5 +401,20 @@ final class HeaderFactoryTest extends TestCase
     public function testMarshalHeadersSkipsAServerVariableThatIsNotAHeader(): void
     {
         self::assertSame([], HeaderFactory::marshalHeaders(['SERVER_NAME' => 'example.com']));
+    }
+
+    public function testAssertValidValueRunsAnOverrideOfIsValidValue(): void
+    {
+        $factory = new class extends HeaderFactory {
+            #[Override]
+            public static function isValidValue(string $value): bool
+            {
+                return false;
+            }
+        };
+
+        $this->expectException(HttpHeaderInvalidValueException::class);
+
+        $factory::assertValidValue('valid');
     }
 }
