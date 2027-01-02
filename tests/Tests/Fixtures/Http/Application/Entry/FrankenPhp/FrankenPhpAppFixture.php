@@ -25,6 +25,9 @@ use Valkyrja\Http\Message\Response\Contract\ResponseContract;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 use Valkyrja\Tests\Fixtures\Http\Message\Response\ResponseSendRecorderFixture;
 
+use function header;
+use function ob_start;
+
 /**
  * Drives FrankenPhpApp's request loop without the FrankenPHP worker runtime.
  */
@@ -35,6 +38,10 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     public static int $handleCallCount = 0;
 
     public static bool $handleThrows = false;
+
+    public static bool $headersSent = false;
+
+    public static bool $startedResponse = false;
 
     public static Throwable|null $requestThrowable = null;
 
@@ -54,6 +61,8 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     {
         self::$handleCallCount                  = 0;
         self::$handleThrows                     = false;
+        self::$headersSent                      = false;
+        self::$startedResponse                  = false;
         self::$requestThrowable                 = null;
         self::$invalidRequestResponse           = null;
         self::$maxRequests                      = 0;
@@ -71,6 +80,14 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     public static function handle(ApplicationContract $app, ContainerData $data, ServerRequestContract $request): void
     {
         self::$handleCallCount++;
+
+        if (self::$startedResponse) {
+            header('HTTP/1.1 200 OK');
+            header('Set-Cookie: user=one');
+            echo 'Half a page';
+            ob_start();
+            echo 'Half a view';
+        }
 
         if (self::$handleThrows) {
             throw new RuntimeException('Handle failure.');
@@ -112,5 +129,11 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
             statusCode: $response->getStatusCode(),
             headers: $response->getHeaders()
         );
+    }
+
+    #[Override]
+    protected static function headersSent(): bool
+    {
+        return self::$headersSent || parent::headersSent();
     }
 }

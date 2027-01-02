@@ -253,8 +253,14 @@ FrankenPhpApp::run(new HttpConfig(
 The loop reads `$_SERVER['MAX_REQUESTS']` through `getMaxRequests()`. The
 worker exits after that many requests, and `0` (the default) means no limit.
 The request closure catches every throwable, so one failed request does not
-stop the worker. The loop runs `gc_collect_cycles()` after each request, so
-garbage collection does not trigger in the middle of a response.
+stop the worker. `handleThrowable()` discards the headers and the output of the
+failed response, and answers with a 500 that has no body. After the headers were
+sent, it changes nothing in the response. `logThrowable()` then writes the
+throwable to the error log of PHP. Override `logThrowable()` to use a logger of
+your own.
+
+The loop runs `gc_collect_cycles()` after each request, so garbage collection
+does not trigger in the middle of a response.
 
 #### OpenSwoole
 

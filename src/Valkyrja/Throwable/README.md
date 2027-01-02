@@ -79,6 +79,9 @@ When enabled:
 RoadRunner and OpenSwoole workers are command line processes too, so the client
 does not get the error page. Read the error in the server's log.
 
+`FrankenPhpApp` catches the error itself, so the client gets a 500 with no body
+and no error page. Read the error in the error log of PHP.
+
 Valkyrja installs `WhoopsThrowableHandler` automatically when `debugMode: true`
 is set in your application configuration. In production, `debugMode` should
 always be `false`. Whoops output may expose internals you do not want visible
