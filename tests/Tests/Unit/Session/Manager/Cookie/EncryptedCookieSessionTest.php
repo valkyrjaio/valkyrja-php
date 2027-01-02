@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Session\Manager\Cookie;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Http\Message\Param\Contract\CookieParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
@@ -55,7 +56,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $this->session = new EncryptedCookieSession($this->crypt, $this->request);
+        $this->session = new EncryptedCookieSession($this->crypt, new Container(), $this->request);
     }
 
     public function testImplementsSessionContract(): void
@@ -96,7 +97,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->with('encrypted-cookie-data')
             ->willReturn(['key' => 'value', 'key2' => 'value2']);
 
-        $session = new EncryptedCookieSession($crypt, $request, 'session-id');
+        $session = new EncryptedCookieSession($crypt, new Container(), $request, 'session-id');
 
         self::assertSame('value', $session->get('key'));
         self::assertSame('value2', $session->get('key2'));
@@ -128,7 +129,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->expects($this->never())
             ->method('decryptArray');
 
-        $session = new EncryptedCookieSession($crypt, $request, 'session-id');
+        $session = new EncryptedCookieSession($crypt, new Container(), $request, 'session-id');
 
         self::assertSame([], $session->all());
     }
@@ -159,7 +160,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->expects($this->never())
             ->method('decryptArray');
 
-        $session = new EncryptedCookieSession($crypt, $request, 'session-id');
+        $session = new EncryptedCookieSession($crypt, new Container(), $request, 'session-id');
 
         self::assertSame([], $session->all());
     }
@@ -229,7 +230,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new EncryptedCookieSession($crypt, $request, 'session-id', 'MY_SESSION');
+        $session = new EncryptedCookieSession($crypt, new Container(), $request, 'session-id', 'MY_SESSION');
 
         self::assertSame('session-id', $session->getId());
         self::assertSame('MY_SESSION', $session->getName());
@@ -262,7 +263,7 @@ final class EncryptedCookieSessionTest extends TestCase
             ->with(['key' => 'value'])
             ->willReturn('encrypted-data');
 
-        $session = new EncryptedCookieSession($crypt, $request, 'session-id');
+        $session = new EncryptedCookieSession($crypt, new Container(), $request, 'session-id');
 
         // Trigger the encryption via set which calls updateCookieSession
         // Note: setcookie() won't work in CLI, but encryptArray should still be called

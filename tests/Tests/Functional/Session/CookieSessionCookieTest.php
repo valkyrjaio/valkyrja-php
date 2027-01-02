@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Functional\Session;
 
 use Override;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Session\Manager\Cookie\CookieSession;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -31,6 +32,7 @@ use function proc_open;
 use function proc_terminate;
 use function stream_context_create;
 use function sys_get_temp_dir;
+use function trim;
 use function uniqid;
 use function unlink;
 use function var_export;
@@ -59,16 +61,17 @@ final class CookieSessionCookieTest extends TestCase
 
         $this->script = sys_get_temp_dir() . '/' . uniqid('valkyrja-cookie-session-', true) . '.php';
 
-        $autoload = var_export(dirname(__DIR__, 4) . '/vendor/autoload.php', true);
-        $session  = CookieSession::class;
-        $factory  = RequestFactory::class;
+        $autoload  = var_export(dirname(__DIR__, 4) . '/vendor/autoload.php', true);
+        $session   = CookieSession::class;
+        $container = Container::class;
+        $factory   = RequestFactory::class;
 
         file_put_contents($this->script, <<<PHP
             <?php
 
             require $autoload;
 
-            \$session = new $session($factory::fromGlobals());
+            \$session = new $session(new $container(), $factory::fromGlobals());
 
             if (\$_SERVER['REQUEST_URI'] === '/visit') {
                 \$session->set('user', 'one');
@@ -114,6 +117,7 @@ final class CookieSessionCookieTest extends TestCase
         [, $headers] = $this->request('/visit');
 
         self::assertSame(1, preg_match('/^Set-Cookie: ([^;]+)(.*)$/mi', $headers, $matches));
+        self::assertSame('; path=/; HttpOnly; SameSite=lax', trim($matches[2] ?? ''));
         // A cookie without an expiry lasts until the browser closes
         self::assertStringNotContainsStringIgnoringCase('expires', $matches[2] ?? '');
         self::assertSame('{"user":"one"}', $this->request('/', $matches[1] ?? '')[0]);

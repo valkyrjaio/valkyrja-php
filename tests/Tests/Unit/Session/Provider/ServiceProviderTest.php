@@ -24,6 +24,8 @@ use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Http\Message\Enum\SameSite;
 use Valkyrja\Http\Message\Header\Collection\Contract\HeaderCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Collection\ResponseCookieCollection;
 use Valkyrja\Jwt\Manager\Contract\JwtContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\Log\Logger\NullLogger;
@@ -312,6 +314,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(CookieSession::class, $this->container->getSingleton(CookieSession::class));
+
+        $collection = new ResponseCookieCollection();
+        $this->container->setSingleton(ResponseCookieCollectionContract::class, $collection);
+        $this->container->getSingleton(CookieSession::class)->set('key', 'value');
+
+        self::assertCount(1, $collection->getAll());
     }
 
     /**
@@ -326,6 +334,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $callback($this->container);
 
         self::assertInstanceOf(EncryptedCookieSession::class, $this->container->getSingleton(EncryptedCookieSession::class));
+
+        $collection = new ResponseCookieCollection();
+        $this->container->setSingleton(ResponseCookieCollectionContract::class, $collection);
+        $this->container->getSingleton(EncryptedCookieSession::class)->set('key', 'value');
+
+        self::assertCount(1, $collection->getAll());
     }
 
     /**

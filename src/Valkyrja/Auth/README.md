@@ -413,9 +413,9 @@ Call `setGeneratedId()` before you send the response headers, because a
 `PhpSession` cannot change its id after that. Leave the call out with a
 `CacheSession` that uses one fixed id.
 
-Warning: do not call `authenticate()` and then `unauthenticate()` in its place. A
-cookie session sends a cookie for each write, and the first one still holds the
-signed-in user.
+Warning: do not call `authenticate()` and then `unauthenticate()` in its place.
+Without a response cookie collection, a cookie session sends a cookie for each write,
+and the first one still holds the signed-in user.
 
 To sign everyone in the session out, call the `destroy()` of the session.
 `unauthenticate()` removes one user, and another user that the session holds then

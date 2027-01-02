@@ -221,6 +221,7 @@ class SessionServiceProvider implements ServiceProviderContract
         $container->setSingleton(
             CookieSession::class,
             new CookieSession(
+                container: $container,
                 request: $container->getSingleton(ServerRequestContract::class),
                 sessionId: $sessionId,
                 sessionName: $sessionName,
@@ -242,6 +243,7 @@ class SessionServiceProvider implements ServiceProviderContract
             EncryptedCookieSession::class,
             new EncryptedCookieSession(
                 crypt: $container->getSingleton(CryptContract::class),
+                container: $container,
                 request: $container->getSingleton(ServerRequestContract::class),
                 sessionId: $sessionId,
                 sessionName: $sessionName,

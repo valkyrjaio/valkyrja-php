@@ -81,10 +81,14 @@ contexts:
 | `LogSession`   | Logs all session operations                |
 | `NullSession`  | No-op session for testing                  |
 
-Warning: `PhpSession`, `CookieSession`, and `EncryptedCookieSession` do not work
-in OpenSwoole and RoadRunner, because a cookie that PHP itself sends does not
-reach the visitor there. Use `CacheSession` in these runtimes, and carry its id
-in the response.
+Warning: `PhpSession` does not work in OpenSwoole and RoadRunner, because a cookie
+that PHP itself sends does not reach the visitor there. Use `EncryptedCookieSession`
+in these runtimes, or use `CacheSession` and carry its id in the response.
+
+`CookieSession` and `EncryptedCookieSession` send a cookie with `HttpOnly` and
+`SameSite=Lax`, which lasts until the browser closes. They add it to the
+[response cookie collection](../Http/README.md#setting-cookies), and without a
+collection PHP sends it.
 
 The active implementation is resolved from the container as `SessionContract`.
 Configure the default through `SessionConfigContract`.
