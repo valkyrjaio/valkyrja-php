@@ -464,6 +464,9 @@ struct gave the first value and dropped the others. `getDataFromRequest()` now t
 3. Override `validateOneValue()` in a struct that must accept a repeated name for a
    field of one value. The field then takes the first value.
 
+A `multipart/form-data` form does not change. PHP keeps only the last value of a
+repeated name without brackets there, before the struct reads it.
+
 #### The route stages of the middleware move to `Valkyrja\Http\Routing\Middleware`
 
 This change affects an application that has middleware for `RouteMatched`,

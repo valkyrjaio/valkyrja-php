@@ -249,10 +249,6 @@ final class RequestHandlerTest extends TestCase
         self::assertSame($response, $container->get(ResponseContract::class));
     }
 
-    /**
-     * @throws MockObjectException
-     * @throws Throwable
-     */
     public function testARepeatedFieldOfAStructGivesABadRequestWithoutTheMiddleware(): void
     {
         $request = new ServerRequest(query: new QueryParamCollection(['first' => ['a', 'b']]));
@@ -271,6 +267,10 @@ final class RequestHandlerTest extends TestCase
         self::assertSame(StatusCode::BAD_REQUEST, $response->getStatusCode());
     }
 
+    /**
+     * @throws MockObjectException
+     * @throws Throwable
+     */
     public function testHandleException(): void
     {
         $response  = new Response();

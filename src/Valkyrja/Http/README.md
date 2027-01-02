@@ -1194,6 +1194,10 @@ Warning: read a list field with `getValues()` in `getValidationRules()` too, and
 give rules for each value. `get()` gives only the first value of a name in a query
 or a form, so no rule would check the other values.
 
+Warning: in a `multipart/form-data` form, name a list field with brackets, such as
+`tags[]`. PHP reads that form itself, and it keeps only the last value of a repeated
+name without brackets. The struct cannot refuse that name, because it gets one value.
+
 **A struct refuses a query or a form that repeats any other field.** With
 `?term=a&term=b`, `getDataFromRequest()` throws `HttpStructRepeatedFieldException`,
 and the client gets a 400 response, also on a route without
