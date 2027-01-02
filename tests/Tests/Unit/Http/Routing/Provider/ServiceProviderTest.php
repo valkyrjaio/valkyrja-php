@@ -512,10 +512,12 @@ final class ServiceProviderTest extends ServiceProviderTestCase
     public function testPublishRouteCollectionRunsAnOverrideOfPublishData(): void
     {
         $provider = new class extends HttpRoutingServiceProvider {
+            public static HttpRoutingData|null $data = null;
+
             #[Override]
             public static function publishData(ContainerContract $container): void
             {
-                $container->setSingleton(HttpRoutingData::class, new HttpRoutingData());
+                $container->setSingleton(HttpRoutingData::class, self::$data = new HttpRoutingData());
             }
         };
 
@@ -525,6 +527,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         $provider::publishRouteCollection($this->container);
 
-        self::assertTrue($this->container->has(HttpRoutingData::class));
+        self::assertNotNull($provider::$data);
+        self::assertSame($provider::$data, $this->container->getSingleton(HttpRoutingData::class));
     }
 }
