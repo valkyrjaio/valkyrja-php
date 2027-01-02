@@ -1,11 +1,27 @@
 {
   "vectors": "f0428c97b8c5f88a53d773bc14a15bd144c4022f",
-  "components": ["sms", "mail", "broadcast", "filesystem", "container", "event", "cli", "session", "http"],
+  "components": [
+    "broadcast",
+    "cli",
+    "container",
+    "event",
+    "filesystem",
+    "http",
+    "mail",
+    "session",
+    "sms"
+  ],
   "adapters": {
-    "sms": ["vonage"],
+    "broadcast": [
+      "crypt-pusher",
+      "pusher"
+    ],
+    "filesystem": [
+      "local",
+      "s3"
+    ],
     "mail": ["mailgun"],
-    "broadcast": ["pusher", "crypt-pusher"],
-    "filesystem": ["local", "s3"],
-    "session": ["cookie"]
+    "session": ["cookie"],
+    "sms": ["vonage"]
   }
 }
