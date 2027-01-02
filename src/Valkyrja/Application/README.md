@@ -352,9 +352,9 @@ A config class can also implement the contract directly, with no built-in
 parent. The contracts declare `get`-hooked properties, so any class that
 declares the properties fulfills them. Reach for this form when your config
 carries its own structure. That structure can hold computed values, your own
-value objects, or properties the built-in classes do not have. This form works
-with the HTTP and CLI `App::run()` only; an HTTP worker `run()` rejects it,
-because the worker entry classes require the concrete `HttpConfig` class.
+value objects, or properties the built-in classes do not have. An HTTP
+worker `run()` rejects this form, because the worker entry classes require the
+concrete `HttpConfig` class.
 
 ### Config Callbacks
 

@@ -48,8 +48,8 @@ property a default:
 | `sendingResponseMiddleware` | `[]`                                    |
 | `responseSentMiddleware`    | `[]`                                    |
 
-`maxInboundMessages` is the most messages that one call may send inbound. Under the
-buffered model, the adapter rejects a call that exceeds it with `RESOURCE_EXHAUSTED`.
+`maxInboundMessages` is the most inbound messages that the adapter holds for one
+call. Under the buffered model, the adapter rejects a call that exceeds it with `RESOURCE_EXHAUSTED`.
 Under the streaming model, it is the size of the flow-control window, and the adapter
 rejects no call.
 
