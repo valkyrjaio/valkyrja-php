@@ -43,6 +43,8 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
 
     public static bool $startedResponse = false;
 
+    public static bool $lockedBuffer = false;
+
     public static Throwable|null $requestThrowable = null;
 
     public static ResponseSendRecorderFixture|null $invalidRequestResponse = null;
@@ -63,6 +65,7 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
         self::$handleThrows                     = false;
         self::$headersSent                      = false;
         self::$startedResponse                  = false;
+        self::$lockedBuffer                     = false;
         self::$requestThrowable                 = null;
         self::$invalidRequestResponse           = null;
         self::$maxRequests                      = 0;
@@ -135,5 +138,11 @@ final class FrankenPhpAppFixture extends FrankenPhpApp
     protected static function headersSent(): bool
     {
         return self::$headersSent || parent::headersSent();
+    }
+
+    #[Override]
+    protected static function hasOutputBufferFlag(int $flag): bool
+    {
+        return ! self::$lockedBuffer && parent::hasOutputBufferFlag($flag);
     }
 }

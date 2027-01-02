@@ -128,6 +128,26 @@ final class FrankenPhpAppTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testABufferOfTheRequestThatCannotBeRemovedStaysAndKeepsTheAnswer(): void
+    {
+        FrankenPhpAppFixture::$startedResponse    = true;
+        FrankenPhpAppFixture::$lockedBuffer       = true;
+        FrankenPhpAppFixture::$handleThrows       = true;
+        FrankenPhpAppFixture::$keepRunningReturns = [false];
+
+        ob_start();
+
+        $level = ob_get_level();
+        $log   = $this->runWithErrorLog();
+
+        self::assertSame($level + 1, ob_get_level());
+        self::assertSame('Half a view', ob_get_clean());
+        self::assertSame('Half a page', ob_get_clean());
+        self::assertSame(1, substr_count($log, 'RuntimeException: Handle failure.'));
+        self::assertSame(StatusCode::INTERNAL_SERVER_ERROR->value, http_response_code());
+    }
+
+    #[RunInSeparateProcess]
     public function testABufferThatCannotBeCleanedKeepsTheAnswerAndTheLog(): void
     {
         FrankenPhpAppFixture::$handleThrows       = true;
