@@ -13,11 +13,11 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Queue\Server\Provider;
 
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Log\Logger\Contract\LoggerContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Data\QueueConfig;
 use Valkyrja\Queue\Middleware\Provider\QueueMiddlewareServiceProvider;
 use Valkyrja\Queue\Routing\Dispatcher\Contract\RouterContract;
 use Valkyrja\Queue\Routing\Dispatcher\Router;

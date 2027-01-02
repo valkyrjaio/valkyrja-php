@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Queue\Client\Data;
 
 use Valkyrja\Application\Data\Config;
-use Valkyrja\Application\Entry\Abstract\InternalQueue;
+use Valkyrja\Queue\Application\Entry\Abstract\InternalApp;
 use Valkyrja\Queue\Client\Data\Contract\QueueAmqpClientConfigContract;
 use Valkyrja\Queue\Client\Data\Contract\QueueBeanstalkdClientConfigContract;
 use Valkyrja\Queue\Client\Data\Contract\QueueClientConfigContract;
@@ -25,7 +25,7 @@ use Valkyrja\Queue\Client\Data\Contract\QueueSqsClientConfigContract;
 use Valkyrja\Queue\Client\Data\Contract\QueueSyncClientConfigContract;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Client\Manager\SyncClient;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 
 /**
  * An application config that implements every queue client config contract.
@@ -34,8 +34,8 @@ final class QueueClientConfigFixture extends Config implements QueueClientConfig
 {
     /**
      * @param class-string<ClientContract> $defaultQueueClient
-     * @param class-string<InternalQueue>  $syncEntry
-     * @param class-string<InternalQueue>  $deferredEntry
+     * @param class-string<InternalApp>    $syncEntry
+     * @param class-string<InternalApp>    $deferredEntry
      * @param non-empty-string             $queueRedisClientHost
      * @param non-empty-string             $queueRedisClientQueue
      * @param non-empty-string             $queueRedisClientWorkerName
@@ -60,8 +60,8 @@ final class QueueClientConfigFixture extends Config implements QueueClientConfig
      */
     public function __construct(
         public string $defaultQueueClient = SyncClient::class,
-        public string $syncEntry = InternalQueueFixture::class,
-        public string $deferredEntry = InternalQueueFixture::class,
+        public string $syncEntry = InternalAppFixture::class,
+        public string $deferredEntry = InternalAppFixture::class,
         public string $queueRedisClientHost = 'redis.test',
         public int $queueRedisClientPort = 6380,
         public string $queueRedisClientPrefix = '',

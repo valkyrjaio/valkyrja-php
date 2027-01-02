@@ -14,17 +14,17 @@ namespace Valkyrja\Tests\Functional\Queue;
 
 use Override;
 use PDO;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Container\Manager\Container;
 use Valkyrja\Orm\Manager\MysqlManager;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Client\Manager\DatabaseClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\DatabaseWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\DatabaseQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\DatabaseWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Database\DatabaseAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -76,13 +76,13 @@ final class DatabaseIntegrationTest extends TestCase
 
         ResultLogMiddlewareFixture::reset();
 
-        DatabaseQueueFixture::inject($this->manager, self::QUEUE, self::TABLE);
+        DatabaseAppFixture::inject($this->manager, self::QUEUE, self::TABLE);
     }
 
     #[Override]
     protected function tearDown(): void
     {
-        DatabaseQueueFixture::reset();
+        DatabaseAppFixture::reset();
 
         if (isset($this->manager)) {
             $this->manager->query('DROP TABLE IF EXISTS ' . self::TABLE);
@@ -219,7 +219,7 @@ final class DatabaseIntegrationTest extends TestCase
             . " VALUES ('" . self::QUEUE . "', '{not json', 0, 0, NULL)"
         );
 
-        self::assertNull(DatabaseQueueFixture::receive());
+        self::assertNull(DatabaseAppFixture::receive());
 
         $row = $this->manager
             ->query('SELECT reserved_at_ms, available_at_ms FROM ' . self::TABLE)
@@ -233,11 +233,11 @@ final class DatabaseIntegrationTest extends TestCase
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        self::assertNotNull(DatabaseQueueFixture::receive());
+        self::assertNotNull(DatabaseAppFixture::receive());
 
         // A worker shutting down mid-job must not leave a row no other worker
         // will ever claim
-        DatabaseQueueFixture::disconnect();
+        DatabaseAppFixture::disconnect();
 
         self::assertNotNull($this->poll());
     }
@@ -247,11 +247,11 @@ final class DatabaseIntegrationTest extends TestCase
      */
     private function work(DatabaseClient $client): void
     {
-        $app = DatabaseQueueFixture::bootstrap($this->config());
+        $app = DatabaseAppFixture::bootstrap($this->config());
 
         $app->getContainer()->setSingleton(ClientContract::class, $client);
 
-        DatabaseQueueFixture::loop($app, maxJobs: 1);
+        DatabaseAppFixture::loop($app, maxJobs: 1);
     }
 
     /**
@@ -259,9 +259,9 @@ final class DatabaseIntegrationTest extends TestCase
      */
     private function poll(): JobContract|null
     {
-        DatabaseQueueFixture::inject($this->manager, self::QUEUE, self::TABLE);
+        DatabaseAppFixture::inject($this->manager, self::QUEUE, self::TABLE);
 
-        return DatabaseQueueFixture::receive();
+        return DatabaseAppFixture::receive();
     }
 
     private function client(): DatabaseClient

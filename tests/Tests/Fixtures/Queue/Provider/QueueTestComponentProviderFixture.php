@@ -14,8 +14,8 @@ namespace Valkyrja\Tests\Fixtures\Queue\Provider;
 
 use Override;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
-use Valkyrja\Application\Provider\Contract\ComponentProviderContract;
-use Valkyrja\Application\Provider\QueueApplicationComponentProvider;
+use Valkyrja\Queue\Application\Provider\Contract\ComponentProviderContract;
+use Valkyrja\Queue\Application\Provider\QueueApplicationComponentProvider;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 
 /**

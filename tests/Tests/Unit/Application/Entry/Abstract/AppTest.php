@@ -19,8 +19,6 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Valkyrja\Application\Data\Config;
 use Valkyrja\Application\Data\Contract\ConfigContract;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Data\QueueConfig;
 use Valkyrja\Application\Directory\Directory;
 use Valkyrja\Application\Entry\Abstract\App;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
@@ -90,7 +88,8 @@ use Valkyrja\Http\Server\Middleware\RouteNotMatched\ViewRouteNotMatchedMiddlewar
 use Valkyrja\Http\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Http\Server\Middleware\ThrowableCaught\ViewThrowableCaughtMiddleware;
 use Valkyrja\Http\Server\Provider\HttpServerComponentProvider;
-use Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract as QueueApplicationContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Data\QueueConfig;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Support\Time\Microtime;
 use Valkyrja\Tests\Fixtures\Application\Data\ConfigVectorFixture;
@@ -128,14 +127,6 @@ final class AppTest extends TestCase
     public static function provideStartVectors(): array
     {
         return VectorLoaderFixture::provide('application.entry.abstract.app.start');
-    }
-
-    /**
-     * @return array<string, array{case: array<string, mixed>}>
-     */
-    public static function provideQueueStartVectors(): array
-    {
-        return VectorLoaderFixture::provide('queue.application.entry.app.start');
     }
 
     /**
@@ -209,7 +200,6 @@ final class AppTest extends TestCase
                     'configClass'                   => self::bindsVectorObject($container, $config::class, $config),
                     'containerContract'             => self::bindsVectorObject($container, ContainerContract::class, $container),
                     'applicationContract'           => self::bindsVectorObject($container, ApplicationContract::class, $application),
-                    'queueApplicationContract'      => self::bindsVectorObject($container, QueueApplicationContract::class, $application),
                     'httpConfigContract'            => self::bindsVectorObject($container, HttpConfigContract::class, $config),
                     'cliConfigContract'             => self::bindsVectorObject($container, CliConfigContract::class, $config),
                     'grpcConfigContract'            => self::bindsVectorObject($container, GrpcConfigContract::class, $config),
@@ -574,7 +564,7 @@ final class AppTest extends TestCase
     /**
      * Test bootstrapServices registers the QueueConfigContract when a queue config is given.
      */
-    public function testBootstrapServicesRegistersQueueConfigContract(): void
+    public function testBootstrapServicesLeavesTheQueueConfigContractToTheQueueEntry(): void
     {
         App::directory(Directory::$basePath);
 
@@ -582,8 +572,8 @@ final class AppTest extends TestCase
 
         $application = App::app($config);
 
-        self::assertTrue($application->getContainer()->has(QueueConfigContract::class));
-        self::assertSame($config, $application->getContainer()->getSingleton(QueueConfigContract::class));
+        self::assertFalse($application->getContainer()->has(QueueConfigContract::class));
+        self::assertSame($config, $application->getContainer()->getSingleton(QueueConfig::class));
     }
 
     /**
@@ -656,15 +646,6 @@ final class AppTest extends TestCase
      */
     #[DataProvider('provideStartVectors')]
     public function testStartVectors(array $case): void
-    {
-        self::assertStartVector($case);
-    }
-
-    /**
-     * @param array<string, mixed> $case The vector case
-     */
-    #[DataProvider('provideQueueStartVectors')]
-    public function testQueueStartVectors(array $case): void
     {
         self::assertStartVector($case);
     }

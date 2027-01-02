@@ -13,12 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Queue\Routing\Provider;
 
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
 use Valkyrja\Attribute\Provider\AttributeServiceProvider;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Container\Provider\Contract\ServiceProviderContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ResultSettledHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\SettlingResultHandlerContract;
 use Valkyrja\Queue\Middleware\Handler\Contract\ThrowableCaughtHandlerContract;

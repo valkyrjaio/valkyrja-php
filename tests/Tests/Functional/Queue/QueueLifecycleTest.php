@@ -19,7 +19,7 @@ use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -167,7 +167,7 @@ final class QueueLifecycleTest extends TestCase
     protected function client(): SyncClient
     {
         return new SyncClient(
-            entry: InternalQueueFixture::class,
+            entry: InternalAppFixture::class,
             applicationName: 'worker',
             version: '26.0.0',
         );

@@ -51,8 +51,8 @@ use Valkyrja\Queue\Client\Manager\SyncClient;
 use Valkyrja\Queue\Client\Provider\QueueClientServiceProvider;
 use Valkyrja\Queue\Client\Throwable\Exception\QueueClientConfigNotFoundException;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
 use Valkyrja\Tests\Fixtures\Cache\Data\CacheConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Client\Data\QueueClientConfigFixture;
 use Valkyrja\Tests\Fixtures\Queue\Client\DatabaseManagerFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
@@ -141,7 +141,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->publish(QueueSyncClientConfigContract::class);
 
         self::assertSame(
-            InternalQueueFixture::class,
+            InternalAppFixture::class,
             $this->container->getSingleton(QueueSyncClientConfigContract::class)->syncEntry
         );
     }
@@ -161,7 +161,7 @@ final class ServiceProviderTest extends ServiceProviderTestCase
         $this->publish(QueueDeferredClientConfigContract::class);
 
         self::assertSame(
-            InternalQueueFixture::class,
+            InternalAppFixture::class,
             $this->container->getSingleton(QueueDeferredClientConfigContract::class)->deferredEntry
         );
     }

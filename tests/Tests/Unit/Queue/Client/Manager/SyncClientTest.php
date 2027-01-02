@@ -18,7 +18,7 @@ use Valkyrja\Queue\Client\Throwable\Exception\QueueClientSyncJobFailedException;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\SettlingResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Handler\JobOutcomeFixture;
@@ -34,7 +34,7 @@ final class SyncClientTest extends TestCase
 
         ResultLogMiddlewareFixture::reset();
         SettlingResultLogMiddlewareFixture::reset();
-        InternalQueueFixture::reset();
+        InternalAppFixture::reset();
     }
 
     #[Override]
@@ -44,7 +44,7 @@ final class SyncClientTest extends TestCase
 
         ResultLogMiddlewareFixture::reset();
         SettlingResultLogMiddlewareFixture::reset();
-        InternalQueueFixture::reset();
+        InternalAppFixture::reset();
 
         parent::tearDown();
     }
@@ -79,7 +79,7 @@ final class SyncClientTest extends TestCase
 
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($first->getId()));
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($second->getId()));
-        self::assertSame(1, InternalQueueFixture::$configCount);
+        self::assertSame(1, InternalAppFixture::$configCount);
     }
 
     public function testAnExhaustedWorkerShutdownEndsAsATerminalOutcome(): void
@@ -155,6 +155,6 @@ final class SyncClientTest extends TestCase
 
     protected function client(): SyncClient
     {
-        return new SyncClient(entry: InternalQueueFixture::class);
+        return new SyncClient(entry: InternalAppFixture::class);
     }
 }

@@ -17,15 +17,15 @@ use Google\Cloud\PubSub\PubSubClient as PubSub;
 use Google\Cloud\PubSub\Subscription;
 use Google\Cloud\PubSub\Topic;
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Client\Manager\PubSubClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\PubSubWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\PubSubQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\PubSubWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\PubSub\PubSubAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -79,13 +79,13 @@ final class PubSubIntegrationTest extends TestCase
 
         ResultLogMiddlewareFixture::reset();
 
-        PubSubQueueFixture::inject($this->subscription, timeoutMs: 1000);
+        PubSubAppFixture::inject($this->subscription, timeoutMs: 1000);
     }
 
     #[Override]
     protected function tearDown(): void
     {
-        PubSubQueueFixture::reset();
+        PubSubAppFixture::reset();
 
         // Guarded separately: a failed subscribe leaves the topic behind, and
         // the name repeats on every later run, so the next one cannot create it
@@ -115,13 +115,13 @@ final class PubSubIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        $received = PubSubQueueFixture::receive();
+        $received = PubSubAppFixture::receive();
 
         self::assertNotNull($received);
         // The envelope is the cross-language contract, so every field must survive
         self::assertSame($client->getPushed()[0]->asArray(), $received->asArray());
 
-        PubSubQueueFixture::settle($received, JobResult::ACK, $client);
+        PubSubAppFixture::settle($received, JobResult::ACK, $client);
     }
 
     public function testAnAcknowledgedJobIsGoneForGood(): void
@@ -170,11 +170,11 @@ final class PubSubIntegrationTest extends TestCase
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        self::assertNotNull(PubSubQueueFixture::receive());
+        self::assertNotNull(PubSubAppFixture::receive());
 
         // A worker shutting down mid-job must not make the subscription wait
         // out the whole acknowledgement deadline
-        PubSubQueueFixture::disconnect();
+        PubSubAppFixture::disconnect();
 
         self::assertNotNull($this->redelivered());
     }
@@ -187,10 +187,10 @@ final class PubSubIntegrationTest extends TestCase
      */
     private function redelivered(): JobContract|null
     {
-        PubSubQueueFixture::inject($this->subscription, timeoutMs: 1000);
+        PubSubAppFixture::inject($this->subscription, timeoutMs: 1000);
 
         for ($attempt = 0; $attempt < 30; $attempt++) {
-            $job = PubSubQueueFixture::receive();
+            $job = PubSubAppFixture::receive();
 
             if ($job !== null) {
                 return $job;
@@ -205,11 +205,11 @@ final class PubSubIntegrationTest extends TestCase
      */
     private function work(PubSubClient $client): void
     {
-        $app = PubSubQueueFixture::bootstrap($this->config());
+        $app = PubSubAppFixture::bootstrap($this->config());
 
         $app->getContainer()->setSingleton(ClientContract::class, $client);
 
-        PubSubQueueFixture::loop($app, maxJobs: 1);
+        PubSubAppFixture::loop($app, maxJobs: 1);
     }
 
     /**
@@ -217,9 +217,9 @@ final class PubSubIntegrationTest extends TestCase
      */
     private function poll(): JobContract|null
     {
-        PubSubQueueFixture::inject($this->subscription, timeoutMs: 1000);
+        PubSubAppFixture::inject($this->subscription, timeoutMs: 1000);
 
-        return PubSubQueueFixture::receive();
+        return PubSubAppFixture::receive();
     }
 
     private function client(): PubSubClient

@@ -23,7 +23,7 @@ use Valkyrja\Queue\Message\Job\Contract\JobContract;
 use Valkyrja\Queue\Message\Job\Job;
 use Valkyrja\Queue\Server\Throwable\Exception\QueueServerNotConnectedException;
 use Valkyrja\Support\Time\Microtime;
-use Valkyrja\Tests\Fixtures\Application\Entry\DatabaseQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Database\DatabaseAppFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
 
 final class DatabaseSqliteTest extends TestCase
@@ -53,13 +53,13 @@ final class DatabaseSqliteTest extends TestCase
         $manager      = new SqliteManager($this->pdo, new Container());
         $this->client = new DatabaseClient($manager);
 
-        DatabaseQueueFixture::inject($manager, reservationTimeoutMs: self::RESERVATION_TIMEOUT_MS);
+        DatabaseAppFixture::inject($manager, reservationTimeoutMs: self::RESERVATION_TIMEOUT_MS);
     }
 
     #[Override]
     protected function tearDown(): void
     {
-        DatabaseQueueFixture::reset();
+        DatabaseAppFixture::reset();
         Microtime::unfreeze();
 
         parent::tearDown();
@@ -72,9 +72,9 @@ final class DatabaseSqliteTest extends TestCase
         $job = $this->receive('First');
 
         // The claim hides the row from the other workers
-        self::assertNull(DatabaseQueueFixture::receive());
+        self::assertNull(DatabaseAppFixture::receive());
 
-        DatabaseQueueFixture::settle($job, JobResult::ACK, $this->client);
+        DatabaseAppFixture::settle($job, JobResult::ACK, $this->client);
 
         self::assertSame(0, $this->countRows());
     }
@@ -83,7 +83,7 @@ final class DatabaseSqliteTest extends TestCase
     {
         $this->client->push(new Job(name: 'First', retryDelayMs: 0));
 
-        DatabaseQueueFixture::settle($this->receive('First'), JobResult::RETRY, $this->client);
+        DatabaseAppFixture::settle($this->receive('First'), JobResult::RETRY, $this->client);
 
         self::assertSame(1, $this->countRows());
         self::assertSame(2, $this->receive('First')->getAttempts());
@@ -94,7 +94,7 @@ final class DatabaseSqliteTest extends TestCase
         $this->client->push(new Job(name: 'First'));
 
         $this->receive('First');
-        DatabaseQueueFixture::disconnect();
+        DatabaseAppFixture::disconnect();
 
         self::assertSame(1, $this->countRows('reserved_at_ms IS NULL'));
     }
@@ -104,7 +104,7 @@ final class DatabaseSqliteTest extends TestCase
         $this->insert("'bad'", 'NULL');
         $this->client->push(new Job(name: 'First'));
 
-        self::assertNull(DatabaseQueueFixture::receive());
+        self::assertNull(DatabaseAppFixture::receive());
 
         $this->receive('First');
     }
@@ -114,7 +114,7 @@ final class DatabaseSqliteTest extends TestCase
         $this->insert('NULL', "'{}'");
         $this->client->push(new Job(name: 'First'));
 
-        self::assertNull(DatabaseQueueFixture::receive());
+        self::assertNull(DatabaseAppFixture::receive());
 
         $this->receive('First');
     }
@@ -126,7 +126,7 @@ final class DatabaseSqliteTest extends TestCase
         $job = $this->receive('First');
         $this->claimByAnotherWorker();
 
-        DatabaseQueueFixture::settle($job, JobResult::ACK, $this->client);
+        DatabaseAppFixture::settle($job, JobResult::ACK, $this->client);
 
         self::assertSame(1, $this->countRows('reserved_at_ms IS NOT NULL'));
     }
@@ -138,7 +138,7 @@ final class DatabaseSqliteTest extends TestCase
         $this->receive('First');
         $this->claimByAnotherWorker();
 
-        DatabaseQueueFixture::disconnect();
+        DatabaseAppFixture::disconnect();
 
         self::assertSame(1, $this->countRows('reserved_at_ms IS NOT NULL'));
     }
@@ -150,13 +150,13 @@ final class DatabaseSqliteTest extends TestCase
         $this->pdo->exec('DROP TABLE queue_jobs');
 
         try {
-            DatabaseQueueFixture::disconnect();
+            DatabaseAppFixture::disconnect();
 
             self::fail('Expected the release failure to reach the caller');
         } catch (PDOException) {
             $this->expectException(QueueServerNotConnectedException::class);
 
-            DatabaseQueueFixture::receive();
+            DatabaseAppFixture::receive();
         }
     }
 
@@ -165,7 +165,7 @@ final class DatabaseSqliteTest extends TestCase
      */
     private function receive(string $name): JobContract
     {
-        $job = DatabaseQueueFixture::receive();
+        $job = DatabaseAppFixture::receive();
 
         self::assertNotNull($job);
         self::assertSame($name, $job->getName());

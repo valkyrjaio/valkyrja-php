@@ -17,7 +17,7 @@ use Valkyrja\Queue\Client\Manager\DeferredClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Entry\InternalQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\InternalAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
@@ -90,6 +90,6 @@ final class DeferredClientTest extends TestCase
 
     protected function client(): DeferredClient
     {
-        return new DeferredClient(entry: InternalQueueFixture::class);
+        return new DeferredClient(entry: InternalAppFixture::class);
     }
 }

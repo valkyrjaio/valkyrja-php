@@ -15,15 +15,15 @@ namespace Valkyrja\Tests\Functional\Queue;
 use Override;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
 use Valkyrja\Queue\Client\Manager\AmqpClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\AmqpWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\AmqpQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\AmqpWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Amqp\AmqpAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -89,9 +89,9 @@ final class AmqpIntegrationTest extends TestCase
 
         $this->purge();
 
-        AmqpQueueFixture::inject($this->channel, self::QUEUE, timeout: 0);
+        AmqpAppFixture::inject($this->channel, self::QUEUE, timeout: 0);
         // A worker declares the queue and limits its prefetch as it connects
-        AmqpQueueFixture::connect($this->application());
+        AmqpAppFixture::connect($this->application());
 
         ResultLogMiddlewareFixture::reset();
     }
@@ -108,7 +108,7 @@ final class AmqpIntegrationTest extends TestCase
             $this->connection->close();
         }
 
-        AmqpQueueFixture::reset();
+        AmqpAppFixture::reset();
 
         ResultLogMiddlewareFixture::reset();
 
@@ -131,15 +131,15 @@ final class AmqpIntegrationTest extends TestCase
 
         // Re-declaring is a synchronous round-trip, so the publish has landed
         // by the time the first get asks for it
-        AmqpQueueFixture::connect($this->application());
+        AmqpAppFixture::connect($this->application());
 
-        $received = AmqpQueueFixture::receive();
+        $received = AmqpAppFixture::receive();
 
         self::assertNotNull($received);
         // The envelope is the cross-language contract, so every field must survive
         self::assertSame($client->getPushed()[0]->asArray(), $received->asArray());
 
-        AmqpQueueFixture::settle($received, JobResult::ACK, $client);
+        AmqpAppFixture::settle($received, JobResult::ACK, $client);
     }
 
     public function testAnAcknowledgedJobIsGoneForGood(): void
@@ -191,7 +191,7 @@ final class AmqpIntegrationTest extends TestCase
 
     public function testAnEmptyQueueYieldsNothing(): void
     {
-        self::assertNull(AmqpQueueFixture::receive());
+        self::assertNull(AmqpAppFixture::receive());
     }
 
     public function testDisconnectHandsAnInFlightDeliveryBack(): void
@@ -200,13 +200,13 @@ final class AmqpIntegrationTest extends TestCase
         $client->declareQueue();
         $client->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        AmqpQueueFixture::connect($this->application());
+        AmqpAppFixture::connect($this->application());
 
-        self::assertNotNull(AmqpQueueFixture::receive());
+        self::assertNotNull(AmqpAppFixture::receive());
 
         // A worker shutting down mid-job must not make the broker wait out its
         // own timeout before another worker can take it
-        AmqpQueueFixture::disconnect();
+        AmqpAppFixture::disconnect();
 
         $this->channel = $this->connection->channel();
 
@@ -218,7 +218,7 @@ final class AmqpIntegrationTest extends TestCase
      */
     private function consumeOne(): void
     {
-        AmqpQueueFixture::run(
+        AmqpAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );

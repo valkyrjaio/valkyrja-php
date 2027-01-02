@@ -14,17 +14,17 @@ namespace Valkyrja\Tests\Functional\Queue;
 
 use Override;
 use Predis\Client;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Entry\Redis\RedisQueue;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Entry\Redis\RedisApp;
 use Valkyrja\Queue\Client\Manager\RedisClient;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
 use Valkyrja\Queue\Message\Payload\Payload;
-use Valkyrja\Tests\Fixtures\Application\Data\RedisWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\RedisQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\RedisWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\Redis\RedisAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -70,7 +70,7 @@ final class RedisIntegrationTest extends TestCase
         $this->redisHost  = is_string($parts['host'] ?? null) ? $parts['host'] : '127.0.0.1';
         $this->redisPort  = is_int($parts['port'] ?? null) ? $parts['port'] : 6379;
 
-        RedisQueueFixture::inject($this->redis, self::QUEUE);
+        RedisAppFixture::inject($this->redis, self::QUEUE);
 
         $this->flush();
 
@@ -85,7 +85,7 @@ final class RedisIntegrationTest extends TestCase
             $this->redis->disconnect();
         }
 
-        RedisQueueFixture::reset();
+        RedisAppFixture::reset();
 
         ResultLogMiddlewareFixture::reset();
 
@@ -107,7 +107,7 @@ final class RedisIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         // The envelope is the cross-language contract, so every field must survive
@@ -119,7 +119,7 @@ final class RedisIntegrationTest extends TestCase
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
         self::assertSame(1, (int) $this->redis->llen(self::QUEUE));
-        self::assertNotNull(RedisQueueFixture::receive());
+        self::assertNotNull(RedisAppFixture::receive());
     }
 
     public function testADelayedJobIsWithheldUntilItIsDue(): void
@@ -130,7 +130,7 @@ final class RedisIntegrationTest extends TestCase
         self::assertSame(0, (int) $this->redis->llen(self::QUEUE));
         self::assertSame(1, (int) $this->redis->zcard(self::QUEUE . RedisClient::DELAYED_SUFFIX));
 
-        self::assertNull(RedisQueueFixture::receive());
+        self::assertNull(RedisAppFixture::receive());
     }
 
     public function testADueDelayedJobIsPromotedAndDelivered(): void
@@ -140,7 +140,7 @@ final class RedisIntegrationTest extends TestCase
 
         usleep(5_000);
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         self::assertSame(QueueRoutingProviderFixture::ALWAYS_ACK, $received->getName());
@@ -160,8 +160,8 @@ final class RedisIntegrationTest extends TestCase
 
         usleep(5_000);
 
-        self::assertNotNull(RedisQueueFixture::receive());
-        self::assertNotNull(RedisQueueFixture::receive());
+        self::assertNotNull(RedisAppFixture::receive());
+        self::assertNotNull(RedisAppFixture::receive());
     }
 
     public function testADelayedMemberWrittenBeforeTheTokenStillPromotes(): void
@@ -174,7 +174,7 @@ final class RedisIntegrationTest extends TestCase
 
         $this->redis->zadd(self::QUEUE . RedisClient::DELAYED_SUFFIX, [$envelope => 1]);
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         self::assertSame(QueueRoutingProviderFixture::ALWAYS_ACK, $received->getName());
@@ -195,7 +195,7 @@ final class RedisIntegrationTest extends TestCase
 
         $this->redis->zadd(self::QUEUE . RedisClient::DELAYED_SUFFIX, [$envelope => 1]);
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         // Whole, not merely decodable: a fragment would lose the payload
@@ -217,7 +217,7 @@ final class RedisIntegrationTest extends TestCase
 
         usleep(5_000);
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         self::assertSame(3, $received->getAttempts());
@@ -230,7 +230,7 @@ final class RedisIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        RedisQueueFixture::run(
+        RedisAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
@@ -247,7 +247,7 @@ final class RedisIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        RedisQueueFixture::run(
+        RedisAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
@@ -264,7 +264,7 @@ final class RedisIntegrationTest extends TestCase
         $client = $this->client();
         $client->push($job);
 
-        RedisQueueFixture::run(
+        RedisAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
@@ -274,9 +274,9 @@ final class RedisIntegrationTest extends TestCase
         usleep(5_000);
 
         // The loop disconnected on its way out, so poll on a fresh connection
-        RedisQueueFixture::inject($this->redis, self::QUEUE);
+        RedisAppFixture::inject($this->redis, self::QUEUE);
 
-        $redelivered = RedisQueueFixture::receive();
+        $redelivered = RedisAppFixture::receive();
 
         self::assertNotNull($redelivered);
         // Same job, next attempt — the id is what makes that checkable
@@ -288,45 +288,45 @@ final class RedisIntegrationTest extends TestCase
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        $received = RedisQueueFixture::receive();
+        $received = RedisAppFixture::receive();
 
         self::assertNotNull($received);
         // The move took it off the ready list and put it on the in-flight list
         // in one step, so a crash here leaves the job on a key
         self::assertSame(0, (int) $this->redis->llen(self::QUEUE));
-        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
 
-        RedisQueueFixture::settle($received, JobResult::ACK, $this->client());
+        RedisAppFixture::settle($received, JobResult::ACK, $this->client());
 
-        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
     }
 
     public function testAWorkerRunLeavesNothingInFlight(): void
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        RedisQueueFixture::run(
+        RedisAppFixture::run(
             config: $this->config(),
             maxJobs: 1,
         );
 
-        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
     }
 
     public function testASlotTakesItsOwnHeldEnvelopeBackOnConnect(): void
     {
         $this->client()->push(new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK));
 
-        self::assertNotNull(RedisQueueFixture::receive());
-        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertNotNull(RedisAppFixture::receive());
+        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
 
         // A worker killed here never settled, so the next start of this slot
         // takes the envelope back rather than leaving it for a human
-        RedisQueueFixture::reset();
-        RedisQueueFixture::inject($this->redis, self::QUEUE);
-        RedisQueueFixture::connect($this->application());
+        RedisAppFixture::reset();
+        RedisAppFixture::inject($this->redis, self::QUEUE);
+        RedisAppFixture::connect($this->application());
 
-        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
         self::assertSame(1, (int) $this->redis->llen(self::QUEUE));
     }
 
@@ -335,15 +335,15 @@ final class RedisIntegrationTest extends TestCase
         $held = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
         $this->client()->push($held);
 
-        self::assertNotNull(RedisQueueFixture::receive());
+        self::assertNotNull(RedisAppFixture::receive());
 
         // A second job reaches the ready list while the first is still held
         $waiting = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
         $this->client()->push($waiting);
 
-        RedisQueueFixture::reset();
-        RedisQueueFixture::inject($this->redis, self::QUEUE);
-        RedisQueueFixture::connect($this->application());
+        RedisAppFixture::reset();
+        RedisAppFixture::inject($this->redis, self::QUEUE);
+        RedisAppFixture::connect($this->application());
 
         /** @var string[] $ready */
         $ready = $this->redis->lrange(self::QUEUE, 0, -1);
@@ -363,12 +363,12 @@ final class RedisIntegrationTest extends TestCase
     {
         $this->redis->rpush(self::QUEUE, ['not an envelope']);
 
-        self::assertNull(RedisQueueFixture::receive());
+        self::assertNull(RedisAppFixture::receive());
 
         // A discard would retire the message while the worker kept reporting
         // healthy, so it lands where an operator can find it
-        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisQueue::UNREADABLE_SUFFIX));
-        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default'));
+        self::assertSame(1, (int) $this->redis->llen(self::QUEUE . RedisApp::UNREADABLE_SUFFIX));
+        self::assertSame(0, (int) $this->redis->llen(self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default'));
     }
 
     private function client(): RedisClient
@@ -401,8 +401,8 @@ final class RedisIntegrationTest extends TestCase
         $this->redis->del([
             self::QUEUE,
             self::QUEUE . RedisClient::DELAYED_SUFFIX,
-            self::QUEUE . RedisQueue::IN_FLIGHT_SUFFIX . ':default',
-            self::QUEUE . RedisQueue::UNREADABLE_SUFFIX,
+            self::QUEUE . RedisApp::IN_FLIGHT_SUFFIX . ':default',
+            self::QUEUE . RedisApp::UNREADABLE_SUFFIX,
         ]);
     }
 }

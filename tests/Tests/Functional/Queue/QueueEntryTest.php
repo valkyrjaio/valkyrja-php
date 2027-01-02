@@ -13,18 +13,18 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Functional\Queue;
 
 use Override;
-use Valkyrja\Application\Data\Contract\QueueConfigContract;
-use Valkyrja\Application\Entry\Queue;
 use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Message\Stream\Stream;
+use Valkyrja\Queue\Application\Data\Contract\QueueConfigContract;
+use Valkyrja\Queue\Application\Entry\App;
 use Valkyrja\Queue\Client\Manager\Contract\ClientContract;
 use Valkyrja\Queue\Message\Enum\JobResult;
 use Valkyrja\Queue\Message\Job\Factory\JobFactory;
 use Valkyrja\Queue\Message\Job\Job;
-use Valkyrja\Tests\Fixtures\Application\Data\QueueWorkerConfigFixture;
-use Valkyrja\Tests\Fixtures\Application\Entry\ScriptedQueueFixture;
-use Valkyrja\Tests\Fixtures\Queue\Entry\PushQueueFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Data\QueueWorkerConfigFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\PushAppFixture;
+use Valkyrja\Tests\Fixtures\Queue\Application\Entry\ScriptedAppFixture;
 use Valkyrja\Tests\Fixtures\Queue\Middleware\ResultLogMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Queue\Routing\Provider\QueueRoutingProviderFixture;
 use Valkyrja\Tests\Functional\Abstract\TestCase;
@@ -39,16 +39,16 @@ final class QueueEntryTest extends TestCase
         parent::setUp();
 
         ResultLogMiddlewareFixture::reset();
-        PushQueueFixture::reset();
-        ScriptedQueueFixture::reset();
+        PushAppFixture::reset();
+        ScriptedAppFixture::reset();
     }
 
     #[Override]
     protected function tearDown(): void
     {
         ResultLogMiddlewareFixture::reset();
-        PushQueueFixture::reset();
-        ScriptedQueueFixture::reset();
+        PushAppFixture::reset();
+        ScriptedAppFixture::reset();
 
         parent::tearDown();
     }
@@ -58,7 +58,7 @@ final class QueueEntryTest extends TestCase
         $first  = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
         $second = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        ScriptedQueueFixture::script([$first, $second]);
+        ScriptedAppFixture::script([$first, $second]);
 
         $this->loop(maxJobs: 2);
 
@@ -70,21 +70,21 @@ final class QueueEntryTest extends TestCase
     {
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        ScriptedQueueFixture::script([$job]);
+        ScriptedAppFixture::script([$job]);
 
-        ScriptedQueueFixture::run(config: $this->config(), maxJobs: 1);
+        ScriptedAppFixture::run(config: $this->config(), maxJobs: 1);
 
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
-        self::assertFalse(ScriptedQueueFixture::$connected);
+        self::assertFalse(ScriptedAppFixture::$connected);
     }
 
     public function testThePullLoopConnectsAndAlwaysDisconnects(): void
     {
-        ScriptedQueueFixture::script([new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK)]);
+        ScriptedAppFixture::script([new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK)]);
 
         $this->loop(maxJobs: 1);
 
-        self::assertFalse(ScriptedQueueFixture::$connected);
+        self::assertFalse(ScriptedAppFixture::$connected);
     }
 
     public function testThePullLoopKeepsPollingThroughATimeout(): void
@@ -92,11 +92,11 @@ final class QueueEntryTest extends TestCase
         // A null delivery is a poll that timed out; the loop must come back
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        ScriptedQueueFixture::script([null, null, $job]);
+        ScriptedAppFixture::script([null, null, $job]);
 
         $this->loop(maxJobs: 1);
 
-        self::assertSame(3, ScriptedQueueFixture::$receiveCount);
+        self::assertSame(3, ScriptedAppFixture::$receiveCount);
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
     }
 
@@ -104,7 +104,7 @@ final class QueueEntryTest extends TestCase
     {
         $job = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5);
 
-        ScriptedQueueFixture::script([$job]);
+        ScriptedAppFixture::script([$job]);
 
         $client = $this->loop(maxJobs: 1);
 
@@ -119,7 +119,7 @@ final class QueueEntryTest extends TestCase
         $first  = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5);
         $second = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5);
 
-        ScriptedQueueFixture::script([$first, $second]);
+        ScriptedAppFixture::script([$first, $second]);
 
         $client = $this->loop(maxJobs: 2);
 
@@ -133,7 +133,7 @@ final class QueueEntryTest extends TestCase
     {
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        ScriptedQueueFixture::script([$job]);
+        ScriptedAppFixture::script([$job]);
 
         // A generous deadline is armed but not reached, so the job bound is
         // what ends the loop; the bound arithmetic itself is unit-tested
@@ -146,13 +146,13 @@ final class QueueEntryTest extends TestCase
     {
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        PushQueueFixture::run(
+        PushAppFixture::run(
             config: $this->config(),
             request: $this->request($job),
         );
 
-        self::assertNotNull(PushQueueFixture::$sent);
-        self::assertSame(StatusCode::NO_CONTENT, PushQueueFixture::$sent->getStatusCode());
+        self::assertNotNull(PushAppFixture::$sent);
+        self::assertSame(StatusCode::NO_CONTENT, PushAppFixture::$sent->getStatusCode());
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
     }
 
@@ -160,27 +160,27 @@ final class QueueEntryTest extends TestCase
     {
         $job = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5);
 
-        PushQueueFixture::run(
+        PushAppFixture::run(
             config: $this->config(),
             request: $this->request($job),
         );
 
         // The status is the whole signal: a push settles nothing out of band
-        self::assertNotNull(PushQueueFixture::$sent);
-        self::assertSame(StatusCode::SERVICE_UNAVAILABLE, PushQueueFixture::$sent->getStatusCode());
+        self::assertNotNull(PushAppFixture::$sent);
+        self::assertSame(StatusCode::SERVICE_UNAVAILABLE, PushAppFixture::$sent->getStatusCode());
     }
 
     public function testThePushEntryReadsTheRequestFromItsSeamWhenNoneIsGiven(): void
     {
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        PushQueueFixture::$request = $this->request($job);
+        PushAppFixture::$request = $this->request($job);
 
         // A real push entry has no request handed to it; it reads the globals
-        PushQueueFixture::run(config: $this->config());
+        PushAppFixture::run(config: $this->config());
 
-        self::assertNotNull(PushQueueFixture::$sent);
-        self::assertSame(StatusCode::NO_CONTENT, PushQueueFixture::$sent->getStatusCode());
+        self::assertNotNull(PushAppFixture::$sent);
+        self::assertSame(StatusCode::NO_CONTENT, PushAppFixture::$sent->getStatusCode());
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
     }
 
@@ -188,7 +188,7 @@ final class QueueEntryTest extends TestCase
     {
         $job = new JobFactory()->create(QueueRoutingProviderFixture::ALWAYS_ACK);
 
-        Queue::run(config: $this->config(), job: $job);
+        App::run(config: $this->config(), job: $job);
 
         self::assertSame([JobResult::ACK], ResultLogMiddlewareFixture::getResults($job->getId()));
     }
@@ -197,7 +197,7 @@ final class QueueEntryTest extends TestCase
     {
         $job = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 3);
 
-        Queue::run(config: $this->config(), job: $job);
+        App::run(config: $this->config(), job: $job);
 
         // The job ran and reported a retry, but the agnostic entry has no
         // processor to hand it back to, so nothing is re-queued
@@ -212,10 +212,10 @@ final class QueueEntryTest extends TestCase
      */
     protected function loop(int $maxJobs = 0, int $maxSeconds = 0): ClientContract
     {
-        $app    = ScriptedQueueFixture::bootstrap($this->config());
+        $app    = ScriptedAppFixture::bootstrap($this->config());
         $client = $app->getContainer()->getSingleton(ClientContract::class);
 
-        ScriptedQueueFixture::loop(
+        ScriptedAppFixture::loop(
             app: $app,
             maxJobs: $maxJobs,
             maxSeconds: $maxSeconds,
