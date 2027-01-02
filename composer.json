@@ -60,7 +60,10 @@
   },
   "autoload"          : {
     "psr-4" : {
-      "Valkyrja\\" : "src/Valkyrja"
+      "Valkyrja\\" : [
+        "src/Valkyrja",
+        "src/Gleipnir"
+      ]
     }
   },
   "autoload-dev"      : {

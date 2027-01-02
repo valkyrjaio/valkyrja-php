@@ -14,7 +14,7 @@
     </testsuites>
     <source>
         <include>
-            <directory>@ROOT@/src/Valkyrja/@COMPONENT@</directory>
+@SOURCE_DIRECTORIES@
         </include>
     </source>
 </phpunit>

@@ -1,7 +1,7 @@
 {
     "bootstrap": "@INFECTION_DIR@/autoloader.php",
     "source": {
-        "directories": ["@ROOT@/src/Valkyrja/@COMPONENT@"]
+        "directories": [@SOURCE_LIST@]
     },
     "timeout": @TIMEOUT@,
     "logs": {

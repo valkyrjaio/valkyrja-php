@@ -3,6 +3,7 @@
         <properties>
             <property name="rootNamespaces" type="array">
                 <element key="src/Valkyrja" value="Valkyrja" />
+                <element key="src/Gleipnir" value="Valkyrja" />
                 <element key="tests/Tests" value="Valkyrja\Tests" />
             </property>
             <property name="skipDirs" type="array">

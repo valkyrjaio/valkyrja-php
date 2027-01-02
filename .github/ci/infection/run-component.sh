@@ -28,8 +28,23 @@ infection_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$infection_dir/../../.." && pwd)"
 
 # The name becomes part of a path that this script deletes
-if [[ ! "$component" =~ ^[A-Za-z]+$ || ! -d "$root/src/Valkyrja/$component" ]]; then
-  echo "$component is not a component of src/Valkyrja." >&2
+if [[ ! "$component" =~ ^[A-Za-z]+$ ]]; then
+  echo "$component is not the name of a component." >&2
+  exit 1
+fi
+
+# Infection fails on a source directory that does not exist, and a component can be in only one
+source_list=''
+source_directories=''
+for source in Valkyrja Gleipnir; do
+  if [[ -d "$root/src/$source/$component" ]]; then
+    source_list+="${source_list:+, }\"$root/src/$source/$component\""
+    source_directories+="            <directory>$root/src/$source/$component</directory>"$'\n'
+  fi
+done
+
+if [[ -z "$source_list" ]]; then
+  echo "$component is not a component of src/Valkyrja or src/Gleipnir." >&2
   exit 1
 fi
 
@@ -62,6 +77,8 @@ render() {
   content=${content//@COMPONENT@/"$component"}
   content=${content//@TIMEOUT@/"${MUTATION_TIMEOUT:-60}"}
   content=${content//@TEST_DIRECTORIES@/"$directories"}
+  content=${content//@SOURCE_LIST@/"$source_list"}
+  content=${content//@SOURCE_DIRECTORIES@/"$source_directories"}
   printf '%s\n' "$content"
 }
 

@@ -1439,7 +1439,7 @@ An unreadable file throws an `OrmInvalidMigrationFileException`, and a failed st
 
 ### Schema Contracts
 
-The `Schema/Contract/` directory also declares a schema builder API. That API has five contracts: `SchemaContract`, `TableContract`, `ColumnContract`, `IndexContract`, and `ConstraintContract`. This component ships no implementation of those contracts.
+The `src/Gleipnir/Orm/Schema/Contract/` directory also declares a schema builder API. That API has five contracts: `SchemaContract`, `TableContract`, `ColumnContract`, `IndexContract`, and `ConstraintContract`. This component ships no implementation of those contracts.
 
 ## Configuration
 
