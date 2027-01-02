@@ -395,7 +395,7 @@ final class MarshalUriFactoryTest extends TestCase
             'REQUEST_URI' => 'http://example.com?next=/admin',
         ]);
 
-        self::assertSame('?next=/admin', $result);
+        self::assertSame('/?next=/admin', $result);
     }
 
     public function testMarshalRequestUriWithFullUrl(): void
@@ -435,7 +435,7 @@ final class MarshalUriFactoryTest extends TestCase
         $uri = MarshalUriFactory::marshalUriFromServer(['REQUEST_URI' => $target], []);
 
         self::assertSame('example.com', $uri->getHost());
-        self::assertSame('', $uri->getPath());
+        self::assertSame('/', $uri->getPath());
         self::assertSame($fragment, $uri->getFragment());
     }
 
