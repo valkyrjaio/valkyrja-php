@@ -84,7 +84,7 @@ abstract class MarshalUriFactory
         array $headers
     ): void {
         // RFC 9112 section 3.2.2: the host of a full uri target replaces the Host header
-        $host = self::getHostFromFullUriTarget($server) ?? self::getHeader('host', $headers);
+        $host = static::getHostFromFullUriTarget($server) ?? self::getHeader('host', $headers);
 
         if ($host !== '') {
             self::marshalHostAndPortFromHeader($accumulator, $host);
