@@ -30,9 +30,11 @@ use Valkyrja\Grpc\Server\Handler\Contract\ServiceHandlerContract;
 use Valkyrja\Grpc\Server\Middleware\ThrowableCaught\LogThrowableCaughtMiddleware;
 use Valkyrja\Tests\Abstract\TestCase;
 use Valkyrja\Tests\Fixtures\Grpc\Middleware\AllMiddlewareFixture;
+use Valkyrja\Tests\Fixtures\Grpc\Middleware\ResponseSentMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\Controller\CounterControllerFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\GrpcComponentProviderFixture;
 use Valkyrja\Tests\Fixtures\Grpc\Routing\GrpcRouteProviderWithRoutesFixture;
+use Valkyrja\Throwable\Handler\Contract\ThrowableHandlerContract;
 
 use function count;
 use function iterator_to_array;
@@ -74,6 +76,31 @@ final class GrpcWiringTest extends TestCase
 
         self::assertSame(StatusCode::OK, $response->getStatus()->getCode());
         self::assertSame(['hello'], iterator_to_array($response->getMessages(), false));
+    }
+
+    public function testHandleRunsTheStageAfterTheResponse(): void
+    {
+        ResponseSentMiddlewareFixture::resetCounter();
+
+        App::handle(
+            $this->config(
+                responseSentMiddleware: [ResponseSentMiddlewareFixture::class],
+                callbacks: [static function (ApplicationContract $app): void {
+                    $app->getContainer()->bindSingleton(
+                        ResponseSentMiddlewareFixture::class,
+                        static fn (): ResponseSentMiddlewareFixture => new ResponseSentMiddlewareFixture()
+                    );
+                }],
+            ),
+            ServiceCall::unary('/pkg.Greeter/SayHello', 'ping')
+        );
+
+        self::assertSame(1, ResponseSentMiddlewareFixture::getAndResetCounter());
+    }
+
+    public function testBootstrapEnablesTheThrowableHandlerInDebugMode(): void
+    {
+        self::assertTrue($this->bootstrap()->getContainer()->isSingleton(ThrowableHandlerContract::class));
     }
 
     public function testAnUnknownMethodIsUnimplemented(): void
@@ -224,10 +251,12 @@ final class GrpcWiringTest extends TestCase
     /**
      * @param class-string<SendingResponseMiddlewareContract>[] $sendingResponseMiddleware
      * @param class-string<ResponseSentMiddlewareContract>[]    $responseSentMiddleware
+     * @param array<callable(ApplicationContract):void>         $callbacks
      */
     private function config(
         array $sendingResponseMiddleware = [],
-        array $responseSentMiddleware = []
+        array $responseSentMiddleware = [],
+        array $callbacks = []
     ): GrpcConfigContract {
         return new GrpcConfig(
             dir: Directory::$basePath,
@@ -236,6 +265,7 @@ final class GrpcWiringTest extends TestCase
                 new GrpcApplicationComponentProvider(),
                 new GrpcComponentProviderFixture(),
             ],
+            callbacks: $callbacks,
             sendingResponseMiddleware: $sendingResponseMiddleware,
             responseSentMiddleware: $responseSentMiddleware,
         );
