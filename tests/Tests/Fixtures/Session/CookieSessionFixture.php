@@ -13,15 +13,19 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Fixtures\Session;
 
 use Override;
+use Valkyrja\Http\Message\Header\Value\Contract\CookieContract;
 use Valkyrja\Session\Manager\Cookie\CookieSession;
 
 /**
- * A cookie session that keeps each cookie value it sends, because the command line sends no header.
+ * A cookie session that keeps each value and each cookie that it sends, because the command line sends no header.
  */
 final class CookieSessionFixture extends CookieSession
 {
     /** @var string[] */
     public array $sentValues = [];
+
+    /** @var CookieContract[] */
+    public array $sentCookies = [];
 
     /**
      * @inheritDoc
@@ -32,5 +36,16 @@ final class CookieSessionFixture extends CookieSession
         $this->sentValues[] = $this->getDataAsCookieValue();
 
         parent::updateCookieSession();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    protected function sendCookie(CookieContract $cookie): void
+    {
+        $this->sentCookies[] = $cookie;
+
+        parent::sendCookie($cookie);
     }
 }

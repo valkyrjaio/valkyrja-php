@@ -13,12 +13,18 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Session\Manager\Cookie;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Http\Message\Param\Contract\CookieParamCollectionContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
+use Valkyrja\Http\Server\Collection\ResponseCookieCollection;
 use Valkyrja\Session\Manager\Contract\SessionContract;
 use Valkyrja\Session\Manager\Cookie\CookieSession;
 use Valkyrja\Tests\Fixtures\Session\CookieSessionFixture;
 use Valkyrja\Tests\Unit\Abstract\TestCase;
+
+use function array_map;
+use function strval;
 
 final class CookieSessionTest extends TestCase
 {
@@ -47,7 +53,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $this->session = new CookieSession($this->request);
+        $this->session = new CookieSession(new Container(), $this->request);
     }
 
     public function testImplementsSessionContract(): void
@@ -76,7 +82,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new CookieSession($request, 'session-id');
+        $session = new CookieSession(new Container(), $request, 'session-id');
 
         self::assertSame('value', $session->get('key'));
         self::assertSame('value2', $session->get('key2'));
@@ -98,7 +104,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new CookieSession($request, 'session-id');
+        $session = new CookieSession(new Container(), $request, 'session-id');
 
         self::assertSame([], $session->all());
     }
@@ -124,7 +130,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new CookieSession($request, 'session-id');
+        $session = new CookieSession(new Container(), $request, 'session-id');
 
         self::assertSame([], $session->all());
     }
@@ -191,7 +197,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new CookieSession($request, 'session-id');
+        $session = new CookieSession(new Container(), $request, 'session-id');
 
         // Set id to empty to trigger the early return on line 51
         $session->setId('');
@@ -223,7 +229,7 @@ final class CookieSessionTest extends TestCase
             ->method('getCookieParams')
             ->willReturn($cookies);
 
-        $session = new CookieSession($request, 'session-id', 'MY_SESSION');
+        $session = new CookieSession(new Container(), $request, 'session-id', 'MY_SESSION');
 
         self::assertSame('session-id', $session->getId());
         self::assertSame('MY_SESSION', $session->getName());
@@ -231,7 +237,7 @@ final class CookieSessionTest extends TestCase
 
     public function testEveryChangeSendsTheSessionBackToTheVisitor(): void
     {
-        $session = new CookieSessionFixture(self::createStub(ServerRequestContract::class));
+        $session = new CookieSessionFixture(new Container(), self::createStub(ServerRequestContract::class));
 
         $session->set('key', 'value');
         $session->set('key2', 'value2');
@@ -246,9 +252,27 @@ final class CookieSessionTest extends TestCase
         );
     }
 
+    public function testTheCookieThatPhpSendsIsTheOneOfTheCollection(): void
+    {
+        $container = new Container();
+        $session   = new CookieSessionFixture($container, self::createStub(ServerRequestContract::class), 'session');
+
+        $session->set('key', 'value');
+
+        $collection = new ResponseCookieCollection();
+        $container->setSingleton(ResponseCookieCollectionContract::class, $collection);
+
+        $session->set('key', 'value');
+
+        $expected = ['session=%7B%22key%22%3A%22value%22%7D; path=/; httponly; samesite=lax'];
+
+        self::assertSame($expected, array_map(strval(...), $session->sentCookies));
+        self::assertSame($expected, array_map(strval(...), $collection->getAll()));
+    }
+
     public function testRemoveOfAMissingKeySendsNothing(): void
     {
-        $session = new CookieSessionFixture(self::createStub(ServerRequestContract::class));
+        $session = new CookieSessionFixture(new Container(), self::createStub(ServerRequestContract::class));
 
         $session->remove('missing');
 

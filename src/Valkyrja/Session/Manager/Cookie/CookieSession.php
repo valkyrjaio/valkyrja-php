@@ -14,7 +14,11 @@ namespace Valkyrja\Session\Manager\Cookie;
 
 use JsonException;
 use Override;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
+use Valkyrja\Http\Message\Header\Value\Contract\CookieContract;
+use Valkyrja\Http\Message\Header\Value\Cookie;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Session\Manager\Abstract\Session;
 use Valkyrja\Type\Array\Factory\ArrayFactory;
 
@@ -27,6 +31,7 @@ class CookieSession extends Session
      * @param non-empty-string|null $sessionName The session id
      */
     public function __construct(
+        protected ContainerContract $container,
         protected ServerRequestContract $request,
         string|null $sessionId = null,
         string|null $sessionName = null
@@ -151,20 +156,36 @@ class CookieSession extends Session
     }
 
     /**
-     * Update the cache session.
+     * Send the values of the session to the visitor in its cookie.
      *
      * @throws JsonException
      */
     protected function updateCookieSession(): void
     {
-        setcookie(
-            $this->getId(),
-            $this->getDataAsCookieValue(),
-            0,
-            '/',
-            '',
-            false,
-            true
-        );
+        $cookie = new Cookie(name: $this->getId(), value: $this->getDataAsCookieValue());
+
+        // The request handler binds a new collection for each request, so look for it on each write
+        if ($this->container->isSingleton(ResponseCookieCollectionContract::class)) {
+            $this->container->getSingleton(ResponseCookieCollectionContract::class)->add($cookie);
+
+            return;
+        }
+
+        $this->sendCookie($cookie);
+    }
+
+    /**
+     * Send a cookie through PHP.
+     */
+    protected function sendCookie(CookieContract $cookie): void
+    {
+        setcookie($cookie->getName(), $cookie->getValue(), [
+            'expires'  => $cookie->getExpire(),
+            'path'     => $cookie->getPath(),
+            'domain'   => $cookie->getDomain(),
+            'secure'   => $cookie->isSecure(),
+            'httponly' => $cookie->isHttpOnly(),
+            'samesite' => $cookie->getSameSite()->value,
+        ]);
     }
 }

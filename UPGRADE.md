@@ -1060,6 +1060,32 @@ id.
 3. In your class that overrides the protected `sessionCreateId()` of `PhpSession`,
    override `generateId()` instead.
 
+#### The cookie sessions take the container
+
+This change affects an application that constructs
+`Valkyrja\Session\Manager\Cookie\CookieSession` or `EncryptedCookieSession` itself, or
+that extends one of them. An application that gets the session from the container
+changes nothing in its code.
+
+The session adds its cookie to the response cookie collection of the request, so the
+cookie also reaches the visitor in OpenSwoole and RoadRunner. The cookie now has
+`SameSite=Lax`.
+
+Pass the container before the request:
+
+```php
+// Before
+$session = new CookieSession($request);
+$session = new EncryptedCookieSession($crypt, $request);
+
+// After
+$session = new CookieSession($container, $request);
+$session = new EncryptedCookieSession($crypt, $container, $request);
+```
+
+Warning: because of `SameSite=Lax`, a browser leaves the cookie out when a page of
+another site posts a form to the application or shows it in a frame.
+
 ### Server Handlers
 
 #### `ServiceHandlerContract` and `JobHandlerContract` have new method names

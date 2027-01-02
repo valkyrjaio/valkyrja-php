@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Valkyrja\Session\Manager\Cookie;
 
 use Override;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\Crypt\Manager\Contract\CryptContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 
@@ -24,11 +25,13 @@ class EncryptedCookieSession extends CookieSession
      */
     public function __construct(
         protected CryptContract $crypt,
+        protected ContainerContract $container,
         protected ServerRequestContract $request,
         string|null $sessionId = null,
         string|null $sessionName = null
     ) {
         parent::__construct(
+            container: $container,
             request: $request,
             sessionId: $sessionId,
             sessionName: $sessionName

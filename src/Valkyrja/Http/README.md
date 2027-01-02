@@ -1700,9 +1700,8 @@ A visitor with any cookie, such as one for statistics, gets no cached page, beca
 cookie can identify the visitor.
 
 The middleware also stores no response when PHP itself sends a cookie for it, such as
-one from `setcookie()` or from `session_start()`. `CookieSession`,
-`EncryptedCookieSession` and `PhpSession` send their cookie that way, so the response
-object does not hold it.
+one from `setcookie()` or from `session_start()`. `PhpSession` sends its cookie that
+way, so the response object does not hold it.
 
 The key holds no attribute, no request header and no body. A response that depends on
 one goes to every visitor, such as a page in the language that a middleware put in an

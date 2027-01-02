@@ -14,6 +14,7 @@ namespace Valkyrja\Tests\Functional\Http\Server\Middleware;
 
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Valkyrja\Container\Manager\Container;
 use Valkyrja\Crypt\Manager\SodiumCrypt;
 use Valkyrja\Http\Message\Request\Factory\RequestFactory;
 use Valkyrja\Http\Message\Response\Contract\ResponseContract;
@@ -112,6 +113,7 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
         $cookieSession    = CookieSession::class;
         $encryptedSession = EncryptedCookieSession::class;
         $crypt            = SodiumCrypt::class;
+        $container        = Container::class;
         $phpSession       = PhpSession::class;
         $phpConfig        = SessionPhpConfig::class;
 
@@ -132,8 +134,8 @@ final class CacheResponseMiddlewareCookieTest extends TestCase
             \$path    = parse_url(\$_SERVER['REQUEST_URI'], PHP_URL_PATH);
             \$token   = bin2hex(random_bytes(8));
             \$session = match (\$path) {
-                '/cookie-session'           => new $cookieSession(\$request, 'session'),
-                '/encrypted-cookie-session' => new $encryptedSession(new $crypt(str_repeat('a', 64)), \$request, 'session'),
+                '/cookie-session'           => new $cookieSession(new $container(), \$request, 'session'),
+                '/encrypted-cookie-session' => new $encryptedSession(new $crypt(str_repeat('a', 64)), new $container(), \$request, 'session'),
                 '/php-session'              => new $phpSession(new $phpConfig()),
                 default                     => null,
             };
