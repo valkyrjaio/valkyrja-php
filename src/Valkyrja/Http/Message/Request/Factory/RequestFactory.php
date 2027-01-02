@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Message\Request\Factory;
 
+use Valkyrja\Http\Message\Constant\HeaderName;
 use Valkyrja\Http\Message\Enum\ProtocolVersion;
 use Valkyrja\Http\Message\Enum\RequestMethod;
 use Valkyrja\Http\Message\File\Factory\UploadedFileFactory;
@@ -19,6 +20,7 @@ use Valkyrja\Http\Message\Header\Collection\HeaderCollection;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Factory\HeaderFactory;
+use Valkyrja\Http\Message\Header\Header;
 use Valkyrja\Http\Message\Param\CookieParamCollection;
 use Valkyrja\Http\Message\Param\Factory\ParamFactory;
 use Valkyrja\Http\Message\Param\ParsedBodyParamCollection;
@@ -74,7 +76,7 @@ abstract class RequestFactory
         $serverParams = $server ?? $_SERVER;
         $serverParams = ServerFactory::normalizeServer($serverParams);
 
-        $headers = HeaderFactory::marshalHeaders($serverParams);
+        $headers = static::replaceHostHeader($serverParams, HeaderFactory::marshalHeaders($serverParams));
         $uri     = MarshalUriFactory::marshalUriFromServer($serverParams, $headers);
 
         $queryParams = $query !== null
@@ -149,6 +151,26 @@ abstract class RequestFactory
             class: JsonServerRequest::class,
             stream: $stream,
         );
+    }
+
+    /**
+     * Replace the Host header with the host of a request target that is a full uri.
+     *
+     * @param array<string, string>                   $server  The server
+     * @param array<lowercase-string, HeaderContract> $headers The headers
+     *
+     * @return array<lowercase-string, HeaderContract>
+     */
+    protected static function replaceHostHeader(array $server, array $headers): array
+    {
+        $host = MarshalUriFactory::getHostFromFullUriTarget($server);
+
+        // RFC 9112 section 3.2.2: a server must ignore the received header for such a target
+        if ($host !== null) {
+            $headers['host'] = new Header(HeaderName::HOST, $host);
+        }
+
+        return $headers;
     }
 
     /**

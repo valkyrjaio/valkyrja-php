@@ -25,6 +25,7 @@ use function array_change_key_case;
 use function ltrim;
 use function preg_match;
 use function preg_replace;
+use function str_starts_with;
 use function strlen;
 use function strpos;
 use function strrpos;
@@ -139,11 +140,28 @@ abstract class MarshalUriFactory
         $isRequestUriValid = static::isValidRequestUri($requestUri);
 
         if ($isRequestUriValid) {
-            return preg_replace('~^[^/:]+://[^/?#]+~', '', $requestUri) ?? $requestUri;
+            $path = preg_replace('~^[^/:]+://[^/?#]+~', '', $requestUri) ?? $requestUri;
+
+            // RFC 9110 section 4.2.3: an empty path of a full uri is equal to /
+            return $path !== $requestUri && ! str_starts_with($path, '/')
+                ? "/$path"
+                : $path;
         }
 
         return static::marshalRequestUriFromOrigPathInfo($server)
             ?? '/';
+    }
+
+    /**
+     * Get the host, with its port, from a request target that is a full uri.
+     *
+     * @param array<string, string> $server The server
+     */
+    public static function getHostFromFullUriTarget(array $server): string|null
+    {
+        return preg_match('~^https?://(?:[^/?#]*@)?([^/?#@]+)~i', $server['REQUEST_URI'] ?? '', $matches) === 1
+            ? $matches[1]
+            : null;
     }
 
     /**
@@ -339,18 +357,6 @@ abstract class MarshalUriFactory
 
         return ($https !== null && $https !== 'off')
             || static::getHeader('x-forwarded-proto', $headers) === Scheme::HTTPS->value;
-    }
-
-    /**
-     * Get the host, with its port, from a request target that is a full uri.
-     *
-     * @param array<string, string> $server The server
-     */
-    protected static function getHostFromFullUriTarget(array $server): string|null
-    {
-        return preg_match('~^https?://(?:[^/?#]*@)?([^/?#@]+)~i', $server['REQUEST_URI'] ?? '', $matches) === 1
-            ? $matches[1]
-            : null;
     }
 
     /**

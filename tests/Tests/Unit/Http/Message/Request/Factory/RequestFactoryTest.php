@@ -402,6 +402,20 @@ final class RequestFactoryTest extends TestCase
         self::assertVector($case, static fn (array $input): array => self::projectVectorServer(self::vectorServerVariables($input)));
     }
 
+    public function testFromGlobalsKeepsTheReceivedHostInTheServerParams(): void
+    {
+        $request = RequestFactory::fromGlobals(
+            server: ['REQUEST_URI' => 'http://shop.example/cart', 'HTTP_HOST' => 'other.example'],
+            query: [],
+            body: [],
+            cookies: [],
+            files: []
+        );
+
+        self::assertSame('shop.example', $request->getHeaders()->getHeaderLine('Host'));
+        self::assertSame('other.example', $request->getServerParams()->get('HTTP_HOST'));
+    }
+
     public function testFromGlobalsAddsNoServerParamForTheDefaultMethod(): void
     {
         $request = RequestFactory::fromGlobals(server: []);
