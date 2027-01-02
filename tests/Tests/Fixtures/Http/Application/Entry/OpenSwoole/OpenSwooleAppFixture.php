@@ -53,6 +53,10 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
 
     public static string|null $sentBody = null;
 
+    public static bool $responseEnded = false;
+
+    public static Throwable|null $statusThrowable = null;
+
     /**
      * The name of a header that the entry does not emit.
      */
@@ -72,6 +76,8 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
         self::$sentStatus                   = null;
         self::$sentHeaders                  = [];
         self::$sentBody                     = null;
+        self::$responseEnded                = false;
+        self::$statusThrowable              = null;
         self::$skippedHeader                = null;
     }
 
@@ -115,8 +121,24 @@ final class OpenSwooleAppFixture extends OpenSwooleApp
     }
 
     #[Override]
+    protected static function isSwooleResponseWritable(Response $response): bool
+    {
+        return ! self::$responseEnded;
+    }
+
+    #[Override]
+    protected static function discardSwooleHeaders(Response $response): void
+    {
+        self::$sentHeaders = [];
+    }
+
+    #[Override]
     protected static function sendSwooleStatus(Response $response, int $statusCode, string $reasonPhrase): void
     {
+        if (self::$statusThrowable !== null) {
+            throw self::$statusThrowable;
+        }
+
         self::$sentStatus = [
             'statusCode'   => $statusCode,
             'reasonPhrase' => $reasonPhrase,

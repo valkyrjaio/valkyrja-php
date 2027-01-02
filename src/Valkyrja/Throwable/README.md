@@ -76,11 +76,11 @@ When enabled:
 - **Command line processes** print the error and its stack trace as plain text,
   and exit with a code other than 0.
 
-RoadRunner and OpenSwoole workers are command line processes too, so the client
-does not get the error page. Read the error in the server's log.
+RoadRunner workers are command line processes too, so the client does not get the
+error page. Read the error in the server's log.
 
-`FrankenPhpApp` catches an error of a request itself, so the client gets a 500 and
-no error page. Read the error in the error log of PHP.
+`FrankenPhpApp` and `OpenSwooleApp` catch an error of a request themselves, so the
+client gets a 500 and no error page. Read the error in the error log of PHP.
 
 Valkyrja installs `WhoopsThrowableHandler` automatically when `debugMode: true`
 is set in your application configuration. In production, `debugMode` should

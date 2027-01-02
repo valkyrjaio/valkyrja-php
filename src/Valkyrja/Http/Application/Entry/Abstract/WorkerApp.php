@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Http\Application\Entry\Abstract;
 
+use Throwable;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Container\Manager\ChildContainer;
@@ -29,6 +30,8 @@ use Valkyrja\Http\Routing\Collection\Contract\RouteCollectionContract;
 use Valkyrja\Http\Server\Handler\Contract\RequestHandlerContract;
 use Valkyrja\Http\Server\Support\CollectedCookies;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
+
+use function error_log;
 
 abstract class WorkerApp extends App
 {
@@ -178,5 +181,14 @@ abstract class WorkerApp extends App
     protected static function getInvalidRequestResponse(HttpInvalidArgumentException $exception): ResponseContract
     {
         return new Response(statusCode: StatusCode::BAD_REQUEST);
+    }
+
+    /**
+     * Log a throwable that no other part of the application handled.
+     */
+    protected static function logThrowable(Throwable $throwable): void
+    {
+        // The container can be what failed, so this uses no service of the application
+        error_log((string) $throwable);
     }
 }

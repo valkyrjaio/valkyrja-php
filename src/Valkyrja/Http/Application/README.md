@@ -308,6 +308,17 @@ each OpenSwoole request into a framework request, dispatches it through an
 isolated child application, and writes the framework response back through the
 OpenSwoole response.
 
+The class catches every throwable of a request, so one failed request does not stop
+the worker. `handleThrowable()` discards the headers of the failed response, and
+answers with a 500 that has no body. After the response ended, it changes nothing.
+`logThrowable()` then writes the throwable to the error log of PHP. Override
+`logThrowable()` to use a logger of your own.
+
+Warning: OpenSwoole does not tell whether a part of the body was sent. When an
+override of `sendSwooleBody()` sends the body in parts with `write()`, call `close()`
+on the OpenSwoole response after an error, and throw the error again. Without the
+call, the client takes the part for the whole response.
+
 #### RoadRunner
 
 RoadRunner requires the `spiral/roadrunner-http` package. The entry file is

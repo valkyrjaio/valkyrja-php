@@ -16,10 +16,12 @@ use Closure;
 use OpenSwoole\Http\Request;
 use OpenSwoole\Http\Response;
 use OpenSwoole\Http\Server;
+use Throwable;
 use Valkyrja\Application\Kernel\Contract\ApplicationContract;
 use Valkyrja\Container\Data\ContainerData;
 use Valkyrja\Http\Application\Data\HttpConfig;
 use Valkyrja\Http\Application\Entry\Abstract\WorkerApp;
+use Valkyrja\Http\Message\Enum\StatusCode;
 use Valkyrja\Http\Message\Header\Contract\HeaderContract;
 use Valkyrja\Http\Message\Header\Factory\CookieFactory;
 use Valkyrja\Http\Message\Header\Value\Contract\ValueContract;
@@ -30,6 +32,7 @@ use Valkyrja\Http\Message\Stream\Stream;
 use Valkyrja\Http\Message\Stream\Support\StreamPosition;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 
+use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
@@ -100,16 +103,20 @@ class OpenSwooleApp extends WorkerApp
     public static function onRequest(ApplicationContract $app, ContainerData $data, Request $request, Response $response): void
     {
         try {
-            $serverRequest = static::getRequestFromSwooleRequest($request);
-        } catch (HttpInvalidArgumentException $exception) {
-            static::emitSwooleResponse(static::getInvalidRequestResponse($exception), $response);
+            try {
+                $serverRequest = static::getRequestFromSwooleRequest($request);
+            } catch (HttpInvalidArgumentException $exception) {
+                static::emitSwooleResponse(static::getInvalidRequestResponse($exception), $response);
 
-            return;
+                return;
+            }
+
+            $frameworkResponse = static::handleSwooleRequest($app, $data, $serverRequest);
+
+            static::emitSwooleResponse($frameworkResponse, $response);
+        } catch (Throwable $throwable) {
+            static::handleThrowable($throwable, $response);
         }
-
-        $frameworkResponse = static::handleSwooleRequest($app, $data, $serverRequest);
-
-        static::emitSwooleResponse($frameworkResponse, $response);
     }
 
     /**
@@ -191,6 +198,27 @@ class OpenSwooleApp extends WorkerApp
     public static function startServer(Server $server): void
     {
         $server->start();
+    }
+
+    /**
+     * Handle a throwable that no other part of the application handled.
+     */
+    protected static function handleThrowable(Throwable $throwable, Response $swooleResponse): void
+    {
+        // The answer comes first, so a log that fails does not take it away
+        try {
+            if (static::isSwooleResponseWritable($swooleResponse)) {
+                static::discardSwooleHeaders($swooleResponse);
+                static::sendSwooleStatus(
+                    $swooleResponse,
+                    StatusCode::INTERNAL_SERVER_ERROR->value,
+                    StatusCode::INTERNAL_SERVER_ERROR->asPhrase()
+                );
+                static::sendSwooleBody($swooleResponse, '');
+            }
+        } finally {
+            static::logThrowable($throwable);
+        }
     }
 
     /**
@@ -282,6 +310,38 @@ class OpenSwooleApp extends WorkerApp
     protected static function getContentFromSwooleRequest(Request $request): string
     {
         return (string) $request->rawContent();
+    }
+
+    /**
+     * Determine whether the OpenSwoole response was not ended.
+     *
+     * @codeCoverageIgnore The OpenSwoole response is only writable for a live request.
+     */
+    protected static function isSwooleResponseWritable(Response $response): bool
+    {
+        return $response->isWritable();
+    }
+
+    /**
+     * Discard the headers that the OpenSwoole response holds.
+     *
+     * @codeCoverageIgnore The OpenSwoole response only holds headers for a live request.
+     */
+    protected static function discardSwooleHeaders(Response $response): void
+    {
+        // OpenSwoole keeps a pointer to each array, so replacing one corrupts memory at the next header.
+        // A foreach over the property itself would copy the array.
+        if ($response->header !== null) {
+            foreach (array_keys($response->header) as $name) {
+                unset($response->header[$name]);
+            }
+        }
+
+        if ($response->cookie !== null) {
+            foreach (array_keys($response->cookie) as $name) {
+                unset($response->cookie[$name]);
+            }
+        }
     }
 
     /**
