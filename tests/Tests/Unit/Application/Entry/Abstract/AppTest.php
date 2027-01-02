@@ -561,9 +561,6 @@ final class AppTest extends TestCase
         self::assertSame($config, $application->getContainer()->getSingleton(GrpcConfig::class));
     }
 
-    /**
-     * Test bootstrapServices registers the QueueConfigContract when a queue config is given.
-     */
     public function testBootstrapServicesLeavesTheQueueConfigContractToTheQueueEntry(): void
     {
         App::directory(Directory::$basePath);

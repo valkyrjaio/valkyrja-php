@@ -133,7 +133,7 @@ final class SqsIntegrationTest extends TestCase
     public function testARetriedJobIsRedeliveredByTheQueue(): void
     {
         // No ramp, so the retry sets a zero visibility timeout and the message
-        // comes back at once. The hold itself is pinned by SqsQueueTest, which
+        // comes back at once. The hold itself is pinned by SqsAppTest, which
         // needs no live broker to wait out.
         $job = new Job(name: QueueRoutingProviderFixture::ALWAYS_RETRY, maxAttempts: 5, retryDelayMs: 0);
 

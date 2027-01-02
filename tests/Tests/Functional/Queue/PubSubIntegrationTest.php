@@ -140,7 +140,7 @@ final class PubSubIntegrationTest extends TestCase
     public function testANackedJobIsRedeliveredBySubscription(): void
     {
         // No ramp, so the retry drops the deadline to zero and the delivery
-        // comes back at once. The hold itself is pinned by PubSubQueueTest,
+        // comes back at once. The hold itself is pinned by PubSubAppTest,
         // which needs no live subscription to wait out.
         $job = new Job(
             name: QueueRoutingProviderFixture::ALWAYS_RETRY,
