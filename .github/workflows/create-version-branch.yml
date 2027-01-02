@@ -6,7 +6,7 @@ run-name: Create new version for upcoming yearly release
 
 jobs:
   create:
-    uses: valkyrjaio/.github/.github/workflows/_php-create-version-branch.yml@004eae7f89b21456675b6f23d2b5f4509f5cb565
+    uses: valkyrjaio/.github/.github/workflows/_php-create-version-branch.yml@e4bec0ead4b49e4e5c45c833f20d19fa3ff4e3e7
     secrets:
       VALKYRJA_GHA_APP_ID: ${{ secrets.VALKYRJA_GHA_APP_ID }}
       VALKYRJA_GHA_PRIVATE_KEY: ${{ secrets.VALKYRJA_GHA_PRIVATE_KEY }}
