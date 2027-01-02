@@ -21,9 +21,11 @@ use Throwable;
 
 use function array_is_list;
 use function array_key_exists;
+use function array_keys;
 use function array_map;
 use function count;
 use function dirname;
+use function hex2bin;
 use function is_array;
 use function ksort;
 use function sort;
@@ -59,6 +61,22 @@ trait VectorTrait
 
             self::markTestIncomplete('Gap: parity.json does not declare this component. ' . $throwable->getMessage() . $diff);
         }
+    }
+
+    /**
+     * Replace each map whose only key is `hex` with the bytes that it holds.
+     */
+    protected static function decodeVectorBytes(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (array_keys($value) === ['hex']) {
+            return hex2bin($value['hex']);
+        }
+
+        return array_map(self::decodeVectorBytes(...), $value);
     }
 
     /**

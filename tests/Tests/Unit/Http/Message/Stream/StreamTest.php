@@ -76,6 +76,14 @@ final class StreamTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideGetBytesVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.stream.stream.get-bytes');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideGetContentsVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.stream.stream.get-contents');
@@ -164,6 +172,14 @@ final class StreamTest extends TestCase
     /**
      * @return array<string, array{case: array<string, mixed>}>
      */
+    public static function provideWriteBytesVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.stream.stream.write-bytes');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
     public static function provideWriteVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.stream.stream.write');
@@ -203,6 +219,25 @@ final class StreamTest extends TestCase
                 default       => $result,
             }
         );
+    }
+
+    /**
+     * Run a vector that names the byte methods, which are `write` and `getContents` here because a PHP string holds bytes.
+     *
+     * @return list<mixed>
+     */
+    private static function runStreamByteVector(mixed $input): array
+    {
+        /** @var array{mode?: string, steps: list<array{call: string, args?: list<mixed>}>} $input */
+        foreach ($input['steps'] as $index => $step) {
+            $input['steps'][$index]['call'] = match ($step['call']) {
+                'writeBytes' => 'write',
+                'getBytes'   => 'getContents',
+                default      => $step['call'],
+            };
+        }
+
+        return self::runStreamVector($input);
     }
 
     public function testIsSeekable(): void
@@ -893,5 +928,23 @@ final class StreamTest extends TestCase
     public function testWriteVectors(array $case): void
     {
         self::assertVector($case, self::runStreamVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideGetBytesVectors')]
+    public function testGetBytesVectors(array $case): void
+    {
+        self::assertVector(self::decodeVectorBytes($case), self::runStreamByteVector(...));
+    }
+
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('provideWriteBytesVectors')]
+    public function testWriteBytesVectors(array $case): void
+    {
+        self::assertVector(self::decodeVectorBytes($case), self::runStreamByteVector(...));
     }
 }

@@ -514,6 +514,9 @@ final class UploadedFileTest extends TestCase
     #[DataProvider('provideMoveToVectors')]
     public function testMoveToVectors(array $case): void
     {
+        /** @var array<string, mixed> $case */
+        $case = self::decodeVectorBytes($case);
+
         self::assertVector($case, static function (mixed $input): array {
             /** @var array<string, mixed> $input */
             return self::runInVectorDirectory(static function (string $directory) use ($input): array {

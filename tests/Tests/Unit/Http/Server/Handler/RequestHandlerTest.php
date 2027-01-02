@@ -41,9 +41,13 @@ use Valkyrja\Http\Routing\Data\Contract\RouteContract;
 use Valkyrja\Http\Routing\Data\Route;
 use Valkyrja\Http\Routing\Dispatcher\Router;
 use Valkyrja\Http\Routing\Matcher\Matcher;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteDispatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteMatchedHandler;
+use Valkyrja\Http\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Http\Server\Collection\Contract\ResponseCookieCollectionContract;
 use Valkyrja\Http\Server\Handler\RequestHandler;
 use Valkyrja\Tests\Fixtures\Http\Middleware\ThrowableCaughtMiddlewareThrowingFixture;
+use Valkyrja\Tests\Fixtures\Http\Middleware\Vector\StageRequestMiddlewareFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\CloseOutputBuffersWithCleanRequestHandlerFixture;
 use Valkyrja\Tests\Fixtures\Http\Server\DeliveryRequestHandlerFixture;
@@ -94,6 +98,14 @@ final class RequestHandlerTest extends TestCase
     public static function provideHandleVectors(): array
     {
         return VectorLoaderFixture::provide('http.server.handler.request-handler.handle');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideRunVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.server.handler.request-handler.run');
     }
 
     /**
@@ -649,6 +661,63 @@ final class RequestHandlerTest extends TestCase
             $response = $requestHandler->handle(new ServerRequest(uri: UriFactory::fromString($input['path'])));
 
             return ['status' => $response->getStatusCode()->value];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideRunVectors')]
+    public function testRunVectors(array $case): void
+    {
+        self::assertVector($case, static function (mixed $input): array {
+            /** @var array{arrival: string, route: string} $input */
+            $stages     = StageRequestMiddlewareFixture::class;
+            $middleware = new StageRequestMiddlewareFixture($input['arrival']);
+            $container  = new Container();
+            $collection = new RouteCollection();
+
+            $container->setSingleton($stages, $middleware);
+
+            if ($input['route'] !== 'missing') {
+                $collection->add(new Route(
+                    path: '/',
+                    name: 'route',
+                    handler: match ($input['route']) {
+                        'answers' => static fn (): Response => new Response(),
+                        'throws'  => static fn (): never => throw new Exception('The handler failed'),
+                        default   => throw new LogicException("Unknown vector route {$input['route']}"),
+                    },
+                ));
+            }
+
+            $throwableCaughtHandler = new ThrowableCaughtHandler($container, $stages);
+            $sendingResponseHandler = new SendingResponseHandler($container, $stages);
+            $responseSentHandler    = new ResponseSentHandler($container, $stages);
+
+            $router = new Router(
+                container: $container,
+                matcher: new Matcher(collection: $collection, container: $container),
+                throwableCaughtHandler: $throwableCaughtHandler,
+                routeMatchedHandler: new RouteMatchedHandler($container, $stages),
+                routeNotMatchedHandler: new RouteNotMatchedHandler($container, $stages),
+                routeDispatchedHandler: new RouteDispatchedHandler($container, $stages),
+                sendingResponseHandler: $sendingResponseHandler,
+                responseSentHandler: $responseSentHandler,
+            );
+
+            $requestHandler = new DeliveryRequestHandlerFixture(
+                $container,
+                $router,
+                new RequestReceivedHandler($container, $stages),
+                $throwableCaughtHandler,
+                $sendingResponseHandler,
+                $responseSentHandler,
+            );
+
+            $requestHandler->run(new ServerRequest(uri: UriFactory::fromString('/')));
+
+            return $middleware->received;
         });
     }
 

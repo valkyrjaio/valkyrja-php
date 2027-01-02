@@ -33,7 +33,11 @@ use Valkyrja\Tests\Unit\Abstract\TestCase;
 
 use function array_map;
 use function array_values;
+use function explode;
+use function in_array;
+use function str_replace;
 use function strtolower;
+use function strtoupper;
 use function strval;
 
 final class RequestFactoryTest extends TestCase
@@ -46,6 +50,14 @@ final class RequestFactoryTest extends TestCase
     public static function provideFromGlobalsVectors(): array
     {
         return VectorLoaderFixture::provide('http.message.request.factory.request-factory.from-globals');
+    }
+
+    /**
+     * @return array<string, array{case: array<string, mixed>}>
+     */
+    public static function provideFromRawRequestVectors(): array
+    {
+        return VectorLoaderFixture::provide('http.message.request.factory.request-factory.from-raw-request');
     }
 
     /**
@@ -62,6 +74,74 @@ final class RequestFactoryTest extends TestCase
         }
 
         return $projected;
+    }
+
+    /**
+     * Build a request from the server variables, and project each part that a vector names.
+     *
+     * @param array<string, string> $server The server variables
+     *
+     * @return array<string, mixed>
+     */
+    private static function projectVectorServer(array $server): array
+    {
+        // The factory reads the Cookie header only when no cookies are passed, so clear the global it would fall back to.
+        $cookies = $_COOKIE;
+        $_COOKIE = [];
+
+        try {
+            $request = RequestFactory::fromGlobals(server: $server, query: [], body: [], files: []);
+        } finally {
+            $_COOKIE = $cookies;
+        }
+
+        $uri = $request->getUri();
+
+        return [
+            'method'        => $request->getMethod()->value,
+            'protocol'      => $request->getProtocolVersion()->value,
+            'requestTarget' => $request->getRequestTarget(),
+            'uri'           => $uri->__toString(),
+            'scheme'        => $uri->getScheme()->value,
+            'host'          => $uri->getHost(),
+            'port'          => $uri->getPort(),
+            'path'          => $uri->getPath(),
+            'query'         => $uri->getQuery(),
+            'fragment'      => $uri->getFragment(),
+            'headers'       => self::projectVectorHeaders($request->getHeaders()),
+            'cookies'       => $request->getCookieParams()->getAll(),
+            'serverParams'  => $request->getServerParams()->getAll(),
+            'xhr'           => $request->isXmlHttpRequest(),
+        ];
+    }
+
+    /**
+     * Get the server variables that a server sets for a raw request.
+     *
+     * @param array{method: string, target: string, protocol: string, secure: bool, headers: list<array{string, string}>} $input The raw request
+     *
+     * @return array<string, string>
+     */
+    private static function vectorServerVariables(array $input): array
+    {
+        $server = [
+            'REQUEST_METHOD'  => $input['method'],
+            'REQUEST_URI'     => $input['target'],
+            'QUERY_STRING'    => explode('?', $input['target'], 2)[1] ?? '',
+            'SERVER_PROTOCOL' => $input['protocol'],
+        ];
+
+        if ($input['secure']) {
+            $server['HTTPS'] = 'on';
+        }
+
+        foreach ($input['headers'] as [$name, $value]) {
+            $variable = strtoupper(str_replace('-', '_', $name));
+
+            $server[in_array($variable, ['CONTENT_TYPE', 'CONTENT_LENGTH'], true) ? $variable : "HTTP_$variable"] = $value;
+        }
+
+        return $server;
     }
 
     /**
@@ -309,36 +389,16 @@ final class RequestFactoryTest extends TestCase
     #[DataProvider('provideFromGlobalsVectors')]
     public function testFromGlobalsVectors(array $case): void
     {
-        self::assertVector($case, static function (array $input): array {
-            // The factory reads the Cookie header only when no cookies are passed, so clear the global it would fall back to.
-            $cookies  = $_COOKIE;
-            $_COOKIE  = [];
+        self::assertVector($case, static fn (array $input): array => self::projectVectorServer($input['server']));
+    }
 
-            try {
-                $request = RequestFactory::fromGlobals(server: $input['server'], query: [], body: [], files: []);
-            } finally {
-                $_COOKIE = $cookies;
-            }
-
-            $uri     = $request->getUri();
-
-            return [
-                'method'        => $request->getMethod()->value,
-                'protocol'      => $request->getProtocolVersion()->value,
-                'requestTarget' => $request->getRequestTarget(),
-                'uri'           => $uri->__toString(),
-                'scheme'        => $uri->getScheme()->value,
-                'host'          => $uri->getHost(),
-                'port'          => $uri->getPort(),
-                'path'          => $uri->getPath(),
-                'query'         => $uri->getQuery(),
-                'fragment'      => $uri->getFragment(),
-                'headers'       => self::projectVectorHeaders($request->getHeaders()),
-                'cookies'       => $request->getCookieParams()->getAll(),
-                'serverParams'  => $request->getServerParams()->getAll(),
-                'xhr'           => $request->isXmlHttpRequest(),
-            ];
-        });
+    /**
+     * @param array<string, mixed> $case The vector case
+     */
+    #[DataProvider('provideFromRawRequestVectors')]
+    public function testFromRawRequestVectors(array $case): void
+    {
+        self::assertVector($case, static fn (array $input): array => self::projectVectorServer(self::vectorServerVariables($input)));
     }
 
     public function testFromGlobalsAddsNoServerParamForTheDefaultMethod(): void
