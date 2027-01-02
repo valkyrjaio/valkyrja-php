@@ -206,10 +206,13 @@ final class CacheResponseMiddlewareTest extends TestCase
      */
     private static function projectServedResponse(ResponseContract $response): array
     {
+        $hasAge = $response->getHeaders()->has(HeaderName::AGE);
+
         return [
             'served' => true,
             'status' => $response->getStatusCode()->value,
-            'hasAge' => $response->getHeaders()->has(HeaderName::AGE),
+            'hasAge' => $hasAge,
+            'age'    => $hasAge ? self::roundDownToAMinute((int) $response->getHeaders()->getHeaderLine(HeaderName::AGE)) : null,
         ];
     }
 
@@ -229,6 +232,7 @@ final class CacheResponseMiddlewareTest extends TestCase
             'served'     => false,
             'status'     => null,
             'hasAge'     => false,
+            'age'        => null,
             'hasKey'     => $hasKey,
             'attributes' => $attributes,
         ];
@@ -854,6 +858,7 @@ final class CacheResponseMiddlewareTest extends TestCase
                         ? self::projectServedResponse($result)
                         : self::projectPassedOnRequest($result)),
                     'entryExists' => self::getVectorCacheFiles($directory) !== [],
+                    'entryAge'    => self::getVectorEntryAge($directory),
                 ];
             } finally {
                 self::removeVectorCacheDirectory($directory);

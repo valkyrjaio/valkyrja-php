@@ -30,19 +30,24 @@ use Valkyrja\Tests\Fixtures\Http\Middleware\EveryResponseCacheMiddlewareFixture;
 
 use function array_keys;
 use function array_map;
+use function clearstatcache;
 use function file_put_contents;
+use function filemtime;
 use function glob;
 use function hex2bin;
+use function intdiv;
 use function is_array;
 use function mkdir;
 use function rmdir;
 use function sys_get_temp_dir;
+use function time;
+use function touch;
 use function uniqid;
 use function unlink;
 
 /**
  * @phpstan-type VectorRequest array{method: string, scheme?: string, host?: string, port?: int<0, max>, path?: string, query?: string, headers?: array<string, string>, cookies?: array<string, string>, attributes?: array<string, string>}
- * @phpstan-type VectorEntry array{request: VectorRequest, status?: int, headers?: array<string, string>, body?: string|array{hex: string}, text?: string}
+ * @phpstan-type VectorEntry array{request: VectorRequest, status?: int, headers?: array<string, string>, body?: string|array{hex: string}, text?: string, age?: int}
  */
 trait CacheResponseVectorTrait
 {
@@ -138,6 +143,10 @@ trait CacheResponseVectorTrait
         if (isset($entry['text'])) {
             file_put_contents($files[0], $entry['text']);
         }
+
+        if (isset($entry['age'])) {
+            touch($files[0], time() - $entry['age']);
+        }
     }
 
     /**
@@ -148,6 +157,30 @@ trait CacheResponseVectorTrait
     protected static function getVectorCacheFiles(string $directory): array
     {
         return glob($directory . '/*') ?: [];
+    }
+
+    /**
+     * Get the seconds since the cache stored the entry of a vector case, rounded down to a whole minute.
+     */
+    protected static function getVectorEntryAge(string $directory): int|null
+    {
+        $file = self::getVectorCacheFiles($directory)[0] ?? null;
+
+        if ($file === null) {
+            return null;
+        }
+
+        clearstatcache();
+
+        return self::roundDownToAMinute(time() - (int) filemtime($file));
+    }
+
+    /**
+     * Round a number of seconds down to a whole minute, because the clock goes on while a test runs.
+     */
+    protected static function roundDownToAMinute(int $seconds): int
+    {
+        return intdiv($seconds, 60) * 60;
     }
 
     /**
