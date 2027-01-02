@@ -739,6 +739,16 @@ already. `has()` returns true for a name that holds null, so it tells a JSON
 The request also carries the protocol version (`getProtocolVersion()`), the
 headers (`getHeaders()`), and the body stream (`getBody()`).
 
+Warning: read the host from `getUri()`, and not from the `Host` header. A client can
+send a full uri as the request target, such as `GET http://example.com/path`. The uri
+then takes the host of that target, and the `Host` header stays as the client sent it,
+so the two can differ. The response cache uses the host of the uri, so a page that
+holds the host of the header can reach another visitor:
+
+```php
+$host = $request->getUri()->getHostPort();
+```
+
 ### JSON requests
 
 `JsonServerRequest` extends `ServerRequest` and parses a JSON body into its
