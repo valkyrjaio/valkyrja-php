@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Routing\Provider;
 
+use Override;
 use PHPUnit\Framework\MockObject\Exception;
 use ReflectionProperty;
 use Valkyrja\Attribute\Collector\Contract\CollectorContract;
@@ -40,6 +41,7 @@ use Valkyrja\Cli\Routing\Middleware\Handler\RouteNotMatchedHandler;
 use Valkyrja\Cli\Routing\Provider\CliRoutingServiceProvider;
 use Valkyrja\Cli\Routing\Provider\Contract\CliRouteProviderContract;
 use Valkyrja\Container\Manager\Container;
+use Valkyrja\Container\Manager\Contract\ContainerContract;
 use Valkyrja\PhpUnit\Abstract\ServiceProviderTestCase;
 use Valkyrja\Reflection\Reflector\Contract\ReflectorContract;
 use Valkyrja\Tests\Fixtures\Cli\Routing\Provider\RouteProviderFixture;
@@ -362,6 +364,25 @@ final class ServiceProviderTest extends ServiceProviderTestCase
 
         self::assertTrue($collection->has('first'));
         self::assertTrue($collection->has('second'));
+    }
+
+    public function testPublishRouteCollectionRunsAnOverrideOfPublishData(): void
+    {
+        $provider = new class extends CliRoutingServiceProvider {
+            #[Override]
+            public static function publishData(ContainerContract $container): void
+            {
+                $container->setSingleton(CliRoutingData::class, new CliRoutingData());
+            }
+        };
+
+        $application = self::createStub(ApplicationContract::class);
+        $application->method('getDebugMode')->willReturn(true);
+        $this->container->setSingleton(ApplicationContract::class, $application);
+
+        $provider::publishRouteCollection($this->container);
+
+        self::assertTrue($this->container->has(CliRoutingData::class));
     }
 
     /**

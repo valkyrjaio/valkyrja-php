@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Valkyrja\Tests\Unit\Cli\Interaction\Option\Factory;
 
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Cli\Interaction\Enum\OptionType;
 use Valkyrja\Cli\Interaction\Option\Factory\OptionFactory;
@@ -188,5 +189,53 @@ final class OptionFactoryTest extends TestCase
     public function testFromArgVectors(array $case): void
     {
         self::assertVector($case, static fn (mixed $input): array => InteractionVectorFixture::optionsData(OptionFactory::fromArg((string) $input)));
+    }
+
+    public function testFromArgRunsAnOverrideOfEachStep(): void
+    {
+        $factory = new class extends OptionFactory {
+            /** @var string[] */
+            public static array $steps = [];
+
+            #[Override]
+            protected static function validateArgIsOption(string $arg): void
+            {
+                self::$steps[] = 'validateArgIsOption';
+            }
+
+            #[Override]
+            protected static function getOptionType(string $arg): OptionType
+            {
+                self::$steps[] = 'getOptionType';
+
+                return OptionType::SHORT;
+            }
+
+            #[Override]
+            protected static function validateNonEmptyName(string $name): void
+            {
+                self::$steps[] = 'validateNonEmptyName';
+            }
+
+            #[Override]
+            protected static function validateValueIsEmpty(string $value): void
+            {
+                self::$steps[] = 'validateValueIsEmpty';
+            }
+
+            #[Override]
+            protected static function splitCombinedShortOptions(OptionType $type, string $name): array
+            {
+                self::$steps[] = 'splitCombinedShortOptions';
+
+                return [];
+            }
+        };
+
+        self::assertSame([], $factory::fromArg('abc=value'));
+        self::assertSame(
+            ['validateArgIsOption', 'getOptionType', 'validateNonEmptyName', 'validateValueIsEmpty', 'splitCombinedShortOptions'],
+            $factory::$steps
+        );
     }
 }

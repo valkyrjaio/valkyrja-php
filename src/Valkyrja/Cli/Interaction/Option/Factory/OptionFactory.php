@@ -34,9 +34,9 @@ abstract class OptionFactory
      */
     public static function fromArg(string $arg): array
     {
-        self::validateArgIsOption($arg);
+        static::validateArgIsOption($arg);
 
-        $type = self::getOptionType($arg);
+        $type = static::getOptionType($arg);
 
         // Split on the first `=` only, so a value that itself contains one survives intact
         // (`--expr=a=b` yields `a=b`, not `a`).
@@ -47,14 +47,14 @@ abstract class OptionFactory
             : trim(ltrim($parts[0], '-'));
         $value = $parts[1] ?? '';
 
-        self::validateNonEmptyName($name);
+        static::validateNonEmptyName($name);
 
         // Finds short options combined together
         // e.g. -abc instead of -a -b -c
         if ($type === OptionType::SHORT && strlen($name) > 1) {
-            self::validateValueIsEmpty($value);
+            static::validateValueIsEmpty($value);
 
-            return self::splitCombinedShortOptions($type, $name);
+            return static::splitCombinedShortOptions($type, $name);
         }
 
         return [
