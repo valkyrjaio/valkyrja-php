@@ -15,6 +15,7 @@ namespace Valkyrja\Tests\Fixtures\Http\Struct;
 use BackedEnum;
 use JsonException;
 use LogicException;
+use ReflectionMethod;
 use UnitEnum;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
@@ -75,27 +76,30 @@ final class StructVectorFixture
      */
     public static function checkRequestStruct(string $fixture, string $enum, ServerRequestContract $request): void
     {
-        self::check($fixture, $enum, 'fields', array_map(static fn ($case): string => $case->name, $enum::cases()));
+        $name = static fn (UnitEnum $case): string => (string) ($case instanceof BackedEnum ? $case->value : $case->name);
+
+        self::check($fixture, $enum, 'fields', array_map($name, $enum::cases()));
+        self::check($fixture, $enum, 'listFields', new ReflectionMethod($enum, 'getListFields')->invoke(null), []);
 
         $rules = array_map(
             static fn (array $fieldRules): array => array_values(array_map(self::ruleName(...), $fieldRules)),
             $enum::getValidationRules($request)
         );
 
-        self::check($fixture, $enum, 'rules', $rules);
+        self::check($fixture, $enum, 'rules', $rules, []);
     }
 
     /**
-     * Throw when the enum's value for a fixture key differs from the fixture.
+     * Throw when the enum's value for a fixture key differs from the fixture, or from the default of an absent key.
      *
      * @throws JsonException
      */
-    private static function check(string $fixture, string $enum, string $key, mixed $actual): void
+    private static function check(string $fixture, string $enum, string $key, mixed $actual, mixed $default = null): void
     {
         /** @var array<string, mixed> $data */
         $data = json_decode((string) file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
 
-        if (($data[$key] ?? null) !== $actual) {
+        if (($data[$key] ?? $default) !== $actual) {
             throw new LogicException(
                 "$enum does not match the `$key` of $fixture: " . json_encode($actual, JSON_THROW_ON_ERROR)
             );

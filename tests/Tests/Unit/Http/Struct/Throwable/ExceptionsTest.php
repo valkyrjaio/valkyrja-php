@@ -13,9 +13,12 @@ declare(strict_types=1);
 namespace Valkyrja\Tests\Unit\Http\Struct\Throwable;
 
 use Throwable;
+use Valkyrja\Http\Message\Enum\StatusCode;
+use Valkyrja\Http\Message\Throwable\Exception\HttpResponseException;
 use Valkyrja\Http\Struct\Throwable\Contract\HttpStructThrowable;
 use Valkyrja\Http\Struct\Throwable\Exception\Abstract\HttpStructInvalidArgumentException;
 use Valkyrja\Http\Struct\Throwable\Exception\Abstract\HttpStructRuntimeException;
+use Valkyrja\Http\Struct\Throwable\Exception\HttpStructRepeatedFieldException;
 use Valkyrja\Http\Throwable\Contract\HttpThrowable;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpInvalidArgumentException;
 use Valkyrja\Http\Throwable\Exception\Abstract\HttpRuntimeException;
@@ -39,5 +42,22 @@ final class ExceptionsTest extends TestCase
     {
         self::isA(HttpStructThrowable::class, HttpStructRuntimeException::class);
         self::isA(HttpRuntimeException::class, HttpStructRuntimeException::class);
+    }
+
+    public function testRepeatedFieldException(): void
+    {
+        $exception = new HttpStructRepeatedFieldException(message: 'message');
+
+        self::isA(HttpStructThrowable::class, HttpStructRepeatedFieldException::class);
+        self::isA(HttpResponseException::class, HttpStructRepeatedFieldException::class);
+        self::assertSame(StatusCode::BAD_REQUEST, $exception->getStatusCode());
+        self::assertSame('message', $exception->getMessage());
+    }
+
+    public function testRepeatedFieldExceptionTakesAStatusCode(): void
+    {
+        $exception = new HttpStructRepeatedFieldException(StatusCode::UNPROCESSABLE_CONTENT);
+
+        self::assertSame(StatusCode::UNPROCESSABLE_CONTENT, $exception->getStatusCode());
     }
 }

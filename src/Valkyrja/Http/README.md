@@ -1096,8 +1096,8 @@ A struct is an enum. A request struct implements `RequestStructContract` and
 declares one case per expected field plus the validation rules. The traits in
 `Struct\Request\Trait` supply the data extraction: `QueryRequestStruct` reads
 the query params, `ParsedBodyRequestStruct` the parsed body, and
-`JsonRequestStruct` the parsed JSON body. A field of the query or the parsed
-body reads the first value of its name:
+`JsonRequestStruct` the parsed JSON body. A field holds one value, unless the
+struct [declares a list](#a-field-that-holds-a-list):
 
 ```php
 use Override;
@@ -1146,6 +1146,7 @@ The `requestStruct` and `responseStruct` arguments of `#[Route]` accept the
 same instances inline. `RequestStructMiddleware` (a `RouteMatched` middleware)
 enforces the struct. It rejects a request that fails validation with a 400
 response. It rejects a request that carries an undeclared field with a 413
+response, and a query or a form that repeats a field of one value with a 400
 response. Register the middleware globally or per route for structs to take
 effect.
 
@@ -1154,6 +1155,69 @@ Inside the handler, `getDataFromRequest()` returns only the declared fields:
 ```php
 $data = CreateUserRequestStruct::getDataFromRequest($request);
 ```
+
+#### A field that holds a list
+
+Override `getListFields()` to name each field that holds a list. It returns an
+empty list by default. A name that is not a valid PHP identifier, such as
+`tags[]`, needs a string-backed enum, and the value of a case is then the name of
+the field:
+
+```php
+enum SearchRequestStruct: string implements RequestStructContract
+{
+    use QueryRequestStruct;
+
+    case term = 'term';
+    case id   = 'id';
+    case tags = 'tags[]';
+
+    protected static function getListFields(): array
+    {
+        return [self::id->value, self::tags->value];
+    }
+}
+```
+
+```php
+// ?term=a&id=42&id=43&tags[]=red
+$data = SearchRequestStruct::getDataFromRequest($request);
+
+// ['term' => 'a', 'id' => ['42', '43'], 'tags[]' => ['red']]
+```
+
+A list field gives a list for one value too. In a JSON request it takes the
+elements of the array. The data leaves out a list field that the request does not
+hold. The brackets of a name do not declare a list.
+
+Warning: read a list field with `getValues()` in `getValidationRules()` too, and
+give rules for each value. `get()` gives only the first value of a name in a query
+or a form, so no rule would check the other values.
+
+Warning: in a `multipart/form-data` form, name a list field with brackets, such as
+`tags[]`. PHP reads that form itself, and it keeps only the last value of a repeated
+name without brackets. The struct cannot refuse that name, because it gets one value.
+
+**A struct refuses a query or a form that repeats any other field.** With
+`?term=a&term=b`, `getDataFromRequest()` throws `HttpStructRepeatedFieldException`,
+and the client gets a 400 response, also on a route without
+`RequestStructMiddleware`. If a repeated name became a list by itself, the client
+would choose the type that your code gets. To accept such a request, override
+`validateOneValue()` in the struct. The field then takes the first value:
+
+```php
+protected static function validateOneValue(string|int $name, array $values): void
+{
+}
+```
+
+Do not add `#[Override]` to `getListFields()` or `validateOneValue()` in the enum.
+Both methods come from the trait, and PHP stops with a fatal error for the
+attribute there.
+
+A struct that reads the parsed JSON makes no such check. Any field can hold an
+array there, and the data then holds a `ParsedJsonParamCollection` for it. Check
+the type of the value in `getValidationRules()`.
 
 ### Response structs
 

@@ -18,7 +18,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Valkyrja\Http\Message\Param\QueryParamCollection;
 use Valkyrja\Http\Message\Request\ServerRequest;
 use Valkyrja\Http\Struct\Request\Contract\RequestStructContract;
+use Valkyrja\Tests\Fixtures\Http\Struct\BracketQueryRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\ListQueryRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\QueryRequestStructEnum;
+use Valkyrja\Tests\Fixtures\Http\Struct\RepeatedQueryRequestStructEnum;
 use Valkyrja\Tests\Fixtures\Http\Struct\StructVectorFixture;
 use Valkyrja\Tests\Fixtures\Vector\Trait\VectorTrait;
 use Valkyrja\Tests\Fixtures\Vector\VectorLoaderFixture;
@@ -54,8 +57,10 @@ final class QueryRequestStructTest extends TestCase
     private static function vectorStruct(string $fixture): string
     {
         return match (basename($fixture)) {
-            'request-struct.json' => QueryRequestStructEnum::class,
-            default               => throw new LogicException("Unknown vector struct fixture $fixture"),
+            'request-struct.json'         => QueryRequestStructEnum::class,
+            'list-request-struct.json'    => ListQueryRequestStructEnum::class,
+            'bracket-request-struct.json' => BracketQueryRequestStructEnum::class,
+            default                       => throw new LogicException("Unknown vector struct fixture $fixture"),
         };
     }
 
@@ -65,6 +70,8 @@ final class QueryRequestStructTest extends TestCase
     public function testEnumsMatchTheVectorStructFixtures(): void
     {
         StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('request-struct.json'), QueryRequestStructEnum::class, new ServerRequest());
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('list-request-struct.json'), ListQueryRequestStructEnum::class, new ServerRequest());
+        StructVectorFixture::checkRequestStruct(StructVectorFixture::fixturePath('bracket-request-struct.json'), BracketQueryRequestStructEnum::class, new ServerRequest());
 
         $this->addToAssertionCount(1);
     }
@@ -83,6 +90,13 @@ final class QueryRequestStructTest extends TestCase
             ['first' => 'a', 'second' => 'b', 'third' => 'c'],
             QueryRequestStructEnum::getDataFromRequest($request),
         );
+    }
+
+    public function testGetDataFromRequestTakesTheFirstValueWhenTheStructAcceptsARepeatedName(): void
+    {
+        $request = new ServerRequest(query: new QueryParamCollection(['term' => ['a', 'b']]));
+
+        self::assertSame(['term' => 'a'], RepeatedQueryRequestStructEnum::getDataFromRequest($request));
     }
 
     public function testDetermineIfRequestContainsExtraDataUsesExceptParams(): void

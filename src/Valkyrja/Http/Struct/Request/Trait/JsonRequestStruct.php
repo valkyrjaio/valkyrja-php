@@ -14,6 +14,7 @@ namespace Valkyrja\Http\Struct\Request\Trait;
 
 use Valkyrja\Http\Message\Request\Contract\JsonServerRequestContract;
 use Valkyrja\Http\Message\Request\Contract\ServerRequestContract;
+use Valkyrja\Http\Struct\Request\Support\StructFields;
 use Valkyrja\Http\Struct\Throwable\Exception\HttpStructJsonServerRequestExpectedException;
 
 use function is_a;
@@ -31,7 +32,7 @@ trait JsonRequestStruct
     ): array {
         static::ensureJsonRequest($request);
 
-        return $request->getParsedJson()->getOnly(...$values);
+        return StructFields::fromParsedJson($request->getParsedJson(), static::getListFields(), ...$values);
     }
 
     /**
