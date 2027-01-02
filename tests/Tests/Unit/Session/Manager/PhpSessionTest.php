@@ -104,6 +104,11 @@ final class PhpSessionTest extends TestCase
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_destroy();
         }
+
+        // PHP keeps the id of a session that did not start, and the next test would find it
+        if (session_id() !== '') {
+            session_id('');
+        }
     }
 
     public function testImplementsSessionContract(): void
